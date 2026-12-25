@@ -357,7 +357,8 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'report-serious-incidents',
 				layer: 'good-practice',
-				plain: 'Report a serious incident to the Commission as soon as possible.',
+				plain:
+					'Report a serious incident to the Commission as soon as possible. Treat this as required.',
 				section: 'cc3#s5-2',
 				quote: [
 					'All registered charities:',
@@ -365,7 +366,7 @@ export const TOPICS: Topic[] = [
 				],
 				condition: 'registered',
 				caution:
-					'Treat this as required. CC3 section 8.3 says the Commission “requires charities to report serious incidents” and may treat a failure to report as mismanagement.'
+					'The word here is “should”, but CC3 section 8.3 says the Commission “requires charities to report serious incidents” and may treat a failure to report as mismanagement.'
 			},
 			{
 				id: 'act-promptly',
