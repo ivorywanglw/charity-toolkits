@@ -1,4 +1,4 @@
-/** OpenCharities register IDs → identifiers used by 360Giving award records. */
+/** The app's own register IDs, such as ew/1164883 → identifiers used by 360Giving award records. */
 export function grantOrganisationId(id: string): string {
 	const ew = /^ew\/(\d{1,10})$/i.exec(id);
 	if (ew) return `GB-CHC-${ew[1]}`;

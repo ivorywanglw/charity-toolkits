@@ -1,66 +1,94 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { findPeers } from './charity.ts';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { asD1, inventedRegisters } from '../../../tests/register-database.ts';
+import { findPeers, type PeerSearchInput } from './charity.ts';
 
-const org = {
-	name: 'London Basketball Association',
-	charity_number: 1164277,
-	activities:
-		'The promotion of community participation in healthy recreation by the provision of basketball and basketball related activities and the advancement of education for the public benefit.',
-	postcode: 'W9 3HN'
-};
 const places: Record<string, object> = {
-	W93HN: { latitude: 51.5, longitude: -0.2, postcode: 'W9 3HN', admin_district: 'Westminster', region: 'London', country: 'England' },
-	EH11YZ: { latitude: 55.9, longitude: -3.2, postcode: 'EH1 1YZ', admin_district: 'City of Edinburgh', region: null, country: 'Scotland' }
+	E27DG: { latitude: 51.529, longitude: -0.069, postcode: 'E2 7DG', admin_district: 'Tower Hamlets', country: 'England' },
+	EH11YZ: { latitude: 55.9, longitude: -3.2, postcode: 'EH1 1YZ', admin_district: 'City of Edinburgh', country: 'Scotland' },
+	BT11AA: { latitude: 54.6, longitude: -5.9, postcode: 'BT1 1AA', admin_district: 'Belfast', country: 'Northern Ireland' }
 };
+const registers = inventedRegisters();
+const find = (input: PeerSearchInput) => findPeers(input, asD1(registers));
+const asked: string[] = [];
 
-/** Invented answers from the register and Postcodes.io. Returns the addresses that were asked for. */
-function answer(status = 200) {
-	const asked: URL[] = [];
+beforeEach(() => {
+	asked.length = 0;
 	vi.stubGlobal('fetch', async (input: string) => {
-		const url = new URL(input);
-		asked.push(url);
-		if (url.pathname === '/search.json') return Response.json({ results: [], count: 0 });
-		if (url.pathname === '/ew/1164277.json') return Response.json(org, { status });
-		const place = places[decodeURIComponent(url.pathname.split('/').at(-1)!)];
+		asked.push(new URL(input).hostname);
+		const place = places[decodeURIComponent(input.split('/').at(-1)!)];
 		return place ? Response.json({ result: place }) : Response.json({}, { status: 404 });
 	});
-	return asked;
-}
-afterEach(() => vi.unstubAllGlobals());
+});
+afterAll(() => {
+	vi.unstubAllGlobals();
+	registers.close();
+});
 
 describe('findPeers', () => {
-	it('searches with a few telling words when it has only a charity number', async () => {
-		const asked = answer();
-		const result = await findPeers({ number: '1164277' });
-		const query = asked.find((u) => u.pathname === '/search.json')!.searchParams.get('q');
-		expect(query).toMatch(/^basketball OR /);
-		expect(query).not.toMatch(/promotion|public|benefit|community/);
-		expect(result.focus?.name).toBe('London Basketball Association');
-		expect(result.searchError).toBeNull();
+	it('gives status, income, purpose and the date of the register for a charity number', async () => {
+		const { focus, searchError } = await find({ number: '1000001' });
+		expect(focus).toMatchObject({
+			name: 'Marsh Lane Youth Club', status: 'registered', income: 82_000, accountsTo: '2026-03-31',
+			registerName: 'the register for England and Wales', asOf: '2026-12-25'
+		});
+		expect(focus?.description).toContain('Youth football');
+		// The invented postcode is unknown to Postcodes.io, so the register's own point is used.
+		expect(searchError).toBeNull();
 	});
 
-	it('keeps the words someone typed', async () => {
-		const asked = answer();
-		await findPeers({ number: '1164277', q: 'food poverty' });
-		expect(asked.find((u) => u.pathname === '/search.json')!.searchParams.get('q')).toBe('food poverty');
+	it('finds charities like it, and only asks another service where a postcode is', async () => {
+		const { peers, source } = await find({ number: '1000001', postcode: 'E2 7DG' });
+		expect(peers.map((p) => p.name)).toContain('Riverside Football for All');
+		expect(peers.map((p) => p.number)).not.toContain('1000001');
+		expect(peers[0].distanceMiles).toBeTypeOf('number');
+		expect(source?.asOf).toBe('2026-12-25');
+		expect(new Set(asked)).toEqual(new Set(['api.postcodes.io']));
 	});
 
-	it.each(['99999999', 'abc'])('says that no charity has the number %s', async (number) => {
-		answer();
-		const result = await findPeers({ q: 'food', number });
+	it('widens to charities with some of the words when few have them all', async () => {
+		expect((await find({ q: 'football' })).peers.map((p) => p.name)).not.toContain('Quiet Garden Trust');
+		const names = (await find({ q: 'garden football' })).peers.map((p) => p.name);
+		expect(names).toContain('Quiet Garden Trust');
+		expect(names).toContain('Marsh Lane Youth Club');
+	});
+
+	it('keeps a missing income missing', async () => {
+		const garden = (await find({ q: 'garden' })).peers[0];
+		expect(garden).toMatchObject({ income: null, sizeBand: 'Unknown size', insolvent: true });
+	});
+
+	it('says when a charity was removed or is insolvent', async () => {
+		const removed = await find({ number: '1000007' });
+		expect(removed.focus?.status).toBe('removed');
+		expect(removed.searchError).toContain('was removed from the register for England and Wales on 29 Feb 2024');
+		expect((await find({ number: '1000006' })).searchError).toContain('insolvent or in administration');
+	});
+
+	it.each(['99999999', 'abc', '1999999'])('says that no charity has the number %s', async (number) => {
+		const result = await find({ q: 'food', number });
 		expect(result.focus).toBeNull();
 		expect(result.searchError).toContain(`no charity with the number ${number}`);
 	});
 
-	it('does not call a number wrong when the register fails', async () => {
-		answer(503);
-		const result = await findPeers({ q: 'food', number: '1164277' });
-		expect(result.searchError).toContain('did not answer for your charity number');
+	it.each(['SC012345', 'sc 012345'])('reads %s as Scottish whichever register is chosen', async (number) => {
+		expect((await find({ number })).focus?.name).toBe('Glen Football Trust');
 	});
 
 	it('points to the right register for a postcode in another country', async () => {
-		answer();
-		const result = await findPeers({ q: 'food', postcode: 'EH1 1YZ' });
-		expect(result.searchError).toContain('EH1 1YZ is in Scotland');
+		expect((await find({ q: 'food', postcode: 'EH1 1YZ' })).searchError).toContain('EH1 1YZ is in Scotland');
+	});
+
+	it('says when it cannot place a postcode, and searches everywhere', async () => {
+		const result = await find({ q: 'football', postcode: 'ZZ9 9ZZ' });
+		expect(result.searchError).toContain('could not find the postcode ZZ9 9ZZ, so these charities come from the whole register');
+		expect(result.peers.length).toBeGreaterThan(0);
+	});
+
+	it('says which register is not loaded, and blames nobody’s number for it', async () => {
+		expect((await find({ q: 'food', country: 'ni', postcode: 'BT1 1AA' })).searchError).toMatch(/does not hold the register for Northern Ireland/);
+		const none = await findPeers({ q: 'food', number: '1000001' }, undefined);
+		expect(none.searchError).toMatch(/no charity register yet/);
+		expect(none.searchError).not.toMatch(/no charity with the number/);
+		expect(none.source).toBeNull();
 	});
 });

@@ -245,15 +245,15 @@ describe('getPlaceSources', () => {
 		expect(JSON.stringify(sources)).not.toContain('connected-kingston-2026-12-04');
 	});
 
-	it('marks sources with nothing exported Planned, and OpenCharities Live as workspace data', async () => {
+	it('marks sources with nothing exported Planned, and the charity registers Live as workspace data', async () => {
 		const sources = await load();
 		for (const id of ['ohid-fingertips', 'dfe-explore-education-statistics', 'charitybase']) {
 			expect(byId(sources, id).status, id).toBe('planned');
 			expect(byId(sources, id).provenance, id).toBeUndefined();
 		}
-		const oc = byId(sources, 'opencharities');
-		expect(oc.status).toBe('live');
-		expect(oc.usedIn).toEqual(['Workspace (fetched live)']);
+		const registers = byId(sources, 'charity-registers');
+		expect(registers.status).toBe('live');
+		expect(registers.usedIn).toEqual(['Workspace (the app’s own copy of the registers)']);
 	});
 
 	it('gives unclaimed provenance its own Live row and ignores illustrative records', async () => {
@@ -318,7 +318,7 @@ describe('catalogue', () => {
 	it('labels registered addresses, keeps trustees to counts and uses "worth investigating further"', () => {
 		expect(spec['charity-commission'].usedFor).toContain('"Registered address, not a service location"');
 		expect(spec['charity-commission'].usedFor).toMatch(/counts only: no trustee names or IDs/i);
-		expect(spec.opencharities.usedFor).toContain('"Registered address, not a service location"');
+		expect(spec['charity-registers'].usedFor).toContain('"Registered address, not a service location"');
 		expect(spec['place-charities-provision'].evidenceNote).toContain('worth investigating further');
 	});
 

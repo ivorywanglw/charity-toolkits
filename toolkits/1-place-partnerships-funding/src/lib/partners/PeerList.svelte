@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** Charities from the register search, with why each might be worth a look. */
-	import { money, plural } from '#lib/format.js';
+	import { day, money, plural } from '#lib/format.js';
 	import { sortPeers, type PeerSort } from '#lib/matching/peer-score.js';
 	import type { PeerSearch } from '#lib/server/charity.js';
 	import { MAX_SHORTLIST } from '#lib/workspace/shortlist.js';
@@ -21,7 +21,8 @@
 
 <div class="bar">
 	<p>
-		Showing <strong>{peers.length}</strong> of {plural(result.totalCount, 'charity', 'charities')} on the register.
+		Showing <strong>{peers.length}</strong> of {plural(result.totalCount, 'charity', 'charities')}{#if result.source}
+			on {result.source.name}, as it stood on {day(result.source.asOf)}{/if}.
 		{#if noIncome}{noIncome} {noIncome === 1 ? 'has' : 'have'} no published income, so size is left out of their match.{/if}
 	</p>
 	<label class="field">
@@ -47,9 +48,12 @@
 				{[
 					peer.area,
 					peer.distanceMiles === null ? null : `${peer.distanceMiles} miles away`,
-					peer.income === null ? 'income not published' : `${money(peer.income)} a year`
+					peer.income === null
+						? 'income not published'
+						: `${money(peer.income)}${peer.accountsTo ? ` in the year to ${day(peer.accountsTo)}` : ' a year'}`
 				].filter(Boolean).join(' · ')}
 			</p>
+			{#if peer.insolvent}<p><strong>The register says that this charity is insolvent or in administration.</strong></p>{/if}
 			<p class="purpose">{peer.purpose || 'The register does not say what this charity does.'}</p>
 			<p class="muted">
 				{#if peer.sharedTags.length}Themes in common: {peer.sharedTags.join(', ')}.

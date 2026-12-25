@@ -9,7 +9,7 @@
  *
  * Status:
  *   - Live: real static data is exported for Place (at least one matching provenance record), or,
- *     for OpenCharities only, real data the workspace already fetches.
+ *     for the charity registers only, real data the workspace already fetches.
  *   - Internal only: the licence does not allow Place to republish the data (Connected Kingston,
  *     Hounslow Connect). Never shown as a layer, whatever provenance says.
  *   - Planned: in the Place plan, with no data exported yet.
@@ -331,21 +331,21 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		sourceIdPrefixes: ['ukcat', 'uk-cat']
 	},
 	{
-		id: 'opencharities',
-		name: 'OpenCharities',
-		publisher: 'OpenCharities (opencharities.uk)',
-		url: 'https://opencharities.uk/data',
+		id: 'charity-registers',
+		name: 'The three UK charity registers',
+		publisher:
+			'Charity Commission for England and Wales, Scottish Charity Regulator (OSCR), Charity Commission for Northern Ireland',
+		url: 'https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download',
 		usedFor:
 			'The focus charity and peers the workspace already shows. Their map points are registered addresses, labelled "Registered address, not a service location".',
 		resolution: 'Charity (registered address point)',
-		licence: { id: 'unstated' },
-		licenceTerms:
-			'OpenCharities states no licence. The England and Wales register data it republishes is Charity Commission data under the Open Government Licence v3.0.',
-		attribution: 'Charity data via OpenCharities, from the Charity Commission for England and Wales register.',
+		licence: { id: 'OGL-UK-3.0' },
+		attribution:
+			'Contains public sector information licensed under the Open Government Licence v3.0. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0.',
 		evidenceTypes: ['registered_address', 'directory_listing'],
 		redistributable: true,
-		sourceIdPrefixes: ['opencharities'],
-		workspace: 'Workspace (fetched live)'
+		sourceIdPrefixes: ['charity-registers'],
+		workspace: 'Workspace (the app’s own copy of the registers)'
 	},
 	{
 		id: 'overture-places',

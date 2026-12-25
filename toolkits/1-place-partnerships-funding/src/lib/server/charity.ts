@@ -1,52 +1,39 @@
+/** Finds a charity by number, and others like it, on the registers in the app's own database. */
+import { parseOrgId } from 'identifiers';
 import { RADIUS_OPTIONS, incomeBand, type MapPoint } from '#lib/data/peers.js';
+import { day } from '#lib/format.js';
 import {
-	inferTags, scorePeer, searchWords, sharedWords, sortPeers, type PeerScore
+	inferTags, scorePeer, searchWords, sharedWords, sortPeers, tellingWords, type PeerScore
 } from '#lib/matching/peer-score.js';
-import { sharedBoardCounts, type BoardOverlap } from '#lib/trustees.js';
+import { normaliseText } from '#lib/matching/terms.js';
+import {
+	REGISTERS, activeRegister, findCharity, searchRegister, type ActiveRegister, type Register, type RegisterCharity,
+	type RegisterSearch
+} from './register.ts';
 
 export type { MapPoint };
 
-export type LiveCharity = {
-	id: string;
-	name: string;
-	number: string;
-	description: string;
-	income: number | null;
-	postcode: string | null;
-	tags: string[];
-	source: 'opencharities';
-	lat?: number | null;
-	lng?: number | null;
-	area?: string | null;
-	website?: string | null;
-	href: string;
-};
+/** What the register says about the charity that is searching. */
+export type LiveCharity = Pick<
+	RegisterCharity,
+	| 'id' | 'name' | 'number' | 'status' | 'income' | 'accountsTo' | 'website' | 'postcode' | 'area'
+	| 'lat' | 'lng' | 'href' | 'asOf'
+> & { registerName: string; description: string; tags: string[] };
 
-export type PeerMatch = {
-	id: string;
-	name: string;
-	number: string;
+export type PeerMatch = Pick<
+	RegisterCharity,
+	| 'id' | 'name' | 'number' | 'insolvent' | 'income' | 'accountsTo' | 'website' | 'postcode' | 'area'
+	| 'lat' | 'lng' | 'href' | 'asOf' | 'whoHelps' | 'whatDoes'
+> & {
 	purpose: string;
 	tags: string[];
 	sharedTags: string[];
 	/** The searcher's own words found in this charity's description. */
 	sharedWords: string[];
-	income: number | null;
 	sizeBand: string;
-	postcode: string | null;
-	lat: number | null;
-	lng: number | null;
-	area: string | null;
 	distanceKm: number | null;
 	distanceMiles: number | null;
 	score: PeerScore;
-	source: 'opencharities';
-	href: string;
-	website?: string | null;
-	whoHelps?: string[];
-	whatDoes?: string[];
-	howWorks?: string[];
-	classifications?: string[];
 };
 
 export type GeoPoint = {
@@ -66,7 +53,7 @@ export type PeerSearchInput = {
 	radius?: number;
 	incomeMin?: number | null;
 	incomeMax?: number | null;
-	country?: 'ew' | 'sc' | 'ni';
+	country?: Register;
 	hasWebsite?: boolean;
 	hasAccounts?: boolean;
 	registeredAfter?: number | null;
@@ -75,55 +62,6 @@ export type PeerSearchInput = {
 	/** How many scored peers to return (10–28). */
 	limit?: number;
 };
-
-type OcSearchHit = {
-	id: string;
-	url: string;
-	json_url: string;
-	name: string;
-	charity_number: string;
-	country: string;
-	status: string;
-	latest_income: number | null;
-	postcode: string | null;
-	town: string | null;
-	about: string | null;
-	distance_miles?: number | null;
-};
-
-type OcCharity = {
-	name?: string;
-	display_name?: string;
-	charity_number?: string | number;
-	activities?: string | null;
-	objectives?: string | null;
-	charitable_objects?: string | null;
-	latest_income?: number | null;
-	postcode?: string | null;
-	lat?: number | null;
-	lng?: number | null;
-	website?: string | null;
-	main_operating_location?: string | null;
-	what_charity_does?: string[] | string | null;
-	who_charity_helps?: string[] | string | null;
-	how_charity_works?: string[] | string | null;
-	classifications?: { type?: string; description?: string }[] | null;
-	trustees?: { name?: string; chair?: boolean; appointment?: string | null }[] | null;
-};
-
-export type Enrichment = {
-	website: string | null;
-	activities: string | null;
-	whoHelps: string[];
-	whatDoes: string[];
-	howWorks: string[];
-	classifications: string[];
-};
-
-function listText(value: string[] | string | null | undefined) {
-	if (!value) return '';
-	return Array.isArray(value) ? value.join(' ') : value;
-}
 
 /**
  * Drop school PTAs / pre-schools / “friends of school” bodies that appear in the
@@ -134,81 +72,6 @@ const SCHOOL_PTA_NOISE =
 
 export function isSchoolOrPtaNoise(name: string, about?: string | null) {
 	return SCHOOL_PTA_NOISE.test(`${name} ${about ?? ''}`);
-}
-
-function asList(value: string[] | string | null | undefined): string[] {
-	if (!value) return [];
-	if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
-	return String(value)
-		.split(/[,;·|]/)
-		.map((v) => v.trim())
-		.filter(Boolean);
-}
-
-function normaliseWebsite(url: string | null | undefined) {
-	if (!url) return null;
-	const trimmed = url.trim();
-	if (!trimmed) return null;
-	if (/^https?:\/\//i.test(trimmed)) return trimmed;
-	return `https://${trimmed.replace(/^\/+/, '')}`;
-}
-
-function descriptionFromOrg(org: OcCharity) {
-	return (
-		org.activities ||
-		org.objectives ||
-		org.charitable_objects ||
-		[
-			listText(org.what_charity_does),
-			listText(org.who_charity_helps),
-			listText(org.how_charity_works)
-		]
-			.filter(Boolean)
-			.join(' · ') ||
-		''
-	);
-}
-
-function enrichmentFromOrg(org: OcCharity): Enrichment {
-	return {
-		website: normaliseWebsite(org.website),
-		activities: org.activities || org.objectives || org.charitable_objects || null,
-		whoHelps: asList(org.who_charity_helps),
-		whatDoes: asList(org.what_charity_does),
-		howWorks: asList(org.how_charity_works),
-		classifications: (org.classifications ?? [])
-			.map((c) => c.description?.trim())
-			.filter((d): d is string => Boolean(d))
-			.slice(0, 12)
-	};
-}
-
-async function enrichFromJsonUrl(jsonUrl: string): Promise<Enrichment | null> {
-	try {
-		const res = await fetchWithTimeout(jsonUrl, {}, 3500);
-		if (!res.ok) return null;
-		const org = (await res.json()) as OcCharity;
-		return enrichmentFromOrg(org);
-	} catch {
-		return null;
-	}
-}
-
-/** Parallel detail fetch for top hits: websites and classifications. */
-async function enrichHits(
-	hits: OcSearchHit[],
-	limit = 20
-): Promise<Map<string, Enrichment>> {
-	const out = new Map<string, Enrichment>();
-	const slice = hits.slice(0, limit);
-	await Promise.all(
-		slice.map(async (hit) => {
-			if (!hit.json_url) return;
-			const enriched = await enrichFromJsonUrl(hit.json_url);
-			if (enriched) out.set(hit.id, enriched);
-		})
-	);
-	return out;
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 8000) {
@@ -258,186 +121,6 @@ export async function geocode(postcode: string): Promise<GeoPoint | null> {
 	}
 }
 
-/** One request for many HQ postcodes → map dots without N+1 latency. */
-async function bulkGeocode(postcodes: string[]): Promise<Map<string, GeoPoint>> {
-	const unique = [...new Set(postcodes.map((p) => p.trim()).filter(Boolean))].slice(0, 40);
-	const out = new Map<string, GeoPoint>();
-	if (!unique.length) return out;
-	try {
-		const res = await fetchWithTimeout(
-			'https://api.postcodes.io/postcodes',
-			{
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ postcodes: unique })
-			},
-			5000
-		);
-		if (!res.ok) return out;
-		const data = (await res.json()) as {
-			result?: {
-				query: string;
-				result: {
-					latitude: number;
-					longitude: number;
-					postcode: string;
-					admin_district?: string | null;
-					region?: string | null;
-				} | null;
-			}[];
-		};
-		for (const row of data.result ?? []) {
-			if (!row.result) continue;
-			const point: GeoPoint = {
-				lat: row.result.latitude,
-				lng: row.result.longitude,
-				postcode: row.result.postcode,
-				adminDistrict: row.result.admin_district ?? null,
-				region: row.result.region ?? null
-			};
-			out.set(row.query.replace(/\s+/g, '').toUpperCase(), point);
-			out.set(row.result.postcode.replace(/\s+/g, '').toUpperCase(), point);
-		}
-	} catch {
-		/* ignore */
-	}
-	return out;
-}
-
-function ocHref(country: string, number: string) {
-	return `https://opencharities.uk/${country.toLowerCase()}/${number}`;
-}
-
-/** `unknown` means the register has no such number. `unread` means it did not answer. */
-export async function lookupByNumber(
-	number: string,
-	country: 'ew' | 'sc' | 'ni' = 'ew'
-): Promise<LiveCharity | 'unknown' | 'unread'> {
-	const clean = number.replace(/\D/g, '');
-	if (!clean) return 'unknown';
-	const id = country === 'sc' ? number.toUpperCase() : clean || number;
-	try {
-		const res = await fetchWithTimeout(`https://opencharities.uk/${country}/${encodeURIComponent(id)}.json`, {}, 5000);
-		if (res.status === 404) return 'unknown';
-		if (!res.ok) return 'unread';
-		const org = (await res.json()) as OcCharity;
-		const name = org.display_name || org.name || `Charity ${id}`;
-		const description = descriptionFromOrg(org);
-		const enriched = enrichmentFromOrg(org);
-		const tagSource = `${name} ${description} ${enriched.classifications.join(' ')} ${enriched.whoHelps.join(' ')}`;
-		return {
-			id: `${country}/${org.charity_number ?? id}`,
-			name,
-			number: String(org.charity_number ?? id),
-			description,
-			income: org.latest_income ?? null,
-			postcode: org.postcode ?? null,
-			tags: inferTags(tagSource),
-			source: 'opencharities',
-			lat: org.lat ?? null,
-			lng: org.lng ?? null,
-			area: org.main_operating_location ?? null,
-			website: enriched.website,
-			href: ocHref(country, String(org.charity_number ?? id))
-		};
-	} catch {
-		return 'unread';
-	}
-}
-
-async function searchOpenCharities(input: {
-	q: string;
-	postcode?: string;
-	radius: number;
-	incomeMin?: number | null;
-	incomeMax?: number | null;
-	country: string;
-	hasWebsite?: boolean;
-	hasAccounts?: boolean;
-	registeredAfter?: number | null;
-}): Promise<{ results: OcSearchHit[]; count: number; error: string | null }> {
-	const params = new URLSearchParams();
-	if (input.q) params.set('q', input.q);
-	params.set('country', input.country);
-	params.set('status', 'active');
-	if (input.postcode) {
-		params.set('postcode', input.postcode);
-		params.set('radius', String(input.radius));
-	}
-	if (input.incomeMin != null) params.set('income_min', String(input.incomeMin));
-	if (input.incomeMax != null) params.set('income_max', String(input.incomeMax));
-	if (input.hasWebsite) params.set('has_website', '1');
-	if (input.hasAccounts) params.set('has_accounts', '1');
-	if (input.registeredAfter != null) {
-		// OpenCharities expects a calendar year (this year minus 1/3/5/10/20).
-		const year = new Date().getFullYear() - input.registeredAfter;
-		params.set('registered_after', String(year));
-	}
-
-	try {
-		const res = await fetchWithTimeout(
-			`https://opencharities.uk/search.json?${params}`,
-			{},
-			9000
-		);
-		if (!res.ok) return { results: [], count: 0, error: `Search failed (${res.status})` };
-		const data = (await res.json()) as {
-			results?: OcSearchHit[];
-			count?: number;
-			error?: string | null;
-			postcode_error?: string | null;
-		};
-		return {
-			results: data.results ?? [],
-			count: data.count ?? 0,
-			error:
-				data.error ??
-				(data.postcode_error
-					? 'We could not find that postcode, so these charities come from the whole register. Check the postcode and search again.'
-					: null)
-		};
-	} catch {
-		return { results: [], count: 0, error: 'The charity register (OpenCharities) did not answer. Try again, or search a smaller area.' };
-	}
-}
-
-/**
- * How many trustees each pair of charities appears to share. Trustee names are read here, compared
- * and discarded: only the counts leave the server. Charities that could not be read are listed.
- */
-export async function boardOverlaps(
-	ids: { country: 'ew' | 'sc' | 'ni'; number: string }[]
-): Promise<{ overlaps: BoardOverlap[]; unread: string[] }> {
-	const unread: string[] = [];
-	const boards = await Promise.all(
-		ids.map(async ({ country, number }) => {
-			const id = `${country}/${number}`;
-			try {
-				const res = await fetchWithTimeout(`https://opencharities.uk/${id}.json`, {}, 5000);
-				const org = res.ok ? ((await res.json()) as OcCharity) : null;
-				const names = (org?.trustees ?? []).map((t) => t.name ?? '').filter(Boolean);
-				if (names.length) return { id, names };
-			} catch {
-				/* listed as unread below */
-			}
-			unread.push(id);
-			return null;
-		})
-	);
-	return { overlaps: sharedBoardCounts(boards.filter((b) => b !== null)), unread };
-}
-
-function milesBetween(lat1: number, lng1: number, lat2: number, lng2: number) {
-	const toRad = (d: number) => (d * Math.PI) / 180;
-	const dLat = toRad(lat2 - lat1);
-	const dLng = toRad(lng2 - lng1);
-	const a =
-		Math.sin(dLat / 2) ** 2 +
-		Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-	const km = 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a)));
-	return Math.round((km / 1.60934) * 10) / 10;
-}
-
 export type PeerSearch = {
 	focus: LiveCharity | null;
 	peers: PeerMatch[];
@@ -445,148 +128,125 @@ export type PeerSearch = {
 	mapPoints: MapPoint[];
 	tagsUsed: string[];
 	totalCount: number;
+	/** The register that was searched, and the date of our copy. Null when there is no copy. */
+	source: { name: string; regulator: string; asOf: string } | null;
 	searchError: string | null;
 };
 
-const REGISTERS = {
-	ew: { name: 'England and Wales', countries: ['England', 'Wales'] },
-	sc: { name: 'Scotland', countries: ['Scotland'] },
-	ni: { name: 'Northern Ireland', countries: ['Northern Ireland'] }
-} as const;
+const SCHEMES = { ew: 'GB-CHC', sc: 'GB-SC', ni: 'GB-NIC' } as const;
 
-export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
+/** A Scottish number typed while another register is chosen still means the Scottish charity. */
+function readNumber(typed: string, chosen: Register): { register: Register; number: string } | null {
+	const { id, scheme, part_of } = parseOrgId(`${SCHEMES[chosen]}-${typed}`);
+	const register = (Object.keys(SCHEMES) as Register[]).find((r) => SCHEMES[r] === scheme);
+	return id && register ? { register, number: (part_of ?? id).slice(SCHEMES[register].length + 1) } : null;
+}
+
+const describe = (charity: RegisterCharity) =>
+	charity.purpose ?? [...charity.whatDoes, ...charity.whoHelps, ...charity.howWorks].join(' · ');
+
+/** More than anyone is shown, because the register's order knows nothing about size or distance. */
+const CANDIDATES = 100;
+
+/** Charities with every word first. When those run short, charities with any of the words follow. */
+async function search(db: D1Database, active: ActiveRegister, wanted: Omit<RegisterSearch, 'match' | 'limit'>, enough: number) {
+	const ask = (match: 'all' | 'any') => searchRegister(db, active, { ...wanted, match, limit: CANDIDATES });
+	const strict = await ask('all');
+	if (strict.total >= enough || wanted.words.length < 2) return strict;
+	const wide = await ask('any');
+	const first = new Set(strict.charities.map((c) => c.id));
+	return { charities: [...strict.charities, ...wide.charities.filter((c) => !first.has(c.id))], total: wide.total };
+}
+
+function toPeer(charity: RegisterCharity, you: { text: string; tags: string[]; income: number | null }): PeerMatch {
+	const { id, name, number, insolvent, income, accountsTo, website, postcode, area, lat, lng, href, asOf } = charity;
+	const purpose = describe(charity);
+	const text = [name, purpose, ...charity.whatDoes, ...charity.whoHelps].join(' ');
+	const tags = inferTags(text);
+	const miles = charity.miles === null ? null : Math.round(charity.miles * 10) / 10;
+	return {
+		id, name, number, insolvent, income, accountsTo, website, postcode, area, lat, lng, href, asOf,
+		whoHelps: charity.whoHelps,
+		whatDoes: charity.whatDoes,
+		purpose,
+		tags,
+		sharedTags: tags.filter((tag) => you.tags.includes(tag)),
+		sharedWords: sharedWords(you.text, text),
+		sizeBand: income === null ? 'Unknown size' : incomeBand(income),
+		distanceMiles: miles,
+		distanceKm: miles === null ? null : Math.round(miles * 1.60934 * 10) / 10,
+		score: scorePeer({
+			focusText: you.text,
+			// A name alone does not say what a charity does.
+			peerText: purpose ? text : '',
+			focusIncome: you.income,
+			peerIncome: income,
+			distanceMiles: miles
+		})
+	};
+}
+
+export async function findPeers(input: PeerSearchInput, db: D1Database | undefined): Promise<PeerSearch> {
 	const country = input.country ?? 'ew';
-	const radius = RADIUS_OPTIONS.includes(input.radius as (typeof RADIUS_OPTIONS)[number])
-		? (input.radius as number)
-		: 5;
-	const sort = input.sort ?? 'match';
-	const excludeSchoolPta = input.excludeSchoolPta !== false;
+	const radius = RADIUS_OPTIONS.includes(input.radius as (typeof RADIUS_OPTIONS)[number]) ? input.radius! : 5;
 	const peerLimit = Math.min(28, Math.max(10, Math.round(input.limit ?? 20)));
 
-	const found = input.number ? await lookupByNumber(input.number, country) : null;
-	const focus = typeof found === 'object' ? found : null;
+	const active = await activeRegister(db);
+	const held = active?.registers[country];
+	const asked = input.number ? readNumber(input.number, country) : null;
+	const found = active && asked ? await findCharity(db!, active, asked.register, asked.number) : null;
+	const text = found ? describe(found) : '';
+	const focus: LiveCharity | null = found && {
+		...found,
+		registerName: REGISTERS[found.register].name,
+		description: text,
+		tags: inferTags([found.name, text, ...found.whoHelps].join(' '))
+	};
 
 	const purposeText = (input.q || focus?.description || focus?.name || '').trim();
 	const tags = [...new Set([...(focus?.tags ?? []), ...inferTags(purposeText)])];
 	const postcode = (input.postcode || focus?.postcode || '').trim();
+	const origin =
+		(postcode ? await geocode(postcode) : null) ??
+		(focus && !input.postcode && focus.lat !== null && focus.lng !== null
+			? { lat: focus.lat, lng: focus.lng, postcode: focus.postcode ?? undefined, adminDistrict: focus.area }
+			: null);
 
-	// The register looks for every word it is given, so a whole description would match nothing.
-	const searchQ =
-		input.q?.trim() ||
-		searchWords(focus?.description ?? '').join(' OR ') ||
-		(focus ? focus.name.split(/\s+/).slice(0, 3).join(' ') : '');
+	const typed = input.q?.trim() || (focus?.description ? '' : focus?.name) || '';
+	const telling = tellingWords(typed);
+	const words = typed
+		? telling.length ? telling : normaliseText(typed).split(' ').filter(Boolean)
+		: searchWords(focus?.description ?? '');
+	const since = new Date();
+	since.setFullYear(since.getFullYear() - (input.registeredAfter ?? 0));
+	const { charities, total } =
+		active && held
+			? await search(
+					db!,
+					active,
+					{
+						register: country,
+						words,
+						// Too few charities there publish a postcode for a distance to leave anyone out.
+						near: origin && { lat: origin.lat, lng: origin.lng, miles: country === 'ni' ? null : radius },
+						incomeMin: input.incomeMin,
+						incomeMax: input.incomeMax,
+						hasWebsite: input.hasWebsite,
+						hasAccounts: input.hasAccounts,
+						registeredSince: input.registeredAfter ? since.toISOString().slice(0, 10) : null
+					},
+					peerLimit * 2
+				)
+			: { charities: [], total: 0 };
 
-	// Parallel: geo origin + OpenCharities search (has distance + income built-in)
-	const [origin, search] = await Promise.all([
-		postcode ? geocode(postcode) : Promise.resolve(null),
-		searchQ || postcode
-			? searchOpenCharities({
-					q: searchQ,
-					postcode: postcode || undefined,
-					radius,
-					incomeMin: input.incomeMin,
-					incomeMax: input.incomeMax,
-					country,
-					hasWebsite: input.hasWebsite,
-					hasAccounts: input.hasAccounts,
-					registeredAfter: input.registeredAfter
-				})
-			: Promise.resolve({ results: [] as OcSearchHit[], count: 0, error: null })
-	]);
-
-	// Attach focus coords from OpenCharities or origin
-	let focusResolved = focus;
-	if (focusResolved && (focusResolved.lat == null || focusResolved.lng == null)) {
-		if (origin && focusResolved.postcode === postcode) {
-			focusResolved = {
-				...focusResolved,
-				lat: origin.lat,
-				lng: origin.lng,
-				area: origin.adminDistrict || focusResolved.area
-			};
-		}
-	}
-
-	const focusNumber = focusResolved?.number;
-	// Prefer real service peers — drop school PTA / preschool noise before enriching.
-	const hits = search.results
-		.filter((h) => h.charity_number !== focusNumber)
-		.filter((h) => (excludeSchoolPta ? !isSchoolOrPtaNoise(h.name, h.about) : true))
-		.slice(0, Math.max(peerLimit, Math.min(28, peerLimit + 8)));
-
-	const [geoMap, enrichMap] = await Promise.all([
-		bulkGeocode(hits.map((h) => h.postcode).filter((p): p is string => Boolean(p))),
-		enrichHits(hits, peerLimit)
-	]);
-
-	const focusIncome = focusResolved?.income ?? null;
-
-	let peers: PeerMatch[] = hits.map((hit) => {
-		const enriched = enrichMap.get(hit.id);
-		const described =
-			enriched?.activities ||
-			hit.about ||
-			[
-				...(enriched?.whatDoes ?? []),
-				...(enriched?.whoHelps ?? []),
-				...(enriched?.howWorks ?? []),
-				...(enriched?.classifications ?? [])
-			].join(' ');
-		const text = `${hit.name} ${described} ${(enriched?.classifications ?? []).join(' ')}`;
-		const peerTags = inferTags(text);
-		const sharedTags = peerTags.filter((t) => tags.includes(t));
-		const key = hit.postcode?.replace(/\s+/g, '').toUpperCase() ?? '';
-		const geo = key ? geoMap.get(key) : undefined;
-		const lat = geo?.lat ?? null;
-		const lng = geo?.lng ?? null;
-		let distanceMiles = hit.distance_miles == null ? null : Math.round(hit.distance_miles * 10) / 10;
-		if (
-			distanceMiles == null &&
-			origin &&
-			lat != null &&
-			lng != null &&
-			Number.isFinite(lat) &&
-			Number.isFinite(lng)
-		) {
-			distanceMiles = milesBetween(origin.lat, origin.lng, lat, lng);
-		}
-		const distanceKm =
-			distanceMiles == null ? null : Math.round(distanceMiles * 1.60934 * 10) / 10;
-		return {
-			id: hit.id,
-			name: hit.name,
-			number: hit.charity_number,
-			purpose: described.slice(0, 420),
-			tags: peerTags,
-			sharedTags,
-			sharedWords: sharedWords(purposeText, text),
-			income: hit.latest_income,
-			sizeBand: hit.latest_income == null ? 'Unknown size' : incomeBand(hit.latest_income),
-			postcode: hit.postcode,
-			lat,
-			lng,
-			area: hit.town || geo?.adminDistrict || null,
-			distanceKm,
-			distanceMiles,
-			score: scorePeer({
-				focusText: purposeText,
-				// "Registered charity" is a placeholder, not something the charity said about itself.
-				peerText: described ? text : '',
-				focusIncome,
-				peerIncome: hit.latest_income,
-				distanceMiles
-			}),
-			source: 'opencharities' as const,
-			href: hit.url,
-			website: enriched?.website ?? null,
-			whoHelps: enriched?.whoHelps ?? [],
-			whatDoes: enriched?.whatDoes ?? [],
-			howWorks: enriched?.howWorks ?? [],
-			classifications: enriched?.classifications ?? [],
-		};
-	});
-
-	peers = sortPeers(peers, sort).slice(0, peerLimit);
+	const you = { text: purposeText, tags, income: focus?.income ?? null };
+	const peers = sortPeers(
+		charities
+			.filter((c) => c.id !== focus?.id)
+			.filter((c) => input.excludeSchoolPta === false || !isSchoolOrPtaNoise(c.name, c.purpose))
+			.map((c) => toPeer(c, you)),
+		input.sort ?? 'match'
+	).slice(0, peerLimit);
 
 	const mapPoints: MapPoint[] = [];
 	if (origin) {
@@ -601,18 +261,18 @@ export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 			postcode: origin.postcode ?? postcode
 		});
 	}
-	if (focusResolved?.lat != null && focusResolved.lng != null) {
+	if (focus?.lat != null && focus.lng != null) {
 		mapPoints.push({
-			id: focusResolved.id,
+			id: focus.id,
 			kind: 'focus',
-			name: focusResolved.name,
-			lat: focusResolved.lat,
-			lng: focusResolved.lng,
-			postcode: focusResolved.postcode,
-			purpose: focusResolved.description,
-			tags: focusResolved.tags,
-			number: focusResolved.number,
-			href: focusResolved.href
+			name: focus.name,
+			lat: focus.lat,
+			lng: focus.lng,
+			postcode: focus.postcode,
+			purpose: focus.description,
+			tags: focus.tags,
+			number: focus.number,
+			href: focus.href
 		});
 	}
 	for (const peer of peers) {
@@ -635,24 +295,35 @@ export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 		});
 	}
 
+	const register = REGISTERS[country];
 	const notices = [
-		found === 'unknown' &&
-			`The register for ${REGISTERS[country].name} has no charity with the number ${input.number}, so nothing here uses it. Check the number, or choose another register under More filters.`,
-		found === 'unread' &&
-			'The register did not answer for your charity number, so nothing here uses it. Try again in a moment.',
+		!active &&
+			'This copy of the app has no charity register yet, so it cannot look charities up. The README says how to load the registers.',
+		active && !held && `This copy of the app does not hold ${register.name}. Its README says how to load it.`,
+		active && input.number && !found && !(asked && !active.registers[asked.register]) &&
+			`${upper(REGISTERS[asked?.register ?? country].name)} has no charity with the number ${input.number}, so nothing here uses it. Check the number, or choose another register under More filters.`,
+		found?.status === 'removed' &&
+			`${found.name} was removed from ${REGISTERS[found.register].name}${found.removedOn ? ` on ${day(found.removedOn)}` : ''}. If it changed its legal form, it may have a new number.`,
+		found?.insolvent && `${upper(REGISTERS[found.register].name)} says that ${found.name} is insolvent or in administration.`,
 		origin?.country &&
-			!REGISTERS[country].countries.some((c) => c === origin.country) &&
-			`${origin.postcode ?? postcode} is in ${origin.country}, but this search covers the register for ${REGISTERS[country].name}. You can change the register under More filters.`,
-		search.error
+			!register.countries.some((c) => c === origin.country) &&
+			`${origin.postcode ?? postcode} is in ${origin.country}, but this search covers ${register.name}. You can change the register under More filters.`,
+		held && input.postcode && !origin &&
+			`We could not find the postcode ${input.postcode}${words.length ? ', so these charities come from the whole register' : ''}. Check it and search again.`,
+		held && country === 'ni' && origin?.country === 'Northern Ireland' &&
+			'Few charities in Northern Ireland publish a postcode, so this search covers all of Northern Ireland and gives a distance only where it can.'
 	].filter(Boolean);
 
 	return {
-		focus: focusResolved,
+		focus,
 		peers,
 		origin,
 		mapPoints,
 		tagsUsed: tags,
-		totalCount: search.count,
+		totalCount: total,
+		source: held ? { name: register.name, regulator: register.regulator, asOf: held.as_of } : null,
 		searchError: notices.join(' ') || null
 	};
 }
+
+const upper = (text: string) => text[0].toUpperCase() + text.slice(1);

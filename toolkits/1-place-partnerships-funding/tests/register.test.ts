@@ -1,30 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test, { after } from 'node:test';
 import { activeRegister, findCharity, searchRegister, type RegisterSearch } from '../src/lib/server/register.ts';
+import { asD1, inventedRegisters } from './register-database.ts';
 
-const store = new DatabaseSync(':memory:');
-store.exec(readFileSync(new URL('./fixtures/register.sql', import.meta.url), 'utf8'));
+const store = inventedRegisters();
 after(() => store.close());
 
-const database = (source: DatabaseSync) =>
-	({
-		prepare(sql: string) {
-			let values: (string | number)[] = [];
-			const statement = {
-				bind(...given: (string | number)[]) {
-					values = given;
-					return statement;
-				},
-				first: async () => source.prepare(sql).get(...values) ?? null,
-				all: async () => ({ results: source.prepare(sql).all(...values) })
-			};
-			return statement;
-		}
-	}) as unknown as D1Database;
-
-const db = database(store);
+const db = asD1(store);
 const active = (await activeRegister(db))!;
 const find = (change: Partial<RegisterSearch>) =>
 	searchRegister(db, active, { register: 'ew', words: ['football'], match: 'all', limit: 10, ...change });
@@ -34,7 +17,7 @@ const bethnalGreen = { lat: 51.529, lng: -0.069 };
 test('says when nobody has loaded the registers', async () => {
 	assert.equal(await activeRegister(undefined), null);
 	const empty = new DatabaseSync(':memory:');
-	assert.equal(await activeRegister(database(empty)), null);
+	assert.equal(await activeRegister(asD1(empty)), null);
 	empty.close();
 });
 

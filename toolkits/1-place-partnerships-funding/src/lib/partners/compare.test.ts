@@ -9,7 +9,8 @@ const you: You = {
 const peer: ShortlistPeer = {
 	id: 'ew/2', name: 'Mind Youth', number: '2', purpose: 'Counselling and mental health support for young people',
 	income: 250_000, sizeBand: '£100k–£500k', postcode: 'E1 1AA', lat: 51.51, lng: -0.1, area: null,
-	href: 'https://example.org/ew/2', website: null, classifications: [], whoHelps: ['Young people'], whatDoes: []
+	href: 'https://example.org/ew/2', website: null, whoHelps: ['Young people'], whatDoes: [],
+	accountsTo: '2026-03-31', insolvent: false, asOf: '2026-12-25'
 };
 
 describe('partnership fact table', () => {
@@ -48,6 +49,6 @@ describe('partnership fact table', () => {
 	it('writes a spreadsheet file that cannot run a formula from a charity name', () => {
 		const csv = comparisonCsv([compare(you, { ...peer, name: '=HYPERLINK("x")' })], {});
 		expect(csv.split('\r\n')[1]).toMatch(/^"'=HYPERLINK\(""x""\)",2,/);
-		expect(csv).toContain('Not checked');
+		expect(csv).toContain('Not compared');
 	});
 });

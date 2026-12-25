@@ -69,7 +69,7 @@
 		<ul>
 			{#each charities.slice(0, charityCount) as charity (charity.number)}
 				<li>
-					<a href="https://opencharities.uk/ew/{charity.number}" target="_blank" rel="noreferrer">{charity.name}</a>
+					<a href="/charity/ew/{charity.number}" target="_blank" rel="noreferrer">{charity.name}</a>
 					<span class="muted">
 						{charity.income === null ? 'income not published' : `${money(charity.income)} a year`}{found.has(charity.number) ? ' · in your search' : ''}
 					</span>

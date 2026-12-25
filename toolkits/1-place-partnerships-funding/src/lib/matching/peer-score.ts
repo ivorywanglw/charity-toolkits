@@ -84,7 +84,7 @@ export function searchWords(description: string, most = 6): string[] {
 }
 
 /** The searcher's words that say something about the work, or all of them if none does. */
-function tellingWords(text: string): string[] {
+export function tellingWords(text: string): string[] {
 	const words = [...keywords(text)];
 	const telling = words.filter((word) => !LEGAL_WORDS.has(word));
 	return telling.length ? telling : words;

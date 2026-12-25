@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { typedNumber } from '#lib/funding/identifiers.js';
 import { INCOME_PRESETS, RADIUS_OPTIONS } from '#lib/data/peers.js';
 import { findPeers, type PeerSearch } from '#lib/server/charity.js';
@@ -38,13 +39,15 @@ export type Filters = ReturnType<typeof readFilters>;
 async function search(filters: Filters): Promise<PeerSearch> {
 	const size = INCOME_PRESETS.find((p) => p.id === filters.size)!;
 	try {
-		return await findPeers({
-			...filters,
-			registeredAfter: filters.registeredAfter,
-			excludeSchoolPta: !filters.includeSchools,
-			incomeMin: size.min,
-			incomeMax: size.max
-		});
+		return await findPeers(
+			{
+				...filters,
+				excludeSchoolPta: !filters.includeSchools,
+				incomeMin: size.min,
+				incomeMax: size.max
+			},
+			env.DB as D1Database | undefined
+		);
 	} catch (error) {
 		console.error('Charity search failed', error);
 		return {
@@ -54,6 +57,7 @@ async function search(filters: Filters): Promise<PeerSearch> {
 			mapPoints: [],
 			tagsUsed: [],
 			totalCount: 0,
+			source: null,
 			searchError: 'The charity search failed. Try again in a moment.'
 		};
 	}

@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { detectCurrentLocation } from '#lib/client/location.js';
 	import { INCOME_PRESETS, PURPOSE_SUGGESTIONS, RADIUS_OPTIONS } from '#lib/data/peers.js';
-	import { plural } from '#lib/format.js';
+	import { day as registerDay, money, plural } from '#lib/format.js';
 	import type { Filters } from '../../routes/(toolkit)/+layout.server.ts';
 	import { sharedSearch } from './address.js';
 	import type { SavedWorkspace, ShortlistPeer } from './shortlist.js';
@@ -182,7 +182,14 @@
 					<button type="button" class="linkish" onclick={restoreShortlist}>Bring them back</button>
 				{/if}
 			{:else if workspace.searching}Searching the charity register…
-			{:else if focus}Searching as {focus.name}{themes.length ? `. Themes: ${themes.join(', ')}` : ''}
+			{:else if focus}
+				Searching as <a href={focus.href} target="_blank" rel="noreferrer">{focus.name}</a>
+				({focus.status === 'removed' ? 'removed from the register' : 'registered'}, {focus.income === null
+					? 'income not published'
+					: `${money(focus.income)}${focus.accountsTo ? ` in the year to ${registerDay(focus.accountsTo)}` : ' a year'}`}).
+				{#if focus.description}The register says: “{focus.description}”{/if}
+				From {focus.registerName}, {registerDay(focus.asOf)}.
+				{#if themes.length}Themes: {themes.join(', ')}.{/if}
 			{:else if themes.length}Themes we matched on: {themes.join(', ')}
 			{/if}
 		</p>

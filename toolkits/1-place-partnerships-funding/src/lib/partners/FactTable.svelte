@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Shortlisted charities side by side. One column each, one row per fact. */
 	import { CRITERIA, levelLabel } from '#lib/collaborate/match.js';
-	import { money } from '#lib/format.js';
+	import { day, money } from '#lib/format.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 	import { describeRatio, type Comparison, type You } from './compare.js';
 	import type { PairEvidence } from './evidence.js';
@@ -13,10 +13,9 @@
 	}: { rows: Comparison[]; you: You; evidence: Record<string, PairEvidence | null> } = $props();
 
 	const linked = $derived(
-		(['trustees', 'boroughs', 'funders'] as const).filter((key) => rows.some((r) => evidence[r.peer.id]?.[key]))
+		(['boroughs', 'funders'] as const).filter((key) => rows.some((r) => evidence[r.peer.id]?.[key]))
 	);
 	const LINKS = {
-		trustees: 'Trustees in common',
 		boroughs: 'London boroughs both name',
 		funders: 'Funders in common'
 	} as const;
@@ -52,6 +51,7 @@
 				{#each rows as { peer, incomeRatio } (peer.id)}
 					<td>
 						{peer.income === null ? 'Not published' : money(peer.income)}
+						{#if peer.income !== null && peer.accountsTo}<small>Year to {day(peer.accountsTo)}</small>{/if}
 						{#if describeRatio(incomeRatio)}<small>{describeRatio(incomeRatio)}</small>{/if}
 					</td>
 				{/each}
@@ -102,6 +102,7 @@
 					<td>
 						<a href={peer.href} target="_blank" rel="noreferrer">Register entry</a>{#if peer.website},
 							<a href={peer.website} target="_blank" rel="noreferrer">website</a>{/if}
+						{#if peer.asOf}<small>These facts are from the register on {day(peer.asOf)}.</small>{/if}
 					</td>
 				{/each}
 			</tr>

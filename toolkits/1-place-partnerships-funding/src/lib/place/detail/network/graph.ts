@@ -45,9 +45,9 @@ export const STATUS_DASH: Record<EdgeStatus, string> = {
 export const LOCATION_PROVENANCE: Provenance = {
 	source_id: 'workspace-registered-addresses',
 	title: 'Charity registered addresses (peer finder)',
-	publisher: 'OpenCharities (Charity Commission register)',
-	source_url: 'https://opencharities.uk/data',
-	licence: 'See source',
+	publisher: 'Charity Commission for England and Wales',
+	source_url: 'https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download',
+	licence: 'Open Government Licence v3.0',
 	attribution: 'Registered address, not a service location.',
 	retrieved_at: 'search time',
 	as_of: 'search time',

@@ -76,13 +76,13 @@ type Row = {
 	square_miles?: number | null;
 };
 
-type Active = {
+export type ActiveRegister = {
 	table: string;
 	registers: Partial<Record<Register, { as_of: string; registered: number; removed: number }>>;
 };
 
 /** The copy in use, or null when nobody has loaded one. */
-export async function activeRegister(db: D1Database | undefined): Promise<Active | null> {
+export async function activeRegister(db: D1Database | undefined): Promise<ActiveRegister | null> {
 	if (!db) return null;
 	let stored: { value: string } | null;
 	try {
@@ -91,7 +91,7 @@ export async function activeRegister(db: D1Database | undefined): Promise<Active
 		if (String(error).includes('no such table')) return null;
 		throw error;
 	}
-	const active = stored && (JSON.parse(stored.value) as Active);
+	const active = stored && (JSON.parse(stored.value) as ActiveRegister);
 	if (active && !/^register_[a-f0-9]{16}$/.test(active.table)) throw new Error('Invalid register table.');
 	return active;
 }
@@ -108,7 +108,7 @@ function official(register: Register, number: string, page: number | null): stri
 
 const list = (options: string | null) => options?.split('|') ?? [];
 
-function charity(row: Row, active: Active): RegisterCharity {
+function charity(row: Row, active: ActiveRegister): RegisterCharity {
 	const register = registerOf(row.id);
 	const digits = String(row.id - REGISTERS[register].offset);
 	const number = register === 'sc' ? `SC${digits.padStart(6, '0')}` : digits;
@@ -140,7 +140,7 @@ function charity(row: Row, active: Active): RegisterCharity {
 /** Null when the register has no such number. */
 export async function findCharity(
 	db: D1Database,
-	active: Active,
+	active: ActiveRegister,
 	register: Register,
 	number: string
 ): Promise<RegisterCharity | null> {
@@ -175,7 +175,7 @@ const MILES_PER_DEGREE = 69.09;
 /** Registered charities only: the best matches for the words, or the nearest when there are none. */
 export async function searchRegister(
 	db: D1Database,
-	active: Active,
+	active: ActiveRegister,
 	search: RegisterSearch
 ): Promise<{ charities: RegisterCharity[]; total: number }> {
 	const { near } = search;
