@@ -84,10 +84,32 @@ test('the map gives up on a background that will not load', async ({ page }) => 
 	expect(asked).toBeLessThan(100);
 });
 
+test('your charity stays on top, and the key shows the marks the map uses', async ({ page }) => {
+	// In the invented register, Marsh Lane shares its address with another charity.
+	await page.goto('/area?layers=peers,services&number=1000001&q=youth+football&postcode=E2+7DG&radius=5&p.feed=shropshire');
+	const own = page.getByRole('button', { name: 'Your charity: Marsh Lane Youth Club' });
+	await expect(own).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Charity from your search: Shared Office/ })).toBeAttached();
+	const onTop = await own.evaluate((mark) => {
+		const box = mark.getBoundingClientRect();
+		return mark.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+	});
+	expect(onTop).toBe(true);
+	const look = (selector: string) =>
+		page.locator(`${selector} svg`).evaluateAll((marks) =>
+			marks.map((m) => `${m.getAttribute('data-mark')} ${m.querySelector('g')!.getAttribute('fill')}`)
+		);
+	await expect(page.locator('.place-mark')).toHaveCount(1);
+	const key = await look('.map-overlay');
+	expect(key).toHaveLength(4);
+	expect(new Set(key.map((k) => k.split(' ')[0])).size).toBe(4);
+	expect([...new Set(await look('.map-mark'))].sort()).toEqual([...key].sort());
+});
+
 test('Partners compares any number of charities and counts shared trustees without naming them', async ({ page }) => {
 	await page.goto(`/partners?${SEARCH}`);
 	await page.getByRole('button', { name: 'Add the top 3 to compare' }).click();
-	await page.getByRole('button', { name: /^Compare/ }).click();
+	await page.getByRole('button', { name: /^Compare.*Bow Youth/ }).click();
 	await expect(page.getByRole('table').first().getByRole('columnheader')).toHaveCount(5);
 	await expect(page.getByText(/2 possible shared trustees/)).toBeVisible();
 	await expect(page.locator('body')).not.toContainText('Alex Example');

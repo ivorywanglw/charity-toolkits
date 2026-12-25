@@ -7,6 +7,7 @@ const charities = [
 	['1000001', 'Marsh Lane Youth Club', 82_000, 'E8 1DY', 51.545, -0.055, 'Hackney'],
 	['1000002', 'Riverside Football for All', 140_000, 'E2 7DG', 51.529, -0.069, 'Tower Hamlets'],
 	['1000003', 'Canal Street Young People', 61_000, 'E1 6AN', 51.517, -0.074, 'Tower Hamlets'],
+	['1000005', 'Shared Office Football Trust', 75_000, 'E8 1DY', 51.545, -0.055, 'Hackney'],
 	['1000004', 'Bow Youth Sports Project', 230_000, 'E3 5TU', 51.532, -0.032, 'Tower Hamlets']
 ].map(([number, name, income, postcode, lat, lng, district], i) => ({
 	number,
@@ -34,6 +35,8 @@ const charities = [
 		activities: 'Youth football and evening sessions for young people in east London.',
 		latest_income: income,
 		postcode,
+		lat,
+		lng,
 		website: `https://${number}.example.org`,
 		classifications: [{ type: 'What', description: 'Amateur sport' }],
 		trustees: i < 2 ? TRUSTEES.map((name) => ({ name })) : [{ name: `Trustee ${number}` }]
