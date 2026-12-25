@@ -24,11 +24,16 @@ const FILLER = new Set(
 		'essentials starter datacenter server and for mac r'
 	).split(' '),
 );
-/** Words that can stand before a product's name. "WPS Office" and "Norton for Windows" are neither. */
-const LEAD = new Set(
-	'microsoft ms our old x with on running laptop laptops pc pcs computer computers desktop desktops'.split(
-		' ',
-	),
+/**
+ * Words before a name that show it is something else: "WPS Office 2019", "Norton for Windows 10".
+ * Anything else may come first, such as a make or a room. A missed warning is worse than an extra one.
+ */
+const OTHER_PRODUCT = new Set('for wps libre open polaris softmaker box post'.split(' '));
+/** A product with a one-word name is too easy to confuse, so only these may come before it. */
+const MAKER = new Set(['microsoft', 'ms']);
+/** Software that has "Server" and a year in its own name, and is not Windows Server. */
+const OTHER_SERVER = new Set(
+	'windows sql exchange sharepoint project report filemaker foundation'.split(' '),
 );
 const TAIL = new Set(
 	'licence licences license licenses user users seat seats subscription'.split(' '),
@@ -44,7 +49,11 @@ function wordsIn(name: string): string[] {
 		.toLowerCase()
 		.replace(/\bwin(?:dows)?(?=[\s\d-]|xp|vista|server|$)/g, 'windows ')
 		.replace(/\bms(?=office|exchange)/g, '')
-		.replace(/^((?:microsoft|ms) )?server (?=(?:[a-z]+ )*20\d\d)/, 'windows server ')
+		// People often leave out "Windows" before "Server 2012".
+		.replace(
+			/(?:\b([a-z]+)\s+)?\bserver\s+(?=(?:(?:standard|datacenter|essentials)\s+)?20\d\d)/g,
+			(all, before) => (OTHER_SERVER.has(before) ? all : `${before ?? ''} windows server `),
+		)
 		.replace(/[&/+]/g, ' and ')
 		.replace(/[,;:()[\]–—]|\s-+\s/g, ` ${BREAK} `);
 	return text.match(/[a-z]+|\d+(?:\.\d+)*|\|/g) ?? [];
@@ -52,9 +61,10 @@ function wordsIn(name: string): string[] {
 
 /** True when the product starts at `start`: its words in order, with only filler between them. */
 function startsAt(typed: string[], start: number, words: string[]): boolean {
+	if (typed[start] !== words[0]) return false;
 	const before = typed[start - 1];
-	const canStart = before === undefined || before === BREAK || LEAD.has(before) || isNumber(before);
-	if (!canStart || typed[start] !== words[0]) return false;
+	if (before && OTHER_PRODUCT.has(before)) return false;
+	if (words.length === 1 && before && before !== BREAK && !MAKER.has(before)) return false;
 	let at = start + 1;
 	for (const word of words.slice(1)) {
 		while (typed[at] !== word) {
@@ -72,20 +82,17 @@ function startsAt(typed: string[], start: number, words: string[]): boolean {
 	// One word is weak evidence, so nothing else may follow: "Publisher licence for songs".
 	return (
 		words.length > 1 ||
-		typed
-			.slice(at)
-			.every((w) => w === BREAK || isNumber(w) || FILLER.has(w) || LEAD.has(w) || TAIL.has(w))
+		typed.slice(at).every((w) => w === BREAK || isNumber(w) || FILLER.has(w) || TAIL.has(w))
 	);
 }
 
-/** If several products match, the one with the most words wins. */
+/** Every product the entry names. "Windows 10 and Office 2016" is two. */
 export function findSupportIn<T extends Pick<SupportDate, 'words' | 'unlessWords'>>(
 	products: T[],
 	name: string,
-): T | undefined {
+): T[] {
 	const typed = wordsIn(name);
 	return products
 		.filter(({ words }) => typed.some((_, start) => startsAt(typed, start, words)))
-		.filter(({ unlessWords }) => !unlessWords.some((word) => typed.includes(word)))
-		.sort((a, b) => b.words.length - a.words.length)[0];
+		.filter(({ unlessWords }) => !unlessWords.some((word) => typed.includes(word)));
 }

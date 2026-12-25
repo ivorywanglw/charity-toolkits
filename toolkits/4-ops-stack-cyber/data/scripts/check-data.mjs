@@ -140,13 +140,13 @@ function checkSupport() {
 			fail(where, 'its version is missing from words, so it would match every version');
 		}
 		if (!isLink(product.url)) fail(where, 'link is not a clean https address');
-		if (findSupportIn(products, product.name)?.id !== product.id)
+		if (findSupportIn(products, product.name)[0]?.id !== product.id)
 			fail(where, 'its own name does not find it');
 		checkRead(where, product.checked, SUPPORT_DAYS);
 	}
 	for (const { file, supportEnds = {} } of read('test-files/expected.json').cases) {
 		for (const [name, expected] of Object.entries(supportEnds)) {
-			const found = findSupportIn(products, name)?.supportEnds ?? null;
+			const found = findSupportIn(products, name)[0]?.supportEnds ?? null;
 			if (found !== expected)
 				fail(`${file} "${name}"`, `support ends ${found}, expected ${expected}`);
 		}

@@ -152,12 +152,12 @@ export interface SupportEnd {
 /** Software whose maker has stopped fixing security faults, or will within a year. */
 export function findSupportEnds(tools: Tool[], today: string): SupportEnd[] {
 	return tools
-		.flatMap((tool): SupportEnd[] => {
-			const product = findSupport(tool.name);
-			if (!product || daysBetween(today, product.supportEnds) > SUPPORT_WINDOW_DAYS) return [];
+		.flatMap((tool) => findSupport(tool.name).map((product) => ({ tool, product })))
+		.filter(({ product }) => daysBetween(today, product.supportEnds) <= SUPPORT_WINDOW_DAYS)
+		.map(({ tool, product }): SupportEnd => {
 			const until = product.paidUpdatesUntil;
 			const paid = !until ? 'none' : until < today ? 'ended' : 'available';
-			return [{ tool, product, ended: product.supportEnds < today, paid }];
+			return { tool, product, ended: product.supportEnds < today, paid };
 		})
 		.sort((a, b) => a.product.supportEnds.localeCompare(b.product.supportEnds));
 }

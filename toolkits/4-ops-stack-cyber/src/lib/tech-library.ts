@@ -141,6 +141,6 @@ export function sameName(a: string, b: string): boolean {
 
 export const supportDates: SupportDate[] = supportData.products;
 
-export function findSupport(name: string): SupportDate | undefined {
+export function findSupport(name: string): SupportDate[] {
 	return findSupportIn(supportDates, name);
 }

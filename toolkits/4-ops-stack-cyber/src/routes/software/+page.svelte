@@ -123,7 +123,7 @@
 		<h2>Security updates</h2>
 		{#if unsupported.length}
 			<ul>
-				{#each unsupported as end (end.tool.id)}
+				{#each unsupported as end, index (index)}
 					<li>
 						{describeSupportEnd(end)}
 						{end.product.note ?? ''}

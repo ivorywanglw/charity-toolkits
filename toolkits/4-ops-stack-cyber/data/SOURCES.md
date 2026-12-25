@@ -60,7 +60,7 @@ Every confirmed offer starts "You may qualify for", because only the seller deci
 
 ## Matching a product to a support date
 
-A product matches when its `words` are in what the charity typed, in order, with only edition words such as "Home and Business" between them, and none of its `unlessWords`. The name must also start the entry or follow a word such as "Microsoft" or "laptop", so "WPS Office 2019" and "Norton for Windows 10" do not match. A short version number after a comma counts as a quantity: "Windows Pro, 10 licences". "Win10", "MSOffice2010" and "Server 2012" are understood. If several products match, the one with the most words wins. `src/lib/support-match.ts` does this for the app and for `scripts/check-data.mjs`.
+A product matches when its `words` are in what the charity typed, in order, with only edition words such as "Home and Business" between them, and none of its `unlessWords`. Any word may come first, such as a make or a room, except a few that show it is something else: "WPS Office 2019", "Norton for Windows 10". A missed warning is worse here than an extra one. A short version number after a comma counts as a quantity: "Windows Pro, 10 licences". "Win10", "MSOffice2010" and "Server 2012" are understood, and one entry can name several products. `src/lib/support-match.ts` does this for the app and for `scripts/check-data.mjs`.
 
 The list covers few products, so the app says that no warning does not mean a tool is supported.
 

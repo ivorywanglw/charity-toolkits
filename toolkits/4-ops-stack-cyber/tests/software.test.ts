@@ -184,73 +184,63 @@ it('finds software whose security updates have stopped or stop within a year', (
 	]);
 });
 
-it('recognises old Windows and Office however they are typed', () => {
-	const ended = (name: string) => findSupportEnds([tool(name)], TODAY)[0]?.product.id;
-	expect(
-		Object.fromEntries(
-			[
-				'Windows 7',
-				'Windows 8',
-				'Windows 8.1 Pro',
-				'Windows10',
-				'Win 10',
-				'win10 pro',
-				'Windows Pro 10',
-				'Windows 10 and 11',
-				'WinXP',
-				'Windows Server 2008 R2',
-				'MSOffice2010',
-				'Office 2010',
-				'Windows 11 - 10 licences',
-				'Windows Server 2022 (7 users)',
-				'Windows 11/10',
-				'Windows 7 (old laptops)',
-				'Laptops with Windows 7',
-				'Server 2012 R2',
-				'Microsoft Office (2010)',
-				'Winter 10 appeal',
-				'Affinity Publisher',
-				'Publisher licence for songs',
-				'WPS Office 2019',
-				'Office chairs 2021',
-				'SQL Server 2012',
-				'Norton 360 for Windows 10 users',
-				'Windows Pro, 10 licences',
-				'Windows, 7 PCs',
-				'Office 365',
-			].map((name) => [name, ended(name)]),
-		),
-	).toEqual({
-		'Windows 7': 'windows-7',
-		'Windows 8': 'windows-8',
-		'Windows 8.1 Pro': 'windows-8.1',
-		Windows10: 'windows-10',
-		'Win 10': 'windows-10',
-		'win10 pro': 'windows-10',
-		'Windows Pro 10': 'windows-10',
-		'Windows 10 and 11': 'windows-10',
-		WinXP: 'windows-xp',
-		'Windows Server 2008 R2': 'windows-server-2008',
-		MSOffice2010: 'office-2010',
-		'Office 2010': 'office-2010',
-		'Windows 11 - 10 licences': undefined,
-		'Windows Server 2022 (7 users)': undefined,
-		'Windows 11/10': 'windows-10',
-		'Windows 7 (old laptops)': 'windows-7',
-		'Laptops with Windows 7': 'windows-7',
-		'Server 2012 R2': 'windows-server-2012',
-		'Microsoft Office (2010)': 'office-2010',
-		'Winter 10 appeal': undefined,
-		'Affinity Publisher': undefined,
-		'Publisher licence for songs': undefined,
-		'WPS Office 2019': undefined,
-		'Office chairs 2021': undefined,
-		'SQL Server 2012': undefined,
-		'Norton 360 for Windows 10 users': undefined,
-		'Windows Pro, 10 licences': undefined,
-		'Windows, 7 PCs': undefined,
-		'Office 365': undefined,
+describe('old Windows and Office, however they are typed', () => {
+	const ended = (name: string) =>
+		findSupportEnds([tool(name)], TODAY)
+			.map(({ product }) => product.id)
+			.sort();
+
+	it.each([
+		['Windows 7', 'windows-7'],
+		['Windows 8', 'windows-8'],
+		['Windows 8.1 Pro', 'windows-8.1'],
+		['Windows10', 'windows-10'],
+		['Win 10', 'windows-10'],
+		['win10 pro', 'windows-10'],
+		['Windows Pro 10', 'windows-10'],
+		['Windows 10 and 11', 'windows-10'],
+		['Windows 11/10', 'windows-10'],
+		['Windows 11 and Windows 10', 'windows-10'],
+		['Windows 11/Windows 10', 'windows-10'],
+		['Dell Windows 10', 'windows-10'],
+		['Lenovo ThinkPad Windows 10 Pro', 'windows-10'],
+		['Refurbished Windows 10 laptops', 'windows-10'],
+		['Volunteer Windows 10 laptops', 'windows-10'],
+		['Reception Windows 7', 'windows-7'],
+		['Operating system Windows 10', 'windows-10'],
+		['Laptops with Windows 7', 'windows-7'],
+		['Windows 7 (old laptops)', 'windows-7'],
+		['WinXP', 'windows-xp'],
+		['File server Windows Server 2012', 'windows-server-2012'],
+		['Server 2012 R2', 'windows-server-2012'],
+		['File server 2012', 'windows-server-2012'],
+		['Windows Server 2008 R2', 'windows-server-2008'],
+		['Exchange Server 2013', 'exchange-server-2013'],
+		['MSOffice2010', 'office-2010'],
+		['Office 2010', 'office-2010'],
+		['Microsoft Office (2010)', 'office-2010'],
+		['MS Publisher 2019', 'publisher'],
+	])('flags %s', (name, id) => expect(ended(name)).toEqual([id]));
+
+	it('flags each product in one entry', () => {
+		expect(ended('Windows 10 and Office 2016')).toEqual(['office-2016', 'windows-10']);
+		expect(ended('Windows 7 and 10')).toEqual(['windows-10', 'windows-7']);
 	});
+
+	it.each([
+		'Windows 11 - 10 licences',
+		'Windows Pro, 10 licences',
+		'Windows, 7 PCs',
+		'Windows Server 2022 (7 users)',
+		'Winter 10 appeal',
+		'Office 365',
+		'Affinity Publisher',
+		'Publisher licence for songs',
+		'WPS Office 2019',
+		'Office chairs 2021',
+		'SQL Server 2012',
+		'Norton 360 for Windows 10 users',
+	])('says nothing about %s', (name) => expect(ended(name)).toEqual([]));
 });
 
 it('does not offer paid updates that have stopped', () => {

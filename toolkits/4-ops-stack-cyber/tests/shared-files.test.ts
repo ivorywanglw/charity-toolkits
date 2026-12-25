@@ -54,7 +54,7 @@ describe.each(cases)('$file', (expected) => {
 		const offers = findOffers(tools).map(({ tool }) => tool.name);
 		for (const name of expected.noOfferFor ?? []) expect(offers).not.toContain(name);
 		for (const [name, date] of Object.entries(expected.supportEnds ?? {})) {
-			expect(findSupport(name)?.supportEnds ?? null).toBe(date);
+			expect(findSupport(name).map(({ supportEnds }) => supportEnds)).toEqual(date ? [date] : []);
 		}
 	});
 });
