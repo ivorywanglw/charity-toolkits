@@ -1,4 +1,5 @@
 import { charityNumberOf } from './charity-number';
+import { findCovers } from './covers';
 import { namesPeople } from '../data/check';
 import { findInText } from './identifiers';
 import {
@@ -198,7 +199,7 @@ function roundedAway(project: Project, figure: PairFigure): string | null {
 	// “100%” and “0” say everyone and no difference, so being close is not enough.
 	const saysAll = shown.value === 0 || shown.text === '100%';
 	if ((isClose && !saysAll) || shown.text === exact.text) return null;
-	return `“${figure.label}” is ${exact.text} in your data, but this report prints ${shown.text}, because it is worked out from rounded numbers. If that would mislead the funder, give the two numbers instead.`;
+	return `“${figure.label}” is ${exact.text} in your data, but this report prints ${shown.text}, because it is worked out from rounded numbers. If that would mislead the funder, leave it out or explain it in your own words.`;
 }
 
 export function basisText(project: Project, figure: Figure): string {
@@ -221,7 +222,8 @@ export function basisText(project: Project, figure: Figure): string {
 export function buildReport(
 	project: Project,
 	template: Template,
-	withheld: ReadonlyMap<string, Withheld>
+	withheld: ReadonlyMap<string, Withheld>,
+	{ questions, isTooMuch } = findCovers(project, figuresShown(project))
 ): Report {
 	const notes: Note[] = [];
 	const problems: Problem[] = [];
@@ -363,6 +365,18 @@ export function buildReport(
 		const isShown = notes.some(({ figureId }) => figureId === figure.id);
 		const text = isShown && !withheld.has(figure.id) && roundedAway(project, figure);
 		if (text) problems.push({ level: 'check', questionKey: null, text });
+	}
+
+	const isHere = ({ id }: Figure) => notes.some(({ figureId }) => figureId === id);
+	if (isTooMuch) {
+		const text =
+			'These reports show so many tables that this page cannot check how they overlap. Take some of them out.';
+		problems.push({ level: 'stop', questionKey: null, text });
+	}
+	for (const { part, whole, answer } of questions) {
+		if (answer !== null || !(isHere(part.figure) || isHere(whole))) continue;
+		const text = `Say which rows of “${whole.label}” are counted again in “${part.figure.label}”. The question is above the reports.`;
+		problems.push({ level: 'stop', questionKey: null, text });
 	}
 
 	const blank = answers.filter((answer) => answer.plain === '');

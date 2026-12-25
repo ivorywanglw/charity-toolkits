@@ -147,6 +147,51 @@ test('fills two funders’ age groups without giving a small one away @phone', a
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
+test('asks which rows a table splits up when the numbers cannot say @phone', async ({ page }) => {
+	await page.goto('/');
+	const panel = page.getByRole('region', { name: 'New figure' });
+	const add = async (file: string, name: string, text: string) => {
+		await step(page, 'Add your data').click();
+		await addFile(page, file, text);
+		await step(page, 'Choose figures').click();
+		if (file !== 'ages.csv') await page.getByRole('combobox', { name: /^File/ }).selectOption(file);
+		await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
+		await panel.getByRole('radio', { name: /A breakdown/ }).check();
+		await panel.getByLabel('What does it count?').selectOption('people');
+		await panel.getByLabel('Name', { exact: true }).fill(name);
+		await panel.getByRole('button', { name: 'Add figure' }).click();
+	};
+	await add('ages.csv', 'Ages', 'Age,People\nUnder 25,7\n25 to 64,17\nOver 64,17\n');
+	await add('gender.csv', 'Under 65 by gender', 'Gender,People\nWomen,23\nMen,1\n');
+
+	await step(page, 'Write answers').click();
+	await page.getByLabel('Organisation').fill('Elm Street Centre');
+	await page.getByRole('checkbox', { name: /National Lottery/ }).check();
+	const show = page.getByLabel('Show a figure below the text');
+	await show.nth(0).selectOption('Ages');
+	await show.nth(1).selectOption('Under 65 by gender');
+	await step(page, 'Check and download').click();
+
+	const report = lottery(page);
+	await expect(report.getByText('Say which rows of “Ages” are counted again')).toBeVisible();
+	const hidden = report.getByRole('row').filter({ hasText: '[c]' });
+	await expect(hidden).toHaveCount(1);
+	const question = page.getByRole('region', { name: 'Do these tables count the same people?' });
+	const save = question.getByRole('button', { name: 'Save answer' });
+	await question.getByRole('checkbox', { name: /25 to 64/ }).check();
+	await expect(question.getByText('These rows do not add up')).toBeVisible();
+	await expect(save).toBeDisabled();
+	await question.getByRole('checkbox', { name: /Under 25/ }).check();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+	await save.click();
+	await expect(question.getByText('Under 25, 25 to 64')).toBeVisible();
+	await expect(report.getByText('Say which rows')).toBeHidden();
+	// The 24 people under 65 less the 23 women would leave the one man.
+	await expect(hidden).toHaveCount(2);
+	await question.getByRole('button', { name: /^Change/ }).click();
+	await expect(report.getByText('Say which rows')).toBeVisible();
+});
+
 test('asks where a group belongs before it is added to a funder’s', async ({ page }) => {
 	await page.goto('/');
 	await addFile(

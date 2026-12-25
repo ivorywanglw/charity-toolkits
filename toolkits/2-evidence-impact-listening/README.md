@@ -54,12 +54,14 @@ This is decided across all the chosen reports together. A report you download, o
 
 Figures can hold up to 500 numbers of people together. More could freeze the page while it works out what to withhold.
 
-This lowers the risk of identifying someone. It does not remove it. Our random attacks found nothing in what most reports print. They did find something when one table splits up rows of another, as below.
+This lowers the risk of identifying someone. It does not remove it. Our random attacks find nothing in what reports print, which is evidence and not proof.
 
-In these cases withholding misses something, so **only rounding is left, and it does not always hide a group of one**. Say that age groups of 7, 17 and 17 are printed as 5, 15 and 15, and that a second table splits up the first two into 25 women and `[c]` men. The first two are at most 7 and 17, which is 24 people. The women are at least 23. That leaves one man. The page cannot tell from the numbers whether the second table covers the first two groups or the first and the third.
+**When one table splits up another.** Girls and boys can split up "Children 60", and a reader sees that from the headings. If only some rows add up to the other table, the page takes it that those are meant. If several sets of rows do, it asks you in step 4, and no report can be marked as checked until you answer. A wrong answer can give a small number away. It asks only about breakdowns and totals of people, and only when one of the tables has a small or hidden number.
+
+In these cases withholding misses something, so **only rounding is left, and it does not always hide a group of one**. A reader knows that 5 stands for 5 to 7 and 25 for 23 to 27, and the ends of such ranges can meet.
 
 - **A row with a new name and new numbers.** If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. A row that changed in both ways has no match. Keep some names the same, and add a new period as a file of its own.
-- **A table that splits up another.** Girls and boys can split up "Children 60". The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. It also recognises a table that splits up several rows together, if only those rows fit and neither table has more than 100 numbers. Otherwise it does not. [Ticket 14](../../.scratch/2-evidence-impact-listening/issues/14-ask-what-a-table-splits-up.md) will ask you.
+- **A table that splits up another but does not add up to it**, because someone was left out of one of them or a number was corrected. The page does not ask then.
 - **Two counts that differ by a few people**, when nothing in your file shows that one group is part of the other.
 
 These gaps have no second protection:

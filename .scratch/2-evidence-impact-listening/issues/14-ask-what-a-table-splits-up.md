@@ -4,12 +4,12 @@
 
 **Blocked by:** 13
 
-**Status:** ready-for-agent
+**Status:** claimed
 
-- [ ] The page asks only when a small or hidden number could be worked out and the numbers alone do not settle which rows belong together.
-- [ ] The person can choose one row, several rows, everyone or none of them. The answer is kept in the saved work, and asked again if either file changes.
-- [ ] A report cannot be marked as checked while the question is open.
-- [ ] The code quality reviewer's attack on printed text, `printed-two-tables`, finds nothing once the question is answered.
+- [x] The page asks only when a small or hidden number could be worked out and the numbers alone do not settle which rows belong together.
+- [x] The person can choose one row, several rows, everyone or none of them. The answer is kept in the saved work, and asked again if either file changes.
+- [x] A report cannot be marked as checked while the question is open.
+- [x] The code quality reviewer's attack on printed text, `printed-two-tables`, finds nothing once the question is answered.
 - [ ] Both reviewers find no way to work out a small group. Then the notice against real data can come down, with ticket 11.
 
 ## Comments
