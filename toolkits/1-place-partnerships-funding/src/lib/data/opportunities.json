@@ -321,7 +321,8 @@
       "amount": {
         "min": 1000,
         "max": 40000,
-        "basis": "annual"
+        "basis": "annual",
+        "years": 3
       },
       "countries": [
         "England",
@@ -366,7 +367,8 @@
       "amount": {
         "min": 1000,
         "max": 40000,
-        "basis": "annual"
+        "basis": "annual",
+        "years": 3
       },
       "countries": [
         "England",
@@ -689,7 +691,8 @@
     "conditions": {
       "amount": {
         "max": 3000,
-        "basis": "annual"
+        "basis": "annual",
+        "years": 3
       },
       "countries": [
         "England",
@@ -737,7 +740,8 @@
       "amount": {
         "min": 10000,
         "max": 40000,
-        "basis": "typical"
+        "basis": "typical",
+        "years": 4
       }
     },
     "quotes": [
@@ -1296,7 +1300,8 @@
       "amount": {
         "min": 1000,
         "max": 5000,
-        "basis": "annual"
+        "basis": "annual",
+        "years": 3
       },
       "incomeMax": 500000,
       "toConfirm": "Check the three target groups, and that you have a year of independently examined accounts and no current grant from this charity."
@@ -2238,7 +2243,8 @@
       "amount": {
         "min": 5000,
         "max": 20000,
-        "basis": "annual"
+        "basis": "annual",
+        "years": 5
       },
       "countries": [
         "Scotland"
@@ -2273,7 +2279,8 @@
       "amount": {
         "min": 20000,
         "max": 50000,
-        "basis": "annual"
+        "basis": "annual",
+        "years": 5
       },
       "countries": [
         "Scotland"

@@ -9,7 +9,7 @@ import unittest
 
 from scripts.refresh_funder_data import snapshot, summary_count, verify_change
 from scripts.import_funder_snapshot import verify_snapshot, obsolete_tables
-from scripts.check_funding_sources import check_programmes, page_text, summary
+from scripts.check_funding_sources import check_failed, check_programmes, page_text, summary
 
 
 class RefreshTest(unittest.TestCase):
@@ -77,9 +77,25 @@ class RefreshTest(unittest.TestCase):
         self.assertIn('“We are closed” Nothing similar', summary(report))
         pages['https://example.org/wait'] = page('Checking your browser. Please wait a moment.')
         self.assertEqual(reasons('2026-12-05', quotes=[{'text': 'Open', 'url': 'https://example.org/wait'}])[0], ['page_not_read'])
+        for ended in ('This programme has ended.', 'The programme has been withdrawn.', 'The fund is fully committed.',
+                      'We have discontinued this fund.', 'This fund has finished.', 'We no longer run this fund.'):
+            pages['https://example.org/ended'] = page(ended)
+            self.assertEqual(reasons('2026-12-05', quotes=[{'text': 'Open', 'url': 'https://example.org/ended'}])[0], ['words_gone'], ended)
         _, report = reasons('2026-12-05', quotes=[{'text': 'Apply at almost any time.'}])
         self.assertIn('The closest words there now: “Apply at any time.”', summary(report))
         with self.assertRaisesRegex(ValueError, 'too little'): page_text(b'<p>Please turn on JavaScript</p>', 'text/html')
+
+
+    def test_a_check_that_read_too_little_fails(self):
+        def failed(unread, of, **row):
+            rows = [{'status': 'open', 'reasons': ['page_not_read'] if i < unread else []} for i in range(of)]
+            return check_failed({'programmes': [{**rows[0], **row}, *rows[1:]]})
+        self.assertFalse(failed(20, 65))
+        self.assertTrue(failed(22, 65))
+        self.assertTrue(failed(65, 65))
+        self.assertTrue(failed(0, 65, reasons=['words_gone']))
+        self.assertTrue(failed(0, 65, reasons=['review_due']))
+        self.assertFalse(failed(0, 65, reasons=['review_due'], status='closed'))
 
 
 if __name__ == '__main__': unittest.main()

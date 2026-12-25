@@ -295,11 +295,19 @@ def rounded(value):
     return None if value is None else int(round(value))
 
 
+def day_after(end: dt.date, years: int) -> dt.date:
+    """The first day of the period of so many years that finishes on `end`."""
+    try:
+        same_day = end.replace(year=end.year - years)
+    except ValueError:  # 29 February
+        same_day = end.replace(year=end.year - years, day=28)
+    return same_day + dt.timedelta(days=1)
+
+
 def prepare_recent(con, as_of: str) -> dict:
     """Awards in the last five years, with the recipient's income when each award was made."""
     end = dt.date.fromisoformat(as_of)
-    start = (end + dt.timedelta(days=1)).replace(year=end.year - 5)
-    new_since = (end + dt.timedelta(days=1)).replace(year=end.year - 2)
+    start, new_since = day_after(end, 5), day_after(end, 2)
     con.execute(f'''
         CREATE TABLE recent AS
         WITH a AS (SELECT * FROM award WHERE day >= DATE '{start}'),
@@ -339,7 +347,8 @@ def describe_funders(con, window: dict) -> list[dict]:
                count(*) FILTER (open_call = 'Yes'), count(*) FILTER (open_call = 'No'),
                median(length) FILTER (charity AND length BETWEEN 1 AND 120),
                count(length) FILTER (charity AND length BETWEEN 1 AND 120),
-               count(*) FILTER (grant_type = 'For regrant')
+               count(*) FILTER (grant_type = 'For regrant'),
+               count(*) FILTER (charity AND grant_type IS DISTINCT FROM 'For regrant')
         FROM recent JOIN (  -- the name used most often
           SELECT funder_id, funder_name AS name, funder_type AS kind FROM recent GROUP BY 1, 2, 3
           QUALIFY row_number() OVER (PARTITION BY funder_id ORDER BY count(*) DESC, name, kind) = 1) n USING (funder_id)
@@ -374,9 +383,9 @@ def describe_funders(con, window: dict) -> list[dict]:
 
     funders = []
     for (fid, name, kind, awards, gbp, c_awards, c_gbp, recipients, charities, spread, last, c_last,
-         yes, no, months, with_months, regrant) in facts:
+         yes, no, months, with_months, regrant, in_spread) in facts:
         new = newcomers.get(fid)
-        enough = c_awards >= MIN_AWARDS_FOR_TYPICAL and spread
+        enough = in_spread >= MIN_AWARDS_FOR_TYPICAL
         funders.append({
             'id': fid, 'name': tidy_name(name), 'type': kind,
             'awards_5y': awards, 'gbp_5y': rounded(gbp), 'recipients_5y': recipients,
