@@ -27,4 +27,5 @@
   | 1,000 | 20.7 | 6% | 7% |
 
 - The function reviewer's test: change a 1 to a 0 in made-up tables, and compare where `[c]` appears. In 83% of 4,500 tables it is the same. Before, it nearly always differed in a table with its total and no other small group. Changing a 1 to a 2 gives the same places in 91%. The rest comes from sums that match by chance.
-- With the code quality reviewer's test for a reader who knows the code, 613 of 622 groups of one could also have been none. The other 9 all sit beside a group of exactly 4. The page also protects against a reader who was told every zero, and that reader needs one more number withheld there.
+- With the code quality reviewer's test for a reader who knows the code, 613 of 622 groups of one could also have been none. Of the other 9, 8 sit beside a group of exactly 4, and one beside a group of 2. The page also protects against a reader who was told every zero, and that reader needs one more number withheld there.
+- In [Pull request 64](https://github.com/ivorywanglw/charity-toolkits/pull/64).
