@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { contactIn } from '#lib/charity/clean.js';
 	import { personalDataIn } from '#lib/charity/personal-data.js';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import {
@@ -28,7 +29,7 @@
 	]);
 	const errors = $derived.by(() => {
 		const found: Partial<
-			Record<'title' | 'says' | 'ownerRole' | 'lastReviewedOn' | 'months', string>
+			Record<'title' | 'says' | 'ownerRole' | 'location' | 'lastReviewedOn' | 'months', string>
 		> = {};
 		if (!form.title.trim()) found.title = 'Give the document a title.';
 		const inTitle = personalDataIn(form.title);
@@ -37,6 +38,9 @@
 		if (inSays) found.says = `Take out what looks like ${inSays}. Name a role instead.`;
 		const personal = personalDataIn(form.ownerRole);
 		if (personal) found.ownerRole = `This looks like ${personal}. Use a role, such as Treasurer.`;
+		const inLocation = contactIn(form.location);
+		if (inLocation)
+			found.location = `Take out what looks like ${inLocation}. Name a folder instead.`;
 		if (form.lastReviewedOn && form.lastReviewedOn > charity.today)
 			found.lastReviewedOn = 'The last review cannot be in the future.';
 		const months = form.reviewEveryMonths;
@@ -214,9 +218,11 @@
 					bind:value={form.location}
 					maxlength={LIMITS.location}
 					autocomplete="off"
-					aria-describedby="{uid}-location-hint"
+					aria-invalid={Boolean(shown('location'))}
+					aria-describedby="{uid}-location-hint {shown('location') ? `${uid}-location-error` : ''}"
 				/>
 				<p class="hint" id="{uid}-location-hint">A web address, or a folder name.</p>
+				{@render problem('location')}
 			</div>
 		</div>
 

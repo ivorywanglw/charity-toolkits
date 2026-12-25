@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test';
+
+/** Browsers trust localhost as if it had HTTPS, so this gives the same server another name. */
+const SITE = 'http://board.test:4173';
+
+test.use({ launchOptions: { args: ['--host-resolver-rules=MAP board.test localhost'] } });
+
+test('works on a host without HTTPS, and lets nothing out', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	for (const path of [
+		'/',
+		'/rules/reporting/',
+		'/reviews/',
+		'/induction/',
+		'/charity/',
+		'/about/'
+	]) {
+		await page.goto(SITE + path);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	}
+	expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
+
+	await page.goto(`${SITE}/reviews/`);
+	await page.getByRole('button', { name: 'Add a document' }).click();
+	await page.getByLabel('Title').fill('Reserves policy');
+	await page.getByRole('button', { name: 'Add it' }).click();
+	await expect(page.getByRole('row', { name: /Reserves policy/ })).toBeVisible();
+	expect(errors).toEqual([]);
+
+	const blocked = await page.evaluate(async () => {
+		const violation = new Promise<string>((resolve) =>
+			document.addEventListener('securitypolicyviolation', (event) =>
+				resolve(event.effectiveDirective)
+			)
+		);
+		await fetch('https://example.org/').catch(() => undefined);
+		return violation;
+	});
+	expect(blocked).toBe('connect-src');
+});

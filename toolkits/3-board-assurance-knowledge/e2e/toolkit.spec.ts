@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { loadExample } from './helpers.js';
 
 test('finds the rules on paying a trustee, with the regulator’s words', async ({ page }) => {
@@ -185,9 +185,14 @@ test('keeps no words of a removed document, and can still withdraw its records',
 	expect(JSON.stringify(file)).not.toContain('Grievance');
 });
 
+/** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */
+async function saveBroken(page: Page, text: string) {
+	await page.goto('/licences.txt');
+	await page.evaluate((copy) => localStorage.setItem('board-toolkit/1', copy), text);
+}
+
 test('deletes everything, a copy that it could not read included', async ({ page }) => {
-	await page.goto('/about/');
-	await page.evaluate(() => localStorage.setItem('board-toolkit/1', '{"half a file'));
+	await saveBroken(page, '{"half a file');
 	await page.goto('/charity/');
 	await page.getByRole('button', { name: 'Delete everything' }).click();
 	await page.getByRole('button', { name: 'Delete it' }).click();
@@ -198,8 +203,7 @@ test('deletes everything, a copy that it could not read included', async ({ page
 });
 
 test('keeps a saved copy that it cannot read', async ({ page }) => {
-	await page.goto('/about/');
-	await page.evaluate(() => localStorage.setItem('board-toolkit/1', '{"half a file'));
+	await saveBroken(page, '{"half a file');
 	await page.goto('/charity/');
 	await expect(page.getByRole('alert')).toContainText('cannot be read');
 	await page.getByLabel('Name').fill('New name');
@@ -209,6 +213,92 @@ test('keeps a saved copy that it cannot read', async ({ page }) => {
 	const download = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Download the unreadable copy' }).click();
 	expect(await readFile(await (await download).path(), 'utf8')).toBe('{"half a file');
+});
+
+test('keeps both when a second copy cannot be read', async ({ page }) => {
+	for (const broken of ['{"first', '{"second']) {
+		await saveBroken(page, broken);
+		await page.goto('/about/');
+		await expect(page.getByRole('alert')).toContainText('cannot be read');
+	}
+	await page.goto('/charity/');
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download the unreadable copy' }).click();
+	const kept = await readFile(await (await download).path(), 'utf8');
+	expect(kept).toBe('{"first\n\n{"second');
+});
+
+test('restores a copy without what the forms would refuse, and says so', async ({ page }) => {
+	await loadExample(page);
+	const saved = await page.evaluate(() => {
+		const data = JSON.parse(localStorage.getItem('board-toolkit/1')!);
+		Object.assign(data.items[0], { ownerRole: 'jo@example.org', lastReviewedOn: '2062-01-01' });
+		return JSON.stringify(data);
+	});
+	await page.goto('/charity/');
+	await page
+		.getByLabel('Restore a copy')
+		.setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(saved) });
+	await page.getByRole('button', { name: 'Replace it' }).click();
+	const status = page.getByRole('status').filter({ hasText: 'The file has been restored.' });
+	await expect(status).toContainText('the owner looks like an email address');
+	await expect(status).toContainText('the last review is in the future');
+	const stored = await page.evaluate(() => localStorage.getItem('board-toolkit/1'));
+	expect(stored).not.toContain('jo@example.org');
+	expect(stored).not.toContain('2062-01-01');
+});
+
+test('restores two documents with the same title and the same problem', async ({ page }) => {
+	await loadExample(page);
+	const saved = await page.evaluate(() => {
+		const data = JSON.parse(localStorage.getItem('board-toolkit/1')!);
+		for (const item of data.items.slice(0, 2))
+			Object.assign(item, { title: 'Risk register', lastReviewedOn: '2062-01-01', history: [] });
+		return JSON.stringify(data);
+	});
+	await page.goto('/charity/');
+	await page
+		.getByLabel('Restore a copy')
+		.setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(saved) });
+	await page.getByRole('button', { name: 'Replace it' }).click();
+	const notes = page.getByRole('status').getByText('“Risk register”: the last review');
+	await expect(notes).toHaveCount(2);
+	await expect(page.getByRole('heading', { name: 'Your copy' })).toBeVisible();
+});
+
+test('says whether the accounts need an examination or an audit', async ({ page }) => {
+	await page.goto('/');
+	await page.getByLabel('What are you dealing with?').fill('audit');
+	await page.getByRole('link', { name: 'Accounts and the register' }).click();
+	const check = page.getByRole('region', { name: /need an examination or an audit/ });
+	const end = check.getByLabel('Last day of the financial year');
+	const income = check.getByLabel('Total income in that year');
+	const answer = check.getByRole('status');
+
+	await end.fill('2026-09-29');
+	expect((await end.boundingBox())!.width).toBeGreaterThan(150);
+	await income.selectOption('Over £25,000, up to £250,000');
+	await expect(answer).toContainText('You must have the accounts independently examined.');
+	await expect(answer).toContainText('Check your governing document');
+	await expect(check.getByText('Were total assets')).toHaveCount(0);
+
+	// One day later the limits are higher, so the old answer goes and the question comes back.
+	await end.fill('2026-09-30');
+	await end.blur();
+	await expect(answer).toBeEmpty();
+	await income.selectOption('£40,000 or less');
+	await expect(answer).toContainText('does not ask for an examination or an audit');
+	await expect(answer).toContainText('income over £25,000, and every CIO');
+
+	await income.selectOption('Over £500,000, up to £1,500,000');
+	await expect(answer).toBeEmpty();
+	await check.getByLabel(/Were total assets, before debts, over £5,000,000/).selectOption('No');
+	await expect(answer).toContainText('Fellow of the Association of Charity Independent Examiners');
+	await check.getByLabel(/Were total assets/).selectOption('Yes');
+	await expect(answer).toContainText('You must have the accounts audited.');
+
+	await end.fill('2014-12-31');
+	await expect(check.getByText('Earlier ones had other limits.')).toBeVisible();
 });
 
 test('will not save or export an entry that holds a phone number', async ({ page }) => {
