@@ -22,6 +22,55 @@ test('Funding opens first and carries the search to the other screens', async ({
 	await expect(page).toHaveURL(/\/partners\?.*postcode=E2/);
 });
 
+test('works when the scripts arrive late', async ({ page }) => {
+	await page.route('**/*.js', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 1200));
+		await route.continue();
+	});
+	await page.goto('/', { waitUntil: 'commit' });
+	const loading = page.getByText('This page is still loading');
+	await expect(loading).toBeVisible();
+	await page.getByLabel('Issue or purpose').fill('youth football');
+	await expect(loading).toHaveCount(0);
+	await page.getByLabel('Your charity number').fill('1000001');
+	await page.getByLabel('Size of charity').selectOption('Under £100k');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: 'Search', exact: true }).click();
+	await expect(page).toHaveURL(/q=youth\+football&number=1000001.*&size=/);
+
+	await page.goto(`/?${SEARCH}`, { waitUntil: 'commit' });
+	await page.getByLabel('Amount (£)').fill('5000');
+	await page.reload();
+	await expect(page.getByLabel('Amount (£)')).toHaveValue('5000');
+
+	await page.goto(`/area?${SEARCH}`, { waitUntil: 'commit' });
+	const services = page.getByRole('checkbox', { name: /Services in public directories/ });
+	await services.check();
+	await expect(page.getByRole('combobox', { name: /^Directory/ })).toBeVisible();
+	await expect(services).toBeChecked();
+});
+
+test('a page whose scripts never arrive says so and offers to load again', async ({ page }) => {
+	await page.route('**/*.js', (route) => route.abort());
+	await page.goto(`/?${SEARCH}`);
+	await expect(page.getByText('This page is still loading')).toBeVisible();
+	await page.unroute('**/*.js');
+	await page.getByRole('link', { name: 'load it again' }).click();
+	await expect(page.getByLabel('Issue or purpose')).toBeEnabled();
+	await expect(page.getByLabel('Issue or purpose')).toHaveValue('youth football');
+});
+
+test('a browser without JavaScript is told that the page needs it', async ({ browser }) => {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await page.goto('/');
+	// Playwright's own text checks skip this element.
+	const note = page.locator('main noscript');
+	await expect(note).toBeVisible();
+	expect(await note.innerText()).toBe('It needs JavaScript, which is off in this browser.');
+	await context.close();
+});
+
 test('a programme can be put on the verification board and is still there after a reload', async ({ page }) => {
 	await page.goto(`/?${SEARCH}`);
 	await page.getByRole('button', { name: /^Add to board/ }).first().click();

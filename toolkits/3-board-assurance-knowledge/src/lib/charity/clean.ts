@@ -1,5 +1,5 @@
+import { personalDataIn } from 'record-helpers';
 import { formatDate } from '../reviews/dates.js';
-import { personalDataIn } from './personal-data.js';
 import { isWebAddress } from '../ui/text.js';
 import type { Item } from './types.js';
 

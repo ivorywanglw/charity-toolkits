@@ -3,8 +3,8 @@
  * Nothing is sent anywhere: the charity downloads the file.
  */
 import { parseOrgId } from 'identifiers';
+import { newId as randomId } from 'record-helpers';
 import { formatMonth, lastDayOf } from '../reviews/dates.js';
-import { newId as randomId } from '../new-id.js';
 import { reviewBy } from '../reviews/status.js';
 import type { ExportLog, ExportLogEntry, Outline } from './exchange-log.js';
 import type { SavedCharity } from './parse.js';

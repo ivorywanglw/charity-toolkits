@@ -9,7 +9,12 @@
 
 	let { data, children } = $props();
 
-	onMount(() => workspace.load());
+	/** The server sends the page before its scripts. Until they run, whatever someone enters is lost. */
+	let ready = $state(false);
+	onMount(() => {
+		workspace.load();
+		ready = true;
+	});
 
 	$effect(() => {
 		const search = data.search;
@@ -60,25 +65,34 @@
 		</nav>
 	</header>
 	<main id="main">
-		{#if !['/sources', '/settings'].includes(page.url.pathname)}
-			<div class={{ hero: first }}>
-				{#if first}
-					<div>
-						<h1>Rule out the wrong funders first</h1>
-						<p class="lead">
-							Tell us what you need funded. We compare it with each programme’s published rules, show
-							which rule fails, and leave the rest for you to verify.
-						</p>
-					</div>
-					<img class="hero-art" src={art} alt="" width="360" height="260" />
-				{/if}
-				<ContextBar filters={data.filters} searched={data.searched} />
-			</div>
+		<fieldset class="until-ready" role="presentation" disabled={!ready}>
+			{#if !['/sources', '/settings'].includes(page.url.pathname)}
+				<div class={{ hero: first }}>
+					{#if first}
+						<div>
+							<h1>Rule out the wrong funders first</h1>
+							<p class="lead">
+								Tell us what you need funded. We compare it with each programme’s published rules, show
+								which rule fails, and leave the rest for you to verify.
+							</p>
+						</div>
+						<img class="hero-art" src={art} alt="" width="360" height="260" />
+					{/if}
+					<ContextBar filters={data.filters} searched={data.searched} />
+				</div>
+			{/if}
+			{#if workspace.result?.searchError}
+				<p class="notice" role="alert">{workspace.result.searchError}</p>
+			{/if}
+			<div>{@render children()}</div>
+		</fieldset>
+		{#if !ready}
+			<p class="notice waiting">
+				This page is still loading. If this note stays,
+				<a href="{page.url.pathname}{page.url.search}" data-sveltekit-reload>load it again</a>.
+				<noscript>It needs JavaScript, which is off in this browser.</noscript>
+			</p>
 		{/if}
-		{#if workspace.result?.searchError}
-			<p class="notice" role="alert">{workspace.result.searchError}</p>
-		{/if}
-		<div>{@render children()}</div>
 	</main>
 	<footer class="muted">
 		<span>Built on public charity data. Your shortlist and funding board stay in this browser.</span>
@@ -118,6 +132,27 @@
 		gap: 1.4rem;
 		align-content: start;
 		min-width: 0;
+	}
+	.until-ready {
+		display: contents;
+	}
+	/* Browsers fade a disabled list, which would flicker each time a page opens. */
+	.until-ready:disabled :global(select) {
+		opacity: 1;
+	}
+	/* Most pages are ready before this note would show. */
+	.waiting {
+		position: fixed;
+		inset: auto 1rem 1rem;
+		z-index: 1000;
+		width: fit-content;
+		margin-inline: auto;
+		animation: appear 1s step-end backwards;
+	}
+	@keyframes appear {
+		from {
+			visibility: hidden;
+		}
 	}
 	footer {
 		display: flex;
