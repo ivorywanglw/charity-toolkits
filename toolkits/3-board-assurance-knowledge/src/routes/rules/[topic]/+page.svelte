@@ -142,7 +142,13 @@
 				{/if}
 			{/each}
 			<div class="no-print">
-				<button class="button primary" onclick={() => dialog.add(topic.id)}>Add yours</button>
+				<button
+					class="button primary"
+					disabled={!charity.ready}
+					onclick={() => dialog.add(topic.id)}
+				>
+					Add yours
+				</button>
 			</div>
 		</div>
 	</section>

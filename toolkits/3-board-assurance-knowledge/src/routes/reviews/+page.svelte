@@ -88,13 +88,16 @@
 		</p>
 	{/if}
 	<div class="actions no-print">
-		<button class="button primary" onclick={() => itemDialog.add()}>Add a document</button>
+		<button class="button primary" disabled={!charity.ready} onclick={() => itemDialog.add()}>
+			Add a document
+		</button>
 		<label class="button file">
 			Import a spreadsheet (CSV)
 			<input
 				class="visually-hidden"
 				type="file"
 				accept=".csv,text/csv"
+				disabled={!charity.ready}
 				bind:this={csvInput}
 				onchange={importCsv}
 			/>

@@ -101,8 +101,8 @@ export const INCOME_LABELS: Record<IncomeBand, string> = {
 export const LIMITS = {
 	name: 120,
 	purposes: 240,
-	title: 100,
-	says: 200,
+	title: 80,
+	says: 120,
 	ownerRole: 40,
 	location: 300,
 	reviewEveryMonths: 120,

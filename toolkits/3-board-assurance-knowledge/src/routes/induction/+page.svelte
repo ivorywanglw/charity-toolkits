@@ -33,13 +33,15 @@
 	<div class="controls">
 		<div class="field">
 			<label for="{uid}-role">Who is it for?</label>
-			<select id="{uid}-role" bind:value={role}>
+			<select id="{uid}-role" disabled={!charity.ready} bind:value={role}>
 				{#each Object.entries(ROLES) as [id, { label }] (id)}
 					<option value={id as Role}>{label}</option>
 				{/each}
 			</select>
 		</div>
-		<button class="button primary" onclick={() => window.print()}>Print the page</button>
+		<button class="button primary" disabled={!charity.ready} onclick={() => window.print()}>
+			Print the page
+		</button>
 	</div>
 	{#if charity.ready && sheet.items.length === 0}
 		<div class="notice stack">
@@ -116,7 +118,7 @@
 						{item.says}
 						{#if binding}<em>By law, trustees must follow it.</em>{/if}
 						{#if item.kind === 'decision' && item.lastReviewedOn}
-							<em>Decided or confirmed {formatDate(item.lastReviewedOn)}.</em>
+							<em>Confirmed {formatDate(item.lastReviewedOn)}.</em>
 						{/if}
 					</li>
 				{/each}
@@ -211,8 +213,23 @@
 	}
 
 	.ticks {
-		padding-left: 1.4rem;
-		list-style: '☐  ';
+		padding: 0;
+		list-style: none;
+	}
+
+	/* Drawn rather than typed, because the ☐ character takes its height from whatever font has it. */
+	.ticks li {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 0.5rem;
+	}
+
+	.ticks li::before {
+		width: 0.8em;
+		height: 0.8em;
+		margin-top: 0.3em;
+		border: 1px solid var(--ink);
+		content: '';
 	}
 
 	.own li + li {

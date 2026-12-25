@@ -15,6 +15,21 @@ test('finds the rules on paying a trustee, with the regulator’s words', async 
 	).toBeVisible();
 });
 
+test('works when the scripts arrive late', async ({ page }) => {
+	await page.route('**/*.js', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 700));
+		await route.continue();
+	});
+	await page.goto('/', { waitUntil: 'commit' });
+	await page.getByLabel('What are you dealing with?').fill('pay a trustee');
+	await expect(page.getByRole('link', { name: '6.6 Payments and other benefits' })).toBeVisible();
+	await page.goto('/charity/', { waitUntil: 'commit' });
+	await page.getByLabel('Name').fill('Early typist');
+	await page.getByLabel('Name').blur();
+	await page.reload();
+	await expect(page.getByLabel('Name')).toHaveValue('Early typist');
+});
+
 test('hides a filing rule that does not reach the charity', async ({ page }) => {
 	await page.goto('/charity/');
 	await page.getByLabel('Registered with the Charity Commission?').selectOption('Yes');
@@ -75,7 +90,9 @@ test('spreads the reviews over the year and puts them in a calendar', async ({ p
 
 test('imports a spreadsheet and says what it changed', async ({ page }) => {
 	await page.goto('/reviews/');
-	await page.getByLabel('Import a spreadsheet (CSV)').setInputFiles({
+	const input = page.getByLabel('Import a spreadsheet (CSV)');
+	await expect(input).toBeEnabled();
+	await input.setInputFiles({
 		name: 'list.csv',
 		mimeType: 'text/csv',
 		buffer: Buffer.from('Title,Last reviewed\nReserves policy,01/04/2025\nRisk register,unknown\n')

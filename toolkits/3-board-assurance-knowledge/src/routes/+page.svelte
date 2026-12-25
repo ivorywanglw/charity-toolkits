@@ -31,6 +31,11 @@
 		).length
 	);
 
+	// Also covers words typed before the page had started.
+	$effect(() => {
+		if (terms.length > 0) loadSections();
+	});
+
 	function searchText(topic: Topic): string {
 		return [
 			topic.title,
@@ -93,7 +98,6 @@
 			autocomplete="off"
 			bind:value={query}
 			onfocus={loadSections}
-			oninput={loadSections}
 		/>
 	</div>
 	{#if attention > 0}

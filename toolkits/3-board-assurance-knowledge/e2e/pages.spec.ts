@@ -54,8 +54,8 @@ test('the induction page prints on one side of A4 when it is as full as it gets'
 		data.items = data.items.slice(0, 8).map((item: object, index: number) => ({
 			...item,
 			kind: index === 0 ? 'governing-document' : 'decision',
-			title: `${index} ${words(97)}`,
-			says: words(200),
+			title: `${index} ${words(78)}`,
+			says: words(120),
 			ownerRole: `${index} ${words(38)}`,
 			onInductionPage: true
 		}));
@@ -72,4 +72,11 @@ test('the induction page prints on one side of A4 when it is as full as it gets'
 	).toBeVisible();
 	const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
 	expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+
+	// Fonts differ a little between computers, so the fullest page must leave some room.
+	await page.emulateMedia({ media: 'print' });
+	const millimetre = 96 / 25.4;
+	await page.setViewportSize({ width: Math.round((210 - 24) * millimetre), height: 900 });
+	const height = await page.getByRole('article').evaluate((sheet) => sheet.scrollHeight);
+	expect(height / ((297 - 20) * millimetre)).toBeLessThan(0.95);
 });

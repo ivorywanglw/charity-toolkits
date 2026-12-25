@@ -102,206 +102,209 @@
 		</p>
 	</div>
 
-	<section class="panel stack" aria-labelledby="{uid}-about">
-		<h2 id="{uid}-about">About the charity</h2>
-		<p class="hint">
-			All optional. Structure, registration and income decide which rules apply to you.
-		</p>
-		<div class="grid">
-			<div class="field">
-				<label for="{uid}-name">Name</label>
-				<input
-					id="{uid}-name"
-					value={profile.name}
-					maxlength={LIMITS.name}
-					autocomplete="organization"
-					onchange={(event) => set('name', event.currentTarget.value.trim())}
-				/>
+	<!-- A change made before the page has started would be lost. -->
+	<fieldset class="sections" disabled={!charity.ready}>
+		<section class="panel stack" aria-labelledby="{uid}-about">
+			<h2 id="{uid}-about">About the charity</h2>
+			<p class="hint">
+				All optional. Structure, registration and income decide which rules apply to you.
+			</p>
+			<div class="grid">
+				<div class="field">
+					<label for="{uid}-name">Name</label>
+					<input
+						id="{uid}-name"
+						value={profile.name}
+						maxlength={LIMITS.name}
+						autocomplete="organization"
+						onchange={(event) => set('name', event.currentTarget.value.trim())}
+					/>
+				</div>
+				<div class="field">
+					<label for="{uid}-structure">Structure</label>
+					<select
+						id="{uid}-structure"
+						value={profile.structure ?? ''}
+						onchange={(event) =>
+							set('structure', (event.currentTarget.value || null) as Structure | null)}
+					>
+						<option value="">Not said</option>
+						{#each Object.entries(STRUCTURE_LABELS) as [id, label] (id)}
+							<option value={id}>{label}</option>
+						{/each}
+					</select>
+				</div>
+				<div class="field">
+					<label for="{uid}-registered">Registered with the Charity Commission?</label>
+					<select
+						id="{uid}-registered"
+						value={profile.registered === null ? '' : String(profile.registered)}
+						onchange={(event) =>
+							set(
+								'registered',
+								event.currentTarget.value === '' ? null : event.currentTarget.value === 'true'
+							)}
+					>
+						<option value="">Not said</option>
+						<option value="true">Yes</option>
+						<option value="false">No</option>
+					</select>
+				</div>
+				<div class="field">
+					<label for="{uid}-number">Charity number</label>
+					<input
+						id="{uid}-number"
+						inputmode="numeric"
+						maxlength="8"
+						value={profile.number}
+						onchange={(event) => set('number', event.currentTarget.value.replace(/\D/g, ''))}
+						aria-invalid={numberError !== null}
+						aria-describedby={numberError ? `${uid}-number-error` : undefined}
+					/>
+					{#if numberError}<p class="error" id="{uid}-number-error">{numberError}</p>{/if}
+				</div>
+				<div class="field">
+					<label for="{uid}-income">Income in the last financial year</label>
+					<select
+						id="{uid}-income"
+						value={profile.incomeBand ?? ''}
+						onchange={(event) =>
+							set('incomeBand', (event.currentTarget.value || null) as IncomeBand | null)}
+					>
+						<option value="">Not said</option>
+						{#each Object.entries(INCOME_LABELS) as [id, label] (id)}
+							<option value={id}>{label}</option>
+						{/each}
+					</select>
+				</div>
 			</div>
 			<div class="field">
-				<label for="{uid}-structure">Structure</label>
-				<select
-					id="{uid}-structure"
-					value={profile.structure ?? ''}
-					onchange={(event) =>
-						set('structure', (event.currentTarget.value || null) as Structure | null)}
-				>
-					<option value="">Not said</option>
-					{#each Object.entries(STRUCTURE_LABELS) as [id, label] (id)}
-						<option value={id}>{label}</option>
-					{/each}
-				</select>
+				<label for="{uid}-purposes">Purposes, in one sentence</label>
+				<textarea
+					id="{uid}-purposes"
+					rows="2"
+					maxlength={LIMITS.purposes}
+					value={profile.purposes}
+					onchange={(event) => set('purposes', event.currentTarget.value.trim())}
+					aria-describedby="{uid}-purposes-hint"></textarea>
+				<p class="hint" id="{uid}-purposes-hint">It appears at the top of the induction page.</p>
 			</div>
-			<div class="field">
-				<label for="{uid}-registered">Registered with the Charity Commission?</label>
-				<select
-					id="{uid}-registered"
-					value={profile.registered === null ? '' : String(profile.registered)}
-					onchange={(event) =>
-						set(
-							'registered',
-							event.currentTarget.value === '' ? null : event.currentTarget.value === 'true'
+		</section>
+
+		<section class="panel stack" aria-labelledby="{uid}-copy">
+			<h2 id="{uid}-copy">Your copy</h2>
+			<p>
+				Clearing this browser’s data deletes your entries. The saved file opens here again, on this
+				computer or somebody else’s.
+			</p>
+			<div class="actions">
+				<button class="button primary" disabled={!charity.hasContent} onclick={saveCopy}>
+					Save a copy
+				</button>
+				<label class="button file">
+					Restore a copy
+					<input
+						class="visually-hidden"
+						type="file"
+						accept=".json,application/json"
+						bind:this={fileInput}
+						onchange={restore}
+					/>
+				</label>
+				<button
+					class="button"
+					onclick={() =>
+						replaceAfterAsking('Replace what is here with the example?', 'Replace it', () =>
+							charity.replace(exampleCharity(charity.today))
 						)}
 				>
-					<option value="">Not said</option>
-					<option value="true">Yes</option>
-					<option value="false">No</option>
-				</select>
-			</div>
-			<div class="field">
-				<label for="{uid}-number">Charity number</label>
-				<input
-					id="{uid}-number"
-					inputmode="numeric"
-					maxlength="8"
-					value={profile.number}
-					onchange={(event) => set('number', event.currentTarget.value.replace(/\D/g, ''))}
-					aria-invalid={numberError !== null}
-					aria-describedby={numberError ? `${uid}-number-error` : undefined}
-				/>
-				{#if numberError}<p class="error" id="{uid}-number-error">{numberError}</p>{/if}
-			</div>
-			<div class="field">
-				<label for="{uid}-income">Income in the last financial year</label>
-				<select
-					id="{uid}-income"
-					value={profile.incomeBand ?? ''}
-					onchange={(event) =>
-						set('incomeBand', (event.currentTarget.value || null) as IncomeBand | null)}
-				>
-					<option value="">Not said</option>
-					{#each Object.entries(INCOME_LABELS) as [id, label] (id)}
-						<option value={id}>{label}</option>
-					{/each}
-				</select>
-			</div>
-		</div>
-		<div class="field">
-			<label for="{uid}-purposes">Purposes, in one sentence</label>
-			<textarea
-				id="{uid}-purposes"
-				rows="2"
-				maxlength={LIMITS.purposes}
-				value={profile.purposes}
-				onchange={(event) => set('purposes', event.currentTarget.value.trim())}
-				aria-describedby="{uid}-purposes-hint"></textarea>
-			<p class="hint" id="{uid}-purposes-hint">It appears at the top of the induction page.</p>
-		</div>
-	</section>
-
-	<section class="panel stack" aria-labelledby="{uid}-copy">
-		<h2 id="{uid}-copy">Your copy</h2>
-		<p>
-			Clearing this browser’s data deletes your entries. The saved file opens here again, on this
-			computer or somebody else’s.
-		</p>
-		<div class="actions">
-			<button class="button primary" disabled={!charity.hasContent} onclick={saveCopy}>
-				Save a copy
-			</button>
-			<label class="button file">
-				Restore a copy
-				<input
-					class="visually-hidden"
-					type="file"
-					accept=".json,application/json"
-					bind:this={fileInput}
-					onchange={restore}
-				/>
-			</label>
-			<button
-				class="button"
-				onclick={() =>
-					replaceAfterAsking('Replace what is here with the example?', 'Replace it', () =>
-						charity.replace(exampleCharity(charity.today))
-					)}
-			>
-				Load an example charity
-			</button>
-			{#if charity.hasContent}
-				<button
-					class="button danger"
-					onclick={() =>
-						replaceAfterAsking('Delete everything recorded here?', 'Delete it', () => {
-							charity.clear();
-							message = { text: 'Your entries have been deleted from this browser.', bad: false };
-						})}
-				>
-					Delete everything
+					Load an example charity
 				</button>
+				{#if charity.hasContent}
+					<button
+						class="button danger"
+						onclick={() =>
+							replaceAfterAsking('Delete everything recorded here?', 'Delete it', () => {
+								charity.clear();
+								message = { text: 'Your entries have been deleted from this browser.', bad: false };
+							})}
+					>
+						Delete everything
+					</button>
+				{/if}
+			</div>
+			<p role="status" class={message?.bad ? 'error' : ''}>{message?.text ?? ''}</p>
+			{#if charity.unreadable !== null}
+				<div class="notice bad stack">
+					<p>
+						An earlier copy in this browser could not be read. We kept it, in case somebody can
+						repair it.
+					</p>
+					<div class="actions">
+						<button
+							class="button"
+							onclick={() =>
+								download('board-toolkit-unreadable.txt', 'text/plain', charity.unreadable ?? '')}
+						>
+							Download the unreadable copy
+						</button>
+						<button class="button" onclick={() => charity.discardUnreadable()}>Discard it</button>
+					</div>
+				</div>
 			{/if}
-		</div>
-		<p role="status" class={message?.bad ? 'error' : ''}>{message?.text ?? ''}</p>
-		{#if charity.unreadable !== null}
-			<div class="notice bad stack">
-				<p>
-					An earlier copy in this browser could not be read. We kept it, in case somebody can repair
-					it.
+		</section>
+
+		<section class="panel stack" aria-labelledby="{uid}-share">
+			<h2 id="{uid}-share">Use these records in another tool</h2>
+			<p>
+				This makes a file in <code>pilos.exchange</code>, the format that the toolkits in this set
+				share. It holds each document’s title, type, summary, owner role and review dates. The file
+				downloads to your computer and is sent nowhere.
+			</p>
+			{#if !canExport(charity.data)}
+				<p class="notice">
+					First give the charity’s name above and <a href={resolve('/reviews')}>
+						add at least one document
+					</a>.
 				</p>
+			{:else}
+				{#if suspects.length > 0}
+					<p class="notice warn">
+						These entries may hold personal details: {suspects.join('; ')}. Take them out before you
+						share the file.
+					</p>
+				{/if}
+				<div class="field role">
+					<label for="{uid}-by">Role of the person who has checked the records (optional)</label>
+					<input
+						id="{uid}-by"
+						bind:value={confirmedBy}
+						maxlength={LIMITS.ownerRole}
+						autocomplete="off"
+						placeholder="Secretary"
+						aria-invalid={roleProblem !== null}
+						aria-describedby="{uid}-by-hint"
+					/>
+					<p class={roleProblem ? 'error' : 'hint'} id="{uid}-by-hint">
+						{#if roleProblem}
+							This looks like {roleProblem}. Use a role.
+						{:else}
+							A role, not a name. If you leave it blank, the records are marked as unconfirmed.
+						{/if}
+					</p>
+				</div>
 				<div class="actions">
 					<button
 						class="button"
-						onclick={() =>
-							download('board-toolkit-unreadable.txt', 'text/plain', charity.unreadable ?? '')}
+						disabled={roleProblem !== null || suspects.length > 0}
+						onclick={exportRecords}
 					>
-						Download the unreadable copy
+						Download the records
 					</button>
-					<button class="button" onclick={() => charity.discardUnreadable()}>Discard it</button>
 				</div>
-			</div>
-		{/if}
-	</section>
-
-	<section class="panel stack" aria-labelledby="{uid}-share">
-		<h2 id="{uid}-share">Use these records in another tool</h2>
-		<p>
-			This makes a file in <code>pilos.exchange</code>, the format that the toolkits in this set
-			share. It holds each document’s title, type, summary, owner role and review dates. The file
-			downloads to your computer and is sent nowhere.
-		</p>
-		{#if !canExport(charity.data)}
-			<p class="notice">
-				First give the charity’s name above and <a href={resolve('/reviews')}>
-					add at least one document
-				</a>.
-			</p>
-		{:else}
-			{#if suspects.length > 0}
-				<p class="notice warn">
-					These entries may hold personal details: {suspects.join('; ')}. Take them out before you
-					share the file.
-				</p>
 			{/if}
-			<div class="field role">
-				<label for="{uid}-by">Role of the person who has checked the records (optional)</label>
-				<input
-					id="{uid}-by"
-					bind:value={confirmedBy}
-					maxlength={LIMITS.ownerRole}
-					autocomplete="off"
-					placeholder="Secretary"
-					aria-invalid={roleProblem !== null}
-					aria-describedby="{uid}-by-hint"
-				/>
-				<p class={roleProblem ? 'error' : 'hint'} id="{uid}-by-hint">
-					{#if roleProblem}
-						This looks like {roleProblem}. Use a role.
-					{:else}
-						A role, not a name. If you leave it blank, the records are marked as unconfirmed.
-					{/if}
-				</p>
-			</div>
-			<div class="actions">
-				<button
-					class="button"
-					disabled={roleProblem !== null || suspects.length > 0}
-					onclick={exportRecords}
-				>
-					Download the records
-				</button>
-			</div>
-		{/if}
-	</section>
+		</section>
+	</fieldset>
 </div>
 
 <ConfirmDialog bind:this={confirm} />
@@ -310,6 +313,11 @@
 	.page {
 		gap: 1.75rem;
 		max-width: 52rem;
+	}
+
+	.sections {
+		gap: 1.75rem;
+		min-width: 0;
 	}
 
 	.grid {
