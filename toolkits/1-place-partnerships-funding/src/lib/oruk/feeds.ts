@@ -63,13 +63,22 @@ export const SERVICE_FEEDS: ServiceFeed[] = [
 	}
 ];
 
-/** Opens the person's own email program. This toolkit sees neither them nor the report. */
+/**
+ * Opens the person's own email program. This toolkit sees neither them nor the report. The email
+ * names the directory, because some of these inboxes serve a whole organisation.
+ */
 export function reportLink(
-	{ reportTo }: Pick<ServiceFeed, 'reportTo'>,
-	{ name, id }: Pick<ServiceRecord, 'name' | 'id'>
+	{ name: directory, baseUrl, reportTo }: Pick<ServiceFeed, 'name' | 'baseUrl' | 'reportTo'>,
+	listing?: Pick<ServiceRecord, 'name' | 'id' | 'organisation'>
 ): string | null {
 	if (!reportTo) return null;
-	const subject = encodeURIComponent(`Problem with a listing: ${name}`);
-	const body = encodeURIComponent(`Listing: ${name}\nRecord: ${id}\n\nWhat is wrong with it:\n`);
-	return `mailto:${reportTo}?subject=${subject}&body=${body}`;
+	const subject = `${directory}: problem with ${listing ? `the listing “${listing.name}”` : 'a listing'}`;
+	const facts = [
+		`Directory: ${directory} (${new URL(baseUrl).hostname})`,
+		`Listing: ${listing?.name ?? ''}`,
+		listing?.organisation && `Organisation: ${listing.organisation}`,
+		listing && `Record: ${listing.id}`
+	].filter(Boolean);
+	const body = `${facts.join('\n')}\n\nWhat is wrong with it:\n`;
+	return `mailto:${reportTo}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

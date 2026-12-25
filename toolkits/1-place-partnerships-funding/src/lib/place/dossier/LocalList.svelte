@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Charities and activity sessions in the clicked area, with what each list can and cannot say. */
 	import { day, money, plural } from '#lib/format.js';
-	import { SERVICE_FEEDS } from '#lib/oruk/feeds.js';
+	import { reportLink, SERVICE_FEEDS } from '#lib/oruk/feeds.js';
 	import { place } from '#lib/place/state.svelte.js';
 	import type { SelectedArea } from '#lib/place/types.js';
 	import ProvenanceNote from '#lib/place/ui/ProvenanceNote.svelte';
@@ -101,7 +101,7 @@
 		</ul>
 		{#if local.services.length}
 			<p class="muted">
-				London Sport publishes these. If one is wrong, <a href="mailto:{openSessions.reportTo}">tell London Sport</a>.
+				London Sport publishes these. If one is wrong, <a href={reportLink(openSessions)}>tell London Sport</a>.
 			</p>
 		{/if}
 		{@render more(serviceCount, local.services.length, 'sessions', () => (serviceCount += MORE))}

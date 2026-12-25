@@ -17,6 +17,8 @@
 	let wanted = $state(1);
 	let result = $state.raw<ServicePage | null>(null);
 	let source = $state.raw<ServiceSource | null>(null);
+	/** How many pages the directory has, kept when one page fails. Undefined until a page has been read. */
+	let pages = $state<number | null>();
 	let busy = $state(false);
 	let error = $state('');
 
@@ -38,10 +40,15 @@
 				const body = (await reply.json()) as ServicePage & { error?: string };
 				if (!reply.ok) throw new Error(body.error);
 				result = body;
+				pages = body.totalPages;
 				source = sourceOfFeed(chosen, today);
 			})
 			.catch((cause) => {
-				if (!controller.signal.aborted) error = (cause as Error).message || `${chosen.name} could not be read.`;
+				if (controller.signal.aborted) return;
+				error =
+					pages === undefined
+						? (cause as Error).message || `${chosen.name} could not be read.`
+						: `Page ${page} could not be read. Other pages may still work, so try the next one.`;
 			})
 			.finally(() => {
 				if (!controller.signal.aborted) busy = false;
@@ -60,6 +67,7 @@
 
 	function choose(id: string) {
 		wanted = 1;
+		pages = undefined;
 		result = null;
 		place.setParam('feed', id);
 	}
@@ -67,6 +75,7 @@
 	function search(event: SubmitEvent) {
 		event.preventDefault();
 		wanted = 1;
+		pages = undefined;
 		place.setParam('service', typed.trim());
 	}
 
@@ -185,12 +194,12 @@
 				</li>
 			{/each}
 		</ul>
-		{#if feed && (result.totalPages === null || result.totalPages > 1)}
-			<nav aria-label="Pages of services">
-				<button type="button" class="secondary" disabled={wanted <= 1} onclick={() => wanted--}>Previous</button>
-				<button type="button" class="secondary" disabled={result.totalPages !== null && wanted >= result.totalPages} onclick={() => wanted++}>Next</button>
-			</nav>
-		{/if}
+	{/if}
+	{#if feed && (pages === null || (pages && pages > 1))}
+		<nav aria-label="Pages of services">
+			<button type="button" class="secondary" disabled={wanted <= 1} onclick={() => wanted--}>Previous</button>
+			<button type="button" class="secondary" disabled={pages !== null && wanted >= pages} onclick={() => wanted++}>Next</button>
+		</nav>
 	{/if}
 </div>
 

@@ -63,6 +63,19 @@ test('confirmed facts can be saved, corrected and withdrawn', async ({ page }) =
 	]);
 });
 
+test('an amount that cannot be right is left out, and the page says so', async ({ page }) => {
+	await page.goto(`/?${SEARCH}`);
+	await page.getByRole('button', { name: /^Add to board/ }).first().waitFor();
+	const amount = page.getByLabel('Amount (£)');
+	await expect(async () => {
+		await amount.fill('0');
+		await expect(page.getByText(/must be more than £0/)).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await expect(page.getByRole('button', { name: /^Add to board/ }).first()).toBeVisible();
+	await amount.fill('8000');
+	await expect(page.getByText(/must be more than £0/)).toHaveCount(0);
+});
+
 test('a saved start date that has passed does not empty the list', async ({ page }) => {
 	await page.addInitScript(() =>
 		localStorage.setItem('toolkit1_project', JSON.stringify({ startDate: '2020-01-01' }))
@@ -159,6 +172,11 @@ test('Services come from a public directory, say how old they are and leave out 
 		'href',
 		/^mailto:directory@shropshire\.gov\.uk\?/
 	);
+	const next = page.getByRole('button', { name: 'Next' });
+	await next.click();
+	await expect(page.getByText(/^Page 2 could not be read/)).toBeVisible();
+	await next.click();
+	await expect(page.getByRole('heading', { name: 'Tuesday lunch club' })).toBeVisible();
 	const choir = page.getByRole('listitem').filter({ hasText: 'Friday choir' });
 	await expect(choir.getByText('Closed', { exact: true })).toBeVisible();
 	await expect(choir).toContainText('Listing published by Shropshire Council');

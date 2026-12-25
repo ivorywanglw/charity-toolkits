@@ -105,9 +105,15 @@ describe('reportLink', () => {
 	it('writes to the publisher of the data, with only what is wrong already named', () => {
 		const link = new URL(reportLink(feed, readService(full) as ServiceRecord)!);
 		expect(link.protocol + link.pathname).toBe('mailto:directory@shropshire.gov.uk');
-		expect(link.searchParams.get('subject')).toBe('Problem with a listing: Lunch club');
-		expect(link.searchParams.get('body')).toContain('Record: s1');
+		expect(link.searchParams.get('subject')).toBe('Shropshire Council: problem with the listing “Lunch club”');
+		expect(link.searchParams.get('body')).toContain(
+			'Directory: Shropshire Council (shropshire.openplace.directory)\nListing: Lunch club\nOrganisation: Elm Street Centre\nRecord: s1\n'
+		);
 		expect(link.href).not.toContain('+');
+	});
+	it('names the directory even when no listing is chosen', () => {
+		const link = new URL(reportLink(feed)!);
+		expect(link.searchParams.get('subject')).toBe('Shropshire Council: problem with a listing');
 	});
 	it('gives no link when the publisher names no contact', () => {
 		expect(reportLink({ ...feed, reportTo: null }, readService(full) as ServiceRecord)).toBeNull();
