@@ -1,5 +1,5 @@
 /** Finds a charity by number, and others like it, on the registers in the app's own database. */
-import { parseOrgId } from 'identifiers';
+import { parseOrgId, readCharityNumber } from 'identifiers';
 import { RADIUS_OPTIONS, incomeBand, type MapPoint } from '#lib/data/peers.js';
 import { day } from '#lib/format.js';
 import { SCHEMES } from '#lib/funding/identifiers.js';
@@ -186,7 +186,10 @@ function readNumber(
 ): { register: Register; number: string } | null {
 	// Scotland comes last, because any six digits could be a Scottish number typed without its SC.
 	for (const assumed of [chosen, 'ew', 'ni', 'sc'] as const) {
-		const { id, scheme, part_of } = parseOrgId(`${SCHEMES[assumed]}-${typed}`);
+		// The second reading also takes numbers that Settings doubts, because the search shows what it finds.
+		const { id, scheme, part_of } = parseOrgId(
+			readCharityNumber(typed, SCHEMES[assumed]).id ?? `${SCHEMES[assumed]}-${typed}`
+		);
 		const register = (Object.keys(SCHEMES) as Register[]).find((r) => SCHEMES[r] === scheme);
 		if (id && register)
 			return { register, number: (part_of ?? id).slice(SCHEMES[register].length + 1) };

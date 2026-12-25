@@ -297,6 +297,9 @@ describe('typedNumber', () => {
 			['GB-CHC-1164277', ' 1164277 ', 'gb-sc-SC012345', 'GB-NIC-100123'].map(typedNumber)
 		).toEqual(['1164277', '1164277', 'SC012345', 'NIC100123']);
 	});
+	it('keeps every character, because a cut number could be read as another', () => {
+		expect(typedNumber('GB–CHC–1,164,277')).toBe('GB–CHC–1,164,277');
+	});
 });
 
 describe('exchangeOwner', () => {

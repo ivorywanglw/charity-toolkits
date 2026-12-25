@@ -408,9 +408,20 @@ test('Settings says why a charity number cannot be right', async ({ page }) => {
 	await says('01234567', /This looks like a company number/);
 	await expect(number).toHaveAttribute('aria-invalid', 'true');
 	await says('100166', /This cannot be right.*choose that under Search/);
+	await expect(page.getByText('Until you correct it, the file of confirmed facts')).toBeVisible();
 	await says('1 069 833', '');
 	await page.reload();
 	await expect(number).toHaveValue('1 069 833');
+});
+
+test('the search reads a number spelled as in Settings', async ({ page }) => {
+	for (const number of ['1,164,277', 'GB–CHC–1164277']) {
+		await page.goto(`/?q=food&number=${encodeURIComponent(number)}`);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect(page.getByText('is not a charity number')).toHaveCount(0);
+	}
+	await page.goto('/?q=food&number=abc');
+	await expect(page.getByText('is not a charity number').first()).toBeVisible();
 });
 
 test('a copy brings everything back after the browser has deleted it', async ({ page }) => {
