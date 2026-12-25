@@ -51,6 +51,9 @@ importers:
       prettier-plugin-svelte:
         specifier: ^4.1.1
         version: 4.2.0(prettier@3.10.1)(svelte@5.59.2)
+      record-helpers:
+        specifier: link:../../packages/record-helpers
+        version: link:../../packages/record-helpers
       svelte:
         specifier: ^5.59.1
         version: 5.59.2

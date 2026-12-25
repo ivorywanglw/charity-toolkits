@@ -101,6 +101,64 @@ describe('a copy of the work', () => {
 		}
 	});
 
+	describe('that somebody edited', () => {
+		const exchange = (from: Work, role: string) =>
+			boardExchange([...from.board, ...from.withdrawn], { name: 'Elm', orgId: null }, role, now);
+
+		it('gets new records that replace the exported ones', () => {
+			const before = exchange(work, 'Trustee');
+			const withdrawn = markExported(work.withdrawn, 'Trustee', now);
+			const copy = JSON.parse(writeCopy({ ...work, withdrawn }, now));
+			copy.board[0].checks.open.quote = 'We are closed.';
+			copy.board[0].title = 'Another name';
+			const { work: back, edited } = readCopy(JSON.stringify(copy));
+			expect(edited).toBe(true);
+			const after = exchange(back, 'Fundraiser');
+			expect(after.records.map((r) => r.supersedes)).toEqual(before.records.map((r) => r.id));
+			expect(after.records.map((r) => r.state)).toEqual(before.records.map((r) => r.state));
+			expect(after.records[0]).toMatchObject({
+				confirmed_by: 'Fundraiser',
+				evidence: [{ quote: 'We are closed.', source_id: after.sources[0].id }]
+			});
+			expect(after.sources[0]).toMatchObject({ title: 'Another name' });
+			expect(after.sources[0].id).not.toBe(before.sources[0].id);
+		});
+
+		it('cites the right page when two answers came from one page and one address changed', () => {
+			const page = { ...yes, url: 'https://example.org/rules' };
+			const one = answerCheck(programme('one'), 'open', page, now);
+			const both = answerCheck(answerCheck(one, 'area', page, now), 'costs', page, now);
+			const copy = JSON.parse(writeCopy({ ...work, board: [both] }, now));
+			copy.board[0].checks.area.url = 'https://example.org/area';
+			const { records, sources } = exchange(readCopy(JSON.stringify(copy)).work, 'Trustee');
+			const cited = records
+				.filter((r) => r.state === 'confirmed')
+				.map((r) => sources.find((s) => s.id === r.evidence[0].source_id)?.url);
+			expect(cited).toEqual([page.url, 'https://example.org/area', page.url]);
+			expect(sources).toHaveLength(2);
+		});
+
+		it('is noticed also when no file has carried its answers yet', () => {
+			const pending = {
+				...work,
+				board: [answerCheck(programme('two'), 'open', yes, now)],
+				withdrawn: []
+			};
+			const copy = JSON.parse(writeCopy(pending, now));
+			copy.board[0].checks.open.quote = 'We are closed.';
+			const [first] = exchange(pending, 'Trustee').records;
+			const [second] = exchange(readCopy(JSON.stringify(copy)).work, 'Trustee').records;
+			expect(second.id).not.toBe(first.id);
+			expect(second.supersedes).toBeNull();
+		});
+
+		it('is not suspected when only the spacing changed', () => {
+			const { work: back, edited } = readCopy(JSON.stringify(JSON.parse(writeCopy(work, now))));
+			expect(edited).toBe(false);
+			expect(back).toEqual(work);
+		});
+	});
+
 	it('says what it holds', () => {
 		expect(describeWork(work)).toBe(
 			'2 programmes on the board, 1 shortlisted charity, 1 saved workspace and 1 removed programme that an earlier file named'
