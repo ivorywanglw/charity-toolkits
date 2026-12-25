@@ -1,5 +1,5 @@
 import { readTables } from '../data/check';
-import { hoursWithoutRate, isPair, problemWith, type Figure } from './figures';
+import { hoursWithoutRate, isPair, problemWith, totalOf, type Figure } from './figures';
 import type { Project } from './project';
 import { columnCount, heading, range, type CellRef, type Source } from './table';
 import { problemWithHours } from './volunteering';
@@ -20,7 +20,9 @@ export interface Replacement {
 export function replaceFile(project: Project, oldId: string, next: Source): Replacement {
 	const old = project.sources.find((source) => source.id === oldId)!;
 	const moveCell = matchCells(old, next);
+	const sources = project.sources.map((source) => (source.id === oldId ? next : source));
 	const figures = keepWhole(
+		sources,
 		project.figures.flatMap((figure): Figure[] => {
 			if (isPair(figure) || figure.sourceId !== old.id) return [figure];
 			const moveCells = (cells: CellRef[]) => cells.flatMap((cell) => moveCell(cell) ?? []);
@@ -45,7 +47,7 @@ export function replaceFile(project: Project, oldId: string, next: Source): Repl
 	return {
 		project: dropUnused({
 			...project,
-			sources: project.sources.map((source) => (source.id === oldId ? next : source)),
+			sources,
 			earlier: [...project.earlier, old],
 			figures
 		}),
@@ -57,11 +59,15 @@ export function replaceFile(project: Project, oldId: string, next: Source): Repl
 }
 
 export function removeFile(project: Project, id: string): Project {
+	const sources = project.sources.filter((source) => source.id !== id);
 	return dropUnused({
 		...project,
-		sources: project.sources.filter((source) => source.id !== id),
+		sources,
 		earlier: [...project.earlier, ...project.sources.filter((source) => source.id === id)],
-		figures: keepWhole(project.figures.filter((f) => isPair(f) || f.sourceId !== id))
+		figures: keepWhole(
+			sources,
+			project.figures.filter((f) => isPair(f) || f.sourceId !== id)
+		)
 	});
 }
 
@@ -78,10 +84,16 @@ function dropUnused(project: Project): Project {
 	return { ...project, earlier: project.earlier.filter((source) => used.has(source.id)) };
 }
 
-/** A comparison cannot stay without the two figures it compares. */
-function keepWhole(figures: Figure[]): Figure[] {
-	const ids = new Set(figures.map((figure) => figure.id));
-	return figures.filter((f) => !isPair(f) || (ids.has(f.partId) && ids.has(f.wholeId)));
+/** A comparison cannot stay without the two figures it compares, or as a percentage of zero. */
+function keepWhole(sources: Source[], figures: Figure[]): Figure[] {
+	const byId = new Map(figures.map((figure) => [figure.id, figure]));
+	return figures.filter((figure) => {
+		if (!isPair(figure)) return true;
+		const whole = byId.get(figure.wholeId);
+		if (!byId.has(figure.partId) || whole?.kind !== 'total') return false;
+		const source = sources.find(({ id }) => id === whole.sourceId)!;
+		return figure.kind === 'difference' || totalOf(whole, source).value > 0;
+	});
 }
 
 /** Finds the same cell in another version of a file, by row name and column heading. */

@@ -8,6 +8,7 @@ import {
 	type Answer,
 	type Project
 } from './project';
+import { forgetChanged } from './exchange';
 import { forgetSent, removeFile, replaceFile } from './replace';
 import { buildReport, figuresShown, type Report } from './report';
 import type { Source } from './table';
@@ -163,6 +164,8 @@ class App {
 	}
 
 	save(): string {
+		const work = $state.snapshot(this.project) as Project;
+		this.project.exported = forgetChanged(work, this.withheld);
 		this.#saved = saveProject(this.project);
 		return this.#saved;
 	}

@@ -43,6 +43,7 @@
 	const pounds = $derived(
 		rate.kind === 'number' && rate.unit !== '%' && isRate(rate.value) ? rate.value : null
 	);
+	/** Names are fine here, because many funders are named after a person. */
 	const personal = $derived(findInText(rateFrom)[0]?.what);
 
 	/** The year of each cell that the file does not date, by the day it began. */

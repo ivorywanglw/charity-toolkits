@@ -20,6 +20,9 @@ importers:
       docx:
         specifier: ^9.21.0
         version: 9.21.0
+      record-helpers:
+        specifier: link:../../packages/record-helpers
+        version: link:../../packages/record-helpers
     devDependencies:
       '@playwright/test':
         specifier: 1.63.0

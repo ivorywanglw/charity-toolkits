@@ -2,13 +2,16 @@ import Ajv from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import schema from 'exchange-format/schema';
 import { describe, expect, it } from 'vitest';
-import type { ValueFigure } from '../src/lib/figures';
+import type { Figure, ValueFigure } from '../src/lib/figures';
+import type { CellRef } from '../src/lib/table';
 import { exampleProject } from '../src/lib/example';
-import { buildExchange } from '../src/lib/exchange';
-import { templatesInUse, type Project } from '../src/lib/project';
+import { buildExchange, forgetChanged } from '../src/lib/exchange';
+import { loadProject, saveProject, type Project } from '../src/lib/project';
+import { replaceFile } from '../src/lib/replace';
 import { buildReport, figuresShown } from '../src/lib/report';
+import { TEMPLATES } from '../src/lib/templates';
 import { decideWithheld } from '../src/lib/withholding';
-import { breakdown, cells, project, source, total } from './helpers';
+import { breakdown, cells, project, share, source, total } from './helpers';
 
 const ajv = new Ajv({ strict: false });
 addFormats(ajv);
@@ -16,36 +19,21 @@ const validate = ajv.compile(schema);
 const ID = '3f0c9a52-6a0e-4c55-9d0b-0d4f5b1f7a10';
 const approval = { role: 'Programme manager', at: '2026-12-25T10:00:00.000Z', digest: '' };
 
-function exported(full: Project) {
-	const withheld = decideWithheld(full, figuresShown(full));
-	const checked = templatesInUse(full).map((template) => ({
-		report: buildReport(full, template, withheld),
-		approval
-	}));
-	const file = buildExchange(full, checked, withheld, '0.1.0') as any;
+/** Downloads one report as data, and returns the work as it is afterwards. */
+function download(before: Project, templateId = before.reports[0]!, role = approval.role) {
+	const work = { ...before, approvals: { [templateId]: { ...approval, role } } };
+	const template = TEMPLATES.find(({ id }) => id === templateId)!;
+	const withheld = decideWithheld(work, figuresShown(work));
+	const report = buildReport(work, template, withheld);
+	const { file, exported } = buildExchange(work, report, withheld, '0.1.0') as any;
 	expect(validate(file), ajv.errorsText(validate.errors)).toBe(true);
-	return file;
+	return { file, work: { ...work, exported } as Project };
 }
+const exported = (full: Project) => download(full).file;
 const find = (file: any, attribute: string) =>
 	file.records.find((r: any) => r.attribute === attribute);
 
 describe('exchange file', () => {
-	it('points at exact characters when the file has no small numbers', () => {
-		const table = source('Area,People\nEast,41\nWest,30\nTotal,71', ID);
-		const file = exported(
-			project({
-				sources: [table],
-				reports: ['small-grant-end'],
-				figures: [total('People', 'B4', 'people', ID)],
-				answers: { story: { text: '{People}', figures: [] } }
-			})
-		);
-		const { locator, quote } = find(file, 'metric.people').evidence[0];
-		const [, from, to] = locator.match(/characters (\d+) to (\d+)/).map(Number);
-		expect([...table.text].slice(from, to).join('')).toBe(quote);
-		expect(quote).toBe('71');
-	});
-
 	it('gives the value of volunteer time as pounds, and quotes only the report for it', () => {
 		const table = source('Month,Volunteer hours\nMay 2026,41\nJune 2026,60', ID);
 		const figure: ValueFigure = {
@@ -86,7 +74,7 @@ describe('exchange file', () => {
 		expect(JSON.stringify(file)).not.toMatch(/"quote":"(2|9)"/);
 	});
 
-	it('gives no positions for a file with a small number, because they show its length', () => {
+	it('gives no position, because it shows how long the numbers before it are', () => {
 		const table = source('Area,People\nEast,10\nNorth,300\nWest,1\nSouth,200\nTotal,511', ID);
 		const file = exported(
 			project({
@@ -130,7 +118,7 @@ describe('exchange file', () => {
 	});
 
 	it('leaves out withheld numbers and the fingerprint that could confirm a guess', async () => {
-		const file = exported(await exampleProject());
+		const { file } = download(await exampleProject(), 'council-revenue-grant');
 		expect(find(file, 'metric.people_by_age_group_under_11').value).toBe(38);
 		expect(find(file, 'metric.people_by_age_group_over_25')).toBeUndefined();
 		expect(find(file, 'metric.people_by_age_group_19_to_25')).toBeUndefined();
@@ -154,7 +142,7 @@ describe('exchange file', () => {
 		expect(JSON.stringify(file)).not.toMatch(/"quote":"(3|41|22)"/);
 	});
 
-	it('does not quote the rows behind a merged one, unless a report prints them', () => {
+	it('does not quote the rows behind a merged one', () => {
 		const table = source('Age,People\n0-10,41\n11-17,22\n18+,30', ID);
 		const [children, teenagers, adults] = [2, 3, 4].map((row) => ({ row: row - 1, col: 1 }));
 		const merged = {
@@ -165,23 +153,19 @@ describe('exchange file', () => {
 				{ label: '65+', cells: [], note: 'None of the chosen rows is for this group.' }
 			]
 		};
-		const send = (figures: string[]) =>
-			exported(
-				project({
-					sources: [table],
-					reports: ['small-grant-end'],
-					figures: [merged, breakdown('Rows', 'B2:B4', 'people', ID)],
-					answers: { story: { text: '', figures } }
-				})
-			);
-		const quotes = (file: any) =>
-			find(file, 'metric.ages_under_18').evidence.map((e: any) => e.quote);
-		const alone = send(['Ages']);
-		expect(find(alone, 'metric.ages_under_18').value).toBe(63);
-		expect(quotes(alone)).toEqual(['63']);
-		expect(find(alone, 'metric.ages_18').evidence[0].quote).toBe('30');
-		expect(find(alone, 'metric.ages_65')).toBeUndefined();
-		expect(quotes(send(['Ages', 'Rows']))).toEqual(['41', '22']);
+		const file = exported(
+			project({
+				sources: [table],
+				reports: ['small-grant-end'],
+				figures: [merged, breakdown('Rows', 'B2:B4', 'people', ID)],
+				answers: { story: { text: '', figures: ['Ages', 'Rows'] } }
+			})
+		);
+		const people = find(file, 'metric.ages_under_18');
+		expect(people.value).toBe(63);
+		expect(people.evidence.map((e: any) => e.quote)).toEqual(['63']);
+		expect(find(file, 'metric.ages_18').evidence[0].quote).toBe('30');
+		expect(find(file, 'metric.ages_65')).toBeUndefined();
 	});
 
 	it('includes the fingerprint when nothing is withheld', () => {
@@ -195,5 +179,200 @@ describe('exchange file', () => {
 			})
 		);
 		expect(file.sources[0].sha256).toBe(table.sha256);
+	});
+});
+
+describe('one data file after another', () => {
+	const COUNCIL = 'council-revenue-grant';
+	const SMALL = 'small-grant-end';
+	const areas = source('Area,People\nEast,41\nWest,30\nNorth,22', ID);
+	const start = (parts: Partial<Project> = {}) =>
+		project({
+			sources: [areas],
+			reports: [SMALL],
+			figures: [breakdown('Areas', 'B2:B4', 'people', ID), total('West', 'B3', 'people', ID)],
+			answers: { story: { text: '{West}', figures: ['Areas'] } },
+			...parts
+		});
+	const corrected = (work: Project, text: string) =>
+		replaceFile(work, work.sources[0]!.id, source(text, crypto.randomUUID())).project;
+	const withdrawnIn = (file: any) => file.records.filter((r: any) => r.state === 'withdrawn');
+
+	it('repeats a record that still says the same, with who confirmed it first', () => {
+		const first = download(start());
+		const second = download(first.work, SMALL, 'Trustee');
+		expect(second.file.records).toEqual(first.file.records);
+		expect(second.work.exported).toEqual(first.work.exported);
+		const reopened = download(loadProject(saveProject(second.work)));
+		expect(reopened.file.records).toEqual(first.file.records);
+	});
+
+	it('names the record that a corrected figure replaces', () => {
+		const first = download(start());
+		const next = corrected(first.work, 'Area,People\nEast,42\nWest,30\nNorth,22');
+		const second = download(next);
+		const [before, after] = [first.file, second.file].map((f) => find(f, 'metric.areas_east'));
+		expect([before.value, after.value]).toEqual([41, 42]);
+		expect(after.supersedes).toBe(before.id);
+		expect(withdrawnIn(second.file)).toEqual([]);
+	});
+
+	it('replaces merged rows and the value of volunteer time as well', () => {
+		const text = (children: number, teenagers: number, hours: number) =>
+			`Group,Number\n0-10,${children}\n11-17,${teenagers}\n18+,22\nVolunteer hours,${hours}`;
+		const [a, b, c] = cells('B2:B4') as [CellRef, CellRef, CellRef];
+		const figures: Figure[] = [
+			{
+				...breakdown('Ages', 'B2:B4', 'people', ID),
+				groups: [
+					{ label: 'Under 18', cells: [a, b] },
+					{ label: 'Adults', cells: [c] }
+				]
+			},
+			{
+				...total('Value', 'B5', 'hours', ID),
+				kind: 'value',
+				measure: 'hours',
+				rates: [{ pounds: 15, basis: 'a rate from Elm Fund', cells: cells('B5') }]
+			}
+		];
+		const answers = { story: { text: '{Value}', figures: ['Ages'] } };
+		const first = download(start({ sources: [source(text(41, 30, 10), ID)], figures, answers }));
+		expect(download(first.work).file.records).toEqual(first.file.records);
+		const second = download(corrected(first.work, text(43, 30, 12)));
+		for (const [name, was, now] of [
+			['metric.ages_under_18', 71, 73],
+			['metric.value', 150, 180]
+		] as const) {
+			const [before, after] = [first.file, second.file].map((file) => find(file, name));
+			expect([before.value, after.value]).toEqual([was, now]);
+			expect(after.supersedes).toBe(before.id);
+		}
+		// Now there are 3 people under 18, and no hours to put a value on.
+		const last = download(corrected(second.work, text(2, 1, 0)));
+		expect(withdrawnIn(last.file)).toHaveLength(2);
+	});
+
+	it('follows a new name, and gives a figure one record however many reports show it', () => {
+		const both = start({ reports: [SMALL, COUNCIL] });
+		both.answers.volunteers = { text: '', figures: ['West'] };
+		const first = download(both);
+		const second = download(first.work, COUNCIL);
+		expect(find(second.file, 'metric.west')).toEqual(find(first.file, 'metric.west'));
+
+		const renamed = structuredClone(second.work);
+		renamed.figures[1]!.label = 'West side';
+		renamed.answers.story!.text = '{West side}';
+		expect(find(download(renamed).file, 'metric.west_side').supersedes).toBe(
+			find(first.file, 'metric.west').id
+		);
+	});
+
+	it('says nothing about a figure that another report still gives', () => {
+		const both = start({ reports: [SMALL, COUNCIL] });
+		both.answers.volunteers = { text: '', figures: ['West'] };
+		const sent = download(download(both).work, COUNCIL).work;
+		const without = {
+			...sent,
+			answers: { ...sent.answers, story: { text: '', figures: ['Areas'] } }
+		};
+		const second = download(without);
+		expect(withdrawnIn(second.file)).toEqual([]);
+		const last = {
+			...second.work,
+			answers: { ...without.answers, volunteers: { text: '', figures: [] } }
+		};
+		expect(withdrawnIn(download(last, COUNCIL).file)).toHaveLength(1);
+	});
+
+	it('withdraws a figure in the same words, whether it was taken out or became too small', () => {
+		const first = download(start());
+		const { id } = find(first.file, 'metric.west');
+		const without = { ...first.work, answers: { story: { text: 'None', figures: ['Areas'] } } };
+		const small = corrected(first.work, 'Area,People\nEast,41\nWest,3\nNorth,22');
+		const [takenOut, tooSmall] = [without, small].map((work) => {
+			const { file } = download(work);
+			expect(file.sources.every(({ sha256 }: any) => sha256 === null)).toBe(true);
+			return withdrawnIn(file).find((r: any) => r.supersedes === id);
+		});
+		expect(takenOut).toMatchObject({ value: null, evidence: [], confirmed_by: null });
+		expect({ ...tooSmall, id: '' }).toEqual({ ...takenOut, id: '' });
+		expect(JSON.stringify(takenOut)).not.toMatch(/west/i);
+	});
+
+	it('repeats a withdrawal, and replaces it when the figure comes back', () => {
+		const first = download(start());
+		const without = { ...first.work, answers: { story: { text: 'None', figures: ['Areas'] } } };
+		const second = download(without);
+		const third = download(second.work);
+		expect(withdrawnIn(third.file)).toEqual(withdrawnIn(second.file));
+		const back = download({ ...third.work, answers: first.work.answers });
+		expect(find(back.file, 'metric.west').supersedes).toBe(withdrawnIn(third.file)[0].id);
+		expect(withdrawnIn(back.file)).toEqual([]);
+	});
+
+	it('keeps nothing in the saved work about a number that has changed or is now withheld', () => {
+		const { work } = download(start());
+		const small = corrected(work, 'Area,People\nEast,41\nWest,3\nNorth,22');
+		const withheld = decideWithheld(small, figuresShown(small));
+		const { records } = forgetChanged(small, withheld);
+		expect(Object.keys(records)).toEqual([
+			'report:small-grant-end',
+			'Areas/0',
+			'Areas/1',
+			'Areas/2',
+			'West'
+		]);
+		const said = Object.entries(records).filter(([, record]) => record.said !== null);
+		expect(said.map(([slot]) => slot)).toEqual(['report:small-grant-end']);
+		const same = forgetChanged(work, decideWithheld(work, figuresShown(work)));
+		expect(same).toEqual(work.exported);
+	});
+
+	it('is refused when its history is damaged', () => {
+		const { work } = download(start());
+		const damage = (change: object) => {
+			const records = { West: { ...work.exported.records.West!, ...change } };
+			return saveProject({ ...work, exported: { ...work.exported, records } });
+		};
+		expect(loadProject(damage({})).exported.records.West).toBeDefined();
+		for (const change of [
+			{ id: 'West' },
+			{ supersedes: 3 },
+			{ reports: null },
+			{ said: 41 },
+			{ confirmed: { by: ' ', at: approval.at } },
+			{ confirmed: { by: 'Manager', at: 'today' } },
+			{ confirmed: { by: 'Manager', at: '2026' } },
+			{ confirmed: { by: ['Manager'], at: approval.at } }
+		]) {
+			expect(() => loadProject(damage(change)), JSON.stringify(change)).toThrow('damaged');
+		}
+	});
+});
+
+describe('comparisons in a data file', () => {
+	const file = (part: number, whole: number, kind: 'share' | 'difference') => {
+		const table = source(`Measure,Sessions\nOutdoors,${part}\nAll,${whole}`, ID);
+		const figures = [
+			total('Outdoors', 'B2', 'activity', ID),
+			total('All', 'B3', 'activity', ID),
+			share('Compared', 'Outdoors', 'All', kind)
+		];
+		const answers = { story: { text: '{Compared}', figures: [] } };
+		return exported(project({ sources: [table], reports: ['small-grant-end'], figures, answers }));
+	};
+	const compared = (...of: Parameters<typeof file>) => {
+		const { value, unit, evidence } = find(file(...of), 'metric.compared');
+		return [value, unit, evidence[0].quote];
+	};
+
+	it('are numbers, no more exact than the report', () => {
+		expect(compared(13, 27, 'share')).toEqual([48, 'percent', '48%']);
+		expect(compared(1300, 2700, 'difference')).toEqual([-1400, 'activities', '−1,400']);
+	});
+
+	it('stay in words when the report gives no number', () => {
+		expect(compared(1, 900, 'share')).toEqual(['under 1%', 'percent', 'under 1%']);
 	});
 });

@@ -13,6 +13,7 @@ import {
 	noNumber,
 	totalOf,
 	valueOf,
+	type Amount,
 	type BreakdownFigure,
 	type Figure,
 	type PairFigure,
@@ -129,15 +130,32 @@ export function valueText(
 		return `an estimated ${formatPounds(valueOf(figure, sourceOf(figure)))}`;
 	}
 	if (figure.kind === 'total') return format(totalOf(figure, sourceOf(figure)), figure.measure);
+	return compared(project, figure).text;
+}
+
+/** Two totals compared, as a number for other tools and in the words that a report prints. */
+export function compared(project: Project, figure: PairFigure) {
 	const [part, whole] = pair(project, figure);
-	const [a, b] = [totalOf(part, sourceOf(part)), totalOf(whole, sourceOf(whole))];
-	if (figure.kind === 'share') return formatShare(a.value, b.value);
-	const difference = {
+	const [a, b] = [part, whole].map((f) =>
+		totalOf(
+			f,
+			project.sources.find((s) => s.id === f.sourceId)!
+		)
+	) as [Amount, Amount];
+	const { measure } = part;
+	if (figure.kind === 'share') {
+		const text = formatShare(a.value, b.value);
+		const percent = Number(text.slice(0, -1));
+		// “Under 1%” is all that the report says, and a number would say more or say it wrongly.
+		return { value: Number.isNaN(percent) ? text : percent, unit: '%' as const, measure, text };
+	}
+	const difference: Amount = {
 		value: add([a.value, -b.value]),
 		decimals: Math.max(a.decimals, b.decimals),
 		unit: a.unit
 	};
-	return format(difference, part.measure);
+	const { value, unit } = difference;
+	return { value, unit, measure, text: format(difference, measure) };
 }
 
 function pair(project: Project, figure: PairFigure): [TotalFigure, TotalFigure] {

@@ -1,4 +1,5 @@
 import { FileProblem, decode, readCsv } from './csv';
+import type { Exported } from './exchange';
 import { findInRows, type FileFinding } from './identifiers';
 import { hoursWithoutRate, isPair, isRate, rowCells, type Figure } from './figures';
 import { guessHeadingRow, guessLabelCol, listsPeople } from '../data/check';
@@ -41,6 +42,8 @@ export interface Project {
 	published: Published[];
 	/** Files that were replaced or removed, kept while a sent report still depends on them. */
 	earlier: Source[];
+	/** What the data files have said, so that the next one can replace it. */
+	exported: Exported;
 }
 
 export const LOWEST_MINIMUM = 5;
@@ -59,7 +62,8 @@ export function emptyProject(): Project {
 		overrides: {},
 		approvals: {},
 		published: [],
-		earlier: []
+		earlier: [],
+		exported: { listId: null, records: {} }
 	};
 }
 
@@ -221,4 +225,18 @@ function assertComplete(project: Project) {
 		const figures = new Map(report.figures.map((figure) => [figure.id, figure]));
 		report.figures.forEach((figure) => checkFigure(figure, figures, all));
 	}
+	const isText = (text: unknown) => typeof text === 'string';
+	const isId = (id: unknown) => isText(id) && UUID.test(id as string);
+	const isWho = ({ role, at }: { role: string; at: string }) =>
+		isText(role) && /\S/.test(role) && new Date(at).toISOString() === at;
+	ok(Object.values(project.approvals).every((a) => isWho(a) && isText(a.digest)));
+	const { listId, records } = project.exported;
+	ok(isRecord(records) && (isId(listId) || Object.keys(records).length === 0));
+	for (const { id, supersedes, confirmed, reports, said } of Object.values(records)) {
+		ok(isId(id) && (supersedes === null || isId(supersedes)));
+		ok(confirmed === null || isWho({ role: confirmed.by, at: confirmed.at }));
+		ok(reports.every(isText) && (said === null || isText(said)));
+	}
 }
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
