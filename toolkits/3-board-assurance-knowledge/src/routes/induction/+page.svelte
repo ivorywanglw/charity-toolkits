@@ -295,6 +295,10 @@
 			line-height: 1.28;
 		}
 
+		.sheet.dense li + li {
+			margin-top: 0.1rem;
+		}
+
 		.sheet a {
 			text-decoration: none;
 		}
