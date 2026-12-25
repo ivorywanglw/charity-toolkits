@@ -293,11 +293,11 @@
 				{/if}
 				<div class="row">
 					{#if pending.tools.length}
-						<button class="btn" onclick={addPending}>
+						<button class="button primary" onclick={addPending}>
 							Add {plural(pending.tools.length, 'tool')}
 						</button>
 					{/if}
-					<button class="btn quiet" onclick={() => (pending = null)}>Cancel</button>
+					<button class="button" onclick={() => (pending = null)}>Cancel</button>
 				</div>
 			</div>
 		{/if}
