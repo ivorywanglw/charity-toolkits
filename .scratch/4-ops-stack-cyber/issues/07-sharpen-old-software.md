@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] "Licences for Windows 10" is flagged. So is any entry with only licence, support or update words before "for".
 - [ ] "Norton 360 for Windows 10 users" is still not flagged.
@@ -14,3 +14,4 @@
 ## Comments
 
 - Found by the two reviewers at d6b9e80. Neither point blocked the merge.
+- Held by the Toolkit 4 builder, on branch `claude/toolkit-4-sharpen-old-software`.
