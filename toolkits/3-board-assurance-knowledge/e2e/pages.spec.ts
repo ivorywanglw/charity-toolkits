@@ -1,0 +1,75 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { loadExample } from './helpers.js';
+
+const PAGES = [
+	'/',
+	'/rules/trustee-payments/',
+	'/rules/reporting/',
+	'/reviews/',
+	'/induction/',
+	'/charity/',
+	'/about/',
+	'/guidance/cc3/s6-6/'
+];
+
+for (const path of PAGES) {
+	test(`${path} is accessible and fits the screen`, async ({ page }) => {
+		const check = async () => {
+			await page.goto(path, { waitUntil: 'networkidle' });
+			const { violations } = await new AxeBuilder({ page }).analyze();
+			expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([]);
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			);
+			expect(overflow).toBe(0);
+		};
+		await check();
+		await loadExample(page);
+		await check();
+	});
+}
+
+test('the dialogs are accessible', async ({ page }) => {
+	await loadExample(page);
+	for (const name of ['Add a document', 'Record a review of Risk register']) {
+		await page.getByRole('button', { name }).click();
+		const { violations } = await new AxeBuilder({ page }).include('dialog[open]').analyze();
+		expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([]);
+		await page.keyboard.press('Escape');
+	}
+});
+
+test('the induction page prints on one side of A4 when it is as full as it gets', async ({
+	page
+}) => {
+	await loadExample(page);
+	// The longest text that the forms accept, in every place that reaches the page.
+	await page.evaluate(() => {
+		const key = 'board-toolkit/1';
+		const data = JSON.parse(localStorage.getItem(key)!);
+		const words = (length: number) => 'governance matters to us '.repeat(20).slice(0, length - 1);
+		data.profile.name = words(120);
+		data.profile.purposes = words(240);
+		data.items = data.items.slice(0, 8).map((item: object, index: number) => ({
+			...item,
+			kind: index === 0 ? 'governing-document' : 'decision',
+			title: `${index} ${words(97)}`,
+			says: words(200),
+			ownerRole: `${index} ${words(38)}`,
+			onInductionPage: true
+		}));
+		localStorage.setItem(key, JSON.stringify(data));
+	});
+	await page.goto('/induction/');
+	await page.getByLabel('Who is it for?').selectOption('Treasurer');
+	await expect(page.getByText('check that financial controls work')).toBeVisible();
+	await expect(
+		page
+			.getByRole('article')
+			.getByText(/^7 governance/)
+			.first()
+	).toBeVisible();
+	const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+	expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+});

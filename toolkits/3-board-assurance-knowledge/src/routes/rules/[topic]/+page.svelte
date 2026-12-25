@@ -8,7 +8,6 @@
 	import { formatDate } from '#lib/reviews/dates.js';
 	import { reviewBy, reviewStatus } from '#lib/reviews/status.js';
 	import ItemDialog from '#lib/ui/ItemDialog.svelte';
-	import LayerTag from '#lib/ui/LayerTag.svelte';
 	import { LAYERS } from '#lib/ui/layers.js';
 	import Location from '#lib/ui/Location.svelte';
 	import StatusTag from '#lib/ui/StatusTag.svelte';
@@ -27,13 +26,6 @@
 			.map((number) => `principle ${number} (${GOVERNANCE_CODE.principles[number - 1]})`)
 			.join(' and ')
 	);
-	const newestGuidance = $derived(
-		Object.values(data.citations)
-			.map((citation) => citation.updatedOn)
-			.sort()
-			.at(-1)!
-	);
-
 	/** Shows where we cut a sentence, so that a part is not read as the whole. */
 	function quoted(rule: PublishedRule): string {
 		const [lead, item] = rule.quote;
@@ -47,12 +39,12 @@
 
 {#snippet ruleList(layer: 'law' | 'good-practice')}
 	<section class="layer {layer}" aria-labelledby="{layer}-heading">
-		<h2 id="{layer}-heading">{LAYERS[layer].heading} <LayerTag {layer} /></h2>
+		<h2 id="{layer}-heading">{LAYERS[layer].heading}</h2>
 		<ul class="rules">
 			{#each topic.rules.filter((rule) => rule.layer === layer) as rule (rule.id)}
-				{@const citation = data.citations[rule.section]!}
-				{@const applies = reach(rule.condition, charity.data.profile)}
-				<li class:off={applies === 'does-not-apply'}>
+				{const citation = $derived(data.citations[rule.section]!)}
+				{const applies = $derived(reach(rule.condition, charity.data.profile))}
+				<li class={{ off: applies === 'does-not-apply' }}>
 					<p class="plain">{rule.plain}</p>
 					{#if rule.condition}
 						<p class="condition">
@@ -105,7 +97,7 @@
 	{@render ruleList('good-practice')}
 
 	<section class="layer charity" aria-labelledby="charity-heading">
-		<h2 id="charity-heading">{LAYERS.charity.heading} <LayerTag layer="charity" /></h2>
+		<h2 id="charity-heading">{LAYERS.charity.heading}</h2>
 		<div>
 			<h3>Left to the board</h3>
 			<ul class="choices">
@@ -115,7 +107,7 @@
 		<div class="stack">
 			<h3>What your charity has set</h3>
 			{#each own as item (item.id)}
-				{@const due = reviewBy(item)}
+				{const due = $derived(reviewBy(item))}
 				<article>
 					<p class="plain">{item.title}</p>
 					{#if item.says}<p>{item.says}</p>{/if}
@@ -130,10 +122,10 @@
 						<StatusTag status={reviewStatus(item, charity.today)} />
 						{#if due}<span class="hint">Review by {formatDate(due)}</span>{/if}
 					</p>
-					{#if item.lastReviewedOn && item.lastReviewedOn < newestGuidance}
+					{#if item.lastReviewedOn && item.lastReviewedOn < data.guidanceUpdatedOn}
 						<p class="hint">
-							The Commission updated guidance used here on {formatDate(newestGuidance)}, after your
-							last review.
+							The Commission updated guidance used here on {formatDate(data.guidanceUpdatedOn)},
+							after your last review.
 						</p>
 					{/if}
 					<button class="button small no-print" onclick={() => dialog.edit(item)}>
@@ -190,14 +182,6 @@
 
 	.layer.charity {
 		border-color: var(--own);
-	}
-
-	h2 {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.4rem;
 	}
 
 	.rules {

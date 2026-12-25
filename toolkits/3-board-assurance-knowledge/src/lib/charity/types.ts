@@ -97,12 +97,13 @@ export const INCOME_LABELS: Record<IncomeBand, string> = {
 	'over-25k': 'Over £25,000'
 };
 
+/** The longest text of each kind that still lets a full induction page fit on one side of A4. */
 export const LIMITS = {
 	name: 120,
-	purposes: 300,
+	purposes: 240,
 	title: 100,
 	says: 200,
-	ownerRole: 60,
+	ownerRole: 40,
 	location: 300,
 	reviewEveryMonths: 120,
 	monthlyCapacity: 30,

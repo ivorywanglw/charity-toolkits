@@ -76,22 +76,5 @@
 <style>
 	dialog {
 		width: min(30rem, calc(100vw - 1.5rem));
-		padding: 1.5rem;
-		border: 0;
-		border-radius: 10px;
-		color: inherit;
-		box-shadow: 0 1.5rem 4rem rgb(22 32 46 / 0.35);
-	}
-
-	dialog::backdrop {
-		background: rgb(22 32 46 / 0.55);
-	}
-
-	fieldset {
-		display: grid;
-		gap: 0.5rem;
-		margin: 0;
-		padding: 0;
-		border: 0;
 	}
 </style>

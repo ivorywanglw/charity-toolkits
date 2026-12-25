@@ -16,6 +16,7 @@
 	let form = $state<Item>(blank(null));
 	let isNew = $state(true);
 	let submitted = $state(false);
+	let confirmingRemoval = $state(false);
 	let needsReview = $state(true);
 	/** False once the person types an interval, so that a new topic does not overwrite it. */
 	let intervalIsOurs = $state(true);
@@ -72,6 +73,7 @@
 		intervalIsOurs = fresh;
 		needsReview = item.reviewEveryMonths !== null;
 		submitted = false;
+		confirmingRemoval = false;
 		dialog.showModal();
 	}
 
@@ -104,6 +106,10 @@
 	}
 
 	function remove() {
+		if (!confirmingRemoval) {
+			confirmingRemoval = true;
+			return;
+		}
 		charity.removeItem(form.id);
 		dialog.close();
 	}
@@ -270,7 +276,7 @@
 			<button class="button" type="button" onclick={() => dialog.close()}>Cancel</button>
 			{#if !isNew}
 				<button class="button danger end" type="button" onclick={remove}>
-					Remove from the list
+					{confirmingRemoval ? 'Yes, remove it and its history' : 'Remove from the list'}
 				</button>
 			{/if}
 		</div>
@@ -280,16 +286,6 @@
 <style>
 	dialog {
 		width: min(44rem, calc(100vw - 1.5rem));
-		max-height: calc(100dvh - 1.5rem);
-		padding: 1.5rem;
-		border: 0;
-		border-radius: 10px;
-		color: inherit;
-		box-shadow: 0 1.5rem 4rem rgb(22 32 46 / 0.35);
-	}
-
-	dialog::backdrop {
-		background: rgb(22 32 46 / 0.55);
 	}
 
 	.pair {

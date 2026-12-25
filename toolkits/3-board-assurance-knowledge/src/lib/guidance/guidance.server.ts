@@ -6,6 +6,7 @@
 import { validateTopics } from '#lib/rules/validate.js';
 import { DUTIES, TOPICS } from '#lib/rules/topics.js';
 import snapshot from '../../../data/guidance.json';
+import type { Topic } from '#lib/rules/types.js';
 import type { Guidance, GuidanceSection, GuidanceSource } from './types.js';
 
 export const guidance: Guidance = snapshot;
@@ -26,4 +27,11 @@ export function sourceOf(section: GuidanceSection): GuidanceSource {
 	const source = sources.get(section.source);
 	if (!source) throw new Error(`Section ${section.id} has no source`);
 	return source;
+}
+
+/** The day the Commission last changed any guidance that the topic's rules quote. */
+export function guidanceUpdatedOn(topic: Topic): string {
+	return topic.rules
+		.map((rule) => sourceOf(findSection(rule.section)!).public_updated_at.slice(0, 10))
+		.reduce((newest, date) => (date > newest ? date : newest));
 }

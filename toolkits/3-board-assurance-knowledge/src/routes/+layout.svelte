@@ -11,7 +11,7 @@
 	const NAV = [
 		{ route: '/', label: 'Rules' },
 		{ route: '/reviews', label: 'Reviews' },
-		{ route: '/induction', label: 'Induction page' },
+		{ route: '/induction', label: 'Induction' },
 		{ route: '/charity', label: 'Your charity' }
 	] as const;
 

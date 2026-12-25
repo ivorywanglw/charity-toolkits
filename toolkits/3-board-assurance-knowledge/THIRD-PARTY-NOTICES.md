@@ -30,4 +30,6 @@ The [Charity Governance Code](https://charitygovernancecode.org/) is "All rights
 
 ## Packages
 
-Atkinson Hyperlegible Next, the typeface, is under the SIL Open Font License 1.1. The other packages listed in `package.json` are under the MIT licence.
+The built site includes Svelte, SvelteKit and Papa Parse (MIT) and Atkinson Hyperlegible Next, the typeface (SIL Open Font License 1.1).
+
+The tools used to build and test it are not part of the site. They are under the MIT, Apache-2.0, BSD-3-Clause, ISC and MPL-2.0 licences. `pnpm licenses list` shows each one.

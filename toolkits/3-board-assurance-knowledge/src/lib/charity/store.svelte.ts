@@ -6,6 +6,8 @@ import { parseCharityJson, toJson, type SavedCharity } from './parse.js';
 import { EMPTY_CHARITY, type Item, type Profile, type ReviewRecord } from './types.js';
 
 const KEY = 'board-toolkit/1';
+/** Where a copy that we cannot read is kept, so that the next save does not destroy it. */
+const UNREADABLE_KEY = `${KEY}/unreadable`;
 
 function empty(): SavedCharity {
 	return { ...structuredClone(EMPTY_CHARITY), exportLog: structuredClone(EMPTY_LOG) };
@@ -16,6 +18,8 @@ class CharityStore {
 	ready = $state(false);
 	/** A problem with reading or saving that the person must know about. */
 	problem = $state<string | null>(null);
+	/** The raw text of a saved copy that this version cannot read. */
+	unreadable = $state<string | null>(null);
 	#data = $state<SavedCharity>(empty());
 	#now = new SvelteDate();
 
@@ -53,6 +57,7 @@ class CharityStore {
 		let saved: string | null;
 		try {
 			saved = localStorage.getItem(KEY);
+			this.unreadable = localStorage.getItem(UNREADABLE_KEY);
 		} catch {
 			this.problem =
 				'This browser does not allow saving, so your entries will be lost when you leave.';
@@ -63,8 +68,23 @@ class CharityStore {
 			return;
 		}
 		const result = parseCharityJson(saved);
-		if (result.ok) this.#data = result.data;
-		else this.problem = 'The copy saved in this browser cannot be read. Restore a saved file.';
+		if (result.ok) {
+			this.#data = result.data;
+			return;
+		}
+		this.problem = 'The copy saved in this browser cannot be read, so we set it aside.';
+		this.unreadable = saved;
+		try {
+			localStorage.setItem(UNREADABLE_KEY, saved);
+			localStorage.removeItem(KEY);
+		} catch {
+			// The copy stays where it is, and a later save reports its own failure.
+		}
+	}
+
+	discardUnreadable() {
+		localStorage.removeItem(UNREADABLE_KEY);
+		this.unreadable = null;
 	}
 
 	#save() {

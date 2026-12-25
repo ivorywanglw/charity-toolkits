@@ -121,7 +121,7 @@
 		</div>
 
 		{#each topics as topic (topic.id)}
-			{@const own = ownItems(topic)}
+			{const own = $derived(ownItems(topic))}
 			<div class="row" role="row">
 				<div role="rowheader" class="topic">
 					<h2><a href={resolve('/rules/[topic]', { topic: topic.id })}>{topic.title}</a></h2>

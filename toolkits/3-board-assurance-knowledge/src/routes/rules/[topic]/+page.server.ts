@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { findSection, sourceOf } from '#lib/guidance/guidance.server.js';
+import { findSection, guidanceUpdatedOn, sourceOf } from '#lib/guidance/guidance.server.js';
 import { TOPICS, topicById } from '#lib/rules/topics.js';
 
 export function entries() {
@@ -15,22 +15,16 @@ function citation(id: string) {
 		source: sourceKey,
 		anchor,
 		heading: section.heading,
-		sourceTitle: source.title,
-		updatedOn: source.public_updated_at.slice(0, 10)
+		sourceTitle: source.title
 	};
 }
-
-export type Citation = ReturnType<typeof citation>;
 
 export function load({ params }) {
 	const topic = topicById.get(params.topic);
 	if (!topic) error(404, 'There is no such topic.');
-	const ids = [
-		...topic.rules.map((rule) => rule.section),
-		...(topic.reviewBasis ? [topic.reviewBasis.section] : [])
-	];
 	return {
 		topicId: topic.id,
-		citations: Object.fromEntries(ids.map((id) => [id, citation(id)]))
+		citations: Object.fromEntries(topic.rules.map(({ section }) => [section, citation(section)])),
+		guidanceUpdatedOn: guidanceUpdatedOn(topic)
 	};
 }
