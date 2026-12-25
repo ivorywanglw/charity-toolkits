@@ -20,8 +20,11 @@ const isCapitals = (word: string) => word === word.toUpperCase();
 function hasTitledName(text: string): boolean {
 	return [...text.matchAll(TITLE)].some(([, title = '', next = '']) => {
 		if (/^mrs?$/i.test(title)) return true;
-		if (/^(ms|dr|mx)$/i.test(title) && IT_WORDS.has(next.toLowerCase())) return false;
-		if (isCapitals(title)) return isCapitals(next);
+		if (/^(ms|dr|mx)$/i.test(title)) {
+			if (IT_WORDS.has(next.toLowerCase())) return false;
+			// “DR Drill” is no person. This also lets “DR Smith” through.
+			if (isCapitals(title)) return isCapitals(next);
+		}
 		// In small letters, “miss” is nearly always the verb.
 		return title !== 'miss' && /^\p{Lu}/u.test(next);
 	});
