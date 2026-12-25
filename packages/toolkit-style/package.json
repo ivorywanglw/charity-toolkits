@@ -8,7 +8,10 @@
 	"exports": {
 		".": "./index.css",
 		"./tokens.css": "./tokens.css",
-		"./fonts.css": "./fonts.css"
+		"./fonts.css": "./fonts.css",
+		"./fonts/*": "./fonts/*",
+		"./art/*": "./art/*",
+		"./icons/*": "./icons/*"
 	},
 	"sideEffects": [
 		"*.css"
