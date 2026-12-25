@@ -220,6 +220,23 @@ describe('old Windows and Office, however they are typed', () => {
 		['Office 2010', 'office-2010'],
 		['Microsoft Office (2010)', 'office-2010'],
 		['MS Publisher 2019', 'publisher'],
+		['Licences for Windows 10', 'windows-10'],
+		['5 x Microsoft licences for Windows 10 Pro', 'windows-10'],
+		['Extended security updates for Windows 10', 'windows-10'],
+		['Dell laptops, licences for Windows 10', 'windows-10'],
+		['Annual support for Office 2016', 'office-2016'],
+		['Support contract for Windows 10', 'windows-10'],
+		['Technical support plan for Windows 7', 'windows-7'],
+		['Product key for Office 2016', 'office-2016'],
+		['Licence fee for Windows 10', 'windows-10'],
+		['Licensing cost for Windows 10', 'windows-10'],
+		['Head office 2016 licences', 'office-2016'],
+		['Head Office 2016 Pro Plus', 'office-2016'],
+		['Branch Office 2016', 'office-2016'],
+		['Student Exchange Server 2019', 'exchange-server-2019'],
+		['Head office Windows 10', 'windows-10'],
+		['Head office: Office 2016', 'office-2016'],
+		['Stock room Windows 7', 'windows-7'],
 	])('flags %s', (name, id) => expect(ended(name)).toEqual([id]));
 
 	it('flags each product in one entry', () => {
@@ -240,6 +257,12 @@ describe('old Windows and Office, however they are typed', () => {
 		'Office chairs 2021',
 		'SQL Server 2012',
 		'Norton 360 for Windows 10 users',
+		'Norton 360 (5 licences) for Windows 10',
+		'Norton licences for Windows 10',
+		'Double glazed windows 10',
+		'Head office 2016 lease',
+		'Stock Exchange 2019',
+		'Needle exchange 2019',
 	])('says nothing about %s', (name) => expect(ended(name)).toEqual([]));
 });
 
