@@ -35,6 +35,7 @@ test('works on a host without HTTPS', async ({ page }) => {
 	await expect(page.getByText('2 tools, £370 a year.')).toBeVisible();
 
 	await page.goto(`${SITE}/your-data/`);
+	await page.getByLabel('Your charity’s name').fill('Riverside Food Bank');
 	const downloading = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Export records' }).click();
 	const { records } = JSON.parse(String(await readFile(await (await downloading).path())));

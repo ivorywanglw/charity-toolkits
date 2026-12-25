@@ -204,6 +204,37 @@ test('deleting a supplier removes their words and withdraws what was exported', 
 	expect(next).not.toMatch(/larkspur|every night/i);
 });
 
+test('an export names the charity and nobody else', async ({ page }) => {
+	const state = exampleState();
+	state.charity = '';
+	state.suppliers[0]!.answers.mfa!.reply = 'Yes. Ask Mrs Example.';
+	await withData(page, state);
+	await page.goto('/your-data/');
+	await expect(page.getByText('Access: reply. It may have a person’s name.')).toBeVisible();
+
+	let downloads = 0;
+	page.on('download', () => (downloads += 1));
+	const charity = page.getByLabel('Your charity’s name');
+	const role = page.getByLabel(/Your role/);
+	const button = page.getByRole('button', { name: 'Export records' });
+	await role.fill('Dr Jane Example');
+	await button.click();
+	await expect(charity).toBeFocused();
+	await expect(charity).toHaveAccessibleDescription(/Enter your charity’s name/);
+	await charity.fill('Riverside Food Bank');
+	await button.click();
+	await expect(role).toBeFocused();
+	await expect(role).toHaveAccessibleDescription(/looks like a person’s name/);
+	expect(downloads).toBe(0);
+
+	await role.fill('Treasurer');
+	const downloading = page.waitForEvent('download');
+	await button.click();
+	const file = JSON.parse(String(await readFile(await (await downloading).path())));
+	expect(file.owner.name).toBe('Riverside Food Bank');
+	expect(file.records[0].confirmed_by).toBe('Treasurer');
+});
+
 test('an unchanged fact keeps its id after a reload and after a restore', async ({ page }) => {
 	await withExampleData(page);
 	page.on('dialog', (dialog) => dialog.accept());
