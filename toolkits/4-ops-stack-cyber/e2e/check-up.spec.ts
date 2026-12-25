@@ -204,6 +204,31 @@ test('deleting a supplier removes their words and withdraws what was exported', 
 	expect(next).not.toMatch(/larkspur|every night/i);
 });
 
+test('an unchanged fact keeps its id after a reload and after a restore', async ({ page }) => {
+	await withExampleData(page);
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.goto('/your-data/');
+	async function read(button: string): Promise<string> {
+		const downloading = page.waitForEvent('download');
+		await page.getByRole('button', { name: button }).click();
+		return String(await readFile(await (await downloading).path()));
+	}
+	const { records } = JSON.parse(await read('Export records'));
+	expect(records.length).toBeGreaterThan(0);
+
+	await page.reload();
+	expect(JSON.parse(await read('Export records')).records).toEqual(records);
+
+	const backup = Buffer.from(await read('Download a backup'));
+	await page.getByRole('button', { name: 'Delete my data from this browser' }).click();
+	await expect(page.getByText('Everything has been deleted')).toBeVisible();
+	await page
+		.getByLabel('Backup file')
+		.setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: backup });
+	await expect(page.getByText('Restored.')).toBeVisible();
+	expect(JSON.parse(await read('Export records')).records).toEqual(records);
+});
+
 test('clearing a cost leaves no trace of it, even before the next export', async ({ page }) => {
 	await withExampleData(page);
 	await page.goto('/your-data/');

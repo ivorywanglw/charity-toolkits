@@ -219,6 +219,20 @@ describe('buildExchange', () => {
 		expect(second.file.records).toEqual(first.file.records);
 	});
 
+	it('gives a changed record a new id when the next export gives no role', () => {
+		const first = buildExchange(exampleState(), 'Treasurer', now);
+		const dearer = edited((state) => (state.tools[0]!.annualCost = 300));
+		const second = exportAgain(first, exampleState(), dearer, '');
+		const cost = ({ file }: { file: ReturnType<typeof buildExchange>['file'] }) =>
+			file.records.find((r) => r.kind === 'statement' && r.attribute === 'tool.annual_cost')!;
+		expect(cost(second).id).not.toBe(cost(first).id);
+		expect(cost(second)).toMatchObject({
+			state: 'proposed',
+			value: 300,
+			supersedes: cost(first).id,
+		});
+	});
+
 	it('confirms a proposed record once somebody has checked it', () => {
 		const first = buildExchange(exampleState(), '', now);
 		const second = exportAgain(first, exampleState(), exampleState(), 'Chair');
