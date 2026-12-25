@@ -18,7 +18,8 @@ test('works on a host without HTTPS, and lets nothing out', async ({ page, baseU
 		'/charity/',
 		'/about/'
 	]) {
-		await page.goto(SITE + path);
+		// Leaving before the scripts arrive makes a browser report the cancelled ones as errors.
+		await page.goto(SITE + path, { waitUntil: 'networkidle' });
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	}
 	expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
