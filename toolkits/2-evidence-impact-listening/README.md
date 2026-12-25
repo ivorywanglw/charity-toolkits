@@ -57,7 +57,17 @@ This lowers the risk of identifying someone. It does not remove it, and these ga
 - Money or hours shown beside a withheld count can hint at its size.
 - If everyone in a group shares an answer, the report reveals that answer for each of them.
 - A count of people set as something else, such as sessions, is not protected. The page asks when the name of the row or column suggests people.
-- The [`pilos.exchange`](../../packages/exchange-format) file has no fingerprint of a source file that holds a small number, and gives its cells without character positions, because both could be used to test guesses. The saved work file has everything.
+- The [`pilos.exchange`](../../packages/exchange-format) file gives cells without character positions, because these show how long the numbers in between are. It also has no fingerprint of a source file that holds a small number, or of any file once a figure has been withdrawn. The saved work file has everything.
+
+### Correcting a data file
+
+When you download a report's figures as data again, the new file says what has changed since the last one. A figure that still says the same keeps its record. A changed one names the record it replaces. When you replace a file, all its figures get new records, because their source is now the new file.
+
+A figure that you took out and one that is now withheld are both marked as withdrawn, in the same words. If another report also gave the figure, taking it out of one report does not withdraw it.
+
+- **Save your work after each data file.** The saved work remembers what the file said. Without it, the next file starts again and replaces nothing.
+- Give a reader every file, in order. A record can replace one from another report's file.
+- Start new work for a new year. Otherwise its figures replace last year's.
 
 ## How it works
 
