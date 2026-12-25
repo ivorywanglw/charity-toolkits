@@ -40,7 +40,9 @@
 		<tbody>
 			<tr>
 				<th scope="row">What they do</th>
-				{#each rows as { peer } (peer.id)}<td>{peer.purpose || 'The register does not say'}</td>{/each}
+				{#each rows as { peer } (peer.id)}<td>
+						{peer.purpose || 'The register does not say'}
+					</td>{/each}
 			</tr>
 			<tr>
 				<th scope="row">Who they help</th>
@@ -49,7 +51,9 @@
 			{#if rows.some((r) => r.peer.warning)}
 				<tr>
 					<th scope="row">Warning on the register</th>
-					{#each rows as { peer } (peer.id)}<td>{peer.warning ? `This charity is ${peer.warning}` : 'None'}</td>{/each}
+					{#each rows as { peer } (peer.id)}<td>
+							{peer.warning ? `This charity is ${peer.warning}` : 'None'}
+						</td>{/each}
 				</tr>
 			{/if}
 			<tr>
@@ -57,7 +61,9 @@
 				{#each rows as { peer, incomeRatio } (peer.id)}
 					<td>
 						{peer.income === null ? 'Not published' : money(peer.income)}
-						{#if peer.income !== null && peer.accountsTo}<small>Year to {day(peer.accountsTo)}</small>{/if}
+						{#if peer.income !== null && peer.accountsTo}<small>
+								Year to {day(peer.accountsTo)}
+							</small>{/if}
 						{#if describeRatio(incomeRatio)}<small>{describeRatio(incomeRatio)}</small>{/if}
 					</td>
 				{/each}
@@ -67,7 +73,9 @@
 				{#each rows as { peer, miles } (peer.id)}
 					<td>
 						{[peer.area, peer.postcode].filter(Boolean).join(', ') || 'Not known'}
-						{#if miles !== null}<small>{miles} miles from {you.id ? 'yours' : 'your postcode'}</small>{/if}
+						{#if miles !== null}<small>
+								{miles} miles from {you.id ? 'yours' : 'your postcode'}
+							</small>{/if}
 					</td>
 				{/each}
 			</tr>
@@ -76,7 +84,9 @@
 					<th scope="row">{criterion.label}</th>
 					{#each rows as row (row.peer.id)}
 						<td>
-							<span class="level" data-level={row.criteria[i].value}>{levelLabel(row.criteria[i].value)}</span>
+							<span class="level" data-level={row.criteria[i].value}>
+								{levelLabel(row.criteria[i].value)}
+							</span>
 							<small>{row.criteria[i].reason}</small>
 						</td>
 					{/each}
@@ -84,16 +94,25 @@
 			{/each}
 			<tr>
 				<th scope="row">
-					Fit score <small>{CRITERIA.map((c) => `${c.label} ${Math.round(c.weight * 100)}%`).join(', ')}</small>
+					Fit score <small>
+						{CRITERIA.map((c) => `${c.label} ${Math.round(c.weight * 100)}%`).join(', ')}
+					</small>
 				</th>
 				{#each rows as { peer, score } (peer.id)}
-					<td>{#if score === null}Too little is known to score{:else}<strong>{score}</strong> out of 100{#if !score}<small>Nothing in what they do connects, so distance and local need do not count.</small>{/if}{/if}</td>
+					<td>
+						{#if score === null}Too little is known to score{:else}<strong>{score}</strong> out of
+							100{#if !score}<small>
+									Nothing in what they do connects, so distance and local need do not count.
+								</small>{/if}{/if}
+					</td>
 				{/each}
 			</tr>
 			{#each linked as key (key)}
 				<tr>
 					<th scope="row">{LINKS[key]}</th>
-					{#each rows as { peer } (peer.id)}<td>{evidence[peer.id]?.[key] ?? 'None found in our copy'}</td>{/each}
+					{#each rows as { peer } (peer.id)}<td>
+							{evidence[peer.id]?.[key] ?? 'None found in our copy'}
+						</td>{/each}
 				</tr>
 			{/each}
 			<tr>
@@ -106,9 +125,13 @@
 				<th scope="row">Find out more</th>
 				{#each rows as { peer } (peer.id)}
 					<td>
-						<a href={peer.href} target="_blank" rel="noreferrer">Register entry</a>{#if peer.website},
+						<a href={peer.href} target="_blank" rel="noreferrer">
+							Register entry
+						</a>{#if peer.website},
 							<a href={peer.website} target="_blank" rel="noreferrer">website</a>{/if}
-						{#if peer.asOf}<small>These facts are from the register on {day(peer.asOf)}.</small>{/if}
+						{#if peer.asOf}<small>
+								These facts are from the register on {day(peer.asOf)}.
+							</small>{/if}
 					</td>
 				{/each}
 			</tr>

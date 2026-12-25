@@ -17,7 +17,13 @@ import {
 	unmappedCount
 } from './graph.js';
 
-const charity: CharityRef = { id: 'c0', name: 'Centre Charity', number: '1000000', lat: 51.5, lng: -0.1 };
+const charity: CharityRef = {
+	id: 'c0',
+	name: 'Centre Charity',
+	number: '1000000',
+	lat: 51.5,
+	lng: -0.1
+};
 const peers: CharityRef[] = [
 	{ id: 'p1', name: 'Bravo Trust', number: '1000001', lat: 51.51, lng: -0.11 },
 	{ id: 'p2', name: 'Alpha Fund', number: '1000002', lat: 51.52, lng: -0.12 },
@@ -38,23 +44,90 @@ const fixture: NetworkResult = {
 		{ id: 'x1', name: 'Outside One', number: null, degree: 2, inPeerSet: false }
 	],
 	edges: [
-		{ id: 'st:c0:p1', source: 'c0', target: 'p1', type: 'shared_trustees', count: 2, method: 'trustee_id', status: 'documented', evidence: 'ids', illustrative: false },
+		{
+			id: 'st:c0:p1',
+			source: 'c0',
+			target: 'p1',
+			type: 'shared_trustees',
+			count: 2,
+			method: 'trustee_id',
+			status: 'documented',
+			evidence: 'ids',
+			illustrative: false
+		},
 		{
 			id: 'cf:c0:p1',
 			source: 'c0',
 			target: 'p1',
 			type: 'common_funders',
 			count: 1,
-			funders: [{ id: 'f1', name: 'Funder One', a: { grants: 2, amountGbp: 2000 }, b: { grants: 1, amountGbp: 500 } }],
+			funders: [
+				{
+					id: 'f1',
+					name: 'Funder One',
+					a: { grants: 2, amountGbp: 2000 },
+					b: { grants: 1, amountGbp: 500 }
+				}
+			],
 			status: 'documented',
 			evidence: 'grants',
 			illustrative: false
 		},
-		{ id: 'st:c0:p2', source: 'c0', target: 'p2', type: 'shared_trustees', count: 1, method: 'trustee_id', status: 'documented', evidence: 'register', illustrative: false },
-		{ id: 'stn:c0:p2', source: 'c0', target: 'p2', type: 'shared_trustees', count: 2, method: 'name_match', status: 'inferred', evidence: 'names', illustrative: false },
-		{ id: 'st:c0:p3', source: 'c0', target: 'p3', type: 'shared_trustees', count: 3, method: 'name_match', status: 'inferred', evidence: 'names', illustrative: false },
-		{ id: 'st:p1:p4', source: 'p1', target: 'p4', type: 'shared_trustees', count: 1, method: 'trustee_id', status: 'documented', evidence: 'ids', illustrative: false },
-		{ id: 'st:p2:x1', source: 'p2', target: 'x1', type: 'shared_trustees', count: 1, method: 'name_match', status: 'inferred', evidence: 'names', illustrative: false }
+		{
+			id: 'st:c0:p2',
+			source: 'c0',
+			target: 'p2',
+			type: 'shared_trustees',
+			count: 1,
+			method: 'trustee_id',
+			status: 'documented',
+			evidence: 'register',
+			illustrative: false
+		},
+		{
+			id: 'stn:c0:p2',
+			source: 'c0',
+			target: 'p2',
+			type: 'shared_trustees',
+			count: 2,
+			method: 'name_match',
+			status: 'inferred',
+			evidence: 'names',
+			illustrative: false
+		},
+		{
+			id: 'st:c0:p3',
+			source: 'c0',
+			target: 'p3',
+			type: 'shared_trustees',
+			count: 3,
+			method: 'name_match',
+			status: 'inferred',
+			evidence: 'names',
+			illustrative: false
+		},
+		{
+			id: 'st:p1:p4',
+			source: 'p1',
+			target: 'p4',
+			type: 'shared_trustees',
+			count: 1,
+			method: 'trustee_id',
+			status: 'documented',
+			evidence: 'ids',
+			illustrative: false
+		},
+		{
+			id: 'st:p2:x1',
+			source: 'p2',
+			target: 'x1',
+			type: 'shared_trustees',
+			count: 1,
+			method: 'name_match',
+			status: 'inferred',
+			evidence: 'names',
+			illustrative: false
+		}
 	],
 	coverage: {
 		c0: { trustees: true, grants: true },
@@ -81,11 +154,20 @@ describe('countText', () => {
 });
 
 describe('funder wording', () => {
-	const f = { id: 'f1', name: 'Funder One', a: { grants: 2, amountGbp: 2000 }, b: { grants: 1, amountGbp: 500 } };
+	const f = {
+		id: 'f1',
+		name: 'Funder One',
+		a: { grants: 2, amountGbp: 2000 },
+		b: { grants: 1, amountGbp: 500 }
+	};
 
-	it('names the funder (an organisation) with each side\'s grant count', () => {
-		expect(funderText(f, 'this charity', 'Bravo Trust')).toBe('Funder One: 2 grants to this charity, 1 to Bravo Trust');
-		expect(funderText({ ...f, a: { grants: 1, amountGbp: 1 } }, 'A', 'B')).toBe('Funder One: 1 grant to A, 1 to B');
+	it("names the funder (an organisation) with each side's grant count", () => {
+		expect(funderText(f, 'this charity', 'Bravo Trust')).toBe(
+			'Funder One: 2 grants to this charity, 1 to Bravo Trust'
+		);
+		expect(funderText({ ...f, a: { grants: 1, amountGbp: 1 } }, 'A', 'B')).toBe(
+			'Funder One: 1 grant to A, 1 to B'
+		);
 	});
 
 	it('shortens long funder lists', () => {
@@ -139,7 +221,12 @@ describe('peerRows', () => {
 	const rows = peerRows('c0', fixture, peers);
 
 	it('lists every peer alphabetically, not by connection count', () => {
-		expect(rows.map((r) => r.name)).toEqual(['Alpha Fund', 'Bravo Trust', 'Charlie Club', 'Delta Aid']);
+		expect(rows.map((r) => r.name)).toEqual([
+			'Alpha Fund',
+			'Bravo Trust',
+			'Charlie Club',
+			'Delta Aid'
+		]);
 	});
 
 	it('separates No data (null) from none found (0)', () => {
@@ -163,7 +250,10 @@ describe('peerRows', () => {
 	});
 
 	it('shows No data for every peer when this charity is not covered', () => {
-		const uncovered = { ...fixture, coverage: { ...fixture.coverage, c0: { trustees: false, grants: true } } };
+		const uncovered = {
+			...fixture,
+			coverage: { ...fixture.coverage, c0: { trustees: false, grants: true } }
+		};
 		expect(peerRows('c0', uncovered, peers).every((r) => r.sharedTrustees === null)).toBe(true);
 	});
 });
@@ -190,7 +280,11 @@ describe('buildNetworkLayers', () => {
 		const trustees = layers[0];
 		expect(trustees.kind).toBe('lines');
 		expect(trustees.illustrative).toBe(false);
-		expect((trustees.provenance as { evidence_type: string }[]).some((p) => p.evidence_type === 'illustrative')).toBe(false);
+		expect(
+			(trustees.provenance as { evidence_type: string }[]).some(
+				(p) => p.evidence_type === 'illustrative'
+			)
+		).toBe(false);
 		// p3 has no location; p4 is second degree. p2 has one line per matching method.
 		expect(trustees.lines.map((l) => l.id).sort()).toEqual(['st:c0:p1', 'st:c0:p2', 'stn:c0:p2']);
 		const p1 = trustees.lines.find((l) => l.id === 'st:c0:p1')!;
@@ -199,7 +293,9 @@ describe('buildNetworkLayers', () => {
 		expect(p1.weight).toBe(2);
 		expect(p1.status).toBe('documented');
 		expect(p1.label).toContain('registered address, not a service location');
-		expect(trustees.lines.find((l) => l.id === 'stn:c0:p2')!.label).toContain('may be different people');
+		expect(trustees.lines.find((l) => l.id === 'stn:c0:p2')!.label).toContain(
+			'may be different people'
+		);
 		expect(layers[1].lines[0].label).toContain('Funder One');
 		expect(trustees.legend?.[0].label).toContain('registered address, not a service location');
 		expect(unmappedCount('c0', fixture, refs)).toBe(1);

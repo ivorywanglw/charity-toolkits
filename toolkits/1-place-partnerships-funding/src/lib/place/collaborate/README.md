@@ -2,11 +2,11 @@
 
 This folder gives the partner matcher (`src/lib/collaborate/match.ts`) real area data. It computes **inputs only, never a score**. The criteria, weights and score stay in `match.ts`; there is no second matrix or scoring here.
 
-| File | What it does |
-|---|---|
-| `inputs.ts` | `communityNeed()` and the evidence providers for the "why" chips |
+| File                 | What it does                                                                 |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `inputs.ts`          | `communityNeed()` and the evidence providers for the "why" chips             |
 | `need-indicators.ts` | Human-authored table: UK-CAT category → relevant need indicators (owner TBC) |
-| `map.ts` | `showPairOnMap()` and `clearPairOnMap()` |
+| `map.ts`             | `showPairOnMap()` and `clearPairOnMap()`                                     |
 
 Everything reads the static loaders in `src/lib/place/real/` and takes an optional `fetchFn` (pass SvelteKit's `fetch` in a load function).
 
@@ -20,23 +20,23 @@ Everything reads the static loaders in `src/lib/place/real/` and takes an option
 
 The method works from the London boroughs both charities declare in the register (`getCharityProfile().areas`; "Throughout London" counts as every borough). For each shared borough, it looks up the real borough value of each indicator mapped to either charity's UK-CAT categories. It then places that value in thirds across the London boroughs that have one.
 
-| Level | Meaning |
-|---|---|
-| 1 | A relevant indicator is in the top third in a shared borough |
-| 0.5 | Middle third, or some values are missing |
-| 0 | Bottom third, or no borough declared by both |
+| Level  | Meaning                                                      |
+| ------ | ------------------------------------------------------------ |
+| 1      | A relevant indicator is in the top third in a shared borough |
+| 0.5    | Middle third, or some values are missing                     |
+| 0      | Bottom third, or no borough declared by both                 |
 | `null` | No register profile, no mapped indicator, or no value at all |
 
 ## Evidence for the "why" chips
 
 Each fact carries a `status` and `provenance`:
 
-| Function | Status | Source |
-|---|---|---|
-| `sharedBoroughs(a, b)` | documented | Declared areas of operation in the register |
-| `commonFunders(a, b)` | documented | 360Giving awards via GrantNav (wraps `real/funders.ts`), matched on charity number, for charities on any UK register |
-| `sharedTrusteeCount(a, b)` | documented if matched by trustee ID, inferred if by name match | Register, **counts only**, never names or IDs |
-| `nearbyServices(partner)` | inferred, with a confidence | Open Sessions only (no Kingston or Hounslow listings) |
+| Function                   | Status                                                         | Source                                                                                                               |
+| -------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `sharedBoroughs(a, b)`     | documented                                                     | Declared areas of operation in the register                                                                          |
+| `commonFunders(a, b)`      | documented                                                     | 360Giving awards via GrantNav (wraps `real/funders.ts`), matched on charity number, for charities on any UK register |
+| `sharedTrusteeCount(a, b)` | documented if matched by trustee ID, inferred if by name match | Register, **counts only**, never names or IDs                                                                        |
+| `nearbyServices(partner)`  | inferred, with a confidence                                    | Open Sessions only (no Kingston or Hounslow listings)                                                                |
 
 **Funding together.** On `frontend-design-polish`, "Funding together" lives in the Funders tab (`src/lib/collaborate/funding.ts`). Its `warmRoutes()` matches funders to the pair by recipient name, so those matches are only inferred. Once the branches meet, `warmRoutes()` can call `commonFunders(a, b)` instead. That gives ID-based, documented matches from the same 360Giving data.
 

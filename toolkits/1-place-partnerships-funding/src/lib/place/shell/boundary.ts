@@ -21,7 +21,8 @@ export function boundaryLayer(
 	const entry = entries.find((e) => e.id === chosen.manifest && e.kind === 'polygon');
 	if (!entry) return null;
 	// Shading for boroughs answers clicks itself. Smaller areas must sit above it to be clickable.
-	const above = chosen.id === 'borough' ? {} : { order: 60, style: { ...entry.style, fillOpacity: 0 } };
+	const above =
+		chosen.id === 'borough' ? {} : { order: 60, style: { ...entry.style, fillOpacity: 0 } };
 	return polygonLayerFromManifest(entry, {
 		...above,
 		id: `${SHELL_OWNER}:${entry.id}`,

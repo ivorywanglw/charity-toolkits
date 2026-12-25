@@ -1,142 +1,106 @@
 [
-  {
-    "id": "c21_pop_usual_residents",
-    "label": "Usual resident population",
-    "levels": [
-      "msoa",
-      "borough"
-    ],
-    "period": "Census Day 2021-03-21",
-    "source_id": "ons-census21-ts007",
-    "why": "How many people live here. Every other figure needs it."
-  },
-  {
-    "id": "c21_age_0to17",
-    "label": "Children and young people aged 0 to 17 (share of residents)",
-    "levels": [
-      "msoa",
-      "borough"
-    ],
-    "period": "Census Day 2021-03-21",
-    "source_id": "ons-census21-ts007",
-    "why": "For work with children and young people."
-  },
-  {
-    "id": "c21_age_65plus",
-    "label": "Residents aged 65 and over (share of residents)",
-    "levels": [
-      "msoa",
-      "borough"
-    ],
-    "period": "Census Day 2021-03-21",
-    "source_id": "ons-census21-ts007",
-    "why": "For work with older people."
-  },
-  {
-    "id": "census21_disabled_limited_a_lot",
-    "label": "Disabled under the Equality Act, day-to-day activities limited a lot",
-    "levels": [
-      "lsoa",
-      "borough"
-    ],
-    "period": "2021-03-21",
-    "source_id": "ons-census21-ts038",
-    "why": "For work with disabled people. Kept instead of bad health, which ranks boroughs almost the same way (0.88)."
-  },
-  {
-    "id": "census21_unpaid_care_20h_plus",
-    "label": "Residents providing 20+ hours unpaid care a week",
-    "levels": [
-      "lsoa",
-      "borough"
-    ],
-    "period": "2021-03-21",
-    "source_id": "ons-census21-ts039",
-    "why": "For carers. Nothing else here measures caring."
-  },
-  {
-    "id": "dwp_cilif_rel_ahc",
-    "label": "Children (under 16) in relative low income families, after housing costs",
-    "levels": [
-      "ward",
-      "borough"
-    ],
-    "period": "FYE 2025 (2024-04-01 to 2025-03-31)",
-    "source_id": "dwp-cilif-fye2025",
-    "why": "Child poverty after housing costs, for 2024–25: the most recent poverty count, and housing costs matter in London. Kept instead of the before-housing version (0.91) and the income deprivation index for children (0.96)."
-  },
-  {
-    "id": "fp24_households_fuel_poor",
-    "label": "Households in fuel poverty (LILEE)",
-    "levels": [
-      "lsoa",
-      "borough"
-    ],
-    "period": "2024",
-    "source_id": "desnz-fuel-poverty-2024",
-    "why": "Households in fuel poverty, for 2024."
-  },
-  {
-    "id": "census21_unemployed",
-    "label": "Residents aged 16+ who are unemployed",
-    "levels": [
-      "lsoa",
-      "borough"
-    ],
-    "period": "2021-03-21",
-    "source_id": "ons-census21-ts066",
-    "why": "For work on jobs and skills. Dated: it describes March 2021, during the pandemic."
-  },
-  {
-    "id": "census21_no_qualifications",
-    "label": "Residents aged 16+ with no qualifications",
-    "levels": [
-      "lsoa",
-      "borough"
-    ],
-    "period": "2021-03-21",
-    "source_id": "ons-census21-ts067",
-    "why": "For adult learning."
-  },
-  {
-    "id": "census21_cannot_speak_english_well",
-    "label": "Residents who cannot speak English well or at all",
-    "levels": [
-      "lsoa",
-      "borough"
-    ],
-    "period": "2021-03-21",
-    "source_id": "ons-census21-ts029",
-    "why": "For language support and refugee and migrant work. Kept instead of the two other language measures."
-  },
-  {
-    "id": "mhclg_ta_households",
-    "label": "Households in temporary accommodation (snapshot)",
-    "levels": [
-      "borough"
-    ],
-    "period": "Snapshot at 2026-06-30 (provisional)",
-    "source_id": "mhclg-homelessness-2026q2",
-    "why": "Households in temporary accommodation, at June 2026. The most recent housing measure, but council-level only."
-  },
-  {
-    "id": "imd25_imd_avg_score",
-    "label": "Index of Multiple Deprivation: average score",
-    "levels": [
-      "borough"
-    ],
-    "period": "IoD2025 (indicator reference periods vary, mostly 2021-2024; populations mid-2022)",
-    "source_id": "mhclg-iod2025-lad",
-    "why": "One overall deprivation measure for a council area. The other 60 or so council-level versions repeat it or each other."
-  },
-  {
-    "id": "imd25_imd_decile",
-    "label": "IoD2025 Index of Multiple Deprivation: decile",
-    "levels": [
-      "lsoa"
-    ],
-    "period": "IoD2025",
-    "source_id": "mhclg-iod2025-lsoa",
-    "why": "The same index for a neighbourhood, which many funders ask for by name."
-  }
+	{
+		"id": "c21_pop_usual_residents",
+		"label": "Usual resident population",
+		"levels": ["msoa", "borough"],
+		"period": "Census Day 2021-03-21",
+		"source_id": "ons-census21-ts007",
+		"why": "How many people live here. Every other figure needs it."
+	},
+	{
+		"id": "c21_age_0to17",
+		"label": "Children and young people aged 0 to 17 (share of residents)",
+		"levels": ["msoa", "borough"],
+		"period": "Census Day 2021-03-21",
+		"source_id": "ons-census21-ts007",
+		"why": "For work with children and young people."
+	},
+	{
+		"id": "c21_age_65plus",
+		"label": "Residents aged 65 and over (share of residents)",
+		"levels": ["msoa", "borough"],
+		"period": "Census Day 2021-03-21",
+		"source_id": "ons-census21-ts007",
+		"why": "For work with older people."
+	},
+	{
+		"id": "census21_disabled_limited_a_lot",
+		"label": "Disabled under the Equality Act, day-to-day activities limited a lot",
+		"levels": ["lsoa", "borough"],
+		"period": "2021-03-21",
+		"source_id": "ons-census21-ts038",
+		"why": "For work with disabled people. Kept instead of bad health, which ranks boroughs almost the same way (0.88)."
+	},
+	{
+		"id": "census21_unpaid_care_20h_plus",
+		"label": "Residents providing 20+ hours unpaid care a week",
+		"levels": ["lsoa", "borough"],
+		"period": "2021-03-21",
+		"source_id": "ons-census21-ts039",
+		"why": "For carers. Nothing else here measures caring."
+	},
+	{
+		"id": "dwp_cilif_rel_ahc",
+		"label": "Children (under 16) in relative low income families, after housing costs",
+		"levels": ["ward", "borough"],
+		"period": "FYE 2025 (2024-04-01 to 2025-03-31)",
+		"source_id": "dwp-cilif-fye2025",
+		"why": "Child poverty after housing costs, for 2024–25: the most recent poverty count, and housing costs matter in London. Kept instead of the before-housing version (0.91) and the income deprivation index for children (0.96)."
+	},
+	{
+		"id": "fp24_households_fuel_poor",
+		"label": "Households in fuel poverty (LILEE)",
+		"levels": ["lsoa", "borough"],
+		"period": "2024",
+		"source_id": "desnz-fuel-poverty-2024",
+		"why": "Households in fuel poverty, for 2024."
+	},
+	{
+		"id": "census21_unemployed",
+		"label": "Residents aged 16+ who are unemployed",
+		"levels": ["lsoa", "borough"],
+		"period": "2021-03-21",
+		"source_id": "ons-census21-ts066",
+		"why": "For work on jobs and skills. Dated: it describes March 2021, during the pandemic."
+	},
+	{
+		"id": "census21_no_qualifications",
+		"label": "Residents aged 16+ with no qualifications",
+		"levels": ["lsoa", "borough"],
+		"period": "2021-03-21",
+		"source_id": "ons-census21-ts067",
+		"why": "For adult learning."
+	},
+	{
+		"id": "census21_cannot_speak_english_well",
+		"label": "Residents who cannot speak English well or at all",
+		"levels": ["lsoa", "borough"],
+		"period": "2021-03-21",
+		"source_id": "ons-census21-ts029",
+		"why": "For language support and refugee and migrant work. Kept instead of the two other language measures."
+	},
+	{
+		"id": "mhclg_ta_households",
+		"label": "Households in temporary accommodation (snapshot)",
+		"levels": ["borough"],
+		"period": "Snapshot at 2026-06-30 (provisional)",
+		"source_id": "mhclg-homelessness-2026q2",
+		"why": "Households in temporary accommodation, at June 2026. The most recent housing measure, but council-level only."
+	},
+	{
+		"id": "imd25_imd_avg_score",
+		"label": "Index of Multiple Deprivation: average score",
+		"levels": ["borough"],
+		"period": "IoD2025 (indicator reference periods vary, mostly 2021-2024; populations mid-2022)",
+		"source_id": "mhclg-iod2025-lad",
+		"why": "One overall deprivation measure for a council area. The other 60 or so council-level versions repeat it or each other."
+	},
+	{
+		"id": "imd25_imd_decile",
+		"label": "IoD2025 Index of Multiple Deprivation: decile",
+		"levels": ["lsoa"],
+		"period": "IoD2025",
+		"source_id": "mhclg-iod2025-lsoa",
+		"why": "The same index for a neighbourhood, which many funders ask for by name."
+	}
 ]

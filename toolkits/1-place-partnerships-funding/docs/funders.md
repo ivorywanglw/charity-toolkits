@@ -4,15 +4,15 @@ The Funding screen compares a project with programme rules that a person has rea
 
 ## Parts
 
-| Part | Where |
-| --- | --- |
-| Rule checks | `src/lib/funding/matching.ts`, `programme-conditions.ts` |
-| Reviewed programmes | `src/lib/data/opportunities.json` |
-| Verification board, calendar and exchange file | `src/lib/funding/board.ts`, `deadlines-ics.ts`, `board-exchange.ts` |
-| Awards to similar charities | `src/lib/funding/peer-awards.ts`, from `static/funding/` |
-| What each funder usually gives, and what the register says about it | `src/lib/funding/funder-facts.ts`, from `static/funding/` |
-| How the award files are built, and why each source was kept or left out | `scripts/data/README.md` |
-| Web search | `src/lib/server/live-funding.ts` |
+| Part                                                                    | Where                                                               |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Rule checks                                                             | `src/lib/funding/matching.ts`, `programme-conditions.ts`            |
+| Reviewed programmes                                                     | `src/lib/data/opportunities.json`                                   |
+| Verification board, calendar and exchange file                          | `src/lib/funding/board.ts`, `deadlines-ics.ts`, `board-exchange.ts` |
+| Awards to similar charities                                             | `src/lib/funding/peer-awards.ts`, from `static/funding/`            |
+| What each funder usually gives, and what the register says about it     | `src/lib/funding/funder-facts.ts`, from `static/funding/`           |
+| How the award files are built, and why each source was kept or left out | `scripts/data/README.md`                                            |
+| Web search                                                              | `src/lib/server/live-funding.ts`                                    |
 
 Register numbers such as `ew/302947`, `sc/SC012345` and `ni/100123` become `GB-CHC-302947`, `GB-SC-SC012345` and `GB-NIC-100123` before they are joined to award data. The join never uses a charity's name.
 

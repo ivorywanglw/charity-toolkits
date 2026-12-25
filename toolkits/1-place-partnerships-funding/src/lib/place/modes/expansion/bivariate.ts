@@ -12,7 +12,8 @@ export type Breaks = readonly [number, number];
 
 export type BivariateCell = { need: Tercile; provision: Tercile };
 
-const isNum = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
+const isNum = (v: number | null | undefined): v is number =>
+	typeof v === 'number' && Number.isFinite(v);
 
 /** Linear-interpolation quantile of an ascending-sorted array (same as numpy's default). */
 function quantile(sorted: number[], p: number): number {
@@ -97,6 +98,10 @@ export function classifyBivariate<T>(
 }
 
 /** Rows in the higher-need, lower-provision cell, alphabetical by name. Never ranked. */
-export function candidateRows<T extends { name: string; cell: BivariateCell | null }>(rows: readonly T[]): T[] {
-	return rows.filter((r) => isCandidateCell(r.cell)).sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+export function candidateRows<T extends { name: string; cell: BivariateCell | null }>(
+	rows: readonly T[]
+): T[] {
+	return rows
+		.filter((r) => isCandidateCell(r.cell))
+		.sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
 }

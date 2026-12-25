@@ -20,18 +20,18 @@
 	<article class="card">
 		<h2>Funding programmes</h2>
 		<p>
-			We read each funder's own page and record its conditions with a link and the date we read it. We
-			stop using those conditions once the review is out of date.
+			We read each funder's own page and record its conditions with a link and the date we read it.
+			We stop using those conditions once the review is out of date.
 		</p>
 		<p>A match is a reason to read the funder's page. It does not mean you are eligible.</p>
 	</article>
 	<article class="card">
 		<h2>Past grants</h2>
 		<p>
-			Awards that funders publish in the 360Giving standard. They show who a funder has supported. They
-			do not show what is open now. The copy in the app covers charities
-			across the UK for the last five years. It leaves out funders that do not publish, and awards
-			published without a place.
+			Awards that funders publish in the 360Giving standard. They show who a funder has supported.
+			They do not show what is open now. The copy in the app covers charities across the UK for the
+			last five years. It leaves out funders that do not publish, and awards published without a
+			place.
 		</p>
 		<a href="https://www.360giving.org/" target="_blank" rel="noreferrer">360Giving</a>
 	</article>
@@ -39,23 +39,47 @@
 		<h2>Charity register</h2>
 		<p>
 			The app keeps its own copy of the three official registers: name, status, latest income,
-			purpose, website and postcode. Each result gives the date of the copy. If a fact is wrong, ask the
-			charity to correct its register entry.
+			purpose, website and postcode. Each result gives the date of the copy. If a fact is wrong, ask
+			the charity to correct its register entry.
 		</p>
 		<p>
-			Trustees in common are counts made from the Charity Commission’s data for London charities. The app
-			holds no trustee’s name.
+			Trustees in common are counts made from the Charity Commission’s data for London charities.
+			The app holds no trustee’s name.
 		</p>
 		<p>
 			Contains public sector information licensed under the Open Government Licence v3.0. Contains
 			information from the Scottish Charity Register supplied by the Office of the Scottish Charity
-			Regulator and licensed under the Open Government Licence v.3.0. This app is not the Scottish Charity
-			Register.
+			Regulator and licensed under the Open Government Licence v.3.0. This app is not the Scottish
+			Charity Register.
 		</p>
 		<ul>
-			<li><a href="https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download" target="_blank" rel="noreferrer">England and Wales</a></li>
-			<li><a href="https://www.oscr.org.uk/about-charities/search-the-register/download-the-scottish-charity-register/" target="_blank" rel="noreferrer">Scotland</a></li>
-			<li><a href="https://www.charitycommissionni.org.uk/charity-search/" target="_blank" rel="noreferrer">Northern Ireland</a></li>
+			<li>
+				<a
+					href="https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download"
+					target="_blank"
+					rel="noreferrer"
+				>
+					England and Wales
+				</a>
+			</li>
+			<li>
+				<a
+					href="https://www.oscr.org.uk/about-charities/search-the-register/download-the-scottish-charity-register/"
+					target="_blank"
+					rel="noreferrer"
+				>
+					Scotland
+				</a>
+			</li>
+			<li>
+				<a
+					href="https://www.charitycommissionni.org.uk/charity-search/"
+					target="_blank"
+					rel="noreferrer"
+				>
+					Northern Ireland
+				</a>
+			</li>
 		</ul>
 	</article>
 	<article class="card">
@@ -81,8 +105,8 @@
 		<h2>Optional web search and drafts</h2>
 		<p>
 			If the person running the app adds a key, Tavily searches the web for more programmes and a
-			language model can draft a partnership summary from the public facts on screen. Every web result
-			says that it still needs verification.
+			language model can draft a partnership summary from the public facts on screen. Every web
+			result says that it still needs verification.
 		</p>
 	</article>
 	<article class="card">

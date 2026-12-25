@@ -55,7 +55,9 @@ export function validateConditions(value: ProgrammeConditions) {
 		throw new Error('Programme conditions need a remaining-eligibility note.');
 	const names = (list: unknown) =>
 		list === undefined ||
-		(Array.isArray(list) && list.length > 0 && list.every((n) => typeof n === 'string' && n.trim()));
+		(Array.isArray(list) &&
+			list.length > 0 &&
+			list.every((n) => typeof n === 'string' && n.trim()));
 	if (
 		value.area !== undefined &&
 		(typeof value.area?.name !== 'string' ||
@@ -78,7 +80,10 @@ export function validateConditions(value: ProgrammeConditions) {
 			throw new Error('Invalid amount basis.');
 		if (value.amount.maxExclusive !== undefined && typeof value.amount.maxExclusive !== 'boolean')
 			throw new Error('Invalid amount boundary.');
-		if (value.amount.years !== undefined && !(Number.isInteger(value.amount.years) && value.amount.years > 1))
+		if (
+			value.amount.years !== undefined &&
+			!(Number.isInteger(value.amount.years) && value.amount.years > 1)
+		)
 			throw new Error('Invalid number of grant years.');
 		for (const n of [value.amount.min, value.amount.max])
 			if (n !== undefined && !nonnegative(n)) throw new Error('Invalid grant amount.');

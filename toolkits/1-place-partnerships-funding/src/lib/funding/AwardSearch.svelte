@@ -18,7 +18,11 @@
 	};
 	const amount = (value: number, currency: string) => {
 		try {
-			return new Intl.NumberFormat('en-GB', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
+			return new Intl.NumberFormat('en-GB', {
+				style: 'currency',
+				currency,
+				maximumFractionDigits: 0
+			}).format(value);
 		} catch {
 			return `${value.toLocaleString('en-GB')} ${currency}`;
 		}
@@ -28,8 +32,8 @@
 <section aria-labelledby="awards-title">
 	<h2 id="awards-title">Past awards</h2>
 	<p class="muted">
-		Grants that funders have already made and published through 360Giving. Use them to see what a funder
-		has supported, not whether it is open.
+		Grants that funders have already made and published through 360Giving. Use them to see what a
+		funder has supported, not whether it is open.
 	</p>
 	{#if library || error}
 		<form method="GET">
@@ -41,15 +45,22 @@
 			</label>
 			<label class="field">
 				Year
-				<input name="year" value={params.get('year') ?? ''} inputmode="numeric" pattern="(19|20)[0-9][0-9]" placeholder="Any" />
+				<input
+					name="year"
+					value={params.get('year') ?? ''}
+					inputmode="numeric"
+					pattern="(19|20)[0-9][0-9]"
+					placeholder="Any"
+				/>
 			</label>
 			<button type="submit">Search awards</button>
 		</form>
 	{:else}
 		<p class="card">
 			This copy does not hold the national award records. You can search them free on
-			<a href="https://grantnav.threesixtygiving.org/" target="_blank" rel="noreferrer">GrantNav</a>. The
-			Programmes tab still shows who has funded similar charities in London.
+			<a href="https://grantnav.threesixtygiving.org/" target="_blank" rel="noreferrer">
+				GrantNav
+			</a>. The Programmes tab still shows who has funded similar charities in London.
 		</p>
 	{/if}
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -62,7 +73,9 @@
 			<div class="scroll card">
 				<table>
 					<thead>
-						<tr><th>Awarded</th><th>To</th><th>From</th><th>For</th><th class="amount">Amount</th></tr>
+						<tr>
+							<th>Awarded</th><th>To</th><th>From</th><th>For</th><th class="amount">Amount</th>
+						</tr>
 					</thead>
 					<tbody>
 						{#each library.awards as award (award.id)}
@@ -70,7 +83,11 @@
 								<td>{day(award.award_date)}</td>
 								<td>{award.recipient_name}</td>
 								<td>{award.funder_name}</td>
-								<td><a href={award.source_url} target="_blank" rel="noreferrer">{award.title || 'See the record'}</a></td>
+								<td>
+									<a href={award.source_url} target="_blank" rel="noreferrer">
+										{award.title || 'See the record'}
+									</a>
+								</td>
 								<td class="amount">{amount(award.amount, award.currency)}</td>
 							</tr>
 						{/each}

@@ -5,7 +5,13 @@
  */
 import type { AppSettings } from '../client/settings.ts';
 import { awardId } from '../place/real/funders.js';
-import { answerUrl, BOARD_CHECK_KEYS, type BoardCheckKey, type BoardItem, type WithdrawnItem } from './board.ts';
+import {
+	answerUrl,
+	BOARD_CHECK_KEYS,
+	type BoardCheckKey,
+	type BoardItem,
+	type WithdrawnItem
+} from './board.ts';
 import { grantOrganisationId } from './identifiers.ts';
 
 const ATTRIBUTE: Record<BoardCheckKey, string> = {
@@ -55,13 +61,16 @@ const each = <T extends WithdrawnItem>(
 	items: T[],
 	test: (item: T, key: BoardCheckKey) => boolean
 ): Exportable<T>[] =>
-	items.flatMap((item) => BOARD_CHECK_KEYS.filter((key) => test(item, key)).map((key) => ({ item, key })));
+	items.flatMap((item) =>
+		BOARD_CHECK_KEYS.filter((key) => test(item, key)).map((key) => ({ item, key }))
+	);
 
 const onBoard = (item: WithdrawnItem): item is BoardItem => 'url' in item;
 
 function isFact(item: WithdrawnItem, key: BoardCheckKey): boolean {
 	const check = item.checks[key];
-	if (!onBoard(item) || check.answer === 'unknown' || !check.recordId || !check.quote.trim()) return false;
+	if (!onBoard(item) || check.answer === 'unknown' || !check.recordId || !check.quote.trim())
+		return false;
 	return key !== 'deadline' || (check.answer === 'yes' && item.deadline !== null);
 }
 
@@ -97,7 +106,10 @@ export function boardExchange(
 	role: string,
 	now: Date
 ) {
-	const sources = new Map<string, { id: string; kind: 'web_page'; title: string; url: string; sha256: null }>();
+	const sources = new Map<
+		string,
+		{ id: string; kind: 'web_page'; title: string; url: string; sha256: null }
+	>();
 	const common = ({ item, key }: Exportable<WithdrawnItem>) => {
 		const check = item.checks[key];
 		return {
@@ -116,7 +128,13 @@ export function boardExchange(
 	const facts = exportableChecks(items).map(({ item, key }) => {
 		const check = item.checks[key];
 		const id = check.sourceId!;
-		sources.set(id, { id, kind: 'web_page', title: item.title, url: answerUrl(item, check), sha256: null });
+		sources.set(id, {
+			id,
+			kind: 'web_page',
+			title: item.title,
+			url: answerUrl(item, check),
+			sha256: null
+		});
 		return {
 			...common({ item, key }),
 			state: 'confirmed' as const,

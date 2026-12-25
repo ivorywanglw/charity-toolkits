@@ -9,7 +9,9 @@
 	let { match }: { match: ProgrammeMatch } = $props();
 	const programme = $derived(match.programme);
 	/** The funder's words as written, with an ellipsis where the quotation starts or stops mid-sentence. */
-	const quote = $derived(programme.quotes?.[0]?.text.replace(/^(?=[a-z])/, '… ').replace(/,$/, ' …'));
+	const quote = $derived(
+		programme.quotes?.[0]?.text.replace(/^(?=[a-z])/, '… ').replace(/,$/, ' …')
+	);
 	const item = $derived(itemFromMatch(match, new Date()));
 	const saved = $derived(workspace.board.some((i) => i.id === item.id));
 	const ruledOut = $derived(match.blockers.length > 0);
@@ -22,7 +24,11 @@
 			<h3>{programme.title}</h3>
 			<p class="muted">{programme.funderName ?? programme.funderId} · {programme.amount}</p>
 		</div>
-		<span class="tag" class:accent={match.currentStatus === 'open'} class:warn={match.currentStatus === 'needs-review'}>
+		<span
+			class="tag"
+			class:accent={match.currentStatus === 'open'}
+			class:warn={match.currentStatus === 'needs-review'}
+		>
 			{opportunityLabels[match.currentStatus]}
 		</span>
 	</header>
@@ -41,13 +47,18 @@
 	{/if}
 	{#if match.peer?.peerCount}
 		<p class="muted">
-			This funder has given to {plural(match.peer.peerCount, 'similar charity', 'similar charities')}
+			This funder has given to {plural(
+				match.peer.peerCount,
+				'similar charity',
+				'similar charities'
+			)}
 			in the last five years.
 		</p>
 	{/if}
 	{#if quote}
 		<blockquote>
-			“{quote}” <cite>{programme.funderName ?? 'The funder'}, read {day(programme.reviewedAt)}</cite>
+			“{quote}”
+			<cite>{programme.funderName ?? 'The funder'}, read {day(programme.reviewedAt)}</cite>
 		</blockquote>
 	{/if}
 	<details>
@@ -57,7 +68,12 @@
 	<footer>
 		{#if !quote}<span class="muted">Rules last read {day(programme.reviewedAt)}</span>{/if}
 		<a href={programme.sourceUrl} target="_blank" rel="noreferrer">Funder’s page</a>
-		<button type="button" class="secondary" disabled={saved} onclick={() => workspace.addToBoard(item)}>
+		<button
+			type="button"
+			class="secondary"
+			disabled={saved}
+			onclick={() => workspace.addToBoard(item)}
+		>
 			{saved ? 'On your board' : 'Add to board'}<span class="sr-only">: {programme.title}</span>
 		</button>
 	</footer>

@@ -12,7 +12,10 @@ export function llmConfigured() {
 	return Boolean(OPENROUTER_API_KEY);
 }
 
-export async function complete(messages: Message[], opts?: { maxTokens?: number }): Promise<string> {
+export async function complete(
+	messages: Message[],
+	opts?: { maxTokens?: number }
+): Promise<string> {
 	if (!OPENROUTER_API_KEY) {
 		throw new Error('OPENROUTER_API_KEY is not set.');
 	}

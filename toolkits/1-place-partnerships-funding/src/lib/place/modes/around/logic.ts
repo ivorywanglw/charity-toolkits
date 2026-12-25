@@ -504,7 +504,16 @@ export function buildLayers(input: LayerInput): PlaceLayer[] {
 
 	if (assets.length)
 		layers.push(
-			pointLayer('around:assets', 'Community assets', 40, assets, 'assets', provenance.assets, max, [MARKS.asset])
+			pointLayer(
+				'around:assets',
+				'Community assets',
+				40,
+				assets,
+				'assets',
+				provenance.assets,
+				max,
+				[MARKS.asset]
+			)
 		);
 	if (services.length)
 		layers.push(

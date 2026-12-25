@@ -216,7 +216,10 @@ test('identical live searches reuse persisted results and changing the budget ma
 		);
 		assert.equal(cached.query.toLowerCase(), first.query.toLowerCase());
 		const kept = JSON.stringify(sql.prepare('SELECT * FROM funder_live_search_cache').all());
-		assert.ok(!kept.toLowerCase().includes(input.purpose.toLowerCase()), 'what was asked is not stored');
+		assert.ok(
+			!kept.toLowerCase().includes(input.purpose.toLowerCase()),
+			'what was asked is not stored'
+		);
 	} finally {
 		sql.close();
 	}
@@ -258,7 +261,9 @@ test('missing credentials and the hourly guard never make a paid upstream reques
 			/not connected/
 		);
 		assert.equal(calls.length, 0);
-		sql.exec('CREATE TABLE funder_live_search_usage (window TEXT PRIMARY KEY, used INTEGER NOT NULL)');
+		sql.exec(
+			'CREATE TABLE funder_live_search_usage (window TEXT PRIMARY KEY, used INTEGER NOT NULL)'
+		);
 		sql.prepare('INSERT INTO funder_live_search_usage VALUES (?, ?)').run('2026-12-04T12', 30);
 		await assert.rejects(
 			() => liveFundingSearch({ db, input, programmes, fetcher, now, apiKey: 'unit-test-key' }),
@@ -280,7 +285,10 @@ test('each paid service has its own hourly count, and old counts are deleted', a
 		assert.equal(await withinHourlyCap(db, 'summary:', 1, now), false);
 		assert.equal(await withinHourlyCap(db, 'summary:', 1, next), true);
 		assert.deepEqual(
-			sql.prepare('SELECT window FROM funder_live_search_usage ORDER BY window').all().map((r) => r.window),
+			sql
+				.prepare('SELECT window FROM funder_live_search_usage ORDER BY window')
+				.all()
+				.map((r) => r.window),
 			['2026-12-04T12', 'summary:2026-12-06T12']
 		);
 	} finally {

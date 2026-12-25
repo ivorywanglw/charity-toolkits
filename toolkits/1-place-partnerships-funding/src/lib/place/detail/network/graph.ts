@@ -3,7 +3,14 @@
  * map line layers. No Svelte, no fetching, so they are unit-tested in graph.test.ts.
  */
 import type { CharityRef, LineItem, LineLayer, Provenance } from '../../types.js';
-import type { EdgeStatus, FunderRef, NetworkEdge, NetworkNode, NetworkResult, RelationshipType } from './data.js';
+import type {
+	EdgeStatus,
+	FunderRef,
+	NetworkEdge,
+	NetworkNode,
+	NetworkResult,
+	RelationshipType
+} from './data.js';
 
 export const OWNER = 'network';
 export const NO_DATA = 'No data';
@@ -26,7 +33,8 @@ export const STATUS_LABELS: Record<EdgeStatus, string> = {
 };
 
 export const STATUS_HELP: Record<EdgeStatus, string> = {
-	documented: 'From published records: the same register trustee ID on both boards, or grants to both from the same funder.',
+	documented:
+		'From published records: the same register trustee ID on both boards, or grants to both from the same funder.',
 	calculated: 'Computed from published records.',
 	inferred: 'Matched on trustee names under different IDs, so it may be two different people.'
 };
@@ -46,7 +54,8 @@ export const LOCATION_PROVENANCE: Provenance = {
 	source_id: 'workspace-registered-addresses',
 	title: 'Charity registered addresses (peer finder)',
 	publisher: 'Charity Commission for England and Wales',
-	source_url: 'https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download',
+	source_url:
+		'https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download',
 	licence: 'Open Government Licence v3.0',
 	attribution: 'Registered address, not a service location.',
 	retrieved_at: 'search time',
@@ -77,7 +86,10 @@ export function countText(type: RelationshipType, count: number | null): string 
 }
 
 /** Prefer the workspace's own name for a charity it already knows. */
-export function nodeName(node: Pick<NetworkNode, 'id' | 'name'>, refs: Map<string, CharityRef>): string {
+export function nodeName(
+	node: Pick<NetworkNode, 'id' | 'name'>,
+	refs: Map<string, CharityRef>
+): string {
 	return refs.get(node.id)?.name || node.name || 'Unnamed charity';
 }
 
@@ -168,8 +180,23 @@ export function radialLayout(result: NetworkResult, size = GRAPH_SIZE): RadialLa
 		const gap = r + 5;
 		const labelX = anchor === 'middle' ? x : x + Math.sign(c) * gap;
 		const labelY =
-			radius === 0 ? y + r + 14 : anchor === 'middle' ? y + Math.sign(Math.sin(angle) || 1) * (gap + 6) + 3 : y + 3.5;
-		nodes.set(n.id, { id: n.id, degree: n.degree, inPeerSet: n.inPeerSet, x, y, r, angle, labelX, labelY, anchor });
+			radius === 0
+				? y + r + 14
+				: anchor === 'middle'
+					? y + Math.sign(Math.sin(angle) || 1) * (gap + 6) + 3
+					: y + 3.5;
+		nodes.set(n.id, {
+			id: n.id,
+			degree: n.degree,
+			inPeerSet: n.inPeerSet,
+			x,
+			y,
+			r,
+			angle,
+			labelX,
+			labelY,
+			anchor
+		});
 	};
 
 	const centre = result.nodes.find((n) => n.degree === 0);
@@ -194,7 +221,9 @@ export function radialLayout(result: NetworkResult, size = GRAPH_SIZE): RadialLa
 		const nudge = kids.length === 1 ? Math.min(sector * 0.3, 0.2) : 0;
 		kids.forEach((n, j) => place(n, r2, base + nudge + (j - (kids.length - 1) / 2) * step, 6));
 	}
-	orphans.forEach((n, i) => place(n, r2, -Math.PI / 2 + (i + 0.5) * ((Math.PI * 2) / orphans.length), 6));
+	orphans.forEach((n, i) =>
+		place(n, r2, -Math.PI / 2 + (i + 0.5) * ((Math.PI * 2) / orphans.length), 6)
+	);
 
 	const byPair = new Map<string, NetworkEdge[]>();
 	for (const e of result.edges) {
@@ -252,16 +281,23 @@ export type PeerRow = {
 };
 
 export const hasLatLng = (c: CharityRef | undefined) =>
-	!!c && typeof c.lat === 'number' && typeof c.lng === 'number' && Number.isFinite(c.lat) && Number.isFinite(c.lng);
+	!!c &&
+	typeof c.lat === 'number' &&
+	typeof c.lng === 'number' &&
+	Number.isFinite(c.lat) &&
+	Number.isFinite(c.lng);
 
 /** One row per peer (first-degree candidates), alphabetical: no ranking by connection count. */
 export function peerRows(charityId: string, result: NetworkResult, peers: CharityRef[]): PeerRow[] {
 	const centre = result.coverage[charityId];
 	const direct = (id: string, type: RelationshipType) =>
 		result.edges.filter(
-			(e) => e.type === type && ((e.source === charityId && e.target === id) || (e.source === id && e.target === charityId))
+			(e) =>
+				e.type === type &&
+				((e.source === charityId && e.target === id) || (e.source === id && e.target === charityId))
 		);
-	const rank = (e: NetworkEdge) => (e.status === 'documented' ? 0 : e.status === 'calculated' ? 1 : 2);
+	const rank = (e: NetworkEdge) =>
+		e.status === 'documented' ? 0 : e.status === 'calculated' ? 1 : 2;
 	return peers
 		.filter((p) => p.id !== charityId)
 		.map((p): PeerRow => {
@@ -274,7 +310,9 @@ export function peerRows(charityId: string, result: NetworkResult, peers: Charit
 				number: p.number,
 				href: p.href,
 				sharedTrustees:
-					cov?.trustees && centre?.trustees !== false ? trusteeEdges.reduce((sum, e) => sum + e.count, 0) : null,
+					cov?.trustees && centre?.trustees !== false
+						? trusteeEdges.reduce((sum, e) => sum + e.count, 0)
+						: null,
 				trusteeEdges,
 				commonFunders: cov?.grants && centre?.grants !== false ? (funderEdge?.count ?? 0) : null,
 				funderEdge,
@@ -294,14 +332,18 @@ export type SecondDegreeRow = {
 };
 
 /** One row per edge that reaches a second-degree charity, grouped by the charity it is reached through. */
-export function secondDegreeRows(result: NetworkResult, refs: Map<string, CharityRef>): SecondDegreeRow[] {
+export function secondDegreeRows(
+	result: NetworkResult,
+	refs: Map<string, CharityRef>
+): SecondDegreeRow[] {
 	const byId = new Map(result.nodes.map((n) => [n.id, n]));
 	const rows: SecondDegreeRow[] = [];
 	for (const e of result.edges) {
 		const s = byId.get(e.source);
 		const t = byId.get(e.target);
 		if (!s || !t) continue;
-		const [via, far] = s.degree === 1 && t.degree === 2 ? [s, t] : t.degree === 1 && s.degree === 2 ? [t, s] : [];
+		const [via, far] =
+			s.degree === 1 && t.degree === 2 ? [s, t] : t.degree === 1 && s.degree === 2 ? [t, s] : [];
 		if (!via || !far) continue;
 		rows.push({
 			id: far.id,
@@ -312,7 +354,9 @@ export function secondDegreeRows(result: NetworkResult, refs: Map<string, Charit
 			edge: e
 		});
 	}
-	return rows.sort((a, b) => a.viaName.localeCompare(b.viaName, 'en-GB') || a.name.localeCompare(b.name, 'en-GB'));
+	return rows.sort(
+		(a, b) => a.viaName.localeCompare(b.viaName, 'en-GB') || a.name.localeCompare(b.name, 'en-GB')
+	);
 }
 
 /** Plain-language summary used by the graph's accessible description. */
@@ -321,7 +365,9 @@ export function summaryText(result: NetworkResult): string {
 	const second = result.nodes.filter((n) => n.degree === 2).length;
 	if (!first) return 'No connections found with charities in this peer set.';
 	const one = `${first} ${first === 1 ? 'charity' : 'charities'} in this peer set connected directly`;
-	const two = second ? `, and ${second} ${second === 1 ? 'charity' : 'charities'} connected through them` : '';
+	const two = second
+		? `, and ${second} ${second === 1 ? 'charity' : 'charities'} connected through them`
+		: '';
 	return `${one}${two}.`;
 }
 
@@ -352,7 +398,10 @@ export function buildNetworkLayers(
 			const peer = refs.get(other);
 			if (!peer || !hasLatLng(peer)) continue;
 			const funders = e.funders?.length ? ` (${funderNames(e.funders)})` : '';
-			const method = e.type === 'shared_trustees' && e.status === 'inferred' ? ', matched on names, may be different people' : '';
+			const method =
+				e.type === 'shared_trustees' && e.status === 'inferred'
+					? ', matched on names, may be different people'
+					: '';
 			lines.push({
 				id: e.id,
 				from,
@@ -385,6 +434,12 @@ export function buildNetworkLayers(
 }
 
 /** Directly connected peers that cannot be drawn on the map because they have no location. */
-export function unmappedCount(charityId: string, result: NetworkResult, refs: Map<string, CharityRef>): number {
-	return result.nodes.filter((n) => n.degree === 1 && n.id !== charityId && !hasLatLng(refs.get(n.id))).length;
+export function unmappedCount(
+	charityId: string,
+	result: NetworkResult,
+	refs: Map<string, CharityRef>
+): number {
+	return result.nodes.filter(
+		(n) => n.degree === 1 && n.id !== charityId && !hasLatLng(refs.get(n.id))
+	).length;
 }

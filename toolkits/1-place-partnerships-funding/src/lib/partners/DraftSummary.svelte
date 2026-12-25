@@ -2,7 +2,12 @@
 	import type { DraftSummary } from '#lib/server/draft-summary.js';
 	import type { Comparison, You } from './compare.js';
 
-	let { rows, you, issue, usesAi }: { rows: Comparison[]; you: You; issue: string; usesAi: boolean } = $props();
+	let {
+		rows,
+		you,
+		issue,
+		usesAi
+	}: { rows: Comparison[]; you: You; issue: string; usesAi: boolean } = $props();
 	const LIMIT = 6;
 	const chosen = $derived(rows.slice(0, LIMIT));
 	const key = $derived(chosen.map((r) => r.peer.id).join(' '));
@@ -29,7 +34,8 @@
 						purpose: r.peer.purpose,
 						income: r.peer.income,
 						miles: r.miles,
-						sharedServices: r.criteria.find((c) => c.key === 'complementarity' && c.value)?.reason ?? ''
+						sharedServices:
+							r.criteria.find((c) => c.key === 'complementarity' && c.value)?.reason ?? ''
 					}))
 				})
 			});
@@ -52,8 +58,12 @@
 <section aria-labelledby="draft-title">
 	<h3 id="draft-title">Draft summary</h3>
 	<p class="muted">
-		A neutral description to edit yourself{rows.length > LIMIT ? `, covering the first ${LIMIT} charities` : ''}.
-		{usesAi ? 'An AI model writes it from the register text above.' : 'Fixed rules write it from the table above.'}
+		A neutral description to edit yourself{rows.length > LIMIT
+			? `, covering the first ${LIMIT} charities`
+			: ''}.
+		{usesAi
+			? 'An AI model writes it from the register text above.'
+			: 'Fixed rules write it from the table above.'}
 	</p>
 	<button type="button" class="secondary" onclick={write} disabled={busy}>
 		{busy ? 'Writing…' : draft ? 'Write it again' : 'Write a draft'}
@@ -63,12 +73,16 @@
 		{#if draft}
 			<div class="card">
 				<p class="muted">
-					{draft.by === 'ai' ? 'Written by AI. Check every fact against the table.' : 'Written by fixed rules.'}
+					{draft.by === 'ai'
+						? 'Written by AI. Check every fact against the table.'
+						: 'Written by fixed rules.'}
 					{draft.note ?? ''}
 					{draft.key === key ? '' : 'Your shortlist has changed since.'}
 				</p>
 				<p class="text">{draft.text}</p>
-				<button type="button" class="linkish" onclick={copy}>{copied ? 'Copied' : 'Copy text'}</button>
+				<button type="button" class="linkish" onclick={copy}>
+					{copied ? 'Copied' : 'Copy text'}
+				</button>
 			</div>
 		{/if}
 	</div>

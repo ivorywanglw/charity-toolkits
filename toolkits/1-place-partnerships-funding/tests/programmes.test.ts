@@ -8,7 +8,10 @@ type Quote = { text: string; url?: string };
 const programmes = validateOpportunities(catalogue);
 const quotes = (id: string) =>
 	(catalogue as { id: string; quotes?: Quote[] }[]).find((p) => p.id === id)!.quotes ?? [];
-const latest = programmes.map((p) => p.reviewedAt).sort().at(-1)!;
+const latest = programmes
+	.map((p) => p.reviewedAt)
+	.sort()
+	.at(-1)!;
 
 test('every programme said to be open, closed, paused, upcoming or by invitation quotes the funder', () => {
 	for (const p of programmes) {

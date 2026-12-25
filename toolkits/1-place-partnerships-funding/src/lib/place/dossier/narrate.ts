@@ -51,7 +51,9 @@ export function compareWord(area: number, other: number, unit: RateUnit = 'share
 /** "15.0% (150 of 1,000)", or the rate alone when the source gives no counts. */
 export function rateWithParts(c: WithRate, unit: RateUnit): string {
 	const rate = formatRate(c.rate, unit);
-	return hasParts(c) ? `${rate} (${formatNumber(c.numerator)} of ${formatNumber(c.denominator)})` : rate;
+	return hasParts(c)
+		? `${rate} (${formatNumber(c.numerator)} of ${formatNumber(c.denominator)})`
+		: rate;
 }
 
 function statement(place: string, c: WithRate, f: AreaFigure): string {
@@ -65,12 +67,18 @@ function statement(place: string, c: WithRate, f: AreaFigure): string {
 function comparisons(c: WithRate, f: AreaFigure, boroughName: string | null): string {
 	const parts: string[] = [];
 	if (boroughName && hasRate(f.borough)) {
-		parts.push(`${compareWord(c.rate, f.borough.rate, f.unit)} the ${boroughName} figure of ${rateWithParts(f.borough, f.unit)}`);
+		parts.push(
+			`${compareWord(c.rate, f.borough.rate, f.unit)} the ${boroughName} figure of ${rateWithParts(f.borough, f.unit)}`
+		);
 	}
 	if (hasRate(f.london)) {
-		parts.push(`${compareWord(c.rate, f.london.rate, f.unit)} the London figure of ${rateWithParts(f.london, f.unit)}`);
+		parts.push(
+			`${compareWord(c.rate, f.london.rate, f.unit)} the London figure of ${rateWithParts(f.london, f.unit)}`
+		);
 	}
-	return parts.length ? ` That is ${parts.join(' and ')}.` : ' There is no London figure to compare with.';
+	return parts.length
+		? ` That is ${parts.join(' and ')}.`
+		: ' There is no London figure to compare with.';
 }
 
 function gapText(f: AreaFigure, place: string, level: AreaLevel): string {
@@ -107,7 +115,9 @@ export function narrate(data: AreaFigures): Narrative {
 		'Each figure describes one period, shown with it; things may have changed since.',
 		"A difference from the borough or London figure is worth investigating further with local partners and the council's needs assessment. It is not a conclusion on its own.",
 		...(data.unavailable.length
-			? [`${data.unavailable.length} of the usual figures could not be loaded, so they are left out. Try again later.`]
+			? [
+					`${data.unavailable.length} of the usual figures could not be loaded, so they are left out. Try again later.`
+				]
 			: [])
 	];
 

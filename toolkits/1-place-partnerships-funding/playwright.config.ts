@@ -21,7 +21,12 @@ export default defineConfig({
 		// Set E2E_CHROMIUM to use a browser that is already installed.
 		launchOptions: { executablePath: process.env.E2E_CHROMIUM || undefined }
 	},
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 960 } } }],
+	projects: [
+		{
+			name: 'chromium',
+			use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 960 } }
+		}
+	],
 	webServer: {
 		command: `pnpm build && pnpm exec wrangler d1 execute tests --local --config e2e/wrangler.jsonc --file tests/fixtures/register.sql && pnpm exec wrangler dev --config e2e/wrangler.jsonc --port ${port}`,
 		url: `http://localhost:${port}`,

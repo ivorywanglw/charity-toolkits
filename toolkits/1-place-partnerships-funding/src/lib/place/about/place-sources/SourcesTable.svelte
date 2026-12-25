@@ -81,7 +81,9 @@
 									{@const href = licenceUrl(licence)}
 									{#if i > 0}<span class="sep">, </span>{/if}
 									{#if href}
-										<a {href} target="_blank" rel="noopener noreferrer">{licenceLabel(licence.id)}</a>
+										<a {href} target="_blank" rel="noopener noreferrer">
+											{licenceLabel(licence.id)}
+										</a>
 									{:else}
 										{licenceLabel(licence.id)}
 									{/if}
@@ -102,7 +104,9 @@
 					</td>
 					<td role="cell" data-label="Status">
 						<span class="cell">
-							<span class="status status-{s.status}" title={statusHint[s.status]}>{STATUS_LABELS[s.status]}</span>
+							<span class="status status-{s.status}" title={statusHint[s.status]}>
+								{STATUS_LABELS[s.status]}
+							</span>
 							{#if s.asOf}<span class="sub">Data dated {s.asOf}</span>{/if}
 						</span>
 					</td>

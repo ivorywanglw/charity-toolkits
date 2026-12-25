@@ -27,8 +27,7 @@ function fold(line: string): string {
 }
 
 const day = (iso: string) => iso.replaceAll('-', '');
-const nextDay = (iso: string) =>
-	new Date(Date.parse(iso) + 86_400_000).toISOString().slice(0, 10);
+const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOString().slice(0, 10);
 
 export function deadlinesCalendar(items: BoardItem[], now: Date): string {
 	const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');

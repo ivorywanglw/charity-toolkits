@@ -71,9 +71,14 @@ test('a browser without JavaScript is told that the page needs it', async ({ bro
 	await context.close();
 });
 
-test('a programme can be put on the verification board and is still there after a reload', async ({ page }) => {
+test('a programme can be put on the verification board and is still there after a reload', async ({
+	page
+}) => {
 	await page.goto(`/?${SEARCH}`);
-	await page.getByRole('button', { name: /^Add to board/ }).first().click();
+	await page
+		.getByRole('button', { name: /^Add to board/ })
+		.first()
+		.click();
 	await page.getByRole('link', { name: /^Your board/ }).click();
 	const board = page.getByRole('region', { name: 'Your verification board' });
 	await expect(board.getByRole('article')).toHaveCount(1);
@@ -90,9 +95,14 @@ test('confirmed facts can be saved, corrected and withdrawn', async ({ page }) =
 		return JSON.parse(await readFile(await (await file).path(), 'utf8'));
 	};
 	await page.goto(`/?${SEARCH}`);
-	await page.getByRole('button', { name: /^Add to board/ }).first().click();
+	await page
+		.getByRole('button', { name: /^Add to board/ })
+		.first()
+		.click();
 	await page.getByRole('link', { name: /^Your board/ }).click();
-	const open = page.getByRole('listitem').filter({ hasText: 'Applications are open to new applicants' });
+	const open = page
+		.getByRole('listitem')
+		.filter({ hasText: 'Applications are open to new applicants' });
 	await open.getByRole('button').click();
 	await open.getByRole('radio', { name: 'Yes' }).check();
 	await open.getByLabel(/What the funder says/).fill('We are open all year.');
@@ -124,7 +134,10 @@ test('confirmed facts can be saved, corrected and withdrawn', async ({ page }) =
 
 test('an amount that cannot be right is left out, and the page says so', async ({ page }) => {
 	await page.goto(`/?${SEARCH}`);
-	await page.getByRole('button', { name: /^Add to board/ }).first().waitFor();
+	await page
+		.getByRole('button', { name: /^Add to board/ })
+		.first()
+		.waitFor();
 	const amount = page.getByLabel('Amount (£)');
 	await expect(async () => {
 		await amount.fill('0');
@@ -158,19 +171,27 @@ test('the map gives up on a background that will not load', async ({ page }) => 
 
 test('your charity stays on top, and the key shows the marks the map uses', async ({ page }) => {
 	// In the invented register, Marsh Lane shares its address with another charity.
-	await page.goto('/area?layers=peers,services&number=1000001&q=youth+football&postcode=E2+7DG&radius=5&p.feed=shropshire');
+	await page.goto(
+		'/area?layers=peers,services&number=1000001&q=youth+football&postcode=E2+7DG&radius=5&p.feed=shropshire'
+	);
 	const own = page.getByRole('button', { name: 'Your charity: Marsh Lane Youth Club' });
 	await expect(own).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Charity from your search: Shared Office/ })).toBeAttached();
+	await expect(
+		page.getByRole('button', { name: /^Charity from your search: Shared Office/ })
+	).toBeAttached();
 	const onTop = await own.evaluate((mark) => {
 		const box = mark.getBoundingClientRect();
 		return mark.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
 	});
 	expect(onTop).toBe(true);
 	const look = (selector: string) =>
-		page.locator(`${selector} svg`).evaluateAll((marks) =>
-			marks.map((m) => `${m.getAttribute('data-mark')} ${m.querySelector('g')!.getAttribute('fill')}`)
-		);
+		page
+			.locator(`${selector} svg`)
+			.evaluateAll((marks) =>
+				marks.map(
+					(m) => `${m.getAttribute('data-mark')} ${m.querySelector('g')!.getAttribute('fill')}`
+				)
+			);
 	await expect(page.locator('.place-mark')).toHaveCount(1);
 	const key = await look('.map-overlay');
 	expect(key).toHaveLength(4);
@@ -190,16 +211,24 @@ test('your charity stays on top, and the key shows the marks the map uses', asyn
 	await expect(folded.getByText('Your charity')).toBeVisible();
 });
 
-test('a charity number shows what the register says and when, or that the charity was removed', async ({ page }) => {
+test('a charity number shows what the register says and when, or that the charity was removed', async ({
+	page
+}) => {
 	await page.goto('/partners?number=1000001');
 	const search = page.getByRole('region', { name: 'Your search' });
-	await expect(search).toContainText('Marsh Lane Youth Club (registered, £82,000 in the year to 31 Mar 2026)');
+	await expect(search).toContainText(
+		'Marsh Lane Youth Club (registered, £82,000 in the year to 31 Mar 2026)'
+	);
 	await expect(search).toContainText('Youth football and evening sessions');
 	await expect(search).toContainText('From the register for England and Wales, 25 Dec 2026');
-	await expect(page.getByText(/on the register for England and Wales, as it stood on 25 Dec 2026/)).toBeVisible();
+	await expect(
+		page.getByText(/on the register for England and Wales, as it stood on 25 Dec 2026/)
+	).toBeVisible();
 
 	await page.goto('/partners?number=1000007');
-	await expect(page.getByRole('alert')).toContainText('Old Mill Boxing Club was removed from the register for England and Wales on 29 Feb 2024');
+	await expect(page.getByRole('alert')).toContainText(
+		'Old Mill Boxing Club was removed from the register for England and Wales on 29 Feb 2024'
+	);
 	await page.goto('/partners?number=1999999');
 	await expect(page.getByRole('alert')).toContainText('has no charity with the number 1999999');
 });
@@ -207,13 +236,22 @@ test('a charity number shows what the register says and when, or that the charit
 test('a register link leads to the regulator’s own page', async ({ request }) => {
 	const known = await request.get('/charity/ew/1000001', { maxRedirects: 0 });
 	expect(known.status()).toBe(303);
-	expect(known.headers().location).toMatch(/^https:\/\/register-of-charities\.charitycommission\.gov\.uk\/.*\/1000002$/);
+	expect(known.headers().location).toMatch(
+		/^https:\/\/register-of-charities\.charitycommission\.gov\.uk\/.*\/1000002$/
+	);
 	for (const wrong of ['ew/1999999', 'constructor/1', 'ew/SC012345'])
 		expect((await request.get(`/charity/${wrong}`, { maxRedirects: 0 })).status(), wrong).toBe(404);
 });
 
-test('Partners says which trustees were counted, and never calls an unchecked charity clear', async ({ page }) => {
-	const profile = (shared: unknown[] = []) => ({ name: '', areas: [], ukcat: [], shared_trustees: shared });
+test('Partners says which trustees were counted, and never calls an unchecked charity clear', async ({
+	page
+}) => {
+	const profile = (shared: unknown[] = []) => ({
+		name: '',
+		areas: [],
+		ukcat: [],
+		shared_trustees: shared
+	});
 	const copies: Record<string, unknown> = {
 		'01': { 1000001: profile([[1000002, 2, 'trustee_id']]) },
 		'02': { 1000002: profile() },
@@ -224,20 +262,36 @@ test('Partners says which trustees were counted, and never calls an unchecked ch
 	);
 	await page.goto(`/partners?${SEARCH}&number=1000001`);
 	const card = page.getByRole('region', { name: 'Trustees in common' });
-	for (const name of ['Riverside', 'Canal Street']) await page.getByRole('button', { name: new RegExp(`^Compare.*${name}`) }).click();
-	await expect(card).toContainText('Marsh Lane Youth Club and Riverside Football for All: 2 trustees');
-	await expect(card).toContainText('We compared 3 charities as they stood on 4 Dec 2026 and found no other trustee in common');
+	for (const name of ['Riverside', 'Canal Street'])
+		await page.getByRole('button', { name: new RegExp(`^Compare.*${name}`) }).click();
+	await expect(card).toContainText(
+		'Marsh Lane Youth Club and Riverside Football for All: 2 trustees'
+	);
+	await expect(card).toContainText(
+		'We compared 3 charities as they stood on 4 Dec 2026 and found no other trustee in common'
+	);
 	await expect(card).not.toContainText('Not compared');
 	await page.getByRole('button', { name: /^Compare.*Bow Youth/ }).click();
 	await expect(card).toContainText('Not compared: Bow Youth Sports Project');
-	await expect(card.getByRole('link', { name: 'Bow Youth Sports Project' })).toHaveAttribute('href', /\/1000005\/trustees$/);
-	await expect(card.getByRole('link', { name: 'your own list' })).toHaveAttribute('href', /\/1000002\/trustees$/);
+	await expect(card.getByRole('link', { name: 'Bow Youth Sports Project' })).toHaveAttribute(
+		'href',
+		/\/1000005\/trustees$/
+	);
+	await expect(card.getByRole('link', { name: 'your own list' })).toHaveAttribute(
+		'href',
+		/\/1000002\/trustees$/
+	);
 });
 
-test('Partners asks the register for the order someone chooses, and the other views do not', async ({ page }) => {
+test('Partners asks the register for the order someone chooses, and the other views do not', async ({
+	page
+}) => {
 	await page.goto(`/partners?${SEARCH}`);
 	const order = page.getByLabel('Sort by');
-	const first = page.getByRole('region', { name: 'Charities like yours' }).getByRole('heading', { level: 3 }).first();
+	const first = page
+		.getByRole('region', { name: 'Charities like yours' })
+		.getByRole('heading', { level: 3 })
+		.first();
 	await order.focus();
 	await order.selectOption('Largest income');
 	await expect(page).toHaveURL(/sort=income/);
@@ -245,7 +299,10 @@ test('Partners asks the register for the order someone chooses, and the other vi
 	await expect(order).toBeFocused();
 	await order.selectOption('Nearest');
 	await expect(first).toHaveText('Riverside Football for All');
-	await expect(page.getByRole('link', { name: 'Funding', exact: true })).not.toHaveAttribute('href', /sort=/);
+	await expect(page.getByRole('link', { name: 'Funding', exact: true })).not.toHaveAttribute(
+		'href',
+		/sort=/
+	);
 });
 
 test('Partners compares any number of charities', async ({ page }) => {
@@ -254,7 +311,9 @@ test('Partners compares any number of charities', async ({ page }) => {
 	await page.getByRole('button', { name: /^Compare.*Bow Youth/ }).click();
 	await expect(page.getByRole('table').first().getByRole('columnheader')).toHaveCount(5);
 	await page.getByRole('button', { name: 'Write a draft' }).click();
-	await expect(page.getByRole('region', { name: 'Draft summary' })).toContainText('Marsh Lane Youth Club: yearly income £82,000');
+	await expect(page.getByRole('region', { name: 'Draft summary' })).toContainText(
+		'Marsh Lane Youth Club: yearly income £82,000'
+	);
 });
 
 test('Area picture opens a dossier for the borough or ward someone clicks', async ({ page }) => {
@@ -265,7 +324,9 @@ test('Area picture opens a dossier for the borough or ward someone clicks', asyn
 	await expect(dossier.getByRole('heading', { name: 'Bromley' })).toBeVisible();
 	await expect(dossier).toContainText('OGL-UK-3.0');
 	await expect(dossier).toContainText(/charities are registered at an address here/);
-	await expect(dossier.getByRole('heading', { name: 'Activity sessions listed here' })).toBeVisible();
+	await expect(
+		dossier.getByRole('heading', { name: 'Activity sessions listed here' })
+	).toBeVisible();
 
 	await page.getByRole('radio', { name: 'Wards' }).check();
 	await expect(page.locator('path[class*="london-wards"]').first()).toBeAttached();
@@ -276,17 +337,18 @@ test('Area picture opens a dossier for the borough or ward someone clicks', asyn
 	await expect(dossier).toHaveCount(0);
 });
 
-test('Services come from a public directory, say how old they are and leave out ones nobody can contact', async ({ page }) => {
+test('Services come from a public directory, say how old they are and leave out ones nobody can contact', async ({
+	page
+}) => {
 	await page.goto(`/area?${SEARCH}`);
 	await page.getByRole('checkbox', { name: /Services in public directories/ }).check();
 	await page.getByRole('combobox', { name: /^Directory/ }).selectOption('shropshire');
 	await expect(page.getByRole('heading', { name: 'Tuesday lunch club' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Call 01234 567890' })).toBeVisible();
 	await expect(page.getByText(/1 with no phone, email or website/)).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Report a problem with Tuesday lunch club' })).toHaveAttribute(
-		'href',
-		/^mailto:directory@shropshire\.gov\.uk\?/
-	);
+	await expect(
+		page.getByRole('link', { name: 'Report a problem with Tuesday lunch club' })
+	).toHaveAttribute('href', /^mailto:directory@shropshire\.gov\.uk\?/);
 	const next = page.getByRole('button', { name: 'Next' });
 	await next.click();
 	await expect(page.getByText(/^Page 2 could not be read/)).toBeVisible();

@@ -413,7 +413,6 @@
 			/>
 		{/if}
 
-
 		<details class="more">
 			<summary>About this figure</summary>
 			<dl class="meta">

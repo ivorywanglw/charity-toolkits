@@ -3,5 +3,6 @@ playwright-report/
 
 # Written by scripts, or copied from their output
 static/place/
+src/lib/place/published/layers/
 static/funding/**/*.json
 tests/fixtures/

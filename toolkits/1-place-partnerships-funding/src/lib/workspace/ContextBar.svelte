@@ -15,8 +15,17 @@
 	const uid = $props.id();
 	/** Parameters this form owns. Everything else in the address belongs to a view and is kept. */
 	const OWN = [
-		'q', 'number', 'postcode', 'radius', 'size', 'country', 'registered', 'website', 'accounts',
-		'schools', 'limit'
+		'q',
+		'number',
+		'postcode',
+		'radius',
+		'size',
+		'country',
+		'registered',
+		'website',
+		'accounts',
+		'schools',
+		'limit'
 	];
 	const settings = $derived(workspace.settings);
 	const kept = $derived([...page.url.searchParams].filter(([key]) => !OWN.includes(key)));
@@ -45,7 +54,8 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const query = new URLSearchParams();
-		for (const [key, value] of new FormData(form!)) if (value !== '') query.append(key, String(value));
+		for (const [key, value] of new FormData(form!))
+			if (value !== '') query.append(key, String(value));
 		await goto(`${page.url.pathname}?${query}`, { reset: false });
 	}
 
@@ -108,7 +118,13 @@
 		<div class="main-fields">
 			<label class="field issue">
 				Issue or purpose
-				<input name="q" value={filters.q} maxlength="200" list="{uid}-issues" placeholder="e.g. food poverty" />
+				<input
+					name="q"
+					value={filters.q}
+					maxlength="200"
+					list="{uid}-issues"
+					placeholder="e.g. food poverty"
+				/>
 				<datalist id="{uid}-issues">
 					{#each PURPOSE_SUGGESTIONS as issue}<option value={issue}></option>{/each}
 				</datalist>
@@ -162,9 +178,16 @@
 						{/each}
 					</select>
 				</label>
-				<label class="tick"><input type="checkbox" name="website" value="1" checked={hasWebsite} /> Has a website</label>
-				<label class="tick"><input type="checkbox" name="accounts" value="1" checked={hasAccounts} /> Has filed accounts</label>
-				<label class="tick"><input type="checkbox" name="schools" value="1" checked={includeSchools} /> Include schools and PTAs</label>
+				<label class="tick">
+					<input type="checkbox" name="website" value="1" checked={hasWebsite} /> Has a website
+				</label>
+				<label class="tick">
+					<input type="checkbox" name="accounts" value="1" checked={hasAccounts} /> Has filed accounts
+				</label>
+				<label class="tick">
+					<input type="checkbox" name="schools" value="1" checked={includeSchools} /> Include schools
+					and PTAs
+				</label>
 				<button type="button" class="secondary" onclick={useLocation} disabled={locating}>
 					{locating ? 'Finding your postcode…' : 'Use my location'}
 				</button>
@@ -186,10 +209,11 @@
 				Searching as <a href={focus.href} target="_blank" rel="noreferrer">{focus.name}</a>
 				({focus.status === 'removed'
 					? 'removed from the register'
-					: `registered, ${focus.income === null
-							? 'income not published'
-							: `${money(focus.income)}${focus.accountsTo ? ` in the year to ${registerDay(focus.accountsTo)}` : ' a year'}`}`}).
-				From {focus.registerName}, {registerDay(focus.asOf)}.
+					: `registered, ${
+							focus.income === null
+								? 'income not published'
+								: `${money(focus.income)}${focus.accountsTo ? ` in the year to ${registerDay(focus.accountsTo)}` : ' a year'}`
+						}`}). From {focus.registerName}, {registerDay(focus.asOf)}.
 				{#if themes.length}Themes: {themes.join(', ')}.{/if}
 			{:else if themes.length}Themes we matched on: {themes.join(', ')}
 			{/if}
@@ -204,13 +228,18 @@
 					<ul class="card">
 						{#each workspace.saved as item (item.id)}
 							<li>
-								<button type="button" class="linkish" onclick={() => openWorkspace(item)}>{item.name}</button>
+								<button type="button" class="linkish" onclick={() => openWorkspace(item)}>
+									{item.name}
+								</button>
 								<span class="muted">{day(item.savedAt)}, {item.shortlist.length} shortlisted</span>
 								<button
 									type="button"
 									aria-label="Delete {item.name}"
-									onclick={() => (workspace.saved = workspace.saved.filter((w) => w.id !== item.id))}
-								>Delete</button>
+									onclick={() =>
+										(workspace.saved = workspace.saved.filter((w) => w.id !== item.id))}
+								>
+									Delete
+								</button>
 							</li>
 						{/each}
 					</ul>

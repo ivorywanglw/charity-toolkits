@@ -8,13 +8,20 @@ const places = [
 	['E1 6AN', 51.517, -0.074, 'Tower Hamlets'],
 	['E3 5TU', 51.532, -0.032, 'Tower Hamlets']
 ].map(([postcode, latitude, longitude, admin_district]) => ({
-	postcode, latitude, longitude, admin_district, region: 'London', country: 'England'
+	postcode,
+	latitude,
+	longitude,
+	admin_district,
+	region: 'London',
+	country: 'England'
 }));
 const reply = (body, status = 200) => Response.json(body, { status });
 
 function answer(url, init) {
 	if (url.hostname === 'api.postcodes.io') {
-		const code = decodeURIComponent(url.pathname.split('/').at(-1)).replace(/\s/g, '').toUpperCase();
+		const code = decodeURIComponent(url.pathname.split('/').at(-1))
+			.replace(/\s/g, '')
+			.toUpperCase();
 		const found = places.find((p) => p.postcode.replace(' ', '') === code);
 		return found ? reply({ result: found }) : reply({}, 404);
 	}
@@ -34,9 +41,16 @@ function answer(url, init) {
 					last_modified: '2024-01-10T10:00:00Z',
 					organization: { name: 'Elm Street Centre' },
 					phones: [{ number: '01234 567890' }],
-					service_at_locations: [{ location: { name: 'Elm Hall', latitude: 52.7, longitude: -2.75 } }]
+					service_at_locations: [
+						{ location: { name: 'Elm Hall', latitude: 52.7, longitude: -2.75 } }
+					]
 				},
-				{ id: 'gone', name: 'Friday choir', status: 'inactive', organization: { name: 'Elm Street Centre' } },
+				{
+					id: 'gone',
+					name: 'Friday choir',
+					status: 'inactive',
+					organization: { name: 'Elm Street Centre' }
+				},
 				{ id: 'silent', name: 'No contact details', status: 'active', service_at_locations: [] }
 			]
 		});

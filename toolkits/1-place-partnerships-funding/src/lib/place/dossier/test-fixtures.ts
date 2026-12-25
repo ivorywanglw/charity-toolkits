@@ -20,7 +20,13 @@ const source = (source_id: string, publisher: string, resolution: string): Prove
 	evidence_type: 'administrative_count'
 });
 
-const level = (lvl: string, file: string, source_id: string, area_vintage: string, basis = 'published') => ({
+const level = (
+	lvl: string,
+	file: string,
+	source_id: string,
+	area_vintage: string,
+	basis = 'published'
+) => ({
 	level: lvl,
 	basis,
 	file,
@@ -56,7 +62,13 @@ const REGISTRY = {
 			source_id: 'ons-census21-ts007a',
 			levels: [
 				level('lsoa', 'census21_age_65_plus.lsoa.json', 'ons-census21-ts007a', 'LSOA 2021'),
-				level('borough', 'census21_age_65_plus.borough.json', 'ons-census21-ts007a', 'LAD 2021', 'derived')
+				level(
+					'borough',
+					'census21_age_65_plus.borough.json',
+					'ons-census21-ts007a',
+					'LAD 2021',
+					'derived'
+				)
 			]
 		}),
 		indicator('dwp_cilif_rel_bhc', {
@@ -65,8 +77,18 @@ const REGISTRY = {
 			period: 'FYE 2025',
 			source_id: 'dwp-cilif-fye2025',
 			levels: [
-				level('ward', 'dwp_cilif_rel_bhc.ward.json', 'dwp-cilif-fye2025', 'Electoral ward May 2024'),
-				level('borough', 'dwp_cilif_rel_bhc.borough.json', 'dwp-cilif-fye2025', 'Local authority April 2023')
+				level(
+					'ward',
+					'dwp_cilif_rel_bhc.ward.json',
+					'dwp-cilif-fye2025',
+					'Electoral ward May 2024'
+				),
+				level(
+					'borough',
+					'dwp_cilif_rel_bhc.borough.json',
+					'dwp-cilif-fye2025',
+					'Local authority April 2023'
+				)
 			]
 		}),
 		indicator('mhclg_ta_households', {
@@ -77,7 +99,14 @@ const REGISTRY = {
 			native_resolution: 'borough',
 			period: 'Snapshot at 2026-06-30 (provisional)',
 			source_id: 'mhclg-homelessness-2026q2',
-			levels: [level('borough', 'mhclg_ta_households.borough.json', 'mhclg-homelessness-2026q2', 'Local housing authority')]
+			levels: [
+				level(
+					'borough',
+					'mhclg_ta_households.borough.json',
+					'mhclg-homelessness-2026q2',
+					'Local housing authority'
+				)
+			]
 		})
 	]
 };
@@ -85,7 +114,11 @@ const REGISTRY = {
 const PROVENANCE = [
 	source('ons-census21-ts007a', 'Office for National Statistics', 'LSOA 2021'),
 	source('dwp-cilif-fye2025', 'Department for Work and Pensions', 'Electoral ward'),
-	source('mhclg-homelessness-2026q2', 'Ministry of Housing, Communities and Local Government', 'Local authority')
+	source(
+		'mhclg-homelessness-2026q2',
+		'Ministry of Housing, Communities and Local Government',
+		'Local authority'
+	)
 ];
 
 const byBorough = (fn: (i: number, code: string) => Triple) =>
@@ -123,7 +156,10 @@ const FILES: Record<string, unknown> = {
 	'/place/data/geo/lookups.json': {
 		region: { code: 'E12000007', name: 'London' },
 		borough: { columns: ['code', 'name'], rows: [[TOWER_HAMLETS, 'Tower Hamlets']] },
-		msoa: { columns: ['code', 'name', 'borough_code'], rows: [['E02000001', 'Tower Hamlets 001', TOWER_HAMLETS]] },
+		msoa: {
+			columns: ['code', 'name', 'borough_code'],
+			rows: [['E02000001', 'Tower Hamlets 001', TOWER_HAMLETS]]
+		},
 		ward: {
 			columns: ['code', 'name', 'borough_code', 'n_lsoa_best_fit'],
 			rows: [
@@ -149,7 +185,9 @@ export function fakeFetch(): { fetchFn: typeof fetch; urls: string[] } {
 		const url = String(input);
 		urls.push(url);
 		const body = FILES[url];
-		return body === undefined ? new Response('not found', { status: 404 }) : new Response(JSON.stringify(body));
+		return body === undefined
+			? new Response('not found', { status: 404 })
+			: new Response(JSON.stringify(body));
 	}) as typeof fetch;
 	return { fetchFn, urls };
 }

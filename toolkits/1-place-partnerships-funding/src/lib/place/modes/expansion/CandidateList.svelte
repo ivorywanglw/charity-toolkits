@@ -6,7 +6,13 @@
 	import ProvenanceNote from '#lib/place/ui/ProvenanceNote.svelte';
 	import type { Classified } from './bivariate.js';
 	import type { ExpansionData, ExpansionRow } from './data.js';
-	import { needCountsLabel, needText, provisionShareText, provisionSourceLabel, provisionText } from './format.js';
+	import {
+		needCountsLabel,
+		needText,
+		provisionShareText,
+		provisionSourceLabel,
+		provisionText
+	} from './format.js';
 
 	let {
 		candidates,
@@ -28,13 +34,15 @@
 		<h3 id="expansion-candidates-title">Worth investigating further</h3>
 	</header>
 	<p class="note">
-		Boroughs in the higher-need, lower-provision cell, listed alphabetically. They are not scored or ranked.
-		A pattern in the figures is a prompt to look closer: check local plans, existing services and possible
-		partners before deciding anything.
+		Boroughs in the higher-need, lower-provision cell, listed alphabetically. They are not scored or
+		ranked. A pattern in the figures is a prompt to look closer: check local plans, existing
+		services and possible partners before deciding anything.
 	</p>
 
 	{#if candidates.length === 0}
-		<p class="empty">No borough falls in the higher-need, lower-provision cell for this need and category.</p>
+		<p class="empty">
+			No borough falls in the higher-need, lower-provision cell for this need and category.
+		</p>
 	{:else}
 		<ul>
 			{#each candidates as row (row.code)}
@@ -44,8 +52,10 @@
 						type="button"
 						class="name"
 						aria-pressed={row.code === selectedCode}
-						onclick={() => onselect(row)}>{row.name}</button
+						onclick={() => onselect(row)}
 					>
+						{row.name}
+					</button>
 					<dl>
 						<dt>Need</dt>
 						<dd>

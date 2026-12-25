@@ -33,7 +33,8 @@ export function ruleSummary({ issue, you, charities }: SummaryInput): string {
 		intro,
 		...charities.map((c) => {
 			const purpose = c.purpose.replace(/\s+/g, ' ').trim();
-			const clipped = purpose.length > 220 ? `${purpose.slice(0, 220).replace(/\s\S*$/, '')}…` : purpose;
+			const clipped =
+				purpose.length > 220 ? `${purpose.slice(0, 220).replace(/\s\S*$/, '')}…` : purpose;
 			return `${c.name}: ${facts(c)}. ${clipped ? `In its own words: “${clipped}”` : 'The register does not say what it does.'}`;
 		}),
 		'This comes from public registers. It does not show whether any of them is looking for a partner.'
@@ -53,18 +54,27 @@ export async function draftSummary(
 	input: SummaryInput,
 	db: D1Database | undefined
 ): Promise<DraftSummary> {
-	const byRules = (note: string | null): DraftSummary => ({ text: ruleSummary(input), by: 'rules', note });
+	const byRules = (note: string | null): DraftSummary => ({
+		text: ruleSummary(input),
+		by: 'rules',
+		note
+	});
 	if (!llmConfigured()) return byRules(null);
 	const user = [
 		input.issue ? `Issue: ${input.issue}` : '',
 		input.you ? `Shortlist made for: ${input.you}` : '',
-		...input.charities.map((c) => `Charity: ${c.name}\nFacts: ${facts(c)}\nRegister text: ${c.purpose.slice(0, 600)}`)
+		...input.charities.map(
+			(c) => `Charity: ${c.name}\nFacts: ${facts(c)}\nRegister text: ${c.purpose.slice(0, 600)}`
+		)
 	]
 		.filter(Boolean)
 		.join('\n\n');
 	try {
 		// Without a database there is nothing to count with, so the paid service stays off.
-		if (!db) return byRules('This copy has no database to count its use of the AI model, so fixed rules wrote this.');
+		if (!db)
+			return byRules(
+				'This copy has no database to count its use of the AI model, so fixed rules wrote this.'
+			);
 		if (!(await withinHourlyCap(db, 'summary:', DRAFTS_PER_HOUR, new Date())))
 			return byRules('The AI model has reached its hourly limit, so fixed rules wrote this.');
 		const text = await complete(

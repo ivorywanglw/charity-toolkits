@@ -28,7 +28,10 @@
 	const ranked = $derived(
 		[...values.rows].sort((a, b) => {
 			if (a.value === null || b.value === null)
-				return Number(a.value === null) - Number(b.value === null) || a.name.localeCompare(b.name, 'en-GB');
+				return (
+					Number(a.value === null) - Number(b.value === null) ||
+					a.name.localeCompare(b.name, 'en-GB')
+				);
 			return worseFirst === false ? a.value - b.value : b.value - a.value;
 		})
 	);
@@ -44,8 +47,8 @@
 		<caption id="{uid}-caption">
 			{values.label} and local charities for {activityLabel}, by borough, {worseFirst === null
 				? 'highest value first'
-				: 'greatest need first'}. Boroughs with no figure come last.
-			Local charity counts are not added up for London: one charity can list several boroughs.
+				: 'greatest need first'}. Boroughs with no figure come last. Local charity counts are not
+			added up for London: one charity can list several boroughs.
 		</caption>
 		<thead>
 			<tr>

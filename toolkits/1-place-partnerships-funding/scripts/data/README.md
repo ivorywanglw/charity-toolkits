@@ -12,11 +12,11 @@ The first command checks each region's file against GrantNav's own count. The se
 
 Funding fit leads this toolkit, so each file answers one question that a fundraiser asks. The app joins them on the funder and charity identifiers from [`packages/identifiers`](../../../../packages/identifiers/README.md), and reads only the files that a page needs.
 
-| Question | Answer comes from | Can it rule a funder out? |
-| --- | --- | --- |
-| Is it open to us now? | `src/lib/data/opportunities.json`, read by a person or Claude on the funder's page | Yes, while the review is in date |
-| Does it still exist, and does it take applications? | the register, in `funders.json` | A removal can. Anything else is a prompt to check |
-| Does it fund charities like ours? | award history | No |
+| Question                                            | Answer comes from                                                                  | Can it rule a funder out?                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Is it open to us now?                               | `src/lib/data/opportunities.json`, read by a person or Claude on the funder's page | Yes, while the review is in date                  |
+| Does it still exist, and does it take applications? | the register, in `funders.json`                                                    | A removal can. Anything else is a prompt to check |
+| Does it fund charities like ours?                   | award history                                                                      | No                                                |
 
 ## Cleaning rules, in order
 
@@ -34,36 +34,36 @@ Funding fit leads this toolkit, so each file answers one question that a fundrai
 
 ## Sources kept
 
-| Source | Used for | Why this one |
-| --- | --- | --- |
-| GrantNav regional files | awards | Cleaned, matched to registers and licensed. Covers the UK |
-| Charity Commission daily extract | status, income, grants paid | The official record, with a clear licence and date |
-| UK Charity Activity Tags | causes | The only open tagging of every UK charity. It works from words, so it orders results and never removes one |
+| Source                           | Used for                    | Why this one                                                                                               |
+| -------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| GrantNav regional files          | awards                      | Cleaned, matched to registers and licensed. Covers the UK                                                  |
+| Charity Commission daily extract | status, income, grants paid | The official record, with a clear licence and date                                                         |
+| UK Charity Activity Tags         | causes                      | The only open tagging of every UK charity. It works from words, so it orders results and never removes one |
 
 ## Sources left out
 
-| Source | Why |
-| --- | --- |
-| 360Giving API and datastore | The same awards as GrantNav, before cleaning |
-| Older London-only award extract | A part of the UK files, with some awards counted twice |
-| OpenCharities | States no licence or refresh date. The official extract has the same facts |
-| Register keyword rules, ICNPTSO categories | They overlap with the activity tags and are less specific |
-| Matching unknown recipients by name and postcode | Would add less than 1% of awards, at the risk of false matches |
-| Register table of trustees, and contact details | They name people, and funding fit does not need them |
+| Source                                           | Why                                                                        |
+| ------------------------------------------------ | -------------------------------------------------------------------------- |
+| 360Giving API and datastore                      | The same awards as GrantNav, before cleaning                               |
+| Older London-only award extract                  | A part of the UK files, with some awards counted twice                     |
+| OpenCharities                                    | States no licence or refresh date. The official extract has the same facts |
+| Register keyword rules, ICNPTSO categories       | They overlap with the activity tags and are less specific                  |
+| Matching unknown recipients by name and postcode | Would add less than 1% of awards, at the risk of false matches             |
+| Register table of trustees, and contact details  | They name people, and funding fit does not need them                       |
 
 ## The charity registers
 
 `load_register.py` puts every charity on the three registers into the app's database. The main README has the command.
 
-| Choice | Why |
-| --- | --- |
-| One table for the three registers | One search, and one shape for the app to read. Each result still names its register and date |
-| A new table for each load, then a switch | A load that stops halfway leaves the old copy in use |
-| Removed charities keep only a name and dates | People need to know that a charity has gone, and nothing else about it |
+| Choice                                                      | Why                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| One table for the three registers                           | One search, and one shape for the app to read. Each result still names its register and date                        |
+| A new table for each load, then a switch                    | A load that stops halfway leaves the old copy in use                                                                |
+| Removed charities keep only a name and dates                | People need to know that a charity has gone, and nothing else about it                                              |
 | A charity that wrote no description gets its formal objects | 7,700 charities in England and Wales, mostly new ones, wrote nothing. Without this, no search by subject finds them |
-| Missing income stays empty | Northern Ireland publishes 0 for a charity with no accounts yet, so that 0 is dropped |
-| Emails and phone numbers are cut out of descriptions | Some charities typed them there |
-| Contact details and trustees are not kept | Some belong to people, and the look-up does not need them |
+| Missing income stays empty                                  | Northern Ireland publishes 0 for a charity with no accounts yet, so that 0 is dropped                               |
+| Emails and phone numbers are cut out of descriptions        | Some charities typed them there                                                                                     |
+| Contact details and trustees are not kept                   | Some belong to people, and the look-up does not need them                                                           |
 
 **Northern Ireland** gives a postcode for only 6% of its charities. The app shows the town for the rest, does not guess a distance, and does not let distance leave anyone out there.
 

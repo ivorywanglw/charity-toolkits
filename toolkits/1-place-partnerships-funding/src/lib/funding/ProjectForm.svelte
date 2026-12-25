@@ -25,48 +25,78 @@
 	<label class="field">
 		Amount (£)
 		<input
-			type="number" min="1" step="any" inputmode="decimal" placeholder="e.g. 8000"
-			value={project.amount ?? ''} oninput={(e) => set({ amount: number(e) })}
+			type="number"
+			min="1"
+			step="any"
+			inputmode="decimal"
+			placeholder="e.g. 8000"
+			value={project.amount ?? ''}
+			oninput={(e) => set({ amount: number(e) })}
 		/>
 		{#if project.amount !== null && usable.amount === null}
-			<span class="past" role="status">The amount must be more than £0, so we have left it out of the checks.</span>
+			<span class="past" role="status">
+				The amount must be more than £0, so we have left it out of the checks.
+			</span>
 		{/if}
 	</label>
 	<label class="field">
 		What it pays for
-		<select value={project.expense ?? ''} onchange={(e) => set({ expense: value(e) as SavedProject['expense'] })}>
+		<select
+			value={project.expense ?? ''}
+			onchange={(e) => set({ expense: value(e) as SavedProject['expense'] })}
+		>
 			<option value="">Not decided</option>
 			{#each Object.entries(expenses) as [key, label]}<option value={key}>{label}</option>{/each}
 		</select>
 	</label>
 	<label class="field">
 		Main focus
-		<select value={project.focus ?? ''} onchange={(e) => set({ focus: value(e) as SavedProject['focus'] })}>
+		<select
+			value={project.focus ?? ''}
+			onchange={(e) => set({ focus: value(e) as SavedProject['focus'] })}
+		>
 			<option value="">Not chosen</option>
 			{#each Object.entries(focuses) as [key, label]}<option value={key}>{label}</option>{/each}
 		</select>
 	</label>
 	<label class="field">
 		Start date
-		<input type="date" value={project.startDate ?? ''} onchange={(e) => set({ startDate: value(e) })} />
+		<input
+			type="date"
+			value={project.startDate ?? ''}
+			onchange={(e) => set({ startDate: value(e) })}
+		/>
 		{#if hasPassed(project.startDate, new Date())}
-			<span class="past" role="status">This date has passed, so we have left it out of the checks. Choose a new one.</span>
+			<span class="past" role="status">
+				This date has passed, so we have left it out of the checks. Choose a new one.
+			</span>
 		{/if}
 	</label>
 	<label class="field">
 		Your yearly income (£)
 		<input
-			type="number" min="0" step="any" inputmode="decimal"
-			placeholder={registerIncome === null ? 'e.g. 60000' : `${money(registerIncome)} on the register`}
-			value={project.annualIncome ?? ''} oninput={(e) => set({ annualIncome: number(e) })}
+			type="number"
+			min="0"
+			step="any"
+			inputmode="decimal"
+			placeholder={registerIncome === null
+				? 'e.g. 60000'
+				: `${money(registerIncome)} on the register`}
+			value={project.annualIncome ?? ''}
+			oninput={(e) => set({ annualIncome: number(e) })}
 		/>
 		{#if project.annualIncome !== null && usable.annualIncome === null}
-			<span class="past" role="status">Income cannot be below £0, so we have left it out of the checks.</span>
+			<span class="past" role="status">
+				Income cannot be below £0, so we have left it out of the checks.
+			</span>
 		{/if}
 	</label>
 	<label class="field">
 		Where the work happens
-		<select value={project.country ?? country} onchange={(e) => set({ country: value(e) as SavedProject['country'] })}>
+		<select
+			value={project.country ?? country}
+			onchange={(e) => set({ country: value(e) as SavedProject['country'] })}
+		>
 			{#each countries as name}<option value={name}>{name}</option>{/each}
 		</select>
 	</label>

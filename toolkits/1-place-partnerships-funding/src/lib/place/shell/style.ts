@@ -14,7 +14,10 @@ export const CATEGORY_PALETTE = [
 ] as const;
 
 /** Colour per category: the layer's own colours first, then the palette in first-seen order. */
-export function categoryColors(categories: string[], given: Record<string, string> = {}): Record<string, string> {
+export function categoryColors(
+	categories: string[],
+	given: Record<string, string> = {}
+): Record<string, string> {
 	const out: Record<string, string> = {};
 	let next = 0;
 	for (const category of categories) {

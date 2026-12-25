@@ -29,7 +29,8 @@ export type Classification = {
 	classByCode: Record<string, number | null>;
 };
 
-const isValue = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
+const isValue = (v: number | null | undefined): v is number =>
+	typeof v === 'number' && Number.isFinite(v);
 
 /**
  * Quantile breaks for up to `k` classes (nearest-rank). Each break is an actual value and the
@@ -57,7 +58,10 @@ export function classify(value: number, breaks: readonly number[]): number {
 export function paletteFor(n: number, palette: readonly string[] = SEQUENTIAL_PALETTE): string[] {
 	if (n <= 0) return [];
 	if (n === 1) return [palette[Math.floor((palette.length - 1) / 2)]];
-	return Array.from({ length: n }, (_, i) => palette[Math.round((i * (palette.length - 1)) / (n - 1))]);
+	return Array.from(
+		{ length: n },
+		(_, i) => palette[Math.round((i * (palette.length - 1)) / (n - 1))]
+	);
 }
 
 /** Classify every area into quantile classes and colour it. */
@@ -69,7 +73,13 @@ export function buildClasses(
 	const values = rows.map((r) => r.value).filter(isValue);
 	const breaks = quantileBreaks(values, k);
 	const colors = paletteFor(values.length ? breaks.length + 1 : 0, palette);
-	const bins: ClassBin[] = colors.map((color, index) => ({ index, min: Infinity, max: -Infinity, color, count: 0 }));
+	const bins: ClassBin[] = colors.map((color, index) => ({
+		index,
+		min: Infinity,
+		max: -Infinity,
+		color,
+		count: 0
+	}));
 	const colorByCode: Record<string, string> = {};
 	const classByCode: Record<string, number | null> = {};
 	let noDataCount = 0;

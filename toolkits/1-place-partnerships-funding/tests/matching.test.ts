@@ -117,7 +117,10 @@ test('unknown information is not a match or a rejection; stale rules cannot reje
 	);
 	assert.equal(expired.category, 'unlikely');
 	assert.ok(!expired.checks.some((c) => c.status === 'fail'));
-	assert.deepEqual(expired.blockers.map((c) => c.key), ['amount']);
+	assert.deepEqual(
+		expired.blockers.map((c) => c.key),
+		['amount']
+	);
 	assert.match(expired.blockers[0].detail, /4 December 2026, so check it again/);
 	assert.equal(assess('city-bridge-access-to-justice').category, 'not-fit');
 	assert.equal(check('heritage-10k-250k', 'focus').status, 'unknown');
@@ -197,17 +200,30 @@ test('a funder with a local limit is never ticked for a charity based somewhere 
 		const result = assessProgramme({ ...programme, conditions }, { ...project, place }, now);
 		return { result, check: result.checks.find((c) => c.key === 'location')! };
 	};
-	const leeds = local('trust-london-main', { district: 'Leeds', region: 'Yorkshire and The Humber' });
+	const leeds = local('trust-london-main', {
+		district: 'Leeds',
+		region: 'Yorkshire and The Humber'
+	});
 	assert.equal(leeds.result.category, 'unlikely');
 	assert.equal(leeds.check.status, 'unknown');
 	assert.match(leeds.check.detail, /Only funds work in London\. Your postcode is in Leeds/);
 	assert.equal(leeds.result.blockers[0].key, 'location');
-	assert.equal(local('trust-london-main', { district: 'Camden', region: 'London' }).check.status, 'pass');
+	assert.equal(
+		local('trust-london-main', { district: 'Camden', region: 'London' }).check.status,
+		'pass'
+	);
 	assert.equal(local('trust-london-main', null).check.status, 'unknown');
 });
 
 test('programmes can be ruled out before the charity has described a project', () => {
-	const blank = { ...project, amount: null, startDate: null, focus: null, expense: null, description: '' };
+	const blank = {
+		...project,
+		amount: null,
+		startDate: null,
+		focus: null,
+		expense: null,
+		description: ''
+	};
 	validateProject(blank, now);
 	const result = assessProgramme(p('sport-england-movement'), blank, now);
 	assert.notEqual(result.category, 'shortlist');
@@ -221,29 +237,60 @@ test('someone with too few programmes learns which answer removes the most', () 
 		matchProgrammes(programmes, { ...project, ...changes }, now).filter((m) => m.blockers.length);
 	const answers = { amount: 900_000, expense: 'capital' as const, focus: null, startDate: null };
 	const strictest = strictestAnswer(matchProgrammes(programmes, { ...project, ...answers }, now))!;
-	const without = { 'The amount': { amount: null }, 'What it pays for': { expense: null } }[strictest.answer]!;
+	const without = { 'The amount': { amount: null }, 'What it pays for': { expense: null } }[
+		strictest.answer
+	]!;
 	assert.ok(strictest.removed >= strictest.alone);
 	assert.ok(strictest.alone > 0);
-	assert.equal(removed(answers).length - removed({ ...answers, ...without }).length, strictest.alone);
-	const open = { ...project, amount: null, expense: null, focus: null, startDate: null, annualIncome: null };
+	assert.equal(
+		removed(answers).length - removed({ ...answers, ...without }).length,
+		strictest.alone
+	);
+	const open = {
+		...project,
+		amount: null,
+		expense: null,
+		focus: null,
+		startDate: null,
+		annualIncome: null
+	};
 	assert.equal(strictestAnswer(matchProgrammes(programmes, open, now)), null);
 });
 
 test('a request far from the usual award is a question, and never overrides a published limit', () => {
 	const facts = (low: number, high: number) =>
-		new Map(['GB-CHC-230260', 'GB-COH-RC000766'].map((id) => [
-			id, { id, name: id, typical_award: { low, middle: low, high }, register: null }
-		]));
+		new Map(
+			['GB-CHC-230260', 'GB-COH-RC000766'].map((id) => [
+				id,
+				{ id, name: id, typical_award: { low, middle: low, high }, register: null }
+			])
+		);
 	const find = (id: string, amount: number, low: number, high: number) =>
-		matchProgrammes(programmes, { ...project, amount }, now, [], facts(low, high)).find((m) => m.programme.id === id)!;
+		matchProgrammes(programmes, { ...project, amount }, now, [], facts(low, high)).find(
+			(m) => m.programme.id === id
+		)!;
 	const usual = (m: ReturnType<typeof find>) => m.checks.find((c) => c.key === 'usual');
 	const settled = find('sport-england-movement', 8000, 100, 200);
 	assert.equal(settled.checks.find((c) => c.key === 'amount')!.status, 'pass');
 	assert.equal(usual(settled), undefined);
 	const open = programmes.find((x) => x.conditions?.amount?.basis !== 'total')!;
-	const asked = matchProgrammes([open], { ...project, amount: 90000 }, now, [], new Map([
-		[open.funderId, { id: open.funderId, name: 'x', typical_award: { low: 1000, middle: 2000, high: 3000 }, register: null }]
-	]))[0];
+	const asked = matchProgrammes(
+		[open],
+		{ ...project, amount: 90000 },
+		now,
+		[],
+		new Map([
+			[
+				open.funderId,
+				{
+					id: open.funderId,
+					name: 'x',
+					typical_award: { low: 1000, middle: 2000, high: 3000 },
+					register: null
+				}
+			]
+		])
+	)[0];
 	assert.equal(usual(asked)!.status, 'unknown');
 	assert.match(usual(asked)!.detail, /much more than this funder usually gives/);
 });
@@ -253,7 +300,9 @@ test('past awards say nothing about a request that the programme itself covers',
 	const prompted = (amount: number, range: NonNullable<Opportunity['conditions']>['amount']) => {
 		const programme = { ...p('sport-england-movement') };
 		programme.conditions = { ...programme.conditions!, amount: range };
-		return assessProgramme(programme, { ...project, amount }, now, undefined, usual).checks.some((c) => c.key === 'usual');
+		return assessProgramme(programme, { ...project, amount }, now, undefined, usual).checks.some(
+			(c) => c.key === 'usual'
+		);
 	};
 	const typical = { min: 10000, max: 60000, basis: 'typical' } as const;
 	assert.equal(prompted(45000, typical), false);
@@ -261,7 +310,11 @@ test('past awards say nothing about a request that the programme itself covers',
 	const annual = { min: 1000, max: 40000, basis: 'annual' } as const;
 	assert.equal(prompted(120000, { ...annual, years: 3 }), false);
 	assert.equal(prompted(120001, { ...annual, years: 3 }), true);
-	assert.equal(prompted(45000, annual), true, 'without a stated number of years, one year is covered');
+	assert.equal(
+		prompted(45000, annual),
+		true,
+		'without a stated number of years, one year is covered'
+	);
 	assert.equal(prompted(45000, { max: 60000, basis: 'total' }), false);
 	assert.equal(prompted(45000, undefined), true);
 });

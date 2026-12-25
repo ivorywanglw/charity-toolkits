@@ -7,7 +7,10 @@ export const FUNDING_KEYS = ['tab', 'award', 'year', 'page'];
 export const SORT_KEY = 'sort';
 
 const belongsToView = (key: string) =>
-	FUNDING_KEYS.includes(key) || key === SORT_KEY || key === LAYERS_KEY || key.startsWith(PARAM_PREFIX);
+	FUNDING_KEYS.includes(key) ||
+	key === SORT_KEY ||
+	key === LAYERS_KEY ||
+	key.startsWith(PARAM_PREFIX);
 
 type Search = Iterable<[string, string]> | string;
 
