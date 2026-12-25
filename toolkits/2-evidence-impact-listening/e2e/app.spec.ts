@@ -231,7 +231,9 @@ test('asks when volunteer hours were given if the file does not say', async ({ p
 	await expect(addValue).toBeEnabled();
 });
 
-test('stays quick with a large file', async ({ page }) => {
+test('stays quick with a large file', async ({ page, browserName }) => {
+	// Firefox and WebKit take up to twice as long, and two tests share the computer.
+	const limit = browserName === 'chromium' ? 4000 : 10_000;
 	const rows = Array.from({ length: 480 }, (_, r) =>
 		[`Activity number ${r}`, ...Array.from({ length: 30 }, (_, c) => ((r * c) % 50) + 5)].join(',')
 	);
@@ -239,8 +241,9 @@ test('stays quick with a large file', async ({ page }) => {
 	await page.goto('/');
 	const start = Date.now();
 	await addFile(page, 'large.csv', [headings, ...rows].join('\n'));
-	await expect(page.getByRole('region', { name: 'large.csv', exact: true })).toBeVisible();
-	expect(Date.now() - start).toBeLessThan(4000);
+	const table = page.getByRole('region', { name: 'large.csv', exact: true });
+	await expect(table).toBeVisible({ timeout: limit });
+	expect(Date.now() - start).toBeLessThan(limit);
 });
 
 test('refuses a file with details about people @phone', async ({ page }) => {
@@ -578,7 +581,9 @@ test.describe('on a web host without HTTPS', () => {
 	test('says that it needs HTTPS and takes no files @phone', async ({ page, baseURL }) => {
 		await page.route(`${baseURL}/**`, async (route) => {
 			const url = route.request().url().replace(baseURL!, 'http://localhost:4174');
-			await route.fulfill({ response: await route.fetch({ url }) });
+			// Firefox passes the made-up name on, and the preview server refuses names it does not know.
+			const headers = { ...route.request().headers(), host: 'localhost:4174' };
+			await route.fulfill({ response: await route.fetch({ url, headers }) });
 		});
 		await page.goto('/');
 		await expect(page.getByRole('alert')).toContainText('needs an address that starts with https');

@@ -25,5 +25,5 @@ jobs:
           cache-dependency-path: toolkits/2-evidence-impact-listening/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint && pnpm check && pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm test:e2e --trace off

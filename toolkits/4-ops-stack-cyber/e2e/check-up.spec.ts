@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { State } from '../src/lib/state';
 import { exampleState } from '../tests/example';
+import { test } from './print';
 
 async function withData(page: Page, state: State) {
 	const saved = JSON.stringify(state);
@@ -84,7 +85,7 @@ test('lists software by hand and from a spreadsheet', async ({ page }) => {
 });
 
 test('walks through a suspicious message with the keyboard and saves nothing', async ({ page }) => {
-	await page.goto('/scam/');
+	await page.goto('/scam/', { waitUntil: 'networkidle' });
 	const answers = [
 		/^Pay money/,
 		/^No, it came/,
@@ -113,7 +114,7 @@ test('walks through a suspicious message with the keyboard and saves nothing', a
 });
 
 test('a double-click does not answer the next question', async ({ page }) => {
-	await page.goto('/scam/');
+	await page.goto('/scam/', { waitUntil: 'networkidle' });
 	const option = page.getByRole('button', { name: 'Open a link, attachment or QR code' });
 	await option.dblclick({ delay: 20 });
 	await expect(page.getByText('Question 2 of 6')).toBeVisible();
@@ -422,6 +423,17 @@ test('ships the licence notices with the site', async ({ page, request }) => {
 	for (const words of ['Mark Simpkins', 'SIL OPEN FONT LICENSE', 'Papa Parse', 'SvelteKit']) {
 		expect(notices).toContain(words);
 	}
+});
+
+test('prints the trustee summary without the controls', async ({ page, print, browserName }) => {
+	await withExampleData(page);
+	await page.goto('/summary/');
+	const button = page.getByRole('button', { name: 'Print or save as PDF' });
+	expect(await print(page, button)).toBe(browserName === 'webkit' ? undefined : 1);
+	await page.emulateMedia({ media: 'print' });
+	await expect(button).toBeHidden();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Software' })).toBeVisible();
 });
 
 test('shows a change made in another tab', async ({ context }) => {

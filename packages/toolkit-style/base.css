@@ -81,6 +81,11 @@
 		background: var(--surface);
 	}
 
+	/* In Safari 26, a long option can make the whole page scroll sideways. */
+	select {
+		contain: paint;
+	}
+
 	input[type='file'] {
 		max-width: 100%;
 	}
