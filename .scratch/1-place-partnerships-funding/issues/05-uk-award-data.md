@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] Award history covers all 12 UK regions and Scottish and Northern Irish charities.
 - [x] Awards published twice are counted once.
@@ -23,3 +23,4 @@
 - Stories 3 and 8 of the spec were added to this ticket, because the data that they need is built here.
 - A recount of 400 random charities from the raw files agreed on 902 of 909 charity and funder pairs. The other 7 were spellings of an identifier that the build understands and the recount did not. An earlier recount found 1,256 recent awards lost to mistyped charity numbers, mostly in Northern Ireland and Scotland. They now count.
 - Every quotation was on the funder's live page on 25 December for 62 of the 65 programmes. Arts Council England, the Co-op and the Bernard Sunley Foundation turn away automatic readers, so a person should open those.
+- Delivered in [pull request 15](https://github.com/ivorywanglw/charity-toolkits/pull/15).
