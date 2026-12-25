@@ -4,8 +4,8 @@
 	import { exampleProject } from '../lib/example';
 	import type { FileFinding } from '../lib/identifiers';
 	import { openCsv, type OpenedFile } from '../lib/project';
-	import { checkTotals } from '../data/check';
-	import { cellName, rangeName, range, rowLabel, heading } from '../lib/table';
+	import { checkFile } from '../data/check';
+	import { range, heading } from '../lib/table';
 	import SheetView from './SheetView.svelte';
 
 	let { onnext, onexample }: { onnext: () => void; onexample: () => void } = $props();
@@ -123,7 +123,8 @@
 </div>
 
 {#each app.project.sources as source (source.id)}
-	{const wrong = $derived(checkTotals(source).filter((check) => !check.matches))}
+	{const found = $derived(checkFile(source))}
+	{const notes = $derived(found.filter((problem) => problem.level === 'note'))}
 	{const used = $derived(app.figuresFrom(source.id).length)}
 	<section class="sheet stack file" aria-label={source.name}>
 		<div class="row between">
@@ -150,18 +151,19 @@
 				</select>
 			</label>
 		</div>
-		{#each wrong as check (cellName(check.total))}
-			<p class="notice">
-				{cellName(check.total)} ({rowLabel(source, check.total.row)}, {heading(
-					source,
-					check.total.col
-				)}) says
-				{check.stated.toLocaleString('en-GB')}, but {rangeName(check.parts)} add up to {check.added.toLocaleString(
-					'en-GB'
-				)}. This can be right when one person appears in several rows. If not, correct your file and
-				add it again.
-			</p>
+		{#each found.filter((problem) => problem.level !== 'note') as problem (problem.message)}
+			<p class={['notice', { stop: problem.level === 'stop' }]}>{problem.message}</p>
 		{/each}
+		{#if notes.length > 0}
+			<details>
+				<summary>
+					{notes.length === 1 ? 'One more thing to know' : `${notes.length} more things to know`}
+				</summary>
+				<ul>
+					{#each notes as problem (problem.message)}<li>{problem.message}</li>{/each}
+				</ul>
+			</details>
+		{/if}
 		<SheetView {source} marked={[]} caption={`Contents of ${source.name}`} />
 	</section>
 {/each}

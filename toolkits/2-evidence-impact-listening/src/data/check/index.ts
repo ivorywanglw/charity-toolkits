@@ -33,3 +33,8 @@ export function checkFile(source: Source): Problem[] {
 	];
 	return problems.sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level));
 }
+
+/** True when each row looks like one person, even without a name. Such a file should not be used. */
+export function listsPeople(source: Source): boolean {
+	return readTables(source).tables.some((table) => checkOneRowPerPerson(table).length > 0);
+}

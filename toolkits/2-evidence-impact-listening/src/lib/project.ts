@@ -1,7 +1,7 @@
 import { FileProblem, decode, readCsv } from './csv';
 import { findInRows, type FileFinding } from './identifiers';
 import { isPair, type Figure } from './figures';
-import { guessHeadingRow, guessLabelCol } from '../data/check/headings';
+import { guessHeadingRow, guessLabelCol, listsPeople } from '../data/check';
 import type { Source } from './table';
 import { TEMPLATES, type Template } from './templates';
 
@@ -84,7 +84,11 @@ export async function openCsv(name: string, bytes: Uint8Array): Promise<OpenedFi
 		headingRow,
 		labelCol: guessLabelCol(rows, headingRow)
 	};
-	return { source, findings: findInRows(rows, headingRow) };
+	const findings = findInRows(rows, headingRow);
+	if (listsPeople(source)) {
+		findings.push({ what: 'a row for each person', level: 'stop', where: 'the table', count: 1 });
+	}
+	return { source, findings };
 }
 
 const FORMAT = 'evidence-and-impact/1';
