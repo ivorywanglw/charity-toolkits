@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { download } from '#lib/download.ts';
 	import { store } from '#lib/store.svelte.ts';
+	import mark from 'toolkit-style/icons/device-laptop.svg';
 
 	let { children } = $props();
 
@@ -25,10 +26,12 @@
 
 <svelte:window onstorage={(event) => store.onStorage(event)} />
 
-<a class="skip no-print" href="#main">Skip to main content</a>
-<header class="no-print">
-	<a class="name" href={resolve('/')}>IT check-up <span>for small charities</span></a>
-	<nav aria-label="Main">
+<a class="skip-link no-print" href="#main">Skip to main content</a>
+<header class="site-header no-print">
+	<a class="site-name" href={resolve('/')}>
+		<img class="site-mark" src={mark} alt="" />IT check-up <span>for small charities</span>
+	</a>
+	<nav class="site-nav" aria-label="Main">
 		{#each links as { href, label } (href)}
 			<a {href} aria-current={page.url.pathname.startsWith(href) ? 'page' : undefined}>{label}</a>
 		{/each}
@@ -45,12 +48,12 @@
 			</p>
 			<div class="row">
 				<button
-					class="btn quiet"
+					class="button"
 					onclick={() => download('it-check-up-unread.json', store.rawSaved(), 'application/json')}
 				>
 					Download it
 				</button>
-				<button class="btn danger" onclick={startAgain}>Delete it and start again</button>
+				<button class="button danger" onclick={startAgain}>Delete it and start again</button>
 			</div>
 		{:else}
 			<p>
@@ -65,7 +68,7 @@
 	{@render children()}
 </main>
 
-<footer class="no-print">
+<footer class="site-footer no-print">
 	<p>What you type stays in this browser. It is not sent to us or anyone else.</p>
 	<p>
 		<a href={resolve('/your-data')}>Your data and backups</a> ·
@@ -75,74 +78,28 @@
 </footer>
 
 <style>
-	.skip {
-		position: absolute;
-		left: -999px;
-	}
-	.skip:focus {
-		left: 8px;
-		top: 8px;
-		z-index: 1;
-		padding: 8px 12px;
-		background: var(--surface);
-	}
-	header {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		align-items: center;
-		gap: 8px 24px;
-		padding: 12px 16px;
-		background: var(--surface);
-		border-bottom: 1px solid var(--line);
-	}
-	.name {
-		color: var(--ink);
-		font-size: 1.15rem;
-		font-weight: 700;
-		text-decoration: none;
-	}
-	.name span {
+	.site-name span {
 		color: var(--muted);
 		font-weight: 400;
 	}
-	nav {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 20px;
-		align-items: center;
-	}
-	nav a {
-		padding: 6px 0;
-	}
-	nav a[aria-current] {
-		color: var(--ink);
-		font-weight: 700;
-		text-decoration-thickness: 3px;
-	}
-	.scam {
-		padding: 6px 14px;
-		border: 2px solid var(--brand);
-		border-radius: var(--radius);
-		font-weight: 700;
-		text-decoration: none;
+	/* An outline, so that it stands apart from both the pages and the main button. */
+	.site-nav .scam {
+		border: 1px solid var(--accent);
+		color: var(--accent);
+		font-weight: 500;
 	}
 	.problem {
 		max-width: 860px;
 		margin: 16px auto 0;
 		padding: 16px;
-		border: 2px solid var(--concern);
+		border: 2px solid var(--bad);
 		border-radius: var(--radius);
-		background: var(--concern-bg);
+		background: var(--bad-soft);
 	}
 	main:focus {
 		outline: none;
 	}
 	footer {
-		padding: 24px 16px 40px;
-		border-top: 1px solid var(--line);
-		color: var(--muted);
-		font-size: 0.92rem;
 		text-align: center;
 	}
 	footer p {

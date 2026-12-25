@@ -7,7 +7,6 @@ This toolkit is licensed under Apache-2.0 (see `LICENSE`). It includes the work 
 From [geocontrol/supplier-checkup](https://github.com/geocontrol/supplier-checkup), commit `0c11ea0`:
 
 - 17 supplier questions with their reasons, good answers and red flags, in `src/lib/data/questions.json` (marked `"origin": "supplier-checkup"`). They come from `checkup/questions.py`. We added a sentence to the good answer for `accreditation`, and our own fields `first`, `control` and `origin`.
-- The colour palette and focus style, in `src/app.css`.
 
 That project's README applies MIT to its code, question bank and guidance. Its CC BY-SA 4.0 licence covers only data that suppliers and charities publish through its open trust layer. None of that data is used here.
 
@@ -21,6 +20,10 @@ That project's README applies MIT to its code, question bank and guidance. Its C
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Atkinson Hyperlegible, by the Braille Institute (SIL Open Font License 1.1)
+## Outfit and Libre Baskerville (SIL Open Font License 1.1)
 
-Installed from `@fontsource/atkinson-hyperlegible`, which includes the licence.
+Both typefaces come from `packages/toolkit-style`, which includes their licences.
+
+## Tabler Icons (MIT)
+
+The icons come from `packages/toolkit-style`, which includes the licence.

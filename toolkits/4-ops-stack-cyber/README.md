@@ -45,4 +45,4 @@ If someone deletes or clears a fact after an export, the next export leaves it o
 
 ## Licence
 
-Apache-2.0 (provisional). See [LICENSE](LICENSE), and [NOTICE.md](NOTICE.md) for the parts that come from Supplier Check-Up under MIT.
+Apache-2.0. See [LICENSE](LICENSE), and [NOTICE.md](NOTICE.md) for the parts that come from Supplier Check-Up under MIT.
