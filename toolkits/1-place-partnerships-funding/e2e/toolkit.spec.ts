@@ -407,10 +407,13 @@ test('a copy brings everything back after the browser has deleted it', async ({ 
 	await panel.getByRole('button', { name: 'Replace with this copy' }).click();
 	await expect(panel).toContainText(/The copy from .* is back/);
 
+	// On an iPhone 13, the warning is in the same view as the top of the board.
+	await page.setViewportSize({ width: 390, height: 664 });
 	await page.goto('/?tab=board');
 	const board = page.getByRole('region', { name: 'Your verification board' });
 	await expect(board.getByRole('article')).toHaveCount(1);
-	await expect(board).toContainText('Some browsers delete saved work');
+	await board.evaluate((node) => node.scrollIntoView());
+	await expect(board.getByText('Some browsers delete saved work')).toBeInViewport();
 	await page.goto('/');
 	await expect(page.getByLabel('Amount (£)')).toHaveValue('8000');
 	await expect(page.getByText('Saved (1)')).toBeVisible();
