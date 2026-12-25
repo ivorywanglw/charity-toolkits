@@ -3,14 +3,18 @@ import { formatDate } from './dates';
 import { listOf, money, plural } from './format';
 import { firstQuestions, question, questions, type Question } from './questions';
 import {
+	countProducts,
 	findDeadlines,
+	findOddities,
 	findOverlaps,
 	findSpareSeats,
+	findSupportEnds,
 	totalSpend,
 	type Deadline,
 	type Overlap,
 	type SpareSeats,
 	type Spend,
+	type SupportEnd,
 } from './software';
 import { isStarted, type Answer, type State, type Supplier } from './state';
 import { functionLabel } from './tech-library';
@@ -69,23 +73,36 @@ export function summariseSupplier(supplier: Supplier): SupplierSummary {
 }
 
 export function names(tools: { name: string }[]): string {
-	return listOf(tools.map((tool) => tool.name));
+	return listOf([...new Set(tools.map((tool) => tool.name))]);
 }
 
 export function describeOverlap({ job, bought, included }: Overlap): string {
 	const label = functionLabel(job).toLowerCase();
-	const all = bought.length === 2 ? 'both' : 'them all';
-	if (bought.length > 1)
+	if (countProducts(bought) > 1) {
+		const all = bought.length === 2 ? 'both' : 'them all';
 		return `${names(bought)} may do the same job: ${label}. Do you need ${all}?`;
+	}
 	return `${names(included)} usually ${included.length === 1 ? 'includes' : 'include'} ${label}. Do you still need ${names(bought)} as well?`;
 }
 
 export function describeDeadline({ tool, kind, date, days }: Deadline): string {
-	if (days < 0)
-		return `${tool.name}: the renewal date you entered, ${formatDate(date)}, has passed.`;
+	if (days < 0) {
+		const what = kind === 'cancel' ? 'last date to cancel' : 'renewal date';
+		return `${tool.name}: the ${what} you entered, ${formatDate(date)}, has passed.`;
+	}
 	return kind === 'cancel'
 		? `${tool.name}: last day to cancel is ${formatDate(date)}.`
 		: `${tool.name} renews on ${formatDate(date)}.`;
+}
+
+export function describeSupportEnd({ tool, product, ended }: SupportEnd): string {
+	const date = formatDate(product.supportEnds);
+	const paid = product.paidUpdatesUntil
+		? ` Paid updates run until ${formatDate(product.paidUpdatesUntil)}.`
+		: '';
+	return ended
+		? `${tool.name}: free security updates for ${product.name} stopped on ${date}. Replace it, or ask your IT supplier how it is protected.${paid}`
+		: `${tool.name}: free security updates for ${product.name} stop on ${date}. Plan its replacement.${paid}`;
 }
 
 function describePromise(answer: Answer, today: string): string {
@@ -111,7 +128,7 @@ export function buildSummary(state: State, today: string): Summary {
 	const overdue: string[] = [];
 	const other: string[] = [];
 
-	for (const { supplier, concerns: found, unsure, toAsk } of suppliers) {
+	for (const { supplier, concerns: found, unsure, good, toAsk } of suppliers) {
 		for (const { question: q, answer } of found) {
 			concerns.push({
 				supplier: supplier.name,
@@ -133,12 +150,24 @@ export function buildSummary(state: State, today: string): Summary {
 		}
 		if (toAsk.length) {
 			other.push(
-				`Ask ${supplier.name} the ${plural(toAsk.length, 'first question')} still unanswered.`,
+				`${supplier.name} still has ${toAsk.length} of the ${firstQuestions.length} first questions to answer.`,
+			);
+		}
+		const unwritten = good.filter(({ answer }) => !answer.reply.trim()).length;
+		if (unwritten) {
+			other.push(
+				`${supplier.name}: ${plural(unwritten, 'answer')} marked good with no reply recorded. Write down what they said, so you can show it.`,
 			);
 		}
 	}
 	for (const deadline of deadlines) {
 		(deadline.days < 0 ? overdue : other).push(describeDeadline(deadline));
+	}
+	for (const end of findSupportEnds(state.tools, today)) {
+		(end.ended ? overdue : other).push(describeSupportEnd(end));
+	}
+	for (const tool of state.tools) {
+		other.push(...findOddities(tool).map((odd) => `${tool.name}: ${odd}`));
 	}
 	other.push(...overlaps.map(describeOverlap));
 	for (const { tool, spare, yearlyCost } of spareSeats) {

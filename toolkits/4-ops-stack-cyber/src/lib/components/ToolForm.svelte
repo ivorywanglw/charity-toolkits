@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { parsePounds } from '#lib/csv.ts';
+	import { DATE_PROBLEM, isIsoDate } from '#lib/dates.ts';
 	import { LIMITS, type Tool } from '#lib/state.ts';
 	import { findTool, isFunctionId, library } from '#lib/tech-library.ts';
 
@@ -22,13 +23,26 @@
 	let seatsUsed = $state<number | null>(start?.seatsUsed ?? null);
 	let renews = $state(start?.renews ?? '');
 	let cancelBy = $state(start?.cancelBy ?? '');
-	let errors = $state<{ name?: string; cost?: string; seats?: string }>({});
+	let errors = $state<{
+		name?: string;
+		cost?: string;
+		renews?: string;
+		seats?: string;
+		cancel?: string;
+	}>({});
 	let form = $state<HTMLFormElement>();
 
 	const suggested = $derived(findTool(name)?.job);
 
 	function wholeNumber(value: number | null): boolean {
 		return value === null || (Number.isInteger(value) && value >= 0);
+	}
+
+	function dateProblem(field: string, value: string): string | undefined {
+		// A half-typed date leaves the value empty, so ask the field itself.
+		const input = form?.querySelector<HTMLInputElement>(`#${CSS.escape(`${uid}-${field}`)}`);
+		const usable = !input?.validity.badInput && (!value || isIsoDate(value));
+		return usable ? undefined : DATE_PROBLEM;
 	}
 
 	function save(event: SubmitEvent) {
@@ -44,16 +58,21 @@
 				wholeNumber(seatsPaid) && wholeNumber(seatsUsed)
 					? undefined
 					: 'Enter whole numbers for seats.',
+			renews: dateProblem('renews', renews),
+			cancel: dateProblem('cancel', cancelBy),
 		};
-		const first = errors.name ? 'name' : errors.cost ? 'cost' : errors.seats ? 'paid' : null;
-		if (first) {
+		const order = { name: 'name', cost: 'cost', renews: 'renews', seats: 'paid', cancel: 'cancel' };
+		const problem = (Object.keys(order) as (keyof typeof order)[]).find((key) => errors[key]);
+		if (problem) {
+			const first = order[problem];
 			form?.querySelector<HTMLInputElement>(`#${CSS.escape(`${uid}-${first}`)}`)?.focus();
 			return;
 		}
 		onsave({
 			id: start?.id ?? crypto.randomUUID(),
 			name: name.trim(),
-			job: isFunctionId(job) ? job : (suggested ?? null),
+			// A suggestion stays ours until they choose it. `jobOf` falls back to it when comparing tools.
+			job: isFunctionId(job) ? job : null,
 			annualCost,
 			seatsPaid,
 			seatsUsed,
@@ -105,7 +124,14 @@
 		</div>
 		<div>
 			<label for="{uid}-renews">Renews on</label>
-			<input id="{uid}-renews" type="date" bind:value={renews} />
+			<input
+				id="{uid}-renews"
+				type="date"
+				bind:value={renews}
+				aria-invalid={!!errors.renews}
+				aria-describedby={errors.renews ? `${uid}-renews-error` : undefined}
+			/>
+			{#if errors.renews}<span class="error" id="{uid}-renews-error">{errors.renews}</span>{/if}
 		</div>
 	</div>
 	<details
@@ -129,7 +155,14 @@
 			</div>
 			<div>
 				<label for="{uid}-cancel">Last date to cancel</label>
-				<input id="{uid}-cancel" type="date" bind:value={cancelBy} />
+				<input
+					id="{uid}-cancel"
+					type="date"
+					bind:value={cancelBy}
+					aria-invalid={!!errors.cancel}
+					aria-describedby={errors.cancel ? `${uid}-cancel-error` : undefined}
+				/>
+				{#if errors.cancel}<span class="error" id="{uid}-cancel-error">{errors.cancel}</span>{/if}
 			</div>
 		</div>
 		{#if errors.seats}<p class="error" id="{uid}-seats-error">{errors.seats}</p>{/if}

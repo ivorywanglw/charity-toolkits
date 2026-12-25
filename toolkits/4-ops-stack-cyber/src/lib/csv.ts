@@ -1,8 +1,10 @@
 /** Reads a charity's own software spreadsheet. The file is read in the browser and not sent anywhere. */
 import Papa from 'papaparse';
 import { parseUkDate } from './dates';
+import { listOf } from './format';
+import { findOddities } from './software';
 import { LIMITS, type Tool } from './state';
-import { findTool, library, type FunctionId } from './tech-library';
+import { library, sameName, type FunctionId } from './tech-library';
 
 export const TEMPLATE_HEADINGS = [
 	'Name',
@@ -20,6 +22,7 @@ type Field =
 	| 'annualCost'
 	| 'monthlyCost'
 	| 'unclearCost'
+	| 'period'
 	| 'seatsPaid'
 	| 'seatsUsed'
 	| 'renews'
@@ -67,6 +70,14 @@ const HEADINGS: Record<Field, string[]> = {
 	],
 	// Says how much but not how often. Read as yearly, with a warning.
 	unclearCost: ['cost', 'price', 'spend', 'amount'],
+	period: [
+		'billingperiod',
+		'billingfrequency',
+		'billing',
+		'frequency',
+		'paymentfrequency',
+		'period',
+	],
 	seatsPaid: ['seatspaidfor', 'seatspaid', 'licences', 'licenses', 'seats', 'users'],
 	seatsUsed: ['seatsused', 'activeusers', 'licencesused', 'licensesused', 'used'],
 	renews: ['renewaldate', 'renews', 'renewal', 'expires', 'expirydate', 'nextrenewal'],
@@ -116,7 +127,7 @@ function findJob(value: string): FunctionId | null {
 }
 
 /** Commas only where they separate thousands, so "12,50" is not read as 1250. */
-const WHOLE = String.raw`(\d+|\d{1,3}(,\d{3})+)`;
+const WHOLE = String.raw`(\d{1,9}|\d{1,3}(,\d{3}){1,2})`;
 const POUNDS = new RegExp(String.raw`^£?\s*${WHOLE}(\.\d{1,2})?$`);
 const COUNT = new RegExp(`^${WHOLE}$`);
 
@@ -125,13 +136,23 @@ function parseNumber(value: string, pattern: RegExp): number | null {
 	return pattern.test(trimmed) ? Number(trimmed.replace(/[£,\s]/g, '')) : null;
 }
 
-/** "£1,200.50" to 1200.5. Null for anything that is not clearly one amount. */
+/** "£1,200.50" to 1200.5, and "Free" to 0. Null for anything that is not clearly one amount. */
 export function parsePounds(value: string): number | null {
+	if (/^free$/i.test(value.trim())) return 0;
 	return parseNumber(value, POUNDS);
 }
 
 function parseCount(value: string): number | null {
 	return parseNumber(value, COUNT);
+}
+
+/** How many payments make a year. Null for wording we do not know, such as "every 3 years". */
+function paymentsPerYear(period: string): number | null {
+	const word = lettersOnly(period);
+	if (/^(per|every|each)?(year|yr|annum)$|^(year|annual)ly$|^annual$|^pa$/.test(word)) return 1;
+	if (/^(per|every|each)?(month|mth)$|^monthly$|^pm$/.test(word)) return 12;
+	if (/^(per|every|each)?quarter$|^quarterly$/.test(word)) return 4;
+	return null;
 }
 
 /** The row that names the most columns we know, so a title such as "Software" is passed over. */
@@ -152,12 +173,12 @@ function findHeadingRow(rows: string[][]): number {
 /** What the person should know about how we read the columns. */
 function describeColumns(headings: string[], columns: Partial<Record<Field, number>>): string[] {
 	const notes: string[] = [];
-	const { annualCost, monthlyCost, unclearCost } = columns;
+	const { annualCost, monthlyCost, unclearCost, period } = columns;
 	const hasPeriod = annualCost !== undefined || monthlyCost !== undefined;
 	if (monthlyCost !== undefined) {
 		notes.push('We multiplied monthly costs by 12 to get a cost per year.');
 	}
-	if (!hasPeriod && unclearCost !== undefined) {
+	if (!hasPeriod && unclearCost !== undefined && period === undefined) {
 		notes.push(
 			`We read “${headings[unclearCost]!.trim()}” as the cost per year. If it is per month or per person, correct the costs.`,
 		);
@@ -168,7 +189,7 @@ function describeColumns(headings: string[], columns: Partial<Record<Field, numb
 	}
 	const used = new Set(
 		Object.entries(columns)
-			.filter(([field]) => !(hasPeriod && field === 'unclearCost'))
+			.filter(([field]) => !(hasPeriod && (field === 'unclearCost' || field === 'period')))
 			.map(([, index]) => index),
 	);
 	const unused = headings.filter((heading, index) => heading.trim() && !used.has(index));
@@ -180,18 +201,36 @@ function describeColumns(headings: string[], columns: Partial<Record<Field, numb
 
 /**
  * Turns the file's bytes into text. Excel in the UK often saves CSV as Windows-1252, where £ is
- * not valid UTF-8, so fall back to that when the strict UTF-8 reading fails.
+ * not valid UTF-8, and its "Unicode Text" is UTF-16, which starts with one of two known pairs.
  */
 export function decodeCsv(bytes: ArrayBuffer): string {
-	try {
-		return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-	} catch {
-		return new TextDecoder('windows-1252').decode(bytes);
+	const [first, second] = new Uint8Array(bytes);
+	// Excel workbooks are zip files ("PK"), and the older .xls format starts D0 CF.
+	if ((first === 0x50 && second === 0x4b) || (first === 0xd0 && second === 0xcf)) {
+		throw new CsvError(
+			'That is a spreadsheet and not a CSV file. Open it, choose Save As or Download, pick CSV, and try again.',
+		);
 	}
+	if (first === 0xff && second === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+	if (first === 0xfe && second === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+	let text: string;
+	try {
+		text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+	} catch {
+		text = new TextDecoder('windows-1252').decode(bytes);
+	}
+	if (text.includes('\0')) {
+		throw new CsvError('We could not read that file. Save it again as CSV and try again.');
+	}
+	return text;
 }
 
-export function readSoftwareCsv(content: string): CsvResult {
-	const { data } = Papa.parse<string[]>(content.replace(/^\uFEFF/, ''), { skipEmptyLines: false });
+/** @param existing Names already on the charity's list, to warn about adding them twice. */
+export function readSoftwareCsv(content: string, existing: string[] = []): CsvResult {
+	// A line break at the end can make Papa Parse guess the wrong separator in a short file.
+	const { data } = Papa.parse<string[]>(content.replace(/^\uFEFF/, '').trimEnd(), {
+		skipEmptyLines: false,
+	});
 	const headingRow = findHeadingRow(data);
 	if (headingRow === -1) {
 		throw new CsvError(
@@ -232,27 +271,56 @@ export function readSoftwareCsv(content: string): CsvResult {
 			const monthly = readCost('monthlyCost');
 			if (monthly !== null) return Math.round(monthly * 1200) / 100;
 			const hasPeriod = columns.annualCost !== undefined || columns.monthlyCost !== undefined;
-			return hasPeriod ? null : readCost('unclearCost');
+			if (hasPeriod) return null;
+			const cost = readCost('unclearCost');
+			if (!cost || columns.period === undefined) return cost;
+			const period = cell('period');
+			const payments = paymentsPerYear(period);
+			if (payments === null) {
+				warnings.push(
+					`Row ${rowNumber} (${name}): we left the cost out, because we do not know how often it is paid${period ? `: “${period}”` : ''}.`,
+				);
+				return null;
+			}
+			if (payments > 1) {
+				warnings.push(
+					`Row ${rowNumber} (${name}): we multiplied the cost by ${payments}, because it is paid “${period}”.`,
+				);
+			}
+			return Math.round(cost * payments * 100) / 100;
 		}
 
-		tools.push({
+		const tool: Tool = {
 			id: crypto.randomUUID(),
 			name,
-			job: read('job', findJob, 'we do not have a job called') ?? findTool(name)?.job ?? null,
+			job: read('job', findJob, 'we do not have a job called'),
 			annualCost: yearlyCost(),
 			seatsPaid: read('seatsPaid', parseCount, 'we could not read the seats paid for'),
 			seatsUsed: read('seatsUsed', parseCount, 'we could not read the seats used'),
 			renews: read('renews', parseUkDate, 'we could not read the renewal date') ?? '',
 			cancelBy: read('cancelBy', parseUkDate, 'we could not read the last date to cancel') ?? '',
-		});
+		};
+		tools.push(tool);
+		for (const odd of findOddities(tool)) warnings.push(`Row ${rowNumber} (${name}): ${odd}`);
 	});
 
 	if (tools.length > LIMITS.tools) {
 		throw new CsvError(`That file has more than ${LIMITS.tools} rows. Split it and try again.`);
 	}
-	const names = tools.map((tool) => tool.name);
-	for (const name of new Set(names.filter((name, index) => names.indexOf(name) !== index))) {
-		warnings.push(`${name} is listed more than once. If it is one subscription, delete the extra.`);
+	tools.forEach(({ name }, index) => {
+		const same = tools.filter((other) => sameName(other.name, name));
+		if (same.length > 1 && same[0] === tools[index]) {
+			const names = [...new Set(same.map((tool) => tool.name))];
+			warnings.push(
+				`${listOf(names)} ${names.length > 1 ? 'look like one tool' : 'is'} listed ${same.length} times. If it is one subscription, delete the extras.`,
+			);
+		}
+	});
+	const already = tools.filter(({ name }) => existing.some((other) => sameName(other, name)));
+	if (already.length) {
+		warnings.push(
+			`Already on your list: ${listOf(already.map((tool) => tool.name))}. Adding them again counts their cost twice.`,
+		);
 	}
 	return { tools, warnings };
 }

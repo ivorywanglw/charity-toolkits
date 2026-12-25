@@ -24,7 +24,8 @@ describe('readSoftwareCsv', () => {
 		expect(warnings).toEqual([]);
 		expect(tools[0]).toMatchObject({
 			name: 'Xero',
-			job: 'accounts',
+			// The library knows Xero's job, but the file does not say it.
+			job: null,
 			annualCost: 1200.5,
 			renews: '2027-04-01',
 		});
@@ -99,8 +100,27 @@ describe('readSoftwareCsv', () => {
 
 	it('points out a tool listed twice', () => {
 		expect(read('Tool\nZoom\nZoom\n').warnings).toEqual([
-			'Zoom is listed more than once. If it is one subscription, delete the extra.',
+			'Zoom is listed 2 times. If it is one subscription, delete the extras.',
 		]);
+		expect(read('Tool\nMailchimp\nMail Chimp\n').warnings).toEqual([
+			'Mailchimp and Mail Chimp look like one tool listed 2 times. If it is one subscription, delete the extras.',
+		]);
+	});
+
+	it('points out a tool that is already on the list', () => {
+		const { warnings } = readSoftwareCsv('Tool\nZoom\nXero\n', ['ZOOM', 'Slack']);
+		expect(warnings).toEqual([
+			'Already on your list: Zoom. Adding them again counts their cost twice.',
+		]);
+	});
+
+	it('leaves out a cost when it does not know how often it is paid', () => {
+		const { rows, warnings } = read('Tool,Cost,Billing\nZoom,10,every 3 years\nXero,10,\n');
+		expect(rows).toEqual([
+			['Zoom', null],
+			['Xero', null],
+		]);
+		expect(warnings).toHaveLength(2);
 	});
 
 	it('explains when there is no name column', () => {
@@ -111,7 +131,18 @@ describe('readSoftwareCsv', () => {
 
 it('reads only clear amounts of money', () => {
 	expect(['£1,234', '12.5', ' 0 '].map(parsePounds)).toEqual([1234, 12.5, 0]);
-	for (const unclear of ['', '-5', '10-20', '$12', '1.234', '1e3', '12,50', '1,2345', '10 20']) {
+	for (const unclear of [
+		'',
+		'-5',
+		'10-20',
+		'$12',
+		'1.234',
+		'1e3',
+		'12,50',
+		'1,2345',
+		'10 20',
+		'9'.repeat(400),
+	]) {
 		expect(parsePounds(unclear)).toBeNull();
 	}
 });
@@ -123,4 +154,11 @@ it('reads £ from both UTF-8 and older Excel files', () => {
 	for (const bytes of [utf8, excel]) {
 		expect(readSoftwareCsv(decodeCsv(bytes.buffer)).tools[0]!.annualCost).toBe(130);
 	}
+});
+
+it('refuses Excel workbooks and other files that are not text, and says what to do', () => {
+	const bytes = (...values: number[]) => Uint8Array.from(values).buffer;
+	expect(() => decodeCsv(bytes(0x50, 0x4b, 3, 4))).toThrow(/pick CSV/);
+	expect(() => decodeCsv(bytes(0xd0, 0xcf, 0x11, 0xe0))).toThrow(/pick CSV/);
+	expect(() => decodeCsv(bytes(78, 0, 97, 0))).toThrow(CsvError);
 });

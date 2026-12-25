@@ -27,7 +27,7 @@ it('puts concerns first, each with the reply and what happens next', () => {
 it('lists everything else to chase or decide', () => {
 	expect(buildSummary(exampleState(), '2026-12-25').actions).toEqual([
 		'Decide whether Larkspur IT (invented)’s reply is good enough: If we leave you, how do we get our data, passwords and admin access back?',
-		'Ask Larkspur IT (invented) the 2 first questions still unanswered.',
+		'Larkspur IT (invented) still has 2 of the 6 first questions to answer.',
 		'Mailchimp renews on 1 March 2027.',
 		'Mailchimp and Brevo may do the same job: email newsletters. Do you need both?',
 		'Mailchimp has 1 seat nobody uses, about £80 a year. Can you drop it?',
@@ -49,6 +49,32 @@ it('follows an agreed action from no date, to overdue, to settled', () => {
 	);
 	backups.verdict = 'good';
 	expect(JSON.stringify([summary().concerns, summary().actions])).not.toContain('full restore');
+});
+
+it('says when a good mark has no reply behind it', () => {
+	const state = exampleState();
+	state.suppliers[0]!.answers.mfa!.reply = ' ';
+	expect(buildSummary(state, '2026-12-25').actions).toContain(
+		'Larkspur IT (invented): 1 answer marked good with no reply recorded. Write down what they said, so you can show it.',
+	);
+});
+
+it('puts what is overdue first, and does not count today as overdue', () => {
+	const state = exampleState();
+	state.tools[1]!.renews = '2027-01-30';
+	state.tools.push({ ...state.tools[1]!, name: 'Windows 10 Pro', job: null, renews: '' });
+	const { concerns, actions } = buildSummary(state, '2027-01-31');
+	expect(concerns[0]!.next).toContain('Agreed by 31 January 2027');
+	expect(actions[0]).toBe('Brevo: the renewal date you entered, 30 January 2027, has passed.');
+	expect(actions[1]).toContain('Windows 10 Pro: free security updates for Windows 10 stopped on');
+});
+
+it('asks about numbers that cannot be right', () => {
+	const state = exampleState();
+	state.tools[0]!.seatsUsed = 40;
+	expect(buildSummary(state, '2026-12-25').actions).toContain(
+		'Mailchimp: 40 seats in use but only 3 paid for. Check both numbers.',
+	);
 });
 
 it('has nothing to say about an empty check', () => {

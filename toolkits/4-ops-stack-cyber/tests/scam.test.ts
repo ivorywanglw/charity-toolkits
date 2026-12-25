@@ -66,8 +66,33 @@ describe('decide', () => {
 		expect(decide({ ...calm, asks: 'remote' }).outcome).toBe('check');
 	});
 
-	it('treats a wrong address with pressure as a scam', () => {
-		expect(decide({ ...calm, sender: 'different', pressure: 'yes' }).outcome).toBe('stop');
+	it('treats a wrong address with pressure as a scam, and neither one alone', () => {
+		const outcome = (part: Partial<Answers>) => decide({ ...calm, ...part }).outcome;
+		expect(outcome({ sender: 'different', pressure: 'yes' })).toBe('stop');
+		expect(outcome({ sender: 'different', pressure: 'unsure' })).toBe('check');
+		expect(outcome({ sender: 'unsure', pressure: 'yes' })).toBe('check');
+		expect(outcome({ pressure: 'yes' })).toBe('check');
+		expect(outcome({ sender: 'different' })).toBe('check');
+	});
+
+	it('gives each worrying answer its own reason', () => {
+		const reason = (part: Partial<Answers>) => decide({ ...calm, ...part }).reasons;
+		expect(reason({ asks: 'remote' })).toEqual([expect.stringContaining('control your computer')]);
+		expect(reason({ asks: 'money' })).toEqual([expect.stringContaining('money')]);
+		expect(reason({ asks: 'people' })).toEqual([expect.stringContaining('personal details')]);
+		expect(reason({ asks: 'secret' })).toEqual([expect.stringContaining('password')]);
+		expect(reason({ checked: 'theirs' })).toEqual([expect.stringContaining('from the message')]);
+		expect(reason({ checked: 'denied' })).toEqual([expect.stringContaining('did not send it')]);
+		expect(reason({ sender: 'different' })).toEqual([expect.stringContaining('is not the one')]);
+		expect(reason({ sender: 'unsure' })).toEqual([expect.stringContaining('could not match')]);
+		expect(reason({ pressure: 'yes' })).toEqual([expect.stringContaining('It is rushing you')]);
+		expect(reason({ pressure: 'unsure' })).toEqual([
+			expect.stringContaining('not sure whether it'),
+		]);
+		expect(reason({ changed: 'yes' })).toEqual([expect.stringContaining('has changed')]);
+		expect(reason({ changed: 'unsure' })).toEqual([expect.stringContaining('could not compare')]);
+		expect(reason({ expected: 'no' })).toEqual(['You were not expecting it.']);
+		expect(reason({ expected: 'unsure' })).toEqual([expect.stringContaining('whether to expect')]);
 	});
 });
 

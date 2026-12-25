@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	findDeadlines,
+	findOddities,
 	findOffers,
 	findOverlaps,
 	findSpareSeats,
+	findSupportEnds,
 	totalSpend,
 } from '../src/lib/software';
 import type { Tool } from '../src/lib/state';
@@ -51,6 +53,13 @@ describe('findOverlaps', () => {
 		expect(findOverlaps([tool('Zoom Pro'), tool('Zoom Workplace')])).toEqual([]);
 	});
 
+	it('names a product once when only another tool overlaps with it', () => {
+		const [overlap] = findOverlaps([tool('Zoom'), tool('Zoom'), tool('Microsoft 365')]);
+		expect(describeOverlap(overlap!)).toBe(
+			'Microsoft 365 usually includes video meetings. Do you still need Zoom as well?',
+		);
+	});
+
 	it('says nothing about jobs a suite includes but the charity bought no tool for', () => {
 		expect(findOverlaps([tool('Microsoft 365'), tool('Xero')])).toEqual([]);
 	});
@@ -73,6 +82,24 @@ describe('findDeadlines', () => {
 		);
 		expect(found).toMatchObject({ kind: 'cancel', days: 37 });
 		expect(describeDeadline(found!)).toBe('Zoom: last day to cancel is 31 January 2027.');
+	});
+
+	it('counts today as the last day to cancel', () => {
+		const [found] = findDeadlines([tool('Zoom', { renews: '2027-02-28', cancelBy: TODAY })], TODAY);
+		expect(found).toMatchObject({ kind: 'cancel', days: 0 });
+	});
+
+	it('keeps a passed date to cancel when there is no renewal date', () => {
+		const [found] = findDeadlines([tool('Zoom', { cancelBy: '2026-12-01' })], TODAY);
+		expect(describeDeadline(found!)).toBe(
+			'Zoom: the last date to cancel you entered, 1 December 2026, has passed.',
+		);
+	});
+
+	it('does not let a mistaken date to cancel hide the renewal', () => {
+		const entry = tool('Zoom', { renews: '2027-01-10', cancelBy: '2027-03-31' });
+		expect(findDeadlines([entry], TODAY)[0]).toMatchObject({ kind: 'renew', date: '2027-01-10' });
+		expect(findOddities(entry)).toHaveLength(1);
 	});
 
 	it('falls back to the renewal once it is too late to cancel', () => {
@@ -132,4 +159,28 @@ it('keeps an unknown cost apart from a free tool', () => {
 		total: 99.5,
 		unknown: 1,
 	});
+});
+
+it('finds software whose security updates have stopped or stop within a year', () => {
+	const found = findSupportEnds(
+		['Windows Server 2016', 'Windows 11 Pro', 'Office 2021', 'Office 2024', 'Office 365'].map(
+			(name) => tool(name),
+		),
+		TODAY,
+	);
+	expect(found.map(({ tool: t, ended }) => [t.name, ended])).toEqual([
+		['Office 2021', true],
+		['Windows Server 2016', false],
+	]);
+});
+
+it('questions only numbers and dates that cannot be right', () => {
+	expect(findOddities(tool('Zoom', { seatsPaid: 3, seatsUsed: 40 }))).toEqual([
+		'40 seats in use but only 3 paid for. Check both numbers.',
+	]);
+	expect(
+		findOddities(
+			tool('Zoom', { seatsPaid: 3, seatsUsed: 3, renews: '2027-01-01', cancelBy: '2027-01-01' }),
+		),
+	).toEqual([]);
 });

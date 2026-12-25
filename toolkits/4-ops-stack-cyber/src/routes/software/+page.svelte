@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import OfferDetails from '#lib/components/OfferDetails.svelte';
 	import ScrollTable from '#lib/components/ScrollTable.svelte';
 	import ToolForm from '#lib/components/ToolForm.svelte';
 	import { CsvError, decodeCsv, readSoftwareCsv, templateCsv, type CsvResult } from '#lib/csv.ts';
@@ -9,15 +10,17 @@
 	import {
 		alsoCovers,
 		findDeadlines,
+		findOddities,
 		findOffers,
 		findOverlaps,
 		findSpareSeats,
+		findSupportEnds,
 		jobOf,
 		totalSpend,
 	} from '#lib/software.ts';
-	import { LIMITS, type Tool } from '#lib/state.ts';
+	import { forget, LIMITS, type Tool } from '#lib/state.ts';
 	import { store } from '#lib/store.svelte.ts';
-	import { describeDeadline, describeOverlap } from '#lib/summary.ts';
+	import { describeDeadline, describeOverlap, describeSupportEnd } from '#lib/summary.ts';
 	import { functionLabel, type FunctionId } from '#lib/tech-library.ts';
 
 	let editing = $state<string | null>(null);
@@ -29,6 +32,10 @@
 	const deadlines = $derived(findDeadlines(tools, today()));
 	const spare = $derived(findSpareSeats(tools));
 	const offers = $derived(findOffers(tools));
+	const unsupported = $derived(findSupportEnds(tools, today()));
+	const odd = $derived(
+		tools.flatMap((tool) => findOddities(tool).map((problem) => `${tool.name}: ${problem}`)),
+	);
 	const spend = $derived(totalSpend(tools));
 	const compared = $derived(tools.filter((tool) => overlaps.some((o) => role(tool, o.job))));
 
@@ -51,7 +58,10 @@
 		try {
 			if (file.size > 1_000_000)
 				throw new CsvError('That file is over 1 MB. A software list should be much smaller.');
-			pending = readSoftwareCsv(decodeCsv(await file.arrayBuffer()));
+			pending = readSoftwareCsv(
+				decodeCsv(await file.arrayBuffer()),
+				tools.map((tool) => tool.name),
+			);
 			if (tools.length + pending.tools.length > LIMITS.tools) {
 				pending = null;
 				throw new CsvError(`That would take your list over ${LIMITS.tools} tools.`);
@@ -73,7 +83,7 @@
 
 	function remove(tool: Tool) {
 		if (!window.confirm(`Delete ${tool.name} from your list?`)) return;
-		store.data.tools = tools.filter((t) => t.id !== tool.id);
+		forget(store.data, tool.id);
 	}
 </script>
 
@@ -93,6 +103,26 @@
 				in that total.
 			{/if}
 		</p>
+
+		{#if odd.length}
+			<h2>Check these entries</h2>
+			<ul>
+				{#each odd as problem (problem)}<li>{problem}</li>{/each}
+			</ul>
+		{/if}
+
+		{#if unsupported.length}
+			<h2>Software losing security updates</h2>
+			<ul>
+				{#each unsupported as end (end.tool.id)}
+					<li>
+						{describeSupportEnd(end)}
+						{end.product.note ?? ''}
+						<a href={end.product.url} rel="noreferrer">Maker’s page</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 
 		{#if deadlines.length}
 			<h2>Dates coming up</h2>
@@ -154,9 +184,7 @@
 				{#each offers as { tool, offer } (tool.id)}
 					<li>
 						<strong>{tool.name}.</strong>
-						{offer.summary}
-						<a href={offer.url} rel="noreferrer">Seller’s page</a>
-						<span class="muted">(checked {formatDate(offer.checked)})</span>
+						<OfferDetails {offer} />
 					</li>
 				{/each}
 			</ul>
@@ -228,7 +256,7 @@
 		</button>
 	</p>
 	<label for="csv">Software list (CSV)</label>
-	<input id="csv" type="file" accept=".csv,text/csv" onchange={readFile} />
+	<input id="csv" type="file" accept=".csv,.txt,text/csv,text/plain" onchange={readFile} />
 	<div aria-live="polite">
 		{#if fileError}<p class="error">{fileError}</p>{/if}
 		{#if pending}

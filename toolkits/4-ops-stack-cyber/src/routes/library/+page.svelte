@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import OfferDetails from '#lib/components/OfferDetails.svelte';
 	import { formatDate } from '#lib/dates.ts';
 	import { listOf } from '#lib/format.ts';
 	import { functionLabel, library, type LibraryTool } from '#lib/tech-library.ts';
@@ -41,9 +42,7 @@
 			{#if tool.alsoIncludes.length}<p>Usually includes {also(tool)}.</p>{/if}
 			{#if tool.charityOffer}
 				<p>
-					{tool.charityOffer.summary}
-					<a href={tool.charityOffer.url} rel="noreferrer">Seller’s page</a>
-					<span class="muted">(checked {formatDate(tool.charityOffer.checked)})</span>
+					<OfferDetails offer={tool.charityOffer} />
 				</p>
 			{:else}
 				<p class="muted">We have not checked for a charity price yet.</p>

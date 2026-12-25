@@ -25,6 +25,24 @@ describe('Tech Library', () => {
 		}
 	});
 
+	it('finds a tool by plan names, and never by its first word alone', () => {
+		const found = (name: string) => findTool(name)?.id;
+		expect(found('Zoom Pro (annual)')).toBe('zoom');
+		expect(found('Canva Pro x3')).toBe('canva');
+		expect(found('Slack Pro - 12 users')).toBe('slack');
+		expect(found('Office 365 E3')).toBe('microsoft-365');
+		for (const other of [
+			'Sage 200',
+			'Sage Payroll',
+			'Zoom Phone',
+			'Office chairs 2024',
+			'Pro',
+			'',
+		]) {
+			expect(found(other), other).toBeUndefined();
+		}
+	});
+
 	it('uses known jobs and does not list the main job twice', () => {
 		for (const tool of library.tools) {
 			expect([tool.job, ...tool.alsoIncludes].every(isFunctionId)).toBe(true);

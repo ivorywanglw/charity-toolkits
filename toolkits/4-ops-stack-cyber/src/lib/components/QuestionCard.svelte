@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { today } from '#lib/dates.ts';
+	import { DATE_PROBLEM, isIsoDate, today } from '#lib/dates.ts';
 	import type { Question } from '#lib/questions.ts';
 	import {
 		emptyAnswer,
@@ -32,6 +32,15 @@
 				? 'That is a fair answer. Ask them to explain, or to show you.'
 				: 'Agree what they will do about it, and by when.',
 	);
+
+	let dueProblem = $state(false);
+
+	/** Typing 2027 passes through the years 0002, 0020 and 0202, so complain only on leaving. */
+	function changeDue(input: HTMLInputElement, leaving: boolean) {
+		const usable = !input.validity.badInput && (input.value === '' || isIsoDate(input.value));
+		if (usable && input.value !== answer.promiseDue) change({ promiseDue: input.value });
+		dueProblem = !usable && (leaving || dueProblem);
+	}
 
 	function change(part: Partial<Answer>) {
 		const next = { ...answer, ...part, updated: today() };
@@ -115,8 +124,14 @@
 						id="{id}-due"
 						type="date"
 						value={answer.promiseDue}
-						onchange={(event) => change({ promiseDue: event.currentTarget.value })}
+						onchange={(event) => changeDue(event.currentTarget, false)}
+						onblur={(event) => changeDue(event.currentTarget, true)}
+						aria-invalid={dueProblem}
+						aria-describedby={dueProblem ? `${id}-due-error` : undefined}
 					/>
+					{#if dueProblem}
+						<span class="error" id="{id}-due-error">{DATE_PROBLEM} This date is not saved.</span>
+					{/if}
 				</div>
 			</div>
 		</div>

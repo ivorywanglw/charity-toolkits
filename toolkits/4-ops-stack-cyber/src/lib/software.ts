@@ -1,9 +1,17 @@
 /** What a list of software can tell a charity: overlaps, spare seats, renewals and charity prices. */
-import { daysBetween } from './dates';
+import { daysBetween, formatDate } from './dates';
 import type { Tool } from './state';
-import { findTool, type CharityOffer, type FunctionId } from './tech-library';
+import {
+	findSupport,
+	findTool,
+	type CharityOffer,
+	type FunctionId,
+	type SupportDate,
+} from './tech-library';
 
 export const RENEWAL_WINDOW_DAYS = 90;
+/** Replacing software takes longer than cancelling it, so this warns earlier. */
+export const SUPPORT_WINDOW_DAYS = 365;
 
 export interface Overlap {
 	job: FunctionId;
@@ -28,7 +36,7 @@ export function alsoCovers(tool: Tool): FunctionId[] {
 }
 
 /** Two plans of one product, such as Microsoft 365 Basic and Premium, count as one. */
-function countProducts(tools: Tool[]): number {
+export function countProducts(tools: Tool[]): number {
 	return new Set(tools.map(({ name }) => findTool(name)?.id ?? name.trim().toLowerCase())).size;
 }
 
@@ -79,11 +87,13 @@ export interface Deadline {
 export function findDeadlines(tools: Tool[], today: string): Deadline[] {
 	return tools
 		.flatMap((tool): Deadline[] => {
-			// Once the cancelling date has gone, only the renewal is left to plan for.
-			const canCancel = tool.cancelBy !== '' && tool.cancelBy >= today;
-			const date = canCancel ? tool.cancelBy : tool.renews;
-			if (!date) return [];
-			return [{ tool, kind: canCancel ? 'cancel' : 'renew', date, days: daysBetween(today, date) }];
+			const { cancelBy, renews } = tool;
+			if (!cancelBy && !renews) return [];
+			// Once the last day to cancel has gone, the renewal is what is left to plan for. A last day
+			// to cancel after the renewal is a mistake (see `findOddities`), so the renewal stands.
+			const useCancel = !renews || (cancelBy >= today && cancelBy <= renews);
+			const date = useCancel ? cancelBy : renews;
+			return [{ tool, kind: useCancel ? 'cancel' : 'renew', date, days: daysBetween(today, date) }];
 		})
 		.filter(({ days }) => days <= RENEWAL_WINDOW_DAYS)
 		.sort((a, b) => a.days - b.days);
@@ -113,4 +123,37 @@ export function totalSpend(tools: Tool[]): Spend {
 		total: tools.reduce((sum, tool) => sum + (tool.annualCost ?? 0), 0),
 		unknown: tools.filter((tool) => tool.annualCost === null).length,
 	};
+}
+
+/** Entries that cannot be right, worded to follow the tool's name. */
+export function findOddities(tool: Omit<Tool, 'id'>): string[] {
+	const { seatsPaid, seatsUsed, renews, cancelBy } = tool;
+	const odd: string[] = [];
+	if (seatsPaid !== null && seatsUsed !== null && seatsUsed > seatsPaid) {
+		odd.push(`${seatsUsed} seats in use but only ${seatsPaid} paid for. Check both numbers.`);
+	}
+	if (renews && cancelBy > renews) {
+		odd.push(
+			`the last date to cancel, ${formatDate(cancelBy)}, is after the renewal on ${formatDate(renews)}. Check both dates.`,
+		);
+	}
+	return odd;
+}
+
+export interface SupportEnd {
+	tool: Tool;
+	product: SupportDate;
+	/** True when free security updates have already stopped. */
+	ended: boolean;
+}
+
+/** Software whose maker has stopped fixing security faults, or will within a year. */
+export function findSupportEnds(tools: Tool[], today: string): SupportEnd[] {
+	return tools
+		.flatMap((tool) => {
+			const product = findSupport(tool.name);
+			if (!product || daysBetween(today, product.supportEnds) > SUPPORT_WINDOW_DAYS) return [];
+			return [{ tool, product, ended: product.supportEnds < today }];
+		})
+		.sort((a, b) => a.product.supportEnds.localeCompare(b.product.supportEnds));
 }

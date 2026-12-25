@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ScrollTable from '#lib/components/ScrollTable.svelte';
 	import { formatDate, today } from '#lib/dates.ts';
 	import { money, plural } from '#lib/format.ts';
 	import { firstQuestions } from '#lib/questions.ts';
@@ -61,28 +60,16 @@
 
 	{#if summary.suppliers.length}
 		<h2>IT suppliers</h2>
-		<ScrollTable label="IT suppliers">
-			<thead>
-				<tr>
-					<th scope="col">Supplier</th>
-					<th scope="col" class="num">Concerns</th>
-					<th scope="col" class="num">Not sure</th>
-					<th scope="col" class="num">Good answers</th>
-					<th scope="col" class="num">Still to ask</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each summary.suppliers as { supplier, concerns, unsure, good, toAsk } (supplier.id)}
-					<tr>
-						<th scope="row">{supplier.name}</th>
-						<td class="num">{concerns.length}</td>
-						<td class="num">{unsure.length}</td>
-						<td class="num">{good.length}</td>
-						<td class="num">{toAsk.length} of {firstQuestions.length}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</ScrollTable>
+		<ul>
+			{#each summary.suppliers as { supplier, concerns, unsure, good, toAsk } (supplier.id)}
+				<li>
+					<strong>{supplier.name}:</strong>
+					{plural(concerns.length, 'concern')}, {unsure.length} not sure,
+					{plural(good.length, 'good answer')}, and {toAsk.length} of {firstQuestions.length} first questions
+					still to ask.
+				</li>
+			{/each}
+		</ul>
 	{/if}
 
 	{#if store.data.tools.length}
