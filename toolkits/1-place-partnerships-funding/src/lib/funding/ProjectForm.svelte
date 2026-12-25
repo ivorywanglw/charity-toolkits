@@ -3,10 +3,12 @@
 	import { money } from '#lib/format.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 	import { countries, expenses, focuses, type Country } from './programme-conditions.ts';
-	import { hasPassed, type SavedProject } from './project.ts';
+	import { hasPassed, parseProject, type SavedProject } from './project.ts';
 
 	let { registerIncome, country }: { registerIncome: number | null; country: Country } = $props();
 	const project = $derived(workspace.project);
+
+	const usable = $derived(parseProject(project));
 
 	const set = (change: Partial<SavedProject>) =>
 		(workspace.project = { ...workspace.project, ...change });
@@ -26,6 +28,9 @@
 			type="number" min="1" step="any" inputmode="decimal" placeholder="e.g. 8000"
 			value={project.amount ?? ''} oninput={(e) => set({ amount: number(e) })}
 		/>
+		{#if project.amount !== null && usable.amount === null}
+			<span class="past" role="status">The amount must be more than £0, so we have left it out of the checks.</span>
+		{/if}
 	</label>
 	<label class="field">
 		What it pays for
@@ -55,6 +60,9 @@
 			placeholder={registerIncome === null ? 'e.g. 60000' : `${money(registerIncome)} on the register`}
 			value={project.annualIncome ?? ''} oninput={(e) => set({ annualIncome: number(e) })}
 		/>
+		{#if project.annualIncome !== null && usable.annualIncome === null}
+			<span class="past" role="status">Income cannot be below £0, so we have left it out of the checks.</span>
+		{/if}
 	</label>
 	<label class="field">
 		Where the work happens

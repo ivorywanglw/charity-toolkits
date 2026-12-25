@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadServicePage } from '../server/service-feed.ts';
+import { reportLink, SERVICE_FEEDS, type ServiceFeed } from './feeds.ts';
 import { freshness } from './freshness.ts';
 import { readService, readServicePage, type ServiceRecord } from './services.ts';
 
@@ -58,10 +59,11 @@ describe('readService', () => {
 		});
 	});
 
-	it('leaves out services nobody can contact and closed ones', () => {
+	it('leaves out services nobody can contact, and says which are closed', () => {
 		expect(readService({ id: 'a', name: 'Advice' })).toBe('no-contact');
 		expect(readService({ id: 'a', name: 'Advice', url: 'javascript:alert(1)' })).toBe('no-contact');
-		expect(readService({ ...full, status: 'defunct' })).toBe('closed');
+		for (const status of ['inactive', 'Defunct'])
+			expect(readService({ ...full, status })).toMatchObject({ name: 'Lunch club', status: 'closed' });
 	});
 
 	it('does not put an unknown location at 0,0', () => {
@@ -85,7 +87,7 @@ describe('readServicePage', () => {
 			page: 2,
 			totalPages: 3,
 			totalItems: 41,
-			skipped: { noContact: 1, closed: 0, unreadable: 1 }
+			skipped: { noContact: 1, unreadable: 1 }
 		});
 		expect(page.services).toHaveLength(1);
 	});
@@ -98,8 +100,30 @@ describe('readServicePage', () => {
 	});
 });
 
+describe('reportLink', () => {
+	const feed = SERVICE_FEEDS.find((f) => f.id === 'shropshire')!;
+	it('writes to the publisher of the data, with only what is wrong already named', () => {
+		const link = new URL(reportLink(feed, readService(full) as ServiceRecord)!);
+		expect(link.protocol + link.pathname).toBe('mailto:directory@shropshire.gov.uk');
+		expect(link.searchParams.get('subject')).toBe('Shropshire Council: problem with the listing “Lunch club”');
+		expect(link.searchParams.get('body')).toContain(
+			'Directory: Shropshire Council (shropshire.openplace.directory)\nListing: Lunch club\nOrganisation: Elm Street Centre\nRecord: s1\n'
+		);
+		expect(link.href).not.toContain('+');
+	});
+	it('names the directory even when no listing is chosen', () => {
+		const link = new URL(reportLink(feed)!);
+		expect(link.searchParams.get('subject')).toBe('Shropshire Council: problem with a listing');
+	});
+	it('gives no link when the publisher names no contact', () => {
+		expect(reportLink({ ...feed, reportTo: null }, readService(full) as ServiceRecord)).toBeNull();
+	});
+});
+
 describe('loadServicePage', () => {
-	const feed = { id: 'f', name: 'Feed', covers: '', baseUrl: 'https://feed.example/v3', searchParam: 'text' as const };
+	const feed: ServiceFeed = {
+		id: 'f', name: 'Feed', covers: '', baseUrl: 'https://feed.example/v3', searchParam: 'text', publisher: 'A council', reportTo: null
+	};
 	const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 	it('reads each service on its own when the list is short, and survives one failing', async () => {
