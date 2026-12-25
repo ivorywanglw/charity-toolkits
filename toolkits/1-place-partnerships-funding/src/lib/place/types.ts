@@ -2,8 +2,10 @@
  * Place frontend contract. Shared by the map shell (PeerMap layers, Place panel) and every
  * mode, detail section, about section and tool. Change only by agreement: other code depends on it.
  */
+import type { Mark, MarkShape } from './shell/marks.js';
 import type { FeatureCollection } from 'geojson';
 import type { Component } from 'svelte';
+import type { LayerId } from './shell/url.js';
 
 export type EvidenceType =
 	| 'administrative_count'
@@ -38,6 +40,8 @@ export type AreaLevel = 'borough' | 'ward' | 'msoa' | 'lsoa';
 export type LegendItem = {
 	label: string;
 	swatch: 'outline' | 'fill' | 'point' | 'line';
+	/** How a point is drawn. A square when left out. */
+	shape?: MarkShape;
 	color: string;
 };
 
@@ -93,6 +97,10 @@ export type PointLayer = LayerBase & {
 	kind: 'points';
 	points: PointItem[];
 	cluster?: boolean;
+	/** What the key on the map says. The first mark also sets the shape of points and groups. */
+	key: Mark[];
+	/** For a category drawn with another shape than the first mark in `key`. */
+	shapeByCategory?: Record<string, MarkShape>;
 	colorByCategory?: Record<string, string>;
 	/** Text shown in every popup, e.g. "Registered address, not a service location". */
 	caveat?: string;
@@ -138,9 +146,9 @@ export type PlaceContext = {
 
 export type SelectedArea = { code: string; name: string; level: AreaLevel };
 
-/** A Place panel mode (Around me, Needs vs provision, Expansion candidates). */
+/** A layer of the Area picture that can be switched on beside the others. */
 export type PlaceMode = {
-	id: string;
+	id: LayerId;
 	label: string;
 	description: string;
 	order: number;
@@ -157,14 +165,6 @@ export type DetailSection = {
 
 /** A section added to the workspace About view (e.g. Place data sources and licences). */
 export type AboutSection = {
-	id: string;
-	label: string;
-	order: number;
-	load: () => Promise<{ default: Component }>;
-};
-
-/** A tool shown at the top of the Place panel, across modes (e.g. ask a question, explain this area). */
-export type PlaceTool = {
 	id: string;
 	label: string;
 	order: number;

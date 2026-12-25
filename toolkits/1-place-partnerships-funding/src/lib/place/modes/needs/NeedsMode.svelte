@@ -62,7 +62,7 @@
 	let provision = $state.raw<ProvisionCounts | null>(null);
 	let provisionError = $state<string | null>(null);
 	let loadError = $state<string | null>(null);
-	let showTable = $state(false);
+	let showTable = $state(true);
 	let tableBorough = $state<string | null>(null);
 	/** Parent borough of the selected ward, MSOA or LSOA, looked up when the loaded rows lack it. */
 	let lookedUpParent = $state.raw<{ code: string; parent: string | null } | null>(null);
@@ -278,70 +278,26 @@
 
 <section class="needs" aria-labelledby="{uid}-title">
 	<header class="head">
-		<p class="kicker">Needs vs provision</p>
 		<h3 id="{uid}-title">{indicator?.label ?? 'Choose an indicator'}</h3>
 	</header>
 	<p class="intro">
-		Shade London by one indicator, then set it beside the charities that declare they work in each
-		borough. Where a high value meets few local charities, the area is worth investigating further.
-		These are prompts for questions, not conclusions.
+		Boroughs are ranked by this figure, next to the number of charities that say they work there. A
+		high figure with few charities is a reason to look closer, not a conclusion.
 	</p>
 
 	{#if loadError}<p class="error" role="alert">{loadError}</p>{/if}
 
-	<IndicatorPicker
-		{indicators}
-		{themes}
-		selectedId={indicator?.id ?? null}
-		onSelect={chooseIndicator}
-	/>
+	<details class="more">
+		<summary>Change the indicator ({indicators.length} to choose from)</summary>
+		<IndicatorPicker
+			{indicators}
+			{themes}
+			selectedId={indicator?.id ?? null}
+			onSelect={chooseIndicator}
+		/>
+	</details>
 
 	{#if indicator}
-		<dl class="meta">
-			<div>
-				<dt>Measure</dt>
-				<dd>{measureLabel(indicator)}</dd>
-			</div>
-			<div>
-				<dt>Published for</dt>
-				<dd>
-					{LEVEL_PLURAL[native]}{hasBorough && native !== 'borough'
-						? indicator.borough_basis === 'derived'
-							? ', borough summary recomputed'
-							: ', borough summary published'
-						: ''}
-				</dd>
-			</div>
-			<div>
-				<dt>Evidence</dt>
-				<dd title={indicator.evidence_detail ?? undefined}>
-					{EVIDENCE_LABEL[indicator.evidence_type]}
-				</dd>
-			</div>
-			{#if indicator.numerator_label && indicator.denominator_label}
-				<div class="wide">
-					<dt>Counts</dt>
-					<dd>{indicator.numerator_label}, out of {indicator.denominator_label}</dd>
-				</div>
-			{/if}
-			<div class="wide">
-				<dt>Source</dt>
-				<dd>{indicator.source_name} ({indicator.period})</dd>
-			</div>
-		</dl>
-		{#if indicator.evidence_type === 'composite_index'}
-			<p class="note">
-				Composite index: it combines several measures into one score, so use it for context rather
-				than as a direct measure of one need. The source link below has its methodology.
-			</p>
-		{/if}
-		{#if indicator.description}
-			<details class="caveats">
-				<summary>Notes on this indicator</summary>
-				<p>{indicator.description}</p>
-			</details>
-		{/if}
-
 		<fieldset class="level">
 			<legend>Area level</legend>
 			<div class="segmented">
@@ -455,16 +411,62 @@
 				activityLabel={activity?.label ?? 'the chosen activity'}
 				onClear={() => (place.selectedArea = null)}
 			/>
-		{:else}
-			<p class="hint">Select an area on the map or in the table to see its numbers.</p>
 		{/if}
 
+
+		<details class="more">
+			<summary>About this figure</summary>
+			<dl class="meta">
+				<div>
+					<dt>Measure</dt>
+					<dd>{measureLabel(indicator)}</dd>
+				</div>
+				<div>
+					<dt>Published for</dt>
+					<dd>
+						{LEVEL_PLURAL[native]}{hasBorough && native !== 'borough'
+							? indicator.borough_basis === 'derived'
+								? ', borough summary recomputed'
+								: ', borough summary published'
+							: ''}
+					</dd>
+				</div>
+				<div>
+					<dt>Evidence</dt>
+					<dd title={indicator.evidence_detail ?? undefined}>
+						{EVIDENCE_LABEL[indicator.evidence_type]}
+					</dd>
+				</div>
+				{#if indicator.numerator_label && indicator.denominator_label}
+					<div class="wide">
+						<dt>Counts</dt>
+						<dd>{indicator.numerator_label}, out of {indicator.denominator_label}</dd>
+					</div>
+				{/if}
+				<div class="wide">
+					<dt>Source</dt>
+					<dd>{indicator.source_name} ({indicator.period})</dd>
+				</div>
+			</dl>
+			{#if indicator.evidence_type === 'composite_index'}
+				<p class="note">
+					Composite index: it combines several measures into one score, so use it for context rather
+					than as a direct measure of one need. The source link below has its methodology.
+				</p>
+			{/if}
+			{#if indicator.description}
+				<details class="caveats">
+					<summary>Notes on this indicator</summary>
+					<p>{indicator.description}</p>
+				</details>
+			{/if}
+		</details>
 		{#if layer}
 			<ProvenanceNote provenance={layer.provenance} />
 		{/if}
 
-		<section class="provision" aria-labelledby="{uid}-provision">
-			<h4 id="{uid}-provision">Provision by borough</h4>
+		<details class="more provision">
+			<summary>Compare with local charities by activity</summary>
 			<label class="field" for="{uid}-activity">
 				Activity (UK-CAT category)
 				<select
@@ -506,7 +508,7 @@
 			{#if provisionData}
 				<ProvenanceNote provenance={provisionData.provenance} />
 			{/if}
-		</section>
+		</details>
 	{/if}
 </section>
 
@@ -519,46 +521,31 @@
 	.head {
 		display: grid;
 	}
-	.kicker {
-		margin: 0;
-		font-size: 0.66rem;
-		font-weight: 700;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
-		color: var(--accent-ink);
-	}
 	h3 {
 		font-size: 1.2rem;
 		margin-top: 0.15rem;
 	}
-	h4 {
-		margin: 0;
-		font-family: 'Newsreader', Georgia, serif;
-		font-size: 1.02rem;
-		font-weight: 600;
-		letter-spacing: -0.01em;
-	}
 	.intro {
 		margin: 0;
-		font-size: 0.82rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 		line-height: 1.45;
 	}
 	.hint {
 		margin: 0;
-		font-size: 0.74rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 		line-height: 1.4;
 	}
 	.note {
 		margin: 0;
-		font-size: 0.76rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 		line-height: 1.4;
 	}
 	.caveats {
-		font-size: 0.74rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 	.caveats summary {
 		cursor: pointer;
@@ -569,7 +556,7 @@
 	}
 	.error {
 		margin: 0;
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 	}
 	.meta {
 		margin: 0;
@@ -588,15 +575,13 @@
 		grid-column: 1 / -1;
 	}
 	.meta dt {
-		font-size: 0.64rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	.meta dd {
 		margin: 0;
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 		color: var(--ink);
 		overflow-wrap: anywhere;
 	}
@@ -609,11 +594,9 @@
 	.level legend {
 		padding: 0;
 		margin-bottom: 0.3rem;
-		font-size: 0.7rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	.segmented {
 		display: grid;
@@ -622,7 +605,7 @@
 		padding: 0.2rem;
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
+		background: var(--surface);
 	}
 	.segmented label {
 		position: relative;
@@ -631,9 +614,9 @@
 		align-items: center;
 		padding: 0.35rem 0.5rem;
 		border-radius: 0.35rem;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 		cursor: pointer;
 		text-align: center;
 		transition:
@@ -641,8 +624,8 @@
 			color 140ms var(--ease);
 	}
 	.segmented label.on {
-		background: var(--ink);
-		color: #fff;
+		background: var(--accent);
+		color: var(--accent-ink);
 	}
 	.segmented label.off {
 		cursor: not-allowed;
@@ -665,28 +648,34 @@
 		flex-wrap: wrap;
 	}
 	.small {
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 		padding: 0.35rem 0.65rem;
 	}
-	.provision {
-		display: grid;
-		gap: 0.5rem;
-		padding-top: 0.7rem;
+	.more {
+		font-size: var(--text-sm);
 		border-top: 1px solid var(--line);
+		padding-top: 0.6rem;
+	}
+	.more > summary {
+		cursor: pointer;
+		font-weight: 600;
+	}
+	.more > :global(:not(summary)) {
+		margin-top: 0.5rem;
 	}
 	.provision select {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		padding: 0.4rem 0.55rem;
 	}
 	.method {
 		margin: 0;
-		font-size: 0.74rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 		line-height: 1.4;
 		padding: 0.45rem 0.55rem;
-		border-left: 3px solid var(--line-strong);
+		border: 1px solid var(--line);
 		background: var(--surface);
-		border-radius: 0 0.35rem 0.35rem 0;
+		border-radius: var(--radius);
 	}
 	@media (max-width: 420px) {
 		.meta {

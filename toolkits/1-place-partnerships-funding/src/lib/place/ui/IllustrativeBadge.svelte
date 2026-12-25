@@ -13,11 +13,11 @@
 		align-items: center;
 		gap: 0.25rem;
 		padding: 0.1rem 0.45rem;
-		border: 1px dashed #b45309;
+		border: 1px dashed var(--warn);
 		border-radius: 999px;
-		background: #fffbeb;
-		color: #92400e;
-		font-size: 0.72rem;
+		background: var(--warn-soft);
+		color: var(--warn);
+		font-size: var(--text-sm);
 		font-weight: 600;
 		letter-spacing: 0.01em;
 		white-space: nowrap;

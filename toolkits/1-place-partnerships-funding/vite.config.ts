@@ -11,5 +11,6 @@ export default defineConfig({
 			},
 			adapter: adapter()
 		})
-	]
+	],
+	server: { fs: { allow: ['../../packages/toolkit-style'] } }
 });

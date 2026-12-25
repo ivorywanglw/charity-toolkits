@@ -1,6 +1,5 @@
 import { redirect } from '@sveltejs/kit';
 
-/** Old module URL — Peer Finder now lives at `/`. */
-export function load() {
-	redirect(302, '/');
+export function load({ url }: { url: URL }) {
+	redirect(308, `/partners${url.search}`);
 }

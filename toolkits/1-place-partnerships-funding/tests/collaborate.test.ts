@@ -11,11 +11,12 @@ test('youth employment + youth mental health pair scores as expected', () => {
 	assert.equal(v.complementarity, 1);
 	assert.equal(v.geography, 1);
 	assert.equal(v.mission, 0.5);
-	// mission 0.5, beneficiaries 0.5 (young people), geography 1, complementarity 1, need 0.5
-	assert.equal(score(c), 75);
+	// mission 0.5, beneficiaries 0.5 (young people), geography 1, complementarity 1; need not assessed
+	assert.equal(v.need, null);
+	assert.equal(score(c), 78);
 	c.find((x) => x.key === 'mission')!.value = 1;
 	c.find((x) => x.key === 'beneficiaries')!.value = 1;
-	assert.equal(score(c), 95);
+	assert.equal(score(c), 100);
 });
 
 test('the same service is similarity, not complementarity', () => {
@@ -29,10 +30,10 @@ test('services come from plain keywords', () => {
 });
 
 test('score is a weighted sum on a 0–100 scale', () => {
-	assert.equal(score([{ weight: 0.3, value: 1 }, { weight: 0.2, value: 0.5 }]), 40);
+	assert.equal(score([{ weight: 0.6, value: 1 }, { weight: 0.4, value: 0.5 }]), 80);
 });
 
-import { eligibility, fundingTogether, warmRoutes } from '../src/lib/collaborate/funding.ts';
+import { eligibility, fundingTogether } from '../src/lib/collaborate/funding.ts';
 
 const prog = (over: Record<string, unknown> = {}) =>
 	({
@@ -67,15 +68,19 @@ test('partnership wording passes; missing rules stay unknown', () => {
 	assert.equal(eligibility(prog(), lead, now).find((x) => x.key === 'partnership')!.status, 'pass');
 });
 
+test('an old review shows the rules it recorded as something to check again', () => {
+	const old = eligibility(prog(), { ...lead, income: 2000000 }, new Date('2027-03-01T00:00:00Z'));
+	const income = old.find((x) => x.key === 'lead')!;
+	assert.equal(income.status, 'unknown');
+	assert.match(income.detail, /^Check again.*over the £1,000,000 limit/);
+	const area = old.find((x) => x.key === 'area')!;
+	assert.equal(area.status, 'unknown');
+	assert.match(area.detail, /^Check again.*Funds in England/);
+	const none = eligibility(prog({ conditions: undefined }), lead, new Date('2027-03-01T00:00:00Z'));
+	assert.match(none.find((x) => x.key === 'lead')!.detail, /^No income limit recorded/);
+});
+
 test('lead income over the limit fails', () => {
 	const g = eligibility(prog(), { ...lead, income: 2000000 }, now);
 	assert.equal(g.find((x) => x.key === 'lead')!.status, 'fail');
-});
-
-test('warm routes find funders who funded either member', () => {
-	const w = warmRoutes(
-		[{ funderId: 'f1', peerCount: 1, evidence: [{ recipient_name: 'MIND YOUTH', amount: 1, award_date: '2024-01-01', source_url: '' }] }],
-		[lead, partner]
-	);
-	assert.deepEqual(w, [{ funderId: 'f1', funded: ['Mind Youth'] }]);
 });
