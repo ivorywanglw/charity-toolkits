@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] In Toolkits 3 and 4: export, save a copy, change a record, export again, restore the copy and export a third time. The third file replaces the record in the second, not the one in the first.
-- [ ] A record that was withdrawn before the restore comes back under a new ID.
-- [ ] A copy restored in another browser, which has no history of its own, works as it does today.
-- [ ] Neither the browser nor a copy keeps words that were deleted, nor a hash of them.
-- [ ] The README of Toolkit 3 says to delete words in the toolkit and save a new copy, and not to edit a saved copy by hand.
+- [x] In Toolkits 3 and 4: export, save a copy, change a record, export again, restore the copy and export a third time. The third file replaces the record in the second, not the one in the first.
+- [x] A record that was withdrawn before the restore comes back under a new ID.
+- [x] A copy restored in another browser, which has no history of its own, works as it does today.
+- [x] Neither the browser nor a copy keeps words that were deleted, nor a hash of them.
+- [x] The README of Toolkit 3 says to delete words in the toolkit and save a new copy, and not to edit a saved copy by hand.
 
 ## Comments
 
@@ -18,3 +18,4 @@
 - Toolkit 1 is gaining saved copies in [pull request 46](https://github.com/ivorywanglw/charity-toolkits/pull/46). Check it too.
 - Toolkit 2 keeps its work only in a file, so it cannot know about a newer one. It is not part of this ticket.
 - Not urgent: nothing reads the files yet. Do it before anything does.
+- Resolved for Toolkits 3 and 4 in [Pull request 51](https://github.com/ivorywanglw/charity-toolkits/pull/51). The fault was real in both. From reading its code, Toolkit 1's restore has it too. We told its builder, who changes that toolkit.
