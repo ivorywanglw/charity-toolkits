@@ -266,9 +266,10 @@ export function followOn(copy: SavedCharity, browser: SavedCharity): ExportLog {
 		if (known.has(entry.key)) return [];
 		// The browser forgets a planned review once it is done, except for the version that was done.
 		const done = known.get(`${entry.key}/done`)?.outline;
-		return done?.kind === 'chain_event' && done.commitment_id !== entry.id
-			? [{ ...entry, id: done.commitment_id, changed: true }]
-			: [entry];
+		const id = done?.kind === 'chain_event' ? done.commitment_id : entry.id;
+		// A record also names its source, which differs if two browsers each exported on their own.
+		const changed = entry.changed || id !== entry.id || older.sourceId !== newer.sourceId;
+		return [{ ...entry, id, changed }];
 	});
 	return { ...log, entries: [...log.entries, ...missing] };
 }
@@ -338,7 +339,9 @@ export function buildExchange(
 	}
 
 	const byId = new Map(items.map((item) => [item.id, item]));
-	for (const entry of earlier.values()) {
+	// Claims come last, because a planned review that is done by now may replace its earlier claim.
+	const isClaim = ({ outline }: ExportLogEntry) => Number(outline.kind === 'chain_event');
+	for (const entry of [...earlier.values()].sort((a, b) => isClaim(a) - isClaim(b))) {
 		const { key, itemId, outline } = entry;
 		if (current.has(key)) continue;
 		if (outline.kind === 'chain_event') {

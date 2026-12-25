@@ -355,6 +355,47 @@ describe('buildExchange', () => {
 			]);
 		});
 
+		it('claims a finished review once, on the last date given', () => {
+			const reviewed = (on: string) =>
+				charity([{ ...old, plannedMonth: null, history: [{ on, outcome: 'updated' as const }] }]);
+			const second = run(reviewed('2026-12-01'), early);
+			const [claim] = ofKind(second, 'chain_event');
+
+			// The copy was saved after the review and before it was exported.
+			const between = saved({
+				...early,
+				data: second.data,
+				log: noteChanges(early.log, factsIn(early.data), factsIn(second.data))
+			});
+			const same = run(between, { data: between, log: followOn(between, saved(second)) });
+			expect(ofKind(same, 'chain_event')).toEqual([claim]);
+
+			// The copy was saved before the review, which is then recorded with another date.
+			const other = run(reviewed('2026-12-02'), {
+				data: copy,
+				log: followOn(copy, saved(second))
+			});
+			expect(ofKind(other, 'chain_event')).toEqual([
+				expect.objectContaining({ supersedes: claim!.id, event_date: '2026-12-02' })
+			]);
+		});
+
+		it('renews the records that another browser exported on its own', () => {
+			const theirs = run(charity([old, item({ id: 'theirs' })]));
+			const ours = run(charity([old]), {
+				data: charity([old]),
+				log: { ...EMPTY_LOG, exportedAt: theirs.log.exportedAt }
+			});
+			const next = run(theirs.data, {
+				data: theirs.data,
+				log: followOn(saved(theirs), saved(ours))
+			});
+			expect(next.file.records.slice(0, 3)).toEqual(ours.file.records);
+			expect(next.file.records.slice(3).map((record) => record.supersedes)).toEqual(
+				idsOf(theirs.file.records.slice(3))
+			);
+		});
+
 		it('takes the history of the copy if this browser has none, an older one or another', () => {
 			const { log } = thirdFile([{ ...old, title: 'New title' }]);
 			const newer: SavedCharity = { ...copy, exportLog: log };
