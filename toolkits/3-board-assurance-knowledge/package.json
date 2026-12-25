@@ -1,0 +1,56 @@
+{
+	"name": "board-assurance-knowledge",
+	"private": true,
+	"version": "0.1.0",
+	"description": "Shows charity trustees what the law requires, what good practice expects and what their own board has decided.",
+	"license": "Apache-2.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"test": "vitest run",
+		"test:e2e": "playwright test"
+	},
+	"engines": {
+		"node": ">=22.12"
+	},
+	"packageManager": "pnpm@10.28.0",
+	"pnpm": {
+		"onlyBuiltDependencies": [
+			"esbuild"
+		]
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
+		"@playwright/test": "1.63.0",
+		"@sveltejs/adapter-static": "^4.0.2",
+		"@sveltejs/kit": "^3.7.0",
+		"@sveltejs/vite-plugin-svelte": "^7.4.0",
+		"@types/node": "^26.6.12",
+		"@types/papaparse": "^5.5.3",
+		"ajv": "^8.20.0",
+		"ajv-formats": "^3.0.1",
+		"exchange-format": "link:../../packages/exchange-format",
+		"playwright-core": "1.63.0",
+		"prettier": "^3.10.3",
+		"prettier-plugin-svelte": "^4.2.0",
+		"svelte": "^5.63.0",
+		"svelte-check": "^4.8.2",
+		"typescript": "^6.0.3",
+		"vite": "^8.4.6",
+		"vitest": "^5.1.2"
+	},
+	"dependencies": {
+		"@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+		"identifiers": "link:../../packages/identifiers",
+		"papaparse": "^5.7.2"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	}
+}

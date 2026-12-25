@@ -1,0 +1,252 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { loadExample } from './helpers.js';
+
+test('finds the rules on paying a trustee, with the regulator’s words', async ({ page }) => {
+	await page.goto('/');
+	await page.getByLabel('What are you dealing with?').fill('pay a trustee');
+	await expect(page.getByRole('link', { name: '6.6 Payments and other benefits' })).toBeVisible();
+	await page.getByRole('link', { name: 'Paying trustees and expenses' }).click();
+	const must = page.getByRole('region', { name: 'You must' });
+	await expect(must).toContainText('you must follow the legal rules');
+	await must.getByRole('link', { name: /^6\.6/ }).click();
+	await expect(
+		page.getByRole('link', { name: 'Check the current version on GOV.UK' })
+	).toBeVisible();
+});
+
+test('works when the scripts arrive late', async ({ page }) => {
+	await page.route('**/*.js', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 700));
+		await route.continue();
+	});
+	await page.goto('/', { waitUntil: 'commit' });
+	await page.getByLabel('What are you dealing with?').fill('pay a trustee');
+	await expect(page.getByRole('link', { name: '6.6 Payments and other benefits' })).toBeVisible();
+	await page.goto('/charity/', { waitUntil: 'commit' });
+	await page.getByLabel('Name').fill('Early typist');
+	await page.getByLabel('Name').blur();
+	await page.reload();
+	await expect(page.getByLabel('Name')).toHaveValue('Early typist');
+});
+
+test('hides a filing rule that does not reach the charity', async ({ page }) => {
+	await page.goto('/charity/');
+	await page.getByLabel('Registered with the Charity Commission?').selectOption('Yes');
+	await page.getByLabel('Structure').selectOption('Trust');
+	await page.getByLabel('Income in the last financial year').selectOption('Up to £10,000');
+	await page.goto('/');
+	await expect(
+		page.getByText('Send the annual update, the shorter parts of the annual return, every year.')
+	).toBeVisible();
+	await expect(page.getByText('File an annual return every year.')).toHaveCount(0);
+	await page.goto('/rules/reporting/');
+	await expect(page.getByText('this is not your charity').first()).toBeVisible();
+});
+
+test('adds a document, records its review and keeps both after a reload', async ({ page }) => {
+	await page.goto('/rules/safeguarding/');
+	await page.getByRole('button', { name: 'Add yours' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: 'Add it' }).click();
+	await expect(dialog.getByText('Give the document a title.')).toBeVisible();
+	await expect(dialog.getByLabel('Title')).toBeFocused();
+
+	await dialog.getByLabel('Title').fill('Safeguarding policy');
+	await dialog.getByLabel('Who keeps it up to date').fill('mrs Example');
+	await dialog.getByRole('button', { name: 'Add it' }).click();
+	await expect(dialog.getByText('Use a role, such as Treasurer.')).toBeVisible();
+	await dialog.getByLabel('Who keeps it up to date').fill('Safeguarding lead');
+	await expect(dialog.getByLabel('Review every (months)')).toHaveValue('12');
+	await dialog.getByRole('button', { name: 'Add it' }).click();
+	await expect(page.getByText('No review date recorded')).toBeVisible();
+
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Record a review of Safeguarding policy' }).click();
+	await page.getByRole('button', { name: 'Record the review' }).click();
+	await page.reload();
+	await expect(page.getByRole('row', { name: /Safeguarding policy/ })).toContainText('In date');
+});
+
+test('asks twice before it removes a document', async ({ page }) => {
+	await loadExample(page);
+	await page.getByRole('button', { name: 'Change Risk register' }).click();
+	await page.getByRole('button', { name: 'Remove from the list' }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.getByRole('button', { name: 'Yes, remove it and its history' }).click();
+	await expect(page.getByRole('row', { name: /Risk register/ })).toHaveCount(0);
+});
+
+test('spreads the reviews over the year and puts them in a calendar', async ({ page }) => {
+	await loadExample(page);
+	await page.getByRole('button', { name: 'Use this plan' }).click();
+	await expect(page.getByText('You are using this plan.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Use this plan' })).toHaveCount(0);
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download calendar reminders' }).click();
+	const calendar = await readFile(await (await download).path(), 'utf8');
+	expect(calendar.match(/BEGIN:VEVENT/g)).toHaveLength(9);
+	await page.getByRole('button', { name: 'Clear the planned months' }).click();
+	await expect(page.getByRole('button', { name: 'Use this plan' })).toBeVisible();
+});
+
+test('imports a spreadsheet and says what it changed', async ({ page }) => {
+	await page.goto('/reviews/');
+	const input = page.getByLabel('Import a spreadsheet (CSV)');
+	await expect(input).toBeEnabled();
+	await input.setInputFiles({
+		name: 'list.csv',
+		mimeType: 'text/csv',
+		buffer: Buffer.from('Title,Last reviewed\nReserves policy,01/04/2025\nRisk register,unknown\n')
+	});
+	await expect(page.getByText('2 documents were added.')).toBeVisible();
+	await expect(page.getByText('Row 3: the date “unknown” was not read.')).toBeVisible();
+	await expect(page.getByRole('row', { name: /Reserves policy/ })).toBeVisible();
+});
+
+test('saves a copy, deletes everything and restores the copy', async ({ page }) => {
+	await loadExample(page);
+	await page.goto('/charity/');
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Save a copy' }).click();
+	const path = await (await download).path();
+	await page.getByRole('button', { name: 'Delete everything' }).click();
+	await page.getByRole('button', { name: 'Delete it' }).click();
+	await expect(page.getByLabel('Name')).toHaveValue('');
+	await page.getByLabel('Restore a copy').setInputFiles(path);
+	await expect(page.getByLabel('Name')).toHaveValue('Riverbank Community Kitchen (example)');
+});
+
+test('keeps a review that another tab recorded while the form was open', async ({
+	page,
+	context
+}) => {
+	await loadExample(page);
+	await page.getByRole('button', { name: 'Change Risk register' }).click();
+	const other = await context.newPage();
+	await other.goto('/reviews/');
+	await other.getByRole('button', { name: 'Record a review of Risk register' }).click();
+	await other.getByRole('dialog').getByRole('button', { name: 'Record the review' }).click();
+	const history = () =>
+		page.evaluate(
+			() =>
+				JSON.parse(localStorage.getItem('board-toolkit/1')!).items.find(
+					(item: { title: string }) => item.title === 'Risk register'
+				).history.length
+		);
+	await expect.poll(history).toBe(1);
+	await page.getByLabel('What it says').fill('Read at every other meeting.');
+	await page.getByRole('button', { name: 'Save' }).click();
+	expect(await history()).toBe(1);
+	await expect(page.getByRole('row', { name: /Risk register/ })).toContainText('In date');
+});
+
+test('asks before the example replaces what somebody typed', async ({ page }) => {
+	await page.goto('/charity/');
+	await page.getByLabel('Name').fill('Our own charity');
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Show me an example charity' }).click();
+	await page.getByRole('button', { name: 'Cancel' }).click();
+	await page.goto('/charity/');
+	await expect(page.getByLabel('Name')).toHaveValue('Our own charity');
+});
+
+test('keeps no words of a removed document, and can still withdraw its records', async ({
+	page
+}) => {
+	const stored = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
+	await page.goto('/charity/');
+	await page.getByLabel('Name').fill('Our own charity');
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Add a document' }).click();
+	await page.getByLabel('Title').fill('Grievance outcome');
+	await page.getByLabel('Last reviewed').fill('2026-06-01');
+	await page.getByRole('button', { name: 'Add it' }).click();
+	await page.goto('/charity/');
+	const records = page.getByRole('button', { name: 'Download the records' });
+	const first = page.waitForEvent('download');
+	await records.click();
+	await first;
+
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Change Grievance outcome' }).click();
+	await page.getByRole('button', { name: 'Remove from the list' }).click();
+	await page.getByRole('button', { name: 'Yes, remove it and its history' }).click();
+	expect(await stored()).not.toContain('Grievance');
+
+	await page.goto('/charity/');
+	const second = page.waitForEvent('download');
+	await records.click();
+	const file = JSON.parse(await readFile(await (await second).path(), 'utf8'));
+	expect(file.records.map((record: { state: string }) => record.state)).toEqual([
+		'withdrawn',
+		'withdrawn'
+	]);
+	expect(JSON.stringify(file)).not.toContain('Grievance');
+});
+
+test('deletes everything, a copy that it could not read included', async ({ page }) => {
+	await page.goto('/about/');
+	await page.evaluate(() => localStorage.setItem('board-toolkit/1', '{"half a file'));
+	await page.goto('/charity/');
+	await page.getByRole('button', { name: 'Delete everything' }).click();
+	await page.getByRole('button', { name: 'Delete it' }).click();
+	await expect(page.getByText('have been deleted from this browser')).toBeVisible();
+	expect(await page.evaluate(() => JSON.stringify(Object.entries(localStorage)))).not.toContain(
+		'half a file'
+	);
+});
+
+test('keeps a saved copy that it cannot read', async ({ page }) => {
+	await page.goto('/about/');
+	await page.evaluate(() => localStorage.setItem('board-toolkit/1', '{"half a file'));
+	await page.goto('/charity/');
+	await expect(page.getByRole('alert')).toContainText('cannot be read');
+	await page.getByLabel('Name').fill('New name');
+	await page.getByLabel('Name').blur();
+	await page.reload();
+	await expect(page.getByLabel('Name')).toHaveValue('New name');
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download the unreadable copy' }).click();
+	expect(await readFile(await (await download).path(), 'utf8')).toBe('{"half a file');
+});
+
+test('will not save or export an entry that holds a phone number', async ({ page }) => {
+	await loadExample(page);
+	await page.goto('/charity/');
+	const button = page.getByRole('button', { name: 'Download the records' });
+	const download = page.waitForEvent('download');
+	await button.click();
+	const file = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+	expect(file.format).toBe('pilos.exchange/0.1');
+
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Change Risk register' }).click();
+	await page.getByLabel('What it says').fill('Call 020 7946 0018 first.');
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Take out what looks like a phone number')).toBeVisible();
+
+	// A record from elsewhere can still hold one.
+	await page.evaluate(() => {
+		const key = 'board-toolkit/1';
+		const data = JSON.parse(localStorage.getItem(key)!);
+		const entry = data.items.find((item: { title: string }) => item.title === 'Risk register');
+		entry.says = 'Call 020 7946 0018 first.';
+		localStorage.setItem(key, JSON.stringify(data));
+	});
+	await page.goto('/charity/');
+	await expect(page.getByText('Risk register (a phone number)')).toBeVisible();
+	await expect(button).toBeDisabled();
+});
+
+test('sends nothing to any other site', async ({ page, baseURL }) => {
+	const elsewhere: string[] = [];
+	page.on('request', (request) => {
+		if (!request.url().startsWith(baseURL!) && !request.url().startsWith('blob:'))
+			elsewhere.push(request.url());
+	});
+	await loadExample(page);
+	for (const path of ['/', '/rules/conflicts/', '/induction/', '/charity/', '/about/'])
+		await page.goto(path, { waitUntil: 'networkidle' });
+	expect(elsewhere).toEqual([]);
+});
