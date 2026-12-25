@@ -380,6 +380,27 @@ describe('buildExchange', () => {
 			]);
 		});
 
+		const unplanned = { ...old, plannedMonth: null };
+		it.each([
+			['not exported', { ...charity([old]), exportLog: run(charity([unplanned])).log }],
+			['withdrawn', saved(run(charity([unplanned]), early))]
+		])('follows on from a finished plan that the copy had %s', (_, from) => {
+			const replanned = charity([{ ...old, plannedMonth: '2027-03' }]);
+			const planned = run(replanned, { data: from, log: from.exportLog });
+			const [plan] = ofKind(planned, 'commitment');
+			const history = [{ on: '2026-12-20', outcome: 'updated' as const }];
+			const done = run(charity([{ ...unplanned, history }]), planned);
+
+			const next = run(from, { data: from, log: followOn(from, saved(done)) });
+			expect(next.file.records.map(({ id }) => id)).not.toContain(plan!.id);
+			expect(ofKind(next, 'chain_event')).toEqual(ofKind(done, 'chain_event'));
+			const again = run(charity([old]), next);
+			expect([next, again].flatMap((file) => ofKind(file, 'commitment'))[0]).toMatchObject({
+				state: 'confirmed',
+				supersedes: plan!.id
+			});
+		});
+
 		it('renews the records that another browser exported on its own', () => {
 			const theirs = run(charity([old, item({ id: 'theirs' })]));
 			const ours = run(charity([old]), {

@@ -262,15 +262,11 @@ export function followOn(copy: SavedCharity, browser: SavedCharity): ExportLog {
 
 	const log = noteChanges(newer, factsIn(browser), factsIn(copy));
 	const known = new Map(log.entries.map((entry) => [entry.key, entry]));
-	const missing = older.entries.flatMap((entry) => {
-		if (known.has(entry.key)) return [];
-		// The browser forgets a planned review once it is done, except for the version that was done.
-		const done = known.get(`${entry.key}/done`)?.outline;
-		const id = done?.kind === 'chain_event' ? done.commitment_id : entry.id;
-		// A record also names its source, which differs if two browsers each exported on their own.
-		const changed = entry.changed || id !== entry.id || older.sourceId !== newer.sourceId;
-		return [{ ...entry, id, changed }];
-	});
+	// A record also names its source, which differs if two browsers each exported on their own.
+	const moved = older.sourceId !== newer.sourceId;
+	const missing = older.entries
+		.filter(({ key }) => !known.has(key) && !known.has(`${key}/done`))
+		.map((entry) => ({ ...entry, changed: entry.changed || moved }));
 	return { ...log, entries: [...log.entries, ...missing] };
 }
 
@@ -310,6 +306,9 @@ export function buildExchange(
 	const add = ({ key, content, evidence, outline }: Draft, itemId: string) => {
 		current.add(key);
 		const before = earlier.get(key);
+		// The log forgets a planned review once it is done, except in the claim that it was.
+		const claim = earlier.get(`${key}/done`)?.outline;
+		const claimed = claim?.kind === 'chain_event' ? claim.commitment_id : null;
 		// A later export without a role does not undo what somebody confirmed.
 		const unchanged =
 			before &&
@@ -324,7 +323,7 @@ export function buildExchange(
 					key,
 					itemId,
 					id: newId(),
-					supersedes: before?.id ?? null,
+					supersedes: before?.id ?? claimed,
 					state: confirmedBy ? 'confirmed' : 'proposed',
 					confirmedBy,
 					confirmedAt: confirmedBy ? timestamp : null,
@@ -339,13 +338,13 @@ export function buildExchange(
 	}
 
 	const byId = new Map(items.map((item) => [item.id, item]));
-	// Claims come last, because a planned review that is done by now may replace its earlier claim.
-	const isClaim = ({ outline }: ExportLogEntry) => Number(outline.kind === 'chain_event');
-	for (const entry of [...earlier.values()].sort((a, b) => isClaim(a) - isClaim(b))) {
+	for (const entry of earlier.values()) {
 		const { key, itemId, outline } = entry;
 		if (current.has(key)) continue;
 		if (outline.kind === 'chain_event') {
-			add(completion(key, outline.commitment_id, outline.event_date), itemId);
+			const round = Number(key.split('/').at(-2));
+			const on = byId.get(itemId)?.history[round]?.on ?? outline.event_date;
+			add(completion(key, outline.commitment_id, on), itemId);
 			continue;
 		}
 		if (outline.kind === 'commitment' && entry.state !== 'withdrawn') {
