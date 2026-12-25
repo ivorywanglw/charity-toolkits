@@ -102,7 +102,7 @@ def closest(words, text):
 
 def about_applying(text):
     """What the page says now about applying, to help whoever reads it again."""
-    return [s for s in sentences(text) if ' ' in s and APPLYING.search(s)][:12]
+    return [s for s in sentences(text) if ' ' in s and 'cookie' not in s.lower() and APPLYING.search(s)][:12]
 
 
 def check_programmes(programmes, now, fetch=fetch_text):

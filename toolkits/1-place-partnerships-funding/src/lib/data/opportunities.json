@@ -399,14 +399,14 @@
     "funderId": "GB-GOR-PC390",
     "funderName": "The National Lottery Heritage Fund",
     "title": "National Lottery Heritage Grants £10,000–£250,000",
-    "status": "unknown",
+    "status": "open",
     "amount": "£10,000–£250,000",
     "eligibility": "UK heritage projects lasting up to five years. Not-for-profits, partnerships and some private heritage owners may apply. Projects must address all four investment principles and must not start before a decision. No fixed application deadline.",
     "sourceUrl": "https://www.heritagefund.org.uk/funding/national-lottery-heritage-grants-10k-250k-0",
-    "reviewedAt": "2026-12-04",
+    "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": "41016af81e9dc575416bee8a09f2b6cb1af9a7f6e1643301970b4dfc04429afa",
+    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 10000,
@@ -758,19 +758,14 @@
     "funderName": "John Lyon’s Charity",
     "title": "Open Programme",
     "status": "unknown",
-    "amount": "Typically £10,000–£20,000 a year for new multi-year grantees",
-    "eligibility": "Registered charities benefiting children and young people in the nine eligible north and west London boroughs. Core, salary or project costs. First multi-year grants usually run for up to three years. Stage-one proposals accepted at any time; decisions can take around ten months.",
+    "amount": "Not stated on the page",
+    "eligibility": "Registered charities benefiting children and young people in the eligible north and west London boroughs. A proposal comes first, then a full application by invitation. The page does not say whether proposals are being taken now.",
     "sourceUrl": "https://www.jlc.london/grants/charities/open-programme/",
-    "reviewedAt": "2026-12-04",
+    "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": "f47d4bc71f4f84a1b51cc5124cbf727ea6a39a0d89f6dfa4a8f8a95ddacc60b9",
+    "sourceSha256": null,
     "conditions": {
-      "amount": {
-        "min": 10000,
-        "max": 20000,
-        "basis": "typical"
-      },
       "countries": [
         "England"
       ],
@@ -781,20 +776,11 @@
       "focus": [
         "youth"
       ],
-      "leadDays": 300,
-      "leadKind": "decision",
-      "toConfirm": "This indicative range is per year for new multi-year grantees, not a hard limit. Check the nine eligible North and West London boroughs, applicant status, beneficiaries and decision timetable."
+      "toConfirm": "Ask whether proposals are being taken now, how much a first grant can be and how long a decision takes. The website has been rewritten since early December and no longer says. Check the eligible boroughs."
     },
     "quotes": [
       {
-        "text": "All eligible organisations are free to apply to the Open Programme."
-      },
-      {
-        "text": "a grant of between £10,000-£20,000 per annum for up to three years will be awarded"
-      },
-      {
-        "text": "You can apply for a grant from the Charity at any time.",
-        "url": "https://www.jlc.london/grants/faq/new-applicants/"
+        "text": "If your proposal is successful, we will invite you to submit a Stage 2 full application."
       }
     ]
   },
@@ -803,14 +789,14 @@
     "funderId": "GB-CHC-237725",
     "funderName": "John Lyon’s Charity",
     "title": "Refurbishment Fund",
-    "status": "unknown",
+    "status": "open",
     "amount": "Small grants up to £10,000; main grants up to £30,000",
-    "eligibility": "Youth delivery spaces in the eligible London boroughs. Only organisations funded by the Open Programme in the past three years or currently funded by JLC. Minimum lease periods and total project-cost limits apply; schools are excluded.",
+    "eligibility": "Youth delivery spaces in the eligible London boroughs. Only for organisations that John Lyon’s Charity funds now or has funded in the last three years.",
     "sourceUrl": "https://www.jlc.london/grants/charities/refurbishment-fund/",
-    "reviewedAt": "2026-12-04",
+    "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": "0106e3daad9876d123a841c6f39982aecd1153d34fa5736e54a14dd9d53055e5",
+    "sourceSha256": null,
     "conditions": {
       "amount": {
         "max": 30000,
@@ -829,26 +815,20 @@
       "focus": [
         "youth"
       ],
-      "toConfirm": "Requires current JLC funding or Open Programme support in the last three years. Check borough, total project cost, lease length and exclusions; schools cannot apply."
+      "toConfirm": "Requires current funding from John Lyon’s Charity, or funding from it in the last three years. The website has been rewritten since early December, so check the borough, total project cost, lease length and exclusions again."
     },
     "quotes": [
       {
-        "text": "This is a rolling application process with no deadlines."
+        "text": "Applications are considered on a rolling basis, approximately six times a year, with no fixed deadlines."
       },
       {
-        "text": "Proposals can be submitted at any time."
+        "text": "Small Grants: up to £10,000"
       },
       {
-        "text": "Refurbishment Small Grants – up to £10,000"
+        "text": "Main Grants: up to £30,000"
       },
       {
-        "text": "Refurbishment Main Grants – up to £30,000"
-      },
-      {
-        "text": "Organisations that have received funding from the Charity’s Open Programme in the past three years"
-      },
-      {
-        "text": "Schools are not eligible to apply to this Fund."
+        "text": "Organisations that are not currently funded by John Lyon’s Charity or have not received funding from us within the last three years"
       }
     ]
   },
