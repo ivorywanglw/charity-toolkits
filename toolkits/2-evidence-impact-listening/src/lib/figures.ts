@@ -40,7 +40,18 @@ export interface BreakdownFigure extends Common {
 	kind: 'breakdown';
 	measure: Measure;
 	sourceId: string;
+	/** Every cell in the breakdown. Groups share these out, and none is in two of them. */
 	cells: CellRef[];
+	/** Set when rows of the file are merged into the groups that a funder asks for. */
+	groups?: RowGroup[];
+}
+
+export interface RowGroup {
+	label: string;
+	/** Whole cells of the file, added together. None when the file cannot fill the group. */
+	cells: CellRef[];
+	/** Why there are none, or what the group leaves out. */
+	note?: string;
 }
 
 /** Two totals compared: “A as a percentage of B”, or “A minus B”. */
@@ -60,7 +71,7 @@ export interface Amount {
 
 export interface BreakdownRow {
 	label: string;
-	cell: CellRef;
+	cells: CellRef[];
 	reading: Reading;
 }
 
@@ -73,14 +84,18 @@ export function isProtected(figure: TotalFigure | BreakdownFigure): boolean {
 
 /** Returns what is wrong with a choice of cells, in words for the person, or null. */
 export function problemWith(
-	figure: Pick<TotalFigure | BreakdownFigure, 'kind' | 'measure' | 'cells'>,
+	figure: Pick<BreakdownFigure, 'measure' | 'cells' | 'groups'> & Pick<Figure, 'kind'>,
 	source: Source
 ): string | null {
-	const numbers = figure.cells.map((ref) => readAt(source, ref)).filter((r) => r.kind === 'number');
+	const numbersIn = (cells: CellRef[]) =>
+		cells.map((ref) => readAt(source, ref)).filter((r) => r.kind === 'number');
+	const numbers = numbersIn(figure.cells);
 	if (numbers.length === 0) return 'Choose at least one cell with a number in it.';
-	if (figure.kind === 'total' && numbers.length > 1) {
-		if (numbers.some((r) => r.unit === '%')) return 'Percentages cannot be added together.';
-		if (new Set(numbers.map((r) => r.unit)).size > 1) {
+	const sums =
+		figure.kind === 'total' ? [numbers] : (figure.groups ?? []).map((g) => numbersIn(g.cells));
+	for (const added of sums.filter((sum) => sum.length > 1)) {
+		if (added.some((r) => r.unit === '%')) return 'Percentages cannot be added together.';
+		if (new Set(added.map((r) => r.unit)).size > 1) {
 			return 'These cells mix pounds with other numbers, so they cannot be added together.';
 		}
 	}
@@ -96,7 +111,7 @@ export function isPair(figure: Figure): figure is PairFigure {
 	return figure.kind === 'share' || figure.kind === 'difference';
 }
 
-export function totalOf(figure: TotalFigure, source: Source): Amount {
+export function totalOf(figure: Pick<TotalFigure, 'cells'>, source: Source): Amount {
 	const numbers = figure.cells.map((ref) => readAt(source, ref)).filter((r) => r.kind === 'number');
 	return {
 		value: add(numbers.map((r) => r.value)),
@@ -109,21 +124,52 @@ export function numberCells(figure: TotalFigure | BreakdownFigure, source: Sourc
 	return figure.cells.filter((ref) => readAt(source, ref).kind === 'number');
 }
 
-export function breakdownRows(figure: BreakdownFigure, source: Source): BreakdownRow[] {
-	const acrossOneRow =
-		figure.cells.length > 1 && figure.cells.every((ref) => ref.row === figure.cells[0]!.row);
-	const inOneColumn = figure.cells.every((ref) => ref.col === figure.cells[0]!.col);
-	const nameOf = ({ row, col }: CellRef) => {
+/** What the file calls each of these cells: its row, its column, or both when they differ. */
+export function namesOf(cells: CellRef[], source: Source): string[] {
+	const acrossOneRow = cells.length > 1 && cells.every((ref) => ref.row === cells[0]!.row);
+	const inOneColumn = cells.every((ref) => ref.col === cells[0]!.col);
+	return cells.map(({ row, col }) => {
 		if (acrossOneRow) return heading(source, col);
 		return inOneColumn
 			? rowLabel(source, row)
 			: `${rowLabel(source, row)}, ${heading(source, col)}`;
-	};
-	return figure.cells.map((cell) => ({
-		label: nameOf(cell),
-		cell,
+	});
+}
+
+/** The cells behind each row of a breakdown. */
+export function rowCells({ cells, groups }: BreakdownFigure): CellRef[][] {
+	return groups ? groups.map((group) => group.cells) : cells.map((cell) => [cell]);
+}
+
+export function breakdownRows(figure: BreakdownFigure, source: Source): BreakdownRow[] {
+	if (figure.groups) {
+		return figure.groups.map(({ label, cells }) => ({
+			label,
+			cells,
+			reading: readTogether(cells, source)
+		}));
+	}
+	const names = namesOf(figure.cells, source);
+	return figure.cells.map((cell, i) => ({
+		label: names[i]!,
+		cells: [cell],
 		reading: readAt(source, cell)
 	}));
+}
+
+/** Reads merged cells as one. If the file hides one of them, nobody can say what they add up to. */
+function readTogether(cells: CellRef[], source: Source): Reading {
+	const kinds = cells.map((ref) => readAt(source, ref).kind);
+	if (kinds.includes('withheld')) return { kind: 'withheld' };
+	return kinds.includes('number')
+		? { kind: 'number', ...totalOf({ cells }, source) }
+		: { kind: 'blank' };
+}
+
+/** What a breakdown says where it has no number to show. */
+export function noNumber({ cells, reading }: BreakdownRow): string {
+	if (reading.kind === 'withheld') return 'Hidden in the file';
+	return cells.length > 0 ? 'Not recorded' : 'Not available';
 }
 
 export function format(amount: Amount, measure: Measure): string {
@@ -170,5 +216,25 @@ export function explain(figure: TotalFigure | BreakdownFigure, source: Source): 
 		const names = missing.map(cellName).join(', ');
 		notes.push(`There was no number in ${names}, which is not the same as zero`);
 	}
+	if (figure.kind === 'breakdown') notes.push(...explainGroups(figure, source));
 	return notes.join('. ');
+}
+
+/** Which rows of the file are in each group, wherever the name does not already say so. */
+function explainGroups({ cells, groups = [] }: BreakdownFigure, source: Source): string[] {
+	const names = new Map(namesOf(cells, source).map((name, i) => [cellName(cells[i]!), name]));
+	const merged = groups.flatMap(({ label, cells: parts }) => {
+		const from = parts.map((ref) => names.get(cellName(ref))!);
+		const isSame = from.length === 1 && from[0] === label;
+		return from.length > 0 && !isSame ? [`“${label}” is ${from.join(' + ')}`] : [];
+	});
+	// Several groups are often empty for the same reason.
+	const labels = new Map<string, string[]>();
+	for (const { label, note } of groups) {
+		if (note) labels.set(note, [...(labels.get(note) ?? []), `“${label}”`]);
+	}
+	const reasons = [...labels].map(
+		([note, which]) => `${which.join(', ')}: ${note.replace(/\.$/, '')}`
+	);
+	return [...merged, ...reasons];
 }

@@ -63,6 +63,7 @@
 {/if}
 
 <style>
+	details,
 	.sent {
 		margin-top: 1.5rem;
 	}

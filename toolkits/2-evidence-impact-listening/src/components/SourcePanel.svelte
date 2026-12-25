@@ -23,7 +23,7 @@
 	function hiddenCount(shown: Figure): number {
 		if (shown.kind !== 'breakdown') return app.withheld.has(shown.id) ? 1 : 0;
 		return breakdownRows(shown, app.source(shown.sourceId)).filter((row) =>
-			app.withheld.has(rowKey(shown, row.cell))
+			app.withheld.has(rowKey(shown, row.cells))
 		).length;
 	}
 </script>

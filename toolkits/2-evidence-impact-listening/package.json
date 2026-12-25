@@ -12,7 +12,8 @@
 		"format": "prettier --write .",
 		"lint": "prettier --check .",
 		"test": "vitest run",
-		"test:e2e": "playwright test"
+		"test:e2e": "playwright test",
+		"update:rates": "node --experimental-strip-types scripts/update-wage-rates.ts"
 	},
 	"engines": {
 		"node": ">=22.12"
