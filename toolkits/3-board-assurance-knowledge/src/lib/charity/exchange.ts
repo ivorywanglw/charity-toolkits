@@ -244,6 +244,36 @@ export function noteRepairs(copy: string, { exportLog, ...data }: SavedCharity):
 }
 
 /**
+ * The log to go on with after a restore. A copy may be older than this browser's last export, and
+ * then its log names records that have been replaced since. The browser's log goes on in that case,
+ * unless it belongs to another charity.
+ */
+export function followOn(copy: SavedCharity, browser: SavedCharity): ExportLog {
+	const [older, newer] = [copy.exportLog, browser.exportLog];
+	const documents = new Set([
+		...copy.items.map((item) => item.id),
+		...older.entries.map((entry) => entry.itemId)
+	]);
+	if (
+		(newer.exportedAt ?? '') <= (older.exportedAt ?? '') ||
+		!newer.entries.some((entry) => documents.has(entry.itemId))
+	)
+		return older;
+
+	const log = noteChanges(newer, factsIn(browser), factsIn(copy));
+	const known = new Map(log.entries.map((entry) => [entry.key, entry]));
+	const missing = older.entries.flatMap((entry) => {
+		if (known.has(entry.key)) return [];
+		// The browser forgets a planned review once it is done, except for the version that was done.
+		const done = known.get(`${entry.key}/done`)?.outline;
+		return done?.kind === 'chain_event' && done.commitment_id !== entry.id
+			? [{ ...entry, id: done.commitment_id, changed: true }]
+			: [entry];
+	});
+	return { ...log, entries: [...log.entries, ...missing] };
+}
+
+/**
  * An exported record is never edited. If it has changed since the last export, the new one points
  * back to it. If it has gone, an empty withdrawn one does. A planned review that was
  * carried out is followed by a completion instead, and is not sent again.
@@ -283,6 +313,8 @@ export function buildExchange(
 		const unchanged =
 			before &&
 			!before.changed &&
+			// A review can be undone by restoring an older copy, and then be done on another day.
+			JSON.stringify(before.outline) === JSON.stringify(outline) &&
 			before.state !== 'withdrawn' &&
 			(before.state === 'confirmed' || confirmedBy === null);
 		const entry: ExportLogEntry = unchanged
@@ -352,6 +384,6 @@ export function buildExchange(
 			],
 			records
 		},
-		log: { sourceId, entries }
+		log: { sourceId, exportedAt: timestamp, entries }
 	};
 }

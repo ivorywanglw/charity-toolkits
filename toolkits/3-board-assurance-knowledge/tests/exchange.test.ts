@@ -7,6 +7,7 @@ import {
 	buildExchange,
 	canExport,
 	factsIn,
+	followOn,
 	noteChanges,
 	noteRepairs,
 	type ExchangeRecord
@@ -33,13 +34,14 @@ function run(
 	data: CharityData,
 	/** The export before this one. The data was edited in between. */
 	last: { data: CharityData; log: ExportLog } = { data, log: EMPTY_LOG },
-	confirmedBy: string | null = 'Secretary'
+	confirmedBy: string | null = 'Secretary',
+	now = new Date(last.log.exportedAt ?? '2026-12-25T09:00:00Z').getTime() + 3_600_000
 ) {
 	let log = noteChanges(last.log, factsIn(last.data), factsIn(data));
 	// As the browser stores it between two exports.
 	log = parseExportLog(JSON.parse(JSON.stringify(log)));
 	const result = buildExchange(data, log, {
-		now: new Date('2026-12-25T10:00:00Z'),
+		now: new Date(now),
 		version: '0.1.0',
 		confirmedBy
 	});
@@ -276,6 +278,102 @@ describe('buildExchange', () => {
 				return text.replace(from, to);
 			};
 			expect(changedAfter(edit)).toEqual([true]);
+		});
+	});
+
+	describe('after a restore of a copy from before the last export', () => {
+		const old = item({ plannedMonth: '2027-02' });
+		const early = run(charity([old]));
+		const saved = ({ data, log }: ReturnType<typeof run>): SavedCharity => ({
+			...data,
+			exportLog: log
+		});
+		const copy = saved(early);
+
+		/** Edits and exports in this browser, restores the copy, and exports again. */
+		const thirdFile = (items: Item[], from = copy) => {
+			const second = run(charity(items), early);
+			const log = followOn(from, saved(second));
+			const third = run(from, { data: from, log });
+			return { second: second.file.records, third: third.file.records, log: third.log };
+		};
+		const idsOf = (records: ExchangeRecord[]) => records.map(({ id }) => id);
+
+		it('replaces the record in the second file, not the one in the first', () => {
+			const { second, third } = thirdFile([{ ...old, title: 'New title' }]);
+			expect(third.map((record) => record.supersedes)).toEqual(idsOf(second));
+			expect(third.every((record) => !idsOf(early.file.records).includes(record.id))).toBe(true);
+			expect(JSON.stringify(third)).not.toContain('New title');
+		});
+
+		it('repeats a record that did not change in between', () => {
+			const { second, third } = thirdFile([{ ...old, plannedMonth: '2027-03' }]);
+			expect(third.slice(0, 2)).toEqual(second.slice(0, 2));
+			expect(third[2]).toMatchObject({ supersedes: second[2]!.id, due_date: '2027-02-28' });
+		});
+
+		it('brings a withdrawn record back under a new id', () => {
+			const { second, third } = thirdFile([]);
+			expect(second.every((record) => record.state === 'withdrawn')).toBe(true);
+			expect(third.map((record) => record.supersedes)).toEqual(idsOf(second));
+			expect(third.every((record) => record.state === 'confirmed')).toBe(true);
+		});
+
+		it('withdraws the records of a document that the copy does not have', () => {
+			const { second, third } = thirdFile([old, item({ id: 'added' })]);
+			expect(third.slice(0, 3)).toEqual(second.slice(0, 3));
+			expect(third.slice(3)).toEqual([
+				expect.objectContaining({ state: 'withdrawn', supersedes: second[3]!.id }),
+				expect.objectContaining({ state: 'withdrawn', supersedes: second[4]!.id })
+			]);
+		});
+
+		it('follows on from a planned review that was changed and then carried out', () => {
+			const changed = run(charity([{ ...old, plannedMonth: '2027-03' }]), early);
+			const done = { ...old, plannedMonth: null, lastReviewedOn: '2026-12-20' };
+			const reviewedOn = (on: string) => ({
+				...done,
+				history: [{ on, outcome: 'updated' as const }]
+			});
+			const second = run(charity([reviewedOn('2026-12-20')]), changed);
+			const claim = ofKind(second, 'chain_event')[0]!;
+
+			const log = followOn(copy, saved(second));
+			const third = run(copy, { data: copy, log });
+			const [plan] = ofKind(third, 'commitment');
+			expect(plan).toMatchObject({ supersedes: ofKind(changed, 'commitment')[0]!.id });
+			expect(ofKind(third, 'chain_event')).toEqual([claim]);
+
+			// The same key as the earlier claim, but another date and another plan.
+			const fourth = run(charity([reviewedOn('2026-12-22')]), third);
+			expect(ofKind(fourth, 'chain_event')).toEqual([
+				expect.objectContaining({
+					supersedes: claim.id,
+					event_date: '2026-12-22',
+					commitment_id: plan!.id
+				})
+			]);
+		});
+
+		it('takes the history of the copy if this browser has none, an older one or another', () => {
+			const { log } = thirdFile([{ ...old, title: 'New title' }]);
+			const newer: SavedCharity = { ...copy, exportLog: log };
+			expect(followOn(newer, copy)).toEqual(log);
+			expect(followOn(copy, { ...copy, exportLog: EMPTY_LOG })).toEqual(copy.exportLog);
+			expect(followOn(copy, copy)).toEqual(copy.exportLog);
+			const other = run(
+				charity([item({ id: 'other' })]),
+				undefined,
+				'Secretary',
+				Date.parse('2027-01-01')
+			);
+			expect(followOn(copy, saved(other))).toEqual(copy.exportLog);
+		});
+
+		it('carries on with a copy that was saved before the first export', () => {
+			const unexported: SavedCharity = { ...copy, exportLog: EMPTY_LOG };
+			const { second, third } = thirdFile([old], unexported);
+			expect(third).toEqual(second);
 		});
 	});
 
