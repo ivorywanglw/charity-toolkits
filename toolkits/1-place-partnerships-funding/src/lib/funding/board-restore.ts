@@ -14,13 +14,20 @@ import {
 	type WithdrawnItem
 } from './board.ts';
 
-type Named = Pick<AppSettings, 'orgName' | 'orgNumber'>;
+type Owned = Board & { settings: Pick<AppSettings, 'orgName' | 'orgNumber'> };
 
-/** False when both say which charity they are for and it is not the same one. */
-export function sameCharity(a: Named, b: Named): boolean {
-	const key = a.orgNumber && b.orgNumber ? 'orgNumber' : 'orgName';
-	const [one, other] = [a, b].map((settings) => settings[key].trim().toLowerCase());
-	return !one || !other || one === other;
+const recordIds = ({ board, withdrawn }: Board) =>
+	[...board, ...withdrawn].flatMap(({ checks }) =>
+		Object.values(checks).flatMap((check) => [check.recordId, check.supersedes])
+	);
+
+/** Whether both are one charity's work. Records in common prove it when the name was corrected. */
+export function sameWork(a: Owned, b: Owned): boolean {
+	if (a.settings.orgNumber && b.settings.orgNumber)
+		return a.settings.orgNumber === b.settings.orgNumber;
+	const [one, other] = [a, b].map(({ settings }) => settings.orgName.trim().toLowerCase());
+	const known = new Set(recordIds(a));
+	return one === other || recordIds(b).some((id) => id !== null && known.has(id));
 }
 
 export function carryOn(copy: Board, here: Board, now: Date): Board {

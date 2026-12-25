@@ -62,8 +62,8 @@
 				here now, including your settings and project details: {describeWork(workspace.work)}.
 			</p>
 			<p>
-				If you saved a file of confirmed facts after that day on another computer, or before this
-				browser deleted your work, later files will not follow on from it.
+				If you saved a file of confirmed facts after this copy, and did so on another computer or
+				before this browser lost or replaced your work, later files will not follow on from it.
 			</p>
 			<div class="actions">
 				<button type="button" onclick={restore}>Replace with this copy</button>

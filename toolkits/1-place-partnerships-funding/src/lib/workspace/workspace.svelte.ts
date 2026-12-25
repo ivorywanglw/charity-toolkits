@@ -17,7 +17,7 @@ import {
 	type WithdrawnItem
 } from '#lib/funding/board.js';
 import { markExported } from '#lib/funding/board-exchange.js';
-import { carryOn, sameCharity } from '#lib/funding/board-restore.js';
+import { carryOn, sameWork } from '#lib/funding/board-restore.js';
 import { parseProject, type SavedProject } from '#lib/funding/project.js';
 import type { PeerSearch } from '#lib/server/charity.js';
 import { parseWork, type Work } from './copy.js';
@@ -195,7 +195,7 @@ class Workspace {
 
 	/** Puts a copy in place of what is here. False, with nothing changed, when it does not fit. */
 	restore(copy: Work): boolean {
-		const work = sameCharity(copy.settings, this.settings)
+		const work = sameWork(copy, this.work)
 			? { ...copy, ...carryOn(copy, this.work, new Date()) }
 			: copy;
 		const next = Object.entries({ ...KEYS, settings: SETTINGS_KEY }).map(

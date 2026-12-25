@@ -10,7 +10,7 @@ import {
 	type BoardItem
 } from './board.ts';
 import { boardExchange, markExported } from './board-exchange.ts';
-import { carryOn, sameCharity } from './board-restore.ts';
+import { carryOn, sameWork } from './board-restore.ts';
 
 const at = (hour: number) => new Date(Date.UTC(2026, 11, 25, hour));
 const programme = (id: string) =>
@@ -151,11 +151,26 @@ describe('restoring a copy that is ahead of this browser', () => {
 	});
 });
 
-it('tells two charities apart only when both are named', () => {
-	const elm = { orgName: 'Elm Trust', orgNumber: '1000001' };
-	expect(sameCharity(elm, { orgName: 'Elm Centre', orgNumber: '1000001' })).toBe(true);
-	expect(sameCharity(elm, { orgName: 'Elm Trust', orgNumber: '1000002' })).toBe(false);
-	expect(sameCharity(elm, { orgName: 'elm trust ', orgNumber: '' })).toBe(true);
-	expect(sameCharity(elm, { orgName: 'Oak Trust', orgNumber: '' })).toBe(false);
-	expect(sameCharity(elm, { orgName: '', orgNumber: '' })).toBe(true);
+describe('sameWork', () => {
+	const named = (orgName: string, orgNumber = '', item = says(programme('one'), 'Open.', 1)) => ({
+		settings: { orgName, orgNumber },
+		...board(item)
+	});
+
+	it('goes by the charity number, then by the name', () => {
+		expect(sameWork(named('Elm Trust', '1'), named('Elm Centre', '1'))).toBe(true);
+		expect(sameWork(named('Elm Trust', '1'), named('Elm Trust', '2'))).toBe(false);
+		expect(sameWork(named('Elm Trust', '1'), named('elm trust '))).toBe(true);
+		expect(sameWork(named(''), named(''))).toBe(true);
+		expect(sameWork(named('Elm Trust'), named('Oak Trust'))).toBe(false);
+		expect(sameWork(named(''), named('Oak Trust'))).toBe(false);
+	});
+
+	it('knows its own records after the charity corrected its name', () => {
+		const item = markExported([says(programme('one'), 'Open.', 1)], 'Trustee', at(2))[0];
+		const copy = named('Elm Trust', '', item);
+		expect(sameWork(copy, named('The Elm Trust', '', says(item, 'Changed.', 3)))).toBe(true);
+		const removed = { ...named('The Elm Trust'), ...remove(copy, 3) };
+		expect(sameWork(copy, removed)).toBe(true);
+	});
 });

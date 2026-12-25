@@ -18,4 +18,4 @@
 - Toolkit 1 is gaining saved copies in [pull request 46](https://github.com/ivorywanglw/charity-toolkits/pull/46). Check it too.
 - Toolkit 2 keeps its work only in a file, so it cannot know about a newer one. It is not part of this ticket.
 - Not urgent: nothing reads the files yet. Do it before anything does.
-- Toolkit 1 had the fault too, shown by failing tests, and is fixed in `src/lib/funding/board-restore.ts`. Each answer now remembers when a file last carried it. If this browser saved a file later than the copy did, the copy's words come back under IDs that follow on from that file, unless the copy names another charity. The criteria above for Toolkits 3 and 4 stay open.
+- Toolkit 1 had the fault too, shown by failing tests, and is fixed in `src/lib/funding/board-restore.ts`. Each answer now remembers when a file last carried it. If this browser saved a file later than the copy did, the copy's words come back under IDs that follow on from that file, unless the copy holds another charity's work. A file that Toolkit 1 saved before this fix has no such time, so the rule starts with the next file. The criteria above for Toolkits 3 and 4 stay open.

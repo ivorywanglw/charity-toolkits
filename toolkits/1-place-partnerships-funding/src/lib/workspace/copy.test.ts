@@ -153,7 +153,12 @@ describe('restoring', () => {
 		expect(open).toMatchObject({ quote: yes.quote, supersedes: last });
 		expect(workspace.settings).toEqual(work.settings);
 
-		const other = { ...work, settings: { ...work.settings, orgName: 'Oak Trust' } };
+		const other = {
+			...work,
+			settings: { ...work.settings, orgName: 'Oak Trust' },
+			board: [exported('three')],
+			withdrawn: []
+		};
 		workspace.restore(other);
 		expect(workspace.work).toEqual(other);
 	});
