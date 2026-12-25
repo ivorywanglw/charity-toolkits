@@ -46,6 +46,12 @@ describe('totals a reader can recognise by adding up', () => {
 		}
 	});
 
+	it('is not misled by a row that matches the hidden rows’ total by chance', () => {
+		// 8 could also be the sum of the hidden rows, and that guess would make the hidden ones 8.
+		const table = source('Area,People\nEast,<5\nWest,8\nNorth,<5\nTotal,11');
+		expect(hidden([table], [total('All', 'B5'), total('West', 'B3')])).not.toEqual([]);
+	});
+
 	it('protects a two-way table shown in two halves', () => {
 		const table = source('Area,Women,Men,Total\nNorth,20,3,23\nSouth,30,25,55\nTotal,50,28,78');
 		expect(hidden([table], [breakdown('All', 'D2:D3'), breakdown('Women', 'B2:B3')])).not.toEqual(
