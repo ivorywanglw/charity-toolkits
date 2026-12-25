@@ -19,7 +19,8 @@ const prov = (source_id: string, resolution: string) => ({
 	publisher: 'Publisher',
 	source_url: `https://example.org/${source_id}`,
 	licence: 'OGL-UK-3.0',
-	attribution: 'Contains public sector information licensed under the Open Government Licence v3.0.',
+	attribution:
+		'Contains public sector information licensed under the Open Government Licence v3.0.',
 	retrieved_at: '2026-12-04',
 	as_of: '2025-01-01',
 	period: 'Census Day, 21 March 2021',
@@ -47,11 +48,18 @@ const FIXTURE: Record<string, unknown> = {
 				higher_is_worse: true,
 				theme: 'health_disability_care',
 				counts: 'What it counts.',
-		why: 'Why it is here.',
+				why: 'Why it is here.',
 				period: '2021-03-21',
 				source_id: 'ons-census21-ts037',
 				levels: [
-					{ level: 'lsoa', basis: 'published', file: 'census21_bad_health.lsoa.json', source_id: 'ons-census21-ts037', area_count: 3, area_vintage: 'LSOA 2021' },
+					{
+						level: 'lsoa',
+						basis: 'published',
+						file: 'census21_bad_health.lsoa.json',
+						source_id: 'ons-census21-ts037',
+						area_count: 3,
+						area_vintage: 'LSOA 2021'
+					},
 					{
 						level: 'borough',
 						basis: 'derived',
@@ -76,12 +84,27 @@ const FIXTURE: Record<string, unknown> = {
 				higher_is_worse: true,
 				theme: 'income_poverty',
 				counts: 'What it counts.',
-		why: 'Why it is here.',
+				why: 'Why it is here.',
 				period: 'FYE 2025',
 				source_id: 'dwp-cilif-fye2025',
 				levels: [
-					{ level: 'ward', basis: 'published', file: 'dwp_cilif_rel_bhc.ward.json', source_id: 'dwp-cilif-fye2025', area_count: 4, area_vintage: 'Electoral ward May 2024 (WD24)' },
-					{ level: 'borough', basis: 'published', file: 'dwp_cilif_rel_bhc.borough.json', source_id: 'dwp-cilif-fye2025', area_count: 1, area_vintage: 'Local authority April 2023', method: 'Official local-authority figure.' }
+					{
+						level: 'ward',
+						basis: 'published',
+						file: 'dwp_cilif_rel_bhc.ward.json',
+						source_id: 'dwp-cilif-fye2025',
+						area_count: 4,
+						area_vintage: 'Electoral ward May 2024 (WD24)'
+					},
+					{
+						level: 'borough',
+						basis: 'published',
+						file: 'dwp_cilif_rel_bhc.borough.json',
+						source_id: 'dwp-cilif-fye2025',
+						area_count: 1,
+						area_vintage: 'Local authority April 2023',
+						method: 'Official local-authority figure.'
+					}
 				]
 			},
 			{
@@ -95,10 +118,19 @@ const FIXTURE: Record<string, unknown> = {
 				higher_is_worse: false,
 				theme: 'deprivation_index',
 				counts: 'What it counts.',
-		why: 'Why it is here.',
+				why: 'Why it is here.',
 				period: 'IoD2025',
 				source_id: 'mhclg-iod2025-lsoa',
-				levels: [{ level: 'lsoa', basis: 'published', file: 'imd25_imd_rank.lsoa.json', source_id: 'mhclg-iod2025-lsoa', area_count: 1, area_vintage: 'LSOA 2021' }]
+				levels: [
+					{
+						level: 'lsoa',
+						basis: 'published',
+						file: 'imd25_imd_rank.lsoa.json',
+						source_id: 'mhclg-iod2025-lsoa',
+						area_count: 1,
+						area_vintage: 'LSOA 2021'
+					}
+				]
 			}
 		]
 	},
@@ -112,7 +144,11 @@ const FIXTURE: Record<string, unknown> = {
 		level: 'lsoa',
 		basis: 'published',
 		columns: ['numerator', 'denominator', 'value'],
-		values: { E01000001: [12, 1473, 0.008147], E01000002: [0, 1384, 0], E01000003: [7, 1500, 0.004667] },
+		values: {
+			E01000001: [12, 1473, 0.008147],
+			E01000002: [0, 1384, 0],
+			E01000003: [7, 1500, 0.004667]
+		},
 		suppressed: [],
 		flags: {},
 		flag_meanings: {}
@@ -175,7 +211,10 @@ function fakeFetch(files: Record<string, unknown> = FIXTURE) {
 		calls.push(url);
 		const name = url.startsWith(`${INDICATORS_BASE}/`) ? url.slice(INDICATORS_BASE.length + 1) : '';
 		if (!(name in files)) return new Response('not found', { status: 404 });
-		return new Response(JSON.stringify(files[name]), { status: 200, headers: { 'content-type': 'application/json' } });
+		return new Response(JSON.stringify(files[name]), {
+			status: 200,
+			headers: { 'content-type': 'application/json' }
+		});
 	});
 	return { fetchFn: fn as unknown as typeof fetch, calls };
 }
@@ -197,9 +236,20 @@ describe('registry', () => {
 	it('lists indicators and themes with their metadata', async () => {
 		const { fetchFn } = fakeFetch();
 		const list = await listIndicators(fetchFn);
-		expect(list.map((i) => i.id)).toEqual(['census21_bad_health', 'dwp_cilif_rel_bhc', 'imd25_imd_rank']);
-		expect(list[0]).toMatchObject({ native_resolution: 'lsoa', evidence_type: 'survey_estimate', multiplier: 1 });
-		expect((await listThemes(fetchFn)).map((t) => t.id)).toEqual(['health_disability_care', 'income_poverty']);
+		expect(list.map((i) => i.id)).toEqual([
+			'census21_bad_health',
+			'dwp_cilif_rel_bhc',
+			'imd25_imd_rank'
+		]);
+		expect(list[0]).toMatchObject({
+			native_resolution: 'lsoa',
+			evidence_type: 'survey_estimate',
+			multiplier: 1
+		});
+		expect((await listThemes(fetchFn)).map((t) => t.id)).toEqual([
+			'health_disability_care',
+			'income_poverty'
+		]);
 		expect(await getIndicatorMeta('nope', fetchFn)).toBeNull();
 	});
 
@@ -226,7 +276,11 @@ describe('getIndicator', () => {
 		expect(data.values.E01000002).toEqual({ numerator: 0, denominator: 1384, value: 0 });
 		expect(areaStatus(data, 'E01000002')).toBe('available');
 		expect(data.meta).toMatchObject({ level: 'lsoa', basis: 'published', derived: false });
-		expect(data.meta.provenance).toMatchObject({ source_id: 'ons-census21-ts037', resolution: 'LSOA 2021', method: 'Source method.' });
+		expect(data.meta.provenance).toMatchObject({
+			source_id: 'ons-census21-ts037',
+			resolution: 'LSOA 2021',
+			method: 'Source method.'
+		});
 	});
 
 	it('keeps suppressed and missing values null and distinct from zero and from absent areas', async () => {
@@ -269,7 +323,9 @@ describe('getIndicator', () => {
 	it('rejects an unknown indicator, an unpublished level and a missing provenance source', async () => {
 		const { fetchFn } = fakeFetch();
 		await expect(getIndicator('unknown', 'lsoa', fetchFn)).rejects.toThrow(/Unknown indicator/);
-		await expect(getIndicator('imd25_imd_rank', 'borough', fetchFn)).rejects.toThrow(/available: lsoa/);
+		await expect(getIndicator('imd25_imd_rank', 'borough', fetchFn)).rejects.toThrow(
+			/available: lsoa/
+		);
 		await expect(getIndicator('imd25_imd_rank', 'lsoa', fetchFn)).rejects.toThrow(/No provenance/);
 	});
 
@@ -285,7 +341,9 @@ describe('getIndicator', () => {
 		expect(calls.every((u) => u.startsWith('/place/data/indicators/'))).toBe(true);
 
 		clearIndicatorCache();
-		const failing = fakeFetch(Object.fromEntries(Object.entries(FIXTURE).filter(([k]) => k !== 'registry.json')));
+		const failing = fakeFetch(
+			Object.fromEntries(Object.entries(FIXTURE).filter(([k]) => k !== 'registry.json'))
+		);
 		await expect(listIndicators(failing.fetchFn)).rejects.toThrow(/HTTP 404/);
 		const ok = fakeFetch();
 		expect(await listIndicators(ok.fetchFn)).toHaveLength(3);
@@ -305,5 +363,4 @@ describe('areas and language detail', () => {
 		expect(wards.E05009288).toEqual({ name: 'Aldersgate', borough_code: 'E09000001' });
 		await expect(listAreas('msoa', fetchFn)).rejects.toThrow(/HTTP 404/);
 	});
-
 });

@@ -52,14 +52,18 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="shell">
 	<header class="site-header">
-		<a class="site-name" href="/"><img class="site-mark" src={mark} alt="" />Place, Partnerships &amp; Funding</a>
+		<a class="site-name" href="/">
+			<img class="site-mark" src={mark} alt="" />Place, Partnerships &amp; Funding
+		</a>
 		<nav class="site-nav" aria-label="Views">
 			{#each views as view}
 				<a
 					href="{view.path}{shared}"
 					aria-current={page.url.pathname === view.path ? 'page' : undefined}
 				>
-					{view.label}{#if view.count}<span class="count"><span class="sr-only">, shortlisted: </span>{view.count}</span>{/if}
+					{view.label}{#if view.count}<span class="count">
+							<span class="sr-only">, shortlisted: </span>{view.count}
+						</span>{/if}
 				</a>
 			{/each}
 		</nav>
@@ -72,8 +76,8 @@
 						<div>
 							<h1>Rule out the wrong funders first</h1>
 							<p class="lead">
-								Tell us what you need funded. We compare it with each programme’s published rules, show
-								which rule fails, and leave the rest for you to verify.
+								Tell us what you need funded. We compare it with each programme’s published rules,
+								show which rule fails, and leave the rest for you to verify.
 							</p>
 						</div>
 						<img class="hero-art" src={art} alt="" width="360" height="260" />
@@ -95,10 +99,17 @@
 		{/if}
 	</main>
 	<footer class="muted">
-		<span>Built on public charity data. Your shortlist and funding board stay in this browser.</span>
+		<span>
+			Built on public charity data. Your shortlist and funding board stay in this browser.
+		</span>
 		<span>
 			<a href="/sources">Sources and licences</a> ·
-			<a href="https://github.com/ivorywanglw/charity-toolkits/tree/main/toolkits/1-place-partnerships-funding">Source code (AGPL-3.0)</a> ·
+			<a
+				href="https://github.com/ivorywanglw/charity-toolkits/tree/main/toolkits/1-place-partnerships-funding"
+			>
+				Source code (AGPL-3.0)
+			</a>
+			·
 			<a href="/settings">Settings</a>
 		</span>
 	</footer>

@@ -8,7 +8,9 @@
 
 	let tablesOpen = $state<string[]>([]);
 	const toggleTable = (id: string) =>
-		(tablesOpen = tablesOpen.includes(id) ? tablesOpen.filter((t) => t !== id) : [...tablesOpen, id]);
+		(tablesOpen = tablesOpen.includes(id)
+			? tablesOpen.filter((t) => t !== id)
+			: [...tablesOpen, id]);
 
 	function legendFor(layer: PlaceLayer): LegendItem[] {
 		if (layer.legend?.length) return layer.legend;
@@ -45,7 +47,12 @@
 			{/if}
 			<div class="foot">
 				<ProvenanceNote provenance={layer.provenance} />
-				<button type="button" class="linkish" aria-expanded={open} onclick={() => toggleTable(layer.id)}>
+				<button
+					type="button"
+					class="linkish"
+					aria-expanded={open}
+					onclick={() => toggleTable(layer.id)}
+				>
 					{open ? 'Hide table' : 'Show as a table'}<span class="sr-only">: {layer.title}</span>
 				</button>
 			</div>

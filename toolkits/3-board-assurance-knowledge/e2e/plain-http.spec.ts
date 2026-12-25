@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 /** Browsers trust localhost as if it had HTTPS, so this gives the same server another name. */
-const SITE = 'http://board.test:4173';
+const SITE = 'http://board.test';
 
-test.use({ launchOptions: { args: ['--host-resolver-rules=MAP board.test localhost'] } });
-
-test('works on a host without HTTPS, and lets nothing out', async ({ page }) => {
+test('works on a host without HTTPS, and lets nothing out', async ({ page, baseURL }) => {
+	await page.route(`${SITE}/**`, async (route) => {
+		const url = route.request().url().replace(SITE, baseURL!);
+		await route.fulfill({ response: await route.fetch({ url }) });
+	});
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 	for (const path of [
@@ -16,7 +18,8 @@ test('works on a host without HTTPS, and lets nothing out', async ({ page }) => 
 		'/charity/',
 		'/about/'
 	]) {
-		await page.goto(SITE + path);
+		// Leaving before the scripts arrive makes a browser report the cancelled ones as errors.
+		await page.goto(SITE + path, { waitUntil: 'networkidle' });
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	}
 	expect(await page.evaluate(() => window.isSecureContext)).toBe(false);

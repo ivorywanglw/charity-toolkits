@@ -8,7 +8,13 @@ import type { PlaceContext, PlaceLayer, SelectedArea } from './types.js';
 class PlaceState {
 	/** Layers that are switched on. */
 	active = $state<LayerId[]>([...DEFAULT_LAYERS]);
-	context = $state<PlaceContext>({ focus: null, peers: [], origin: null, purpose: '', radiusKm: null });
+	context = $state<PlaceContext>({
+		focus: null,
+		peers: [],
+		origin: null,
+		purpose: '',
+		radiusKm: null
+	});
 	selectedArea = $state<SelectedArea | null>(null);
 	/** Small string parameters mirrored in the URL as `p.<key>=<value>` (e.g. indicator id). */
 	params = $state<Record<string, string>>({});
@@ -47,11 +53,15 @@ class PlaceState {
 	}
 
 	toggleActive(id: LayerId) {
-		this.active = this.active.includes(id) ? this.active.filter((a) => a !== id) : [...this.active, id];
+		this.active = this.active.includes(id)
+			? this.active.filter((a) => a !== id)
+			: [...this.active, id];
 	}
 
 	toggleLayer(id: string) {
-		this.hidden = this.hidden.includes(id) ? this.hidden.filter((h) => h !== id) : [...this.hidden, id];
+		this.hidden = this.hidden.includes(id)
+			? this.hidden.filter((h) => h !== id)
+			: [...this.hidden, id];
 	}
 }
 

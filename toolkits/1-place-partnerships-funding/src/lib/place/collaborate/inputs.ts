@@ -19,7 +19,12 @@ import {
 	type CharityProfile,
 	type SharedTrusteeMethod
 } from '#lib/place/real/charities.js';
-import { areaStatus, getIndicator, type AreaValueStatus, type IndicatorData } from '#lib/place/real/indicators.js';
+import {
+	areaStatus,
+	getIndicator,
+	type AreaValueStatus,
+	type IndicatorData
+} from '#lib/place/real/indicators.js';
 import {
 	commonFunders as loadCommonFunders,
 	provenance as fundersProvenance
@@ -43,8 +48,9 @@ const BOROUGH_NAME = new Map(LONDON_BOROUGHS.map((b) => [b.code, b.name]));
 const LONDON_CODES = new Set(BOROUGH_NAME.keys());
 const boroughName = (code: string) => BOROUGH_NAME.get(code) ?? code;
 
-const uniqueBySource = (list: Provenance[]) =>
-	[...new Map(list.map((p) => [p.source_id, p])).values()];
+const uniqueBySource = (list: Provenance[]) => [
+	...new Map(list.map((p) => [p.source_id, p])).values()
+];
 
 // ------------------------------------------------------------------ declared boroughs
 
@@ -52,9 +58,14 @@ const uniqueBySource = (list: Provenance[]) =>
  * London boroughs a charity declares in its area of operation. "Throughout London" covers every
  * borough. The registered address is never used.
  */
-export function declaredBoroughs(profile: CharityProfile): { codes: string[]; throughoutLondon: boolean } {
+export function declaredBoroughs(profile: CharityProfile): {
+	codes: string[];
+	throughoutLondon: boolean;
+} {
 	const throughoutLondon = profile.throughout_london === true;
-	const codes = throughoutLondon ? [...LONDON_CODES] : profile.areas.filter((c) => LONDON_CODES.has(c));
+	const codes = throughoutLondon
+		? [...LONDON_CODES]
+		: profile.areas.filter((c) => LONDON_CODES.has(c));
 	return { codes: [...new Set(codes)].sort(), throughoutLondon };
 }
 
@@ -70,12 +81,18 @@ function shared(a: CharityProfile, b: CharityProfile) {
 }
 
 async function profiles(a: Pair, b: Pair, fetchFn: Fetch) {
-	const [pa, pb] = await Promise.all([getCharityProfile(a.number, fetchFn), getCharityProfile(b.number, fetchFn)]);
+	const [pa, pb] = await Promise.all([
+		getCharityProfile(a.number, fetchFn),
+		getCharityProfile(b.number, fetchFn)
+	]);
 	const missing = [!pa ? a : null, !pb ? b : null].filter((x): x is Pair => x !== null);
 	return { pa, pb, missing };
 }
 
-async function registerProvenance(fetchFn: Fetch, ids: (id: string) => boolean): Promise<Provenance[]> {
+async function registerProvenance(
+	fetchFn: Fetch,
+	ids: (id: string) => boolean
+): Promise<Provenance[]> {
 	try {
 		return (await charitiesProvenance(fetchFn)).filter((p) => ids(p.source_id));
 	} catch {
@@ -94,14 +111,16 @@ export function tercileOf(
 	higherIsWorse: boolean
 ): { tercile: Tercile; position: number; of: number } | null {
 	const available = Object.entries(values).filter(
-		(e): e is [string, number] => LONDON_CODES.has(e[0]) && typeof e[1] === 'number' && Number.isFinite(e[1])
+		(e): e is [string, number] =>
+			LONDON_CODES.has(e[0]) && typeof e[1] === 'number' && Number.isFinite(e[1])
 	);
 	const own = available.find(([c]) => c === code)?.[1];
 	if (own === undefined) return null;
 	const worse = (v: number) => (higherIsWorse ? v > own : v < own);
 	const position = 1 + available.filter(([, v]) => worse(v)).length;
 	const of = available.length;
-	const tercile: Tercile = position <= of / 3 ? 'top' : position <= (2 * of) / 3 ? 'middle' : 'bottom';
+	const tercile: Tercile =
+		position <= of / 3 ? 'top' : position <= (2 * of) / 3 ? 'middle' : 'bottom';
 	return { tercile, position, of };
 }
 
@@ -128,8 +147,7 @@ type NeedBase = {
 };
 
 export type CommunityNeedInput =
-	| (NeedBase & { level: NeedLevel })
-	| (NeedBase & { level: null; reason: string });
+	(NeedBase & { level: NeedLevel }) | (NeedBase & { level: null; reason: string });
 
 export const NEED_METHOD =
 	'Method: for each borough both charities declare, each need indicator mapped to their UK-CAT categories ' +
@@ -143,13 +161,21 @@ function formatValue(v: number, unit: string): string {
 	return Number.isInteger(v) ? v.toLocaleString('en-GB') : v.toFixed(3);
 }
 
-const TERCILE_TEXT: Record<Tercile, string> = { top: 'top third', middle: 'middle third', bottom: 'bottom third' };
+const TERCILE_TEXT: Record<Tercile, string> = {
+	top: 'top third',
+	middle: 'middle third',
+	bottom: 'bottom third'
+};
 
 /**
  * Input for the "Community needs alignment" criterion, from real indicators in the boroughs both
  * charities declare. Never a score; `level: null` (with a reason) when the data cannot support a level.
  */
-export async function communityNeed(focus: Pair, partner: Pair, fetchFn: Fetch = fetch): Promise<CommunityNeedInput> {
+export async function communityNeed(
+	focus: Pair,
+	partner: Pair,
+	fetchFn: Fetch = fetch
+): Promise<CommunityNeedInput> {
 	const evidence = [NEED_METHOD];
 	const empty = { criterion: 'need' as const, sharedBoroughs: [], lookups: [] };
 
@@ -169,7 +195,13 @@ export async function communityNeed(focus: Pair, partner: Pair, fetchFn: Fetch =
 		pa = p.pa!;
 		pb = p.pb!;
 	} catch (e) {
-		return { ...empty, level: null, reason: `Could not load the charity register extract: ${(e as Error).message}`, evidence, provenance: [] };
+		return {
+			...empty,
+			level: null,
+			reason: `Could not load the charity register extract: ${(e as Error).message}`,
+			evidence,
+			provenance: []
+		};
 	}
 
 	const regProv = await registerProvenance(fetchFn, isRegisterOrUkcat);
@@ -211,15 +243,26 @@ export async function communityNeed(focus: Pair, partner: Pair, fetchFn: Fetch =
 		for (const code of codes) {
 			const base = { borough: code, boroughName: boroughName(code), indicatorId: id };
 			if (!data) {
-				lookups.push({ ...base, label: id, status: 'not_loaded', value: null, tercile: null, position: null, of: null });
+				lookups.push({
+					...base,
+					label: id,
+					status: 'not_loaded',
+					value: null,
+					tercile: null,
+					position: null,
+					of: null
+				});
 				evidence.push(`${boroughName(code)}: indicator ${id} could not be loaded.`);
 				continue;
 			}
 			const status = areaStatus(data, code);
 			const direction = data.meta.indicator.higher_is_worse;
 			const value = data.values[code]?.value ?? null;
-			const flat = Object.fromEntries(Object.entries(data.values).map(([c, v]) => [c, v?.value ?? null]));
-			const t = status === 'available' && direction !== null ? tercileOf(code, flat, direction) : null;
+			const flat = Object.fromEntries(
+				Object.entries(data.values).map(([c, v]) => [c, v?.value ?? null])
+			);
+			const t =
+				status === 'available' && direction !== null ? tercileOf(code, flat, direction) : null;
 			lookups.push({
 				...base,
 				label: data.meta.label,
@@ -241,12 +284,25 @@ export async function communityNeed(focus: Pair, partner: Pair, fetchFn: Fetch =
 
 	const assessed = lookups.filter((l) => l.tercile !== null);
 	const partial = assessed.length < lookups.length;
-	const result = { criterion: 'need' as const, evidence, provenance: uniqueBySource(provenance), sharedBoroughs: codes, lookups };
+	const result = {
+		criterion: 'need' as const,
+		evidence,
+		provenance: uniqueBySource(provenance),
+		sharedBoroughs: codes,
+		lookups
+	};
 	if (!assessed.length)
-		return { ...result, level: null, reason: 'No value is available for the mapped indicators in the shared boroughs.' };
+		return {
+			...result,
+			level: null,
+			reason: 'No value is available for the mapped indicators in the shared boroughs.'
+		};
 	if (assessed.some((l) => l.tercile === 'top')) return { ...result, level: 1 };
 	if (assessed.some((l) => l.tercile === 'middle') || partial) {
-		if (partial) evidence.push('Some values are missing, so the level is at most Partial unless a top-third value is found.');
+		if (partial)
+			evidence.push(
+				'Some values are missing, so the level is at most Partial unless a top-third value is found.'
+			);
 		return { ...result, level: 0.5 };
 	}
 	return { ...result, level: 0 };
@@ -263,7 +319,11 @@ export type SharedBoroughsFact = {
 };
 
 /** Boroughs both charities declare (documented, from the register's area of operation). Null without profiles. */
-export async function sharedBoroughs(a: Pair, b: Pair, fetchFn: Fetch = fetch): Promise<SharedBoroughsFact | null> {
+export async function sharedBoroughs(
+	a: Pair,
+	b: Pair,
+	fetchFn: Fetch = fetch
+): Promise<SharedBoroughsFact | null> {
 	const { pa, pb, missing } = await profiles(a, b, fetchFn);
 	if (missing.length || !pa || !pb) return null;
 	const { codes, notes } = shared(pa, pb);
@@ -272,7 +332,9 @@ export async function sharedBoroughs(a: Pair, b: Pair, fetchFn: Fetch = fetch): 
 		status: 'documented',
 		boroughs: codes.map((code) => ({ code, name: boroughName(code) })),
 		evidence: [
-			codes.length ? `Both declare ${codes.map(boroughName).join(', ')}.` : 'No London borough declared by both.',
+			codes.length
+				? `Both declare ${codes.map(boroughName).join(', ')}.`
+				: 'No London borough declared by both.',
 			...notes
 		].join(' '),
 		provenance: await registerProvenance(fetchFn, (id) => id.startsWith('ccew-register'))
@@ -282,7 +344,12 @@ export async function sharedBoroughs(a: Pair, b: Pair, fetchFn: Fetch = fetch): 
 export type CommonFundersFact = {
 	kind: 'common_funders';
 	status: 'documented';
-	funders: { funderId: string; funderName: string | null; grantsFocus: number; grantsPartner: number }[];
+	funders: {
+		funderId: string;
+		funderName: string | null;
+		grantsFocus: number;
+		grantsPartner: number;
+	}[];
 	evidence: string;
 	provenance: Provenance[];
 };
@@ -334,7 +401,11 @@ export type SharedTrusteeFact = {
  * Shared-trustee counts between two charities, one fact per matching method. Counts only: no
  * names or IDs of people are read or returned. [] when none; null without a profile.
  */
-export async function sharedTrusteeCount(a: Pair, b: Pair, fetchFn: Fetch = fetch): Promise<SharedTrusteeFact[] | null> {
+export async function sharedTrusteeCount(
+	a: Pair,
+	b: Pair,
+	fetchFn: Fetch = fetch
+): Promise<SharedTrusteeFact[] | null> {
 	const { pa, pb, missing } = await profiles(a, b, fetchFn);
 	if (missing.length || !pa || !pb) return null;
 	const links =
@@ -390,7 +461,10 @@ export async function nearbyServices(
 	opts: { near?: { lat: number; lng: number }; radiusKm?: number; minConfidence?: number } = {}
 ): Promise<NearbyServicesFact | null> {
 	const { near, radiusKm = 3, minConfidence = 0.6 } = opts;
-	const matches = await getServicesByOrganisation({ name: partner.name, website: partner.website ?? null }, fetchFn);
+	const matches = await getServicesByOrganisation(
+		{ name: partner.name, website: partner.website ?? null },
+		fetchFn
+	);
 	const best = matches.find((m) => m.confidence >= minConfidence);
 	if (!best) return null;
 	let services: ServiceSummary[] = best.services.map((s) => ({
@@ -402,7 +476,9 @@ export async function nearbyServices(
 		schedule: s.schedule_summary,
 		url: s.url,
 		distanceKm:
-			near && s.lat !== null && s.lng !== null ? Math.round(distanceKm(near.lat, near.lng, s.lat, s.lng) * 10) / 10 : null
+			near && s.lat !== null && s.lng !== null
+				? Math.round(distanceKm(near.lat, near.lng, s.lat, s.lng) * 10) / 10
+				: null
 	}));
 	if (near) {
 		services = services
@@ -412,7 +488,9 @@ export async function nearbyServices(
 	}
 	let provenance: Provenance[] = [];
 	try {
-		provenance = (await servicesProvenance(fetchFn)).filter((p) => p.evidence_type === 'directory_listing');
+		provenance = (await servicesProvenance(fetchFn)).filter(
+			(p) => p.evidence_type === 'directory_listing'
+		);
 	} catch {
 		/* provenance is optional for the fact itself */
 	}

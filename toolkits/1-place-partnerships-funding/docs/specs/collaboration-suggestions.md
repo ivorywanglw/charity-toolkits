@@ -10,7 +10,7 @@ Peer search finds charities that look like yours, with the same purpose, size an
 
 ## Idea
 
-A **Collaborate** panel in the workspace. For a focus charity it lists other London charities worth talking to, grouped by *why* they could fit. Every suggestion shows the evidence behind it. There is no single collaboration score and no ranked league table, matching the Place rule for expansion candidates: suggestions are "worth investigating further", never a verdict.
+A **Collaborate** panel in the workspace. For a focus charity it lists other London charities worth talking to, grouped by _why_ they could fit. Every suggestion shows the evidence behind it. There is no single collaboration score and no ranked league table, matching the Place rule for expansion candidates: suggestions are "worth investigating further", never a verdict.
 
 ## Who it is for
 
@@ -21,14 +21,14 @@ A **Collaborate** panel in the workspace. For a focus charity it lists other Lon
 
 Each suggestion carries one or more reasons. Each reason is labelled with the relationship status already defined in the Place data model: **documented** (from a register or grant record), **calculated** (derived from published data with a stated method) or **inferred** (a name or text match with a confidence value).
 
-| Reason | What it means | Source in Place / existing data | Status |
-|---|---|---|---|
-| **Same area, different work** | Works in the same borough(s) as you, on an activity that sits next to yours (e.g. food bank ↔ debt advice). | Organisations (declared operating areas, UK-CAT tags) + a human-authored *complementary activities* table | calculated |
-| **Fills a gap where you work** | In a borough where the need you address is high and relevant provision is low (top-right of the bivariate need × provision map), this charity provides the missing activity. | Borough provision, need indicators, need ↔ activity mapping | calculated |
-| **Services you could refer to** | Its listed services sit near yours and serve an overlapping group (age, eligibility). | Services (ORUK internal format: Open Sessions, CQC; Kingston/Hounslow internal only) | inferred (name/website match with confidence) |
-| **Funded by the same funders** | Received grants from funders who also fund you. A natural co-applicant. | Grants (funder module D1 grant library, last 5 years by default) | documented |
-| **Already connected through the board** | Shares one or more trustees with you. Shown as a count only, never names. | Relationships (shared-trustee edge count) | documented, count only |
-| **Local hub nearby** | A CVS or community foundation covering your borough that can broker introductions. | NAVCA members, UK Community Foundations | documented |
+| Reason                                  | What it means                                                                                                                                                                | Source in Place / existing data                                                                           | Status                                        |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **Same area, different work**           | Works in the same borough(s) as you, on an activity that sits next to yours (e.g. food bank ↔ debt advice).                                                                  | Organisations (declared operating areas, UK-CAT tags) + a human-authored _complementary activities_ table | calculated                                    |
+| **Fills a gap where you work**          | In a borough where the need you address is high and relevant provision is low (top-right of the bivariate need × provision map), this charity provides the missing activity. | Borough provision, need indicators, need ↔ activity mapping                                               | calculated                                    |
+| **Services you could refer to**         | Its listed services sit near yours and serve an overlapping group (age, eligibility).                                                                                        | Services (ORUK internal format: Open Sessions, CQC; Kingston/Hounslow internal only)                      | inferred (name/website match with confidence) |
+| **Funded by the same funders**          | Received grants from funders who also fund you. A natural co-applicant.                                                                                                      | Grants (funder module D1 grant library, last 5 years by default)                                          | documented                                    |
+| **Already connected through the board** | Shares one or more trustees with you. Shown as a count only, never names.                                                                                                    | Relationships (shared-trustee edge count)                                                                 | documented, count only                        |
+| **Local hub nearby**                    | A CVS or community foundation covering your borough that can broker introductions.                                                                                           | NAVCA members, UK Community Foundations                                                                   | documented                                    |
 
 National charities are hidden by default, as in Place.
 
@@ -79,26 +79,26 @@ endorsement, acquaintance or access to funding.
 
 For the illustrative demo we use **rule-based matching, a simple weighted score, and a scripted or LLM-written explanation**. There is no trained model, knowledge graph or live database. The aim is to prove one hypothesis: by combining Place, Relationship and Funding intelligence, a charity can find partnerships it had not thought of.
 
-**Relationship to the "no composite score" rule.** The production design above stays score-free. The demo shows two heuristic scores because they make the value easy to see. Every score is labelled *"Simulated data. Heuristic alignment, not the probability of a successful collaboration."* and the five component values are always visible next to it. The production product revisits this once there is real data, confidence information and validation.
+**Relationship to the "no composite score" rule.** The production design above stays score-free. The demo shows two heuristic scores because they make the value easy to see. Every score is labelled _"Simulated data. Heuristic alignment, not the probability of a successful collaboration."_ and the five component values are always visible next to it. The production product revisits this once there is real data, confidence information and validation.
 
 ### Two separate scores
 
-| Score | Answers |
-|---|---|
+| Score             | Answers                                               |
+| ----------------- | ----------------------------------------------------- |
 | Partnership match | Why might these two organisations work well together? |
-| Funding alignment | Which funding fits this possible joint project? |
+| Funding alignment | Which funding fits this possible joint project?       |
 
 They are never combined: a partnership can be worth pursuing with no fitting funding.
 
 ### Partnership match
 
-| Criterion | Weight | Basis |
-|---|---|---|
-| Mission alignment | 20% | Same or related social aims (UK-CAT tags) |
-| Beneficiary overlap | 20% | Same or related groups served |
-| Geographic alignment | 20% | Same or neighbouring boroughs |
-| Service complementarity | 30% | A row in the complementarity matrix |
-| Community needs alignment | 10% | The pair responds to a high local need in the Needs layer |
+| Criterion                 | Weight | Basis                                                     |
+| ------------------------- | ------ | --------------------------------------------------------- |
+| Mission alignment         | 20%    | Same or related social aims (UK-CAT tags)                 |
+| Beneficiary overlap       | 20%    | Same or related groups served                             |
+| Geographic alignment      | 20%    | Same or neighbouring boroughs                             |
+| Service complementarity   | 30%    | A row in the complementarity matrix                       |
+| Community needs alignment | 10%    | The pair responds to a high local need in the Needs layer |
 
 Each criterion scores only **1.0 (strong), 0.5 (partial) or 0.0 (none)**, so nobody pretends to tell 83% from 87%. Score = Σ weight × value × 100.
 
@@ -106,19 +106,19 @@ The demo includes an **interactive calculator**: the user can set each criterion
 
 ### Service complementarity matrix (hard-coded for the demo)
 
-| Service A | Service B | Collaboration |
-|---|---|---|
-| Mental health | Employment support | Wellbeing & employability |
-| Housing support | Debt advice | Housing stability |
-| Food provision | Financial advice | Poverty reduction |
-| Elderly care | Community transport | Accessible care |
-| Disability support | Sports activities | Inclusive recreation |
-| Digital inclusion | Libraries | Digital skills workshops |
-| Refugee support | Language education | Community integration |
-| Youth services | Community centres | Shared programme delivery |
-| Employment support | Childcare | Employment accessibility |
+| Service A          | Service B           | Collaboration             |
+| ------------------ | ------------------- | ------------------------- |
+| Mental health      | Employment support  | Wellbeing & employability |
+| Housing support    | Debt advice         | Housing stability         |
+| Food provision     | Financial advice    | Poverty reduction         |
+| Elderly care       | Community transport | Accessible care           |
+| Disability support | Sports activities   | Inclusive recreation      |
+| Digital inclusion  | Libraries           | Digital skills workshops  |
+| Refugee support    | Language education  | Community integration     |
+| Youth services     | Community centres   | Shared programme delivery |
+| Employment support | Childcare           | Employment accessibility  |
 
-This becomes the production *complementary activities table* (see Data additions).
+This becomes the production _complementary activities table_ (see Data additions).
 
 > Similarity tells us what organisations share. Complementarity tells us what they could achieve together.
 
@@ -140,19 +140,20 @@ Fictional demonstration data, including the funding programme and scores.
 
 ### Mock data (JSON files, no database)
 
-| Dataset | Count | Key fields |
-|---|---|---|
-| Charities | 10–15 | mission, beneficiaries, services, borough |
-| Community assets | 5 | type, resources, location |
-| Community needs | 5 | need type, area, illustrative indicator |
-| Trustee links | 5–10 | charity affiliations as counts only, no names |
-| Funders | 3–5 | themes, past recipients |
-| Funding opportunities | 5 | eligibility, themes, amount, deadline, partnership rule |
-| Complementarity rules | 10–15 | service A, service B, collaboration type |
+| Dataset               | Count | Key fields                                              |
+| --------------------- | ----- | ------------------------------------------------------- |
+| Charities             | 10–15 | mission, beneficiaries, services, borough               |
+| Community assets      | 5     | type, resources, location                               |
+| Community needs       | 5     | need type, area, illustrative indicator                 |
+| Trustee links         | 5–10  | charity affiliations as counts only, no names           |
+| Funders               | 3–5   | themes, past recipients                                 |
+| Funding opportunities | 5     | eligibility, themes, amount, deadline, partnership rule |
+| Complementarity rules | 10–15 | service A, service B, collaboration type                |
 
 ### What needs AI
 
 The following are deterministic and need no AI:
+
 - geographic filtering;
 - tag matching;
 - weighted scoring;

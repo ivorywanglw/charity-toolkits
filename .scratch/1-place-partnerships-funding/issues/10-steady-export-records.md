@@ -15,3 +15,5 @@
 
 - From the review of all four toolkits (shared/08). Toolkits 3 and 4 already pass the first check.
 - The shared `parseOrgId` does the third. Ticket 06 is changing it, so this waits for 06.
+- A programme found on the web before this change has the page's address inside its ID, and a withdrawal keeps that ID. Changing it would break the link to a file already saved, so it stays. New ones get a random ID.
+- A number in Settings that names its own register, such as `NIC100166`, now gives its ID whichever register is chosen. The change came with ticket 11.

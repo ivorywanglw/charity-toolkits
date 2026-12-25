@@ -33,7 +33,8 @@ export const NEED_INDICATORS: readonly NeedIndicatorRow[] = [
 		ukcat: 'CJ',
 		category: 'Crime and Justice',
 		indicators: ['imd25_crime_score'],
-		rationale: 'The IoD crime domain measures the local risk of personal and material victimisation.',
+		rationale:
+			'The IoD crime domain measures the local risk of personal and material victimisation.',
 		owner: 'TBC'
 	},
 	{
@@ -68,14 +69,16 @@ export const NEED_INDICATORS: readonly NeedIndicatorRow[] = [
 		ukcat: 'SC',
 		category: 'Social care',
 		indicators: ['census21_disabled_limited_a_lot', 'census21_unpaid_care_20h_plus'],
-		rationale: 'Social care need is higher where more people are disabled or provide heavy unpaid care.',
+		rationale:
+			'Social care need is higher where more people are disabled or provide heavy unpaid care.',
 		owner: 'TBC'
 	},
 	{
 		ukcat: 'SW',
 		category: 'Social welfare',
 		indicators: ['dwp_cilif_rel_ahc', 'fp24_households_fuel_poor'],
-		rationale: 'Social welfare work responds to low income and fuel poverty. The most recent local count of low income covers families with children.',
+		rationale:
+			'Social welfare work responds to low income and fuel poverty. The most recent local count of low income covers families with children.',
 		owner: 'TBC'
 	}
 ];

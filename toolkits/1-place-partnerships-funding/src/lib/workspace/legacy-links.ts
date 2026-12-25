@@ -20,7 +20,11 @@ export function fromGrants(old: URLSearchParams): string {
 	const next = new URLSearchParams();
 	if (old.get('tab') !== 'awards') return '/';
 	next.set('tab', 'awards');
-	for (const [from, to] of [['q', 'award'], ['year', 'year'], ['page', 'page']] as const) {
+	for (const [from, to] of [
+		['q', 'award'],
+		['year', 'year'],
+		['page', 'page']
+	] as const) {
 		const value = old.get(from);
 		if (value) next.set(to, value);
 	}

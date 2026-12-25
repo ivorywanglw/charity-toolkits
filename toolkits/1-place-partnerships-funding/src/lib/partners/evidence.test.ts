@@ -16,7 +16,11 @@ it('finds funders in common for a Scottish and a Northern Irish charity, and gue
 		'/funding/funders.json': [{ id: 'F1', name: 'Example Trust' }],
 		'/funding/provenance.json': []
 	};
-	vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(files[url]), { status: url in files ? 200 : 404 }));
+	vi.stubGlobal(
+		'fetch',
+		async (url: string) =>
+			new Response(JSON.stringify(files[url]), { status: url in files ? 200 : 404 })
+	);
 	const found = await pairEvidence(
 		{ id: 'sc/SC012345', name: 'Glen', number: 'SC012345' },
 		{ id: 'ni/100123', name: 'Lough', number: '100123' }
@@ -37,9 +41,19 @@ describe('trustees in common', () => {
 
 	beforeEach(() => {
 		clearCharitiesCache();
-		const profile = (name: string, shared_trustees: unknown[] = []) => ({ name, areas: [], ukcat: [], shared_trustees });
+		const profile = (name: string, shared_trustees: unknown[] = []) => ({
+			name,
+			areas: [],
+			ukcat: [],
+			shared_trustees
+		});
 		const files: Record<string, unknown> = {
-			'profiles/01.json': { 1000001: profile('First', [[1000002, 2, 'trustee_id'], [1000002, 1, 'name_match']]) },
+			'profiles/01.json': {
+				1000001: profile('First', [
+					[1000002, 2, 'trustee_id'],
+					[1000002, 1, 'name_match']
+				])
+			},
 			'profiles/02.json': { 1000002: profile('Second') },
 			'profiles/03.json': { 1000003: profile('Third') },
 			'profiles/04.json': {},
@@ -55,7 +69,9 @@ describe('trustees in common', () => {
 		const check = await compareTrustees(all);
 		expect(check.links).toEqual([{ a: first.id, b: second.id, count: 2, sameName: 1 }]);
 		expect(check.compared.sort()).toEqual([first.id, second.id, third.id]);
-		expect(trusteeNote(second.id, check, names)).toMatch(/^2 trustees, and 1 more person with the same name.*, with First \(4 Dec 2026\)$/);
+		expect(trusteeNote(second.id, check, names)).toMatch(
+			/^2 trustees, and 1 more person with the same name.*, with First \(4 Dec 2026\)$/
+		);
 		expect(trusteeNote(third.id, check, names)).toBe('None found (4 Dec 2026)');
 		expect(trusteeNote(outside.id, check, names)).toBe('Not compared');
 		expect(trusteeNote(scottish.id, check, names)).toBe('Not compared');
@@ -67,7 +83,11 @@ describe('trustees in common', () => {
 	});
 
 	it('links to the page where each regulator lists trustees', () => {
-		expect(trusteePage({ id: 'ew/1', href: 'https://example.org/1' })).toBe('https://example.org/1/trustees');
-		expect(trusteePage({ id: 'sc/SC012345', href: 'https://example.org/2' })).toBe('https://example.org/2');
+		expect(trusteePage({ id: 'ew/1', href: 'https://example.org/1' })).toBe(
+			'https://example.org/1/trustees'
+		);
+		expect(trusteePage({ id: 'sc/SC012345', href: 'https://example.org/2' })).toBe(
+			'https://example.org/2'
+		);
 	});
 });

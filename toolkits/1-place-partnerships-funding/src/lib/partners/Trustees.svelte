@@ -17,7 +17,9 @@
 	let failed = $state(false);
 
 	$effect(() => {
-		const list = ids.split(' ').map((id) => ({ id, name: names.get(id)!, number: id.split('/')[1] }));
+		const list = ids
+			.split(' ')
+			.map((id) => ({ id, name: names.get(id)!, number: id.split('/')[1] }));
 		let current = true;
 		check = null;
 		failed = false;
@@ -44,27 +46,43 @@
 			{#if check.links.length}
 				<ul>
 					{#each check.links as link (`${link.a} ${link.b}`)}
-						<li><strong>{names.get(link.a)}</strong> and <strong>{names.get(link.b)}</strong>: {describeLink(link)}</li>
+						<li>
+							<strong>{names.get(link.a)}</strong> and <strong>{names.get(link.b)}</strong>: {describeLink(
+								link
+							)}
+						</li>
 					{/each}
 				</ul>
-				<p>Plan for a conflict of interest, and check each register entry, because boards change.</p>
+				<p>
+					Plan for a conflict of interest, and check each register entry, because boards change.
+				</p>
 			{/if}
 			{#if check.compared.length}
 				<p class="muted">
-					We compared {plural(check.compared.length, 'charity', 'charities')} as they stood on {day(check.asOf)}
+					We compared {plural(check.compared.length, 'charity', 'charities')} as they stood on {day(
+						check.asOf
+					)}
 					and found {check.links.length ? 'no other trustee' : 'no trustee'} in common.
 				</p>
 			{/if}
 			{#if left.length}
 				<p>
 					<strong>Not compared:</strong>
-					{#each left as charity, i (charity.id)}{i ? ', ' : ''}<a href={trusteePage(charity)} target="_blank" rel="noreferrer">{charity.name}</a>{/each}.
+					{#each left as charity, i (charity.id)}{i ? ', ' : ''}<a
+							href={trusteePage(charity)}
+							target="_blank"
+							rel="noreferrer"
+						>
+							{charity.name}
+						</a>{/each}.
 				</p>
 				<p class="muted">
-					Our counts cover London charities on {day(check.asOf)} only, so there may be trustees in common that we
-					cannot see. Each link opens the official register, which lists that charity’s trustees.
+					Our counts cover London charities on {day(check.asOf)} only, so there may be trustees in common
+					that we cannot see. Each link opens the official register, which lists that charity’s trustees.
 					{#if own && check.compared.includes(own.id)}
-						Set them beside <a href={trusteePage(own)} target="_blank" rel="noreferrer">your own list</a>.
+						Set them beside <a href={trusteePage(own)} target="_blank" rel="noreferrer">
+							your own list
+						</a>.
 					{/if}
 				</p>
 			{/if}

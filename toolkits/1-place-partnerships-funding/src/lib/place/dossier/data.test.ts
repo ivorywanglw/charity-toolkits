@@ -2,11 +2,21 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resetGeoCache } from '../real/geo.js';
 import { clearIndicatorCache } from '../real/indicators.js';
 import type { SelectedArea } from '../types.js';
-import { boroughForArea, EXPLAIN_INDICATORS, getAreaFigures, type AreaFigure, type AreaFigures } from './data.js';
+import {
+	boroughForArea,
+	EXPLAIN_INDICATORS,
+	getAreaFigures,
+	type AreaFigure,
+	type AreaFigures
+} from './data.js';
 import { fakeFetch, TOWER_HAMLETS } from './test-fixtures.js';
 
 const towerHamlets: SelectedArea = { code: TOWER_HAMLETS, name: 'Tower Hamlets', level: 'borough' };
-const lsoa = (code: string, name = 'Tower Hamlets 001A'): SelectedArea => ({ code, name, level: 'lsoa' });
+const lsoa = (code: string, name = 'Tower Hamlets 001A'): SelectedArea => ({
+	code,
+	name,
+	level: 'lsoa'
+});
 const ward = (code: string, name: string): SelectedArea => ({ code, name, level: 'ward' });
 const fig = (f: AreaFigures, id: string): AreaFigure => {
 	const found = f.figures.find((x) => x.indicatorId === id);
@@ -22,7 +32,9 @@ beforeEach(() => {
 describe('boroughForArea', () => {
 	it('places a borough without fetching the lookups', async () => {
 		const { fetchFn, urls } = fakeFetch();
-		expect(await boroughForArea({ code: 'E09000007', name: 'Camden', level: 'borough' }, fetchFn)).toEqual({
+		expect(
+			await boroughForArea({ code: 'E09000007', name: 'Camden', level: 'borough' }, fetchFn)
+		).toEqual({
 			level: 'borough',
 			borough: { code: 'E09000007', name: 'Camden' }
 		});
@@ -32,9 +44,17 @@ describe('boroughForArea', () => {
 	it('places LSOAs, MSOAs and wards with the ONS lookups', async () => {
 		const { fetchFn } = fakeFetch();
 		const th = { code: TOWER_HAMLETS, name: 'Tower Hamlets' };
-		expect(await boroughForArea(lsoa('E01000001'), fetchFn)).toEqual({ level: 'lsoa', borough: th });
-		expect(await boroughForArea({ code: 'e02000001 ', name: 'x', level: 'msoa' }, fetchFn)).toEqual({ level: 'msoa', borough: th });
-		expect(await boroughForArea(ward('E05000001', 'Spitalfields'), fetchFn)).toEqual({ level: 'ward', borough: th });
+		expect(await boroughForArea(lsoa('E01000001'), fetchFn)).toEqual({
+			level: 'lsoa',
+			borough: th
+		});
+		expect(await boroughForArea({ code: 'e02000001 ', name: 'x', level: 'msoa' }, fetchFn)).toEqual(
+			{ level: 'msoa', borough: th }
+		);
+		expect(await boroughForArea(ward('E05000001', 'Spitalfields'), fetchFn)).toEqual({
+			level: 'ward',
+			borough: th
+		});
 		expect(await boroughForArea(lsoa('E01999999', 'Manchester 001A'), fetchFn)).toBeNull();
 	});
 });
@@ -61,10 +81,16 @@ describe('getAreaFigures', () => {
 		expect(ta.london).toEqual({ numerator: 561, denominator: 33000, rate: (561 / 33000) * 1000 });
 
 		// One borough without a denominator means no London figure at all, not a partial sum.
-		expect(fig(f, 'dwp_cilif_rel_ahc').london).toEqual({ numerator: null, denominator: null, rate: null });
+		expect(fig(f, 'dwp_cilif_rel_ahc').london).toEqual({
+			numerator: null,
+			denominator: null,
+			rate: null
+		});
 
 		// Only borough files: nothing finer, and no lookups for a borough.
-		expect(urls.some((u) => /\.(lsoa|msoa|ward)\.json$/.test(u) || u.includes('/geo/'))).toBe(false);
+		expect(urls.some((u) => /\.(lsoa|msoa|ward)\.json$/.test(u) || u.includes('/geo/'))).toBe(
+			false
+		);
 	});
 
 	it('leaves out indicators it cannot load, and says which', async () => {
@@ -102,21 +128,33 @@ describe('getAreaFigures', () => {
 
 	it('keeps suppressed and zero apart', async () => {
 		const { fetchFn } = fakeFetch();
-		const suppressed = fig(await getAreaFigures(lsoa('E01000002', 'Tower Hamlets 001B'), fetchFn), 'census21_age_65_plus');
+		const suppressed = fig(
+			await getAreaFigures(lsoa('E01000002', 'Tower Hamlets 001B'), fetchFn),
+			'census21_age_65_plus'
+		);
 		expect(suppressed.area).toEqual({ numerator: null, denominator: null, rate: null });
 		expect(suppressed.areaGap).toBe('suppressed');
 
-		const zero = fig(await getAreaFigures(lsoa('E01000003', 'Tower Hamlets 001C'), fetchFn), 'census21_age_65_plus');
+		const zero = fig(
+			await getAreaFigures(lsoa('E01000003', 'Tower Hamlets 001C'), fetchFn),
+			'census21_age_65_plus'
+		);
 		expect(zero.area).toEqual({ numerator: 0, denominator: 150, rate: 0 });
 		expect(zero.areaGap).toBeNull();
 	});
 
 	it('marks a ward the source does not list as absent and keeps the borough summary', async () => {
 		const { fetchFn } = fakeFetch();
-		const listed = fig(await getAreaFigures(ward('E05000001', 'Spitalfields'), fetchFn), 'dwp_cilif_rel_ahc');
+		const listed = fig(
+			await getAreaFigures(ward('E05000001', 'Spitalfields'), fetchFn),
+			'dwp_cilif_rel_ahc'
+		);
 		expect(listed.area).toEqual({ numerator: 40, denominator: 400, rate: 0.1 });
 
-		const absent = fig(await getAreaFigures(ward('E05000002', 'New Ward'), fetchFn), 'dwp_cilif_rel_ahc');
+		const absent = fig(
+			await getAreaFigures(ward('E05000002', 'New Ward'), fetchFn),
+			'dwp_cilif_rel_ahc'
+		);
 		expect(absent.areaGap).toBe('absent');
 		expect(absent.borough).toEqual({ numerator: 50, denominator: 500, rate: 0.1 });
 		expect(absent.provenance.resolution).toBe('Local authority April 2023');

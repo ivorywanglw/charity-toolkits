@@ -192,7 +192,8 @@ function dateRange(records: Provenance[]): string | undefined {
 
 const OGL: SourceLicence = { id: 'OGL-UK-3.0' };
 const UNCHECKED: SourceLicence = { id: 'unchecked' };
-const OGL_ATTRIBUTION = 'Contains public sector information licensed under the Open Government Licence v3.0.';
+const OGL_ATTRIBUTION =
+	'Contains public sector information licensed under the Open Government Licence v3.0.';
 const PLANNED_LICENCE_NOTE = 'Checked against the publisher’s terms before any data is published.';
 
 /**
@@ -225,9 +226,11 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 			'Population, children, people aged 65+, disability, unpaid care, unemployment, no qualifications and proficiency in English.',
 		resolution: 'LSOA',
 		licence: OGL,
-		attribution: 'Source: Office for National Statistics, Census 2021, via Nomis. Contains public sector information licensed under the Open Government Licence v3.0.',
+		attribution:
+			'Source: Office for National Statistics, Census 2021, via Nomis. Contains public sector information licensed under the Open Government Licence v3.0.',
 		evidenceTypes: ['survey_estimate'],
-		evidenceNote: 'Census counts, adjusted for non-response. Every rate is shown with its numerator and denominator.',
+		evidenceNote:
+			'Census counts, adjusted for non-response. Every rate is shown with its numerator and denominator.',
 		redistributable: true,
 		sourceIdPrefixes: ['ons-census21', 'census-2021', 'nomis']
 	},
@@ -277,7 +280,8 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		name: 'Statutory homelessness and temporary accommodation',
 		publisher: 'Ministry of Housing, Communities and Local Government',
 		url: 'https://www.gov.uk/government/collections/homelessness-statistics',
-		usedFor: 'Need indicators: households owed a homelessness duty and households in temporary accommodation.',
+		usedFor:
+			'Need indicators: households owed a homelessness duty and households in temporary accommodation.',
 		resolution: 'Local authority',
 		licence: OGL,
 		attribution: OGL_ATTRIBUTION,
@@ -294,7 +298,8 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 			'London charities: details, latest income and declared areas of operation. Registered addresses are mapped at their postcode centroid and labelled "Registered address, not a service location"; they are never used to work out rates or gaps. Shared trustees between charities are counts only: no trustee names or IDs are shown. Also picks which grant recipients count as London charities.',
 		resolution: 'Charity',
 		licence: OGL,
-		attribution: 'Contains public sector information licensed under the Open Government Licence v3.0 (Charity Commission for England and Wales).',
+		attribution:
+			'Contains public sector information licensed under the Open Government Licence v3.0 (Charity Commission for England and Wales).',
 		evidenceTypes: ['directory_listing', 'registered_address', 'administrative_count'],
 		evidenceNote:
 			'Areas of operation are self-declared and not verified. Shared trustees matched by name are lower confidence than those matched by trustee ID.',
@@ -312,7 +317,8 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		attribution:
 			'Contains public sector information licensed under the Open Government Licence v3.0 (Charity Commission for England and Wales). UK Charity Activity Tags (UK-CAT), CC BY 4.0.',
 		evidenceTypes: ['administrative_count'],
-		evidenceNote: 'Areas of operation are self-declared and categories are modelled, so counts are a starting point worth investigating further.',
+		evidenceNote:
+			'Areas of operation are self-declared and categories are modelled, so counts are a starting point worth investigating further.',
 		redistributable: true,
 		sourceIdPrefixes: ['place-charities-provision']
 	},
@@ -321,12 +327,15 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		name: 'UK Charity Activity Tags (UK-CAT)',
 		publisher: 'UK Charity Classification project',
 		url: 'https://charityclassification.org.uk/',
-		usedFor: 'Activity tags for charities: filtering by activity and grouping borough provision by category.',
+		usedFor:
+			'Activity tags for charities: filtering by activity and grouping borough provision by category.',
 		resolution: 'Charity',
 		licence: { id: 'CC-BY-4.0' },
-		attribution: 'UK Charity Activity Tags, charityclassification.org.uk, licensed under CC BY 4.0.',
+		attribution:
+			'UK Charity Activity Tags, charityclassification.org.uk, licensed under CC BY 4.0.',
 		evidenceTypes: ['modelled_estimate'],
-		evidenceNote: 'Tags are assigned by keyword rules applied to charity text, so some will be wrong.',
+		evidenceNote:
+			'Tags are assigned by keyword rules applied to charity text, so some will be wrong.',
 		redistributable: true,
 		sourceIdPrefixes: ['ukcat', 'uk-cat']
 	},
@@ -340,8 +349,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 			'The focus charity and peers the workspace already shows. Their map points are registered addresses, labelled "Registered address, not a service location".',
 		resolution: 'Charity (registered address point)',
 		licence: { id: 'OGL-UK-3.0' },
-		attribution:
-			`Contains public sector information licensed under the Open Government Licence v3.0. © Crown Copyright and database right ${new Date().getFullYear()}. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0.`,
+		attribution: `Contains public sector information licensed under the Open Government Licence v3.0. © Crown Copyright and database right ${new Date().getFullYear()}. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0.`,
 		evidenceTypes: ['registered_address', 'directory_listing'],
 		redistributable: true,
 		sourceIdPrefixes: ['charity-registers'],
@@ -352,7 +360,8 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		name: 'Overture Maps Places',
 		publisher: 'Overture Maps Foundation',
 		url: 'https://docs.overturemaps.org/attribution/',
-		usedFor: 'Community places in Around me where no official register covers the type: libraries, community centres, places of worship and other local places.',
+		usedFor:
+			'Community places in Around me where no official register covers the type: libraries, community centres, places of worship and other local places.',
 		resolution: 'Point (place)',
 		licence: { id: 'CDLA-Permissive-2.0' },
 		attribution: '© OpenStreetMap contributors, Overture Maps Foundation.',
@@ -369,7 +378,8 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 			'Supplements Overture for libraries, community centres, places of worship, parks and other community features, matched to Overture by distance and name.',
 		resolution: 'Point (feature)',
 		licence: { id: 'ODbL-1.0' },
-		licenceTerms: 'Attribution and share-alike: databases derived from OpenStreetMap must be shared under the ODbL.',
+		licenceTerms:
+			'Attribution and share-alike: databases derived from OpenStreetMap must be shared under the ODbL.',
 		attribution: '© OpenStreetMap contributors.',
 		evidenceTypes: ['directory_listing'],
 		redistributable: true,
@@ -393,7 +403,8 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		name: 'NHS Organisation Data Service (ODS)',
 		publisher: 'NHS England',
 		url: 'https://digital.nhs.uk/services/organisation-data-service',
-		usedFor: 'GP practices, branch surgeries, pharmacies and dental practices as community assets in Around me.',
+		usedFor:
+			'GP practices, branch surgeries, pharmacies and dental practices as community assets in Around me.',
 		resolution: 'Point (postcode centroid)',
 		licence: OGL,
 		attribution: OGL_ATTRIBUTION,
@@ -406,10 +417,12 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		name: 'CQC registered locations',
 		publisher: 'Care Quality Commission',
 		url: 'https://www.cqc.org.uk/about-us/transparency/using-cqc-data',
-		usedFor: 'Care homes, hospitals, hospices and community health sites as community assets in Around me.',
+		usedFor:
+			'Care homes, hospitals, hospices and community health sites as community assets in Around me.',
 		resolution: 'Point (registered service location)',
 		licence: OGL,
-		attribution: 'Contains Care Quality Commission data licensed under the Open Government Licence v3.0.',
+		attribution:
+			'Contains Care Quality Commission data licensed under the Open Government Licence v3.0.',
 		evidenceTypes: ['directory_listing'],
 		redistributable: true,
 		sourceIdPrefixes: ['cqc']
@@ -467,7 +480,8 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 			'GrantNav is CC BY 4.0, and each funder’s own publishing licence also applies. Some are share-alike, so the combined files are shared under CC BY-SA 4.0.',
 		attribution: 'Contains data from GrantNav, a 360Giving application, under CC BY 4.0.',
 		evidenceTypes: ['administrative_count'],
-		evidenceNote: 'Only funders that publish 360Giving data and say where the money went are covered: no record is not evidence of no funding.',
+		evidenceNote:
+			'Only funders that publish 360Giving data and say where the money went are covered: no record is not evidence of no funding.',
 		redistributable: true,
 		sourceIdPrefixes: ['grantnav', '360giving']
 	},
@@ -543,7 +557,8 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		name: 'NAVCA members in London',
 		publisher: 'NAVCA',
 		url: 'https://navca.org.uk/',
-		usedFor: 'Local infrastructure organisations such as borough councils for voluntary service, as network hubs on the map.',
+		usedFor:
+			'Local infrastructure organisations such as borough councils for voluntary service, as network hubs on the map.',
 		resolution: 'Organisation',
 		licence: UNCHECKED,
 		licenceTerms: PLANNED_LICENCE_NOTE,
@@ -624,7 +639,9 @@ export async function collectProvenance(
 	const lists = await Promise.all(PROVENANCE_LOADERS.map((l) => l.load(fetchFn)));
 	return [
 		...provenanceFromLayers(published),
-		...lists.flatMap((list, i) => list.map((provenance) => ({ usedIn: PROVENANCE_LOADERS[i].usedIn, provenance })))
+		...lists.flatMap((list, i) =>
+			list.map((provenance) => ({ usedIn: PROVENANCE_LOADERS[i].usedIn, provenance }))
+		)
 	];
 }
 
@@ -634,13 +651,16 @@ export function matchesPrefix(sourceId: string, prefix: string): boolean {
 }
 
 function specFor(catalogue: PlaceSourceSpec[], sourceId: string): PlaceSourceSpec | undefined {
-	return catalogue.find((s) => (s.sourceIdPrefixes ?? []).some((prefix) => matchesPrefix(sourceId, prefix)));
+	return catalogue.find((s) =>
+		(s.sourceIdPrefixes ?? []).some((prefix) => matchesPrefix(sourceId, prefix))
+	);
 }
 
 type Group = { records: Provenance[]; usedIn: string[]; layers: string[] };
 
 function addToGroup(group: Group, t: TaggedProvenance) {
-	if (!group.records.some((p) => p.source_id === t.provenance.source_id)) group.records.push(t.provenance);
+	if (!group.records.some((p) => p.source_id === t.provenance.source_id))
+		group.records.push(t.provenance);
 	if (!group.usedIn.includes(t.usedIn)) group.usedIn.push(t.usedIn);
 	if (t.layer && !group.layers.includes(t.layer)) group.layers.push(t.layer);
 }
@@ -724,7 +744,10 @@ function rowFromProvenance(group: Group): PlaceSource {
  * not a source. Ordered Live, Internal only, Planned; catalogue order within each, with any
  * unclaimed provenance sources at the end of Live.
  */
-export function buildSources(catalogue: PlaceSourceSpec[], tagged: TaggedProvenance[]): PlaceSource[] {
+export function buildSources(
+	catalogue: PlaceSourceSpec[],
+	tagged: TaggedProvenance[]
+): PlaceSource[] {
 	const bySpec = new Map<string, Group>();
 	const unclaimed = new Map<string, Group>();
 	for (const t of tagged) {
@@ -744,7 +767,10 @@ export function buildSources(catalogue: PlaceSourceSpec[], tagged: TaggedProvena
 }
 
 /** Adds the number of 360Giving publishers whose own licences apply to the GrantNav row. */
-export function withPublisherCount(sources: PlaceSource[], publishers: number | null): PlaceSource[] {
+export function withPublisherCount(
+	sources: PlaceSource[],
+	publishers: number | null
+): PlaceSource[] {
 	if (!publishers) return sources;
 	return sources.map((s) =>
 		s.id === '360giving-grantnav' && s.status === 'live'
@@ -774,7 +800,9 @@ export type GetPlaceSourcesOptions = {
  * the curated catalogue. Rejects when a loader's provenance cannot be loaded, rather than showing a
  * Live source as Planned.
  */
-export async function getPlaceSources(options: GetPlaceSourcesOptions = {}): Promise<PlaceSource[]> {
+export async function getPlaceSources(
+	options: GetPlaceSourcesOptions = {}
+): Promise<PlaceSource[]> {
 	const fetchFn = options.fetchFn ?? fetch;
 	const published = options.published ?? (await import('#lib/place/registry.js')).publishedLayers;
 	const [tagged, publishers] = await Promise.all([

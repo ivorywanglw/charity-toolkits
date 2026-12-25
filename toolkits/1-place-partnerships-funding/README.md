@@ -2,11 +2,11 @@
 
 For a small charity that asks "who would fund this, who could we do it with, and what does our area need?" It works from public registers and open data. Nobody signs in, and it stores no personal data.
 
-| Screen | What it does |
-| --- | --- |
+| Screen                    | What it does                                                                                                                                                                                                                                                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Funding** (opens first) | Compares your project with each programme's published rules and shows which rule fails. A verification board records what you have confirmed with each funder, exports deadlines to a calendar and saves confirmed facts as a file. The other toolkits cannot open that file yet. |
-| **Partners** | Puts any number of charities side by side, counts trustees that London charities share without naming them, and writes a neutral summary by fixed rules. |
-| **Area picture** | A map with layers you switch on and off: local need, charities from your search, services in public directories, places nearby, and boroughs where need outruns provision. Click a borough, ward or neighbourhood for its figures. |
+| **Partners**              | Puts any number of charities side by side, counts trustees that London charities share without naming them, and writes a neutral summary by fixed rules.                                                                                                                          |
+| **Area picture**          | A map with layers you switch on and off: local need, charities from your search, services in public directories, places nearby, and boroughs where need outruns provision. Click a borough, ward or neighbourhood for its figures.                                                |
 
 The search bar at the top (issue, charity number, postcode, size) follows you between the three screens, and the address holds the whole search, so a link reproduces it. Saved workspaces, the shortlist and the board stay in your browser.
 
@@ -27,10 +27,11 @@ pnpm install
 pnpm dev          # http://localhost:5173
 pnpm check        # types
 pnpm test:unit && pnpm test:funding && pnpm test:funding-data
+pnpm format:check  # `pnpm format` puts it right
 pnpm test:e2e     # builds the app and tests it in a browser, with invented data and no network
 ```
 
-If Chromium is already installed, set `E2E_CHROMIUM` to its path. Otherwise run `pnpm exec playwright install chromium` once.
+Run `pnpm exec playwright install chromium firefox webkit` once. If Chromium is already installed, you can set `E2E_CHROMIUM` to its path. Add `--project=chromium` to test in one browser.
 
 ### Load the charity registers
 
@@ -47,25 +48,25 @@ The development server of SvelteKit 3.4 answers a redirect with an error page. T
 
 Both keys are optional. Put them in `.env.development.local`, which Git ignores, or in a Worker secret.
 
-| Variable | What it adds |
-| --- | --- |
-| `TAVILY_API_KEY` | A web search for more programmes |
+| Variable             | What it adds                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| `TAVILY_API_KEY`     | A web search for more programmes                                                                          |
 | `OPENROUTER_API_KEY` | A language model, instead of fixed rules, for the partnership summary. `OPENROUTER_MODEL` picks the model |
 
 ## How it is built
 
 SvelteKit 3, Svelte 5, TypeScript and Leaflet, on Cloudflare Workers.
 
-| Folder | What is in it |
-| --- | --- |
-| `src/routes/(toolkit)/` | The three screens, `/sources` and `/settings` |
-| `src/lib/workspace/` | Search bar, shortlist, saved workspaces, and where old links lead now |
-| `src/lib/funding/` | Rule checks, verification board, calendar and exchange file |
-| `src/lib/partners/`, `src/lib/collaborate/` | Comparison table and the partner fit rules |
-| `src/lib/place/` | Map layers (`modes/`), area figures (`dossier/`), loaders and sources |
-| `src/lib/oruk/` | Reader for Open Referral UK v3 services, and the list of feeds |
-| `src/lib/server/` | Charity look-up in the app's own database, and calls to funders' pages and service feeds |
-| `static/place/` | Open data for London, exported by `scripts/place/` |
+| Folder                                      | What is in it                                                                            |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `src/routes/(toolkit)/`                     | The three screens, `/sources` and `/settings`                                            |
+| `src/lib/workspace/`                        | Search bar, shortlist, saved workspaces, and where old links lead now                    |
+| `src/lib/funding/`                          | Rule checks, verification board, calendar and exchange file                              |
+| `src/lib/partners/`, `src/lib/collaborate/` | Comparison table and the partner fit rules                                               |
+| `src/lib/place/`                            | Map layers (`modes/`), area figures (`dossier/`), loaders and sources                    |
+| `src/lib/oruk/`                             | Reader for Open Referral UK v3 services, and the list of feeds                           |
+| `src/lib/server/`                           | Charity look-up in the app's own database, and calls to funders' pages and service feeds |
+| `static/place/`                             | Open data for London, exported by `scripts/place/`                                       |
 
 Colours, type and common components come from [`packages/toolkit-style`](../../packages/toolkit-style). Exported facts follow [`packages/exchange-format`](../../packages/exchange-format).
 
@@ -77,36 +78,42 @@ The charity look-up needs Cloudflare's paid plan. The three registers hold more 
 
 ## Data sources
 
-| Source | Used for | Key |
-| --- | --- | --- |
-| Charity Commission for England and Wales, [daily extract](https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download) | Look-up, status, income and purposes | None |
-| Scottish Charity Regulator, [register download](https://www.oscr.org.uk/about-charities/search-the-register/download-the-scottish-charity-register/) | The same, for Scotland | None |
-| Charity Commission for Northern Ireland, [register](https://www.charitycommissionni.org.uk/charity-search/) | The same, for Northern Ireland | None |
-| [Postcodes.io](https://postcodes.io/) | Turning postcodes into points | None |
-| [Open Referral UK](https://openreferraluk.org/) feeds | Services | None |
-| [360Giving](https://www.360giving.org/) | Past awards | None |
-| [Tavily](https://tavily.com/), [OpenRouter](https://openrouter.ai/) | Optional web search and summary | Yours |
-| Esri World Street Map or OpenStreetMap | Map background | None |
+| Source                                                                                                                                               | Used for                             | Key   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----- |
+| Charity Commission for England and Wales, [daily extract](https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download) | Look-up, status, income and purposes | None  |
+| Scottish Charity Regulator, [register download](https://www.oscr.org.uk/about-charities/search-the-register/download-the-scottish-charity-register/) | The same, for Scotland               | None  |
+| Charity Commission for Northern Ireland, [register](https://www.charitycommissionni.org.uk/charity-search/)                                          | The same, for Northern Ireland       | None  |
+| [Postcodes.io](https://postcodes.io/)                                                                                                                | Turning postcodes into points        | None  |
+| [Open Referral UK](https://openreferraluk.org/) feeds                                                                                                | Services                             | None  |
+| [360Giving](https://www.360giving.org/)                                                                                                              | Past awards                          | None  |
+| [Tavily](https://tavily.com/), [OpenRouter](https://openrouter.ai/)                                                                                  | Optional web search and summary      | Yours |
+| Esri World Street Map or OpenStreetMap                                                                                                               | Map background                       | None  |
 
 ### Place data (London)
 
 Exported to `static/place/` by `scripts/place/`. Each layer and value in the app carries its own source, date and licence.
 
-| Publisher | Licence |
-| --- | --- |
-| Office for National Statistics (Open Geography Portal, Nomis) | OGL v3.0 |
-| Charity Commission for England and Wales; postcodes.io (ONS Postcode Directory) | OGL v3.0 |
-| Ministry of Housing, Communities and Local Government; Department for Work and Pensions; Department for Education; Department for Transport; Department for Energy Security and Net Zero | OGL v3.0 |
-| NHS England; Care Quality Commission | OGL v3.0 |
-| UK Charity Activity Tags (UK-CAT) | CC BY 4.0 |
-| Open Sessions; Sport England | CC BY 4.0 |
-| OpenStreetMap contributors | ODbL 1.0 |
-| Overture Maps Foundation | CDLA-Permissive-2.0 |
-| 360Giving GrantNav (data published by each funder) | CC BY 4.0, plus each publisher's own licence. Some chose CC BY-SA 4.0, so share the combined files under that |
+| Publisher                                                                                                                                                                                | Licence                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Office for National Statistics (Open Geography Portal, Nomis)                                                                                                                            | OGL v3.0                                                                                                      |
+| Charity Commission for England and Wales; postcodes.io (ONS Postcode Directory)                                                                                                          | OGL v3.0                                                                                                      |
+| Ministry of Housing, Communities and Local Government; Department for Work and Pensions; Department for Education; Department for Transport; Department for Energy Security and Net Zero | OGL v3.0                                                                                                      |
+| NHS England; Care Quality Commission                                                                                                                                                     | OGL v3.0                                                                                                      |
+| UK Charity Activity Tags (UK-CAT)                                                                                                                                                        | CC BY 4.0                                                                                                     |
+| Open Sessions; Sport England                                                                                                                                                             | CC BY 4.0                                                                                                     |
+| OpenStreetMap contributors                                                                                                                                                               | ODbL 1.0                                                                                                      |
+| Overture Maps Foundation                                                                                                                                                                 | CDLA-Permissive-2.0                                                                                           |
+| 360Giving GrantNav (data published by each funder)                                                                                                                                       | CC BY 4.0, plus each publisher's own licence. Some chose CC BY-SA 4.0, so share the combined files under that |
 
 Attribution: contains public sector information licensed under the Open Government Licence v3.0. © Crown Copyright and database right [year of the copy]. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0. The Scottish regulator forbids using its register for direct marketing, or presenting a copy as the Scottish Charity Register. Contains OS data © Crown copyright and database right. Map data © OpenStreetMap contributors, available under the Open Database Licence. Includes data from Overture Maps Foundation.
 
 Directories without an open licence (for example the Kingston and Hounslow service directories) are not included.
+
+## Browsers
+
+The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone.
+
+Safari deletes what a site has saved after [seven days of using Safari](https://webkit.org/tracking-prevention/) without a click or a key press on that site. That includes the board and saved workspaces, and the app cannot yet save a copy of either. The file it downloads holds only confirmed facts.
 
 ## Privacy
 

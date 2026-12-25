@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet pypdf==6.*
-      - run: python3 scripts/check_funding_sources.py
+      - run: python3 scripts/check_funding_sources.py ${{ github.event_name == 'pull_request' && '--change' || '' }}
       - if: always()
         run: cat reports/funding-review.md >> "$GITHUB_STEP_SUMMARY"
       - if: always()

@@ -423,7 +423,6 @@
 			/>
 		{/if}
 
-
 		<details class="more">
 			<summary>About this figure</summary>
 			<p class="note">{indicator.counts} {indicator.why}</p>

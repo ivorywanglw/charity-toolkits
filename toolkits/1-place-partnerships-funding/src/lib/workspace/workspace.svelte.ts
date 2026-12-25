@@ -3,9 +3,19 @@
  * workspaces. The last three live in this browser's storage. The board and saved workspaces never
  * leave it. The server sees the shortlist only when it drafts a summary, and keeps none of it.
  */
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from '#lib/client/settings.js';
 import {
-	parseBoard, parseWithdrawn, readdBoardItem, withdrawnItem, type BoardItem, type WithdrawnItem
+	DEFAULT_SETTINGS,
+	loadSettings,
+	saveSettings,
+	type AppSettings
+} from '#lib/client/settings.js';
+import {
+	parseBoard,
+	parseWithdrawn,
+	readdBoardItem,
+	withdrawnItem,
+	type BoardItem,
+	type WithdrawnItem
 } from '#lib/funding/board.js';
 import { markExported } from '#lib/funding/board-exchange.js';
 import { parseProject, type SavedProject } from '#lib/funding/project.js';

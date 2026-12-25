@@ -27,7 +27,8 @@ export function parsePlaceUrl(search: URLSearchParams | string): PlaceUrlState {
 
 function entries({ active, params }: PlaceUrlState): [string, string][] {
 	const layers = inOrder(active).join(',');
-	const out: [string, string][] = layers === DEFAULT_LAYERS.join(',') ? [] : [[LAYERS_KEY, layers || 'none']];
+	const out: [string, string][] =
+		layers === DEFAULT_LAYERS.join(',') ? [] : [[LAYERS_KEY, layers || 'none']];
 	for (const key of Object.keys(params).sort())
 		if (params[key]) out.push([PARAM_PREFIX + key, params[key]]);
 	return out;
@@ -39,7 +40,10 @@ export function placeKey(state: PlaceUrlState): string {
 }
 
 /** Replaces the map's own parameters and keeps every other one, in order. */
-export function writePlaceUrl(search: URLSearchParams | string, state: PlaceUrlState): URLSearchParams {
+export function writePlaceUrl(
+	search: URLSearchParams | string,
+	state: PlaceUrlState
+): URLSearchParams {
 	const query = new URLSearchParams(search);
 	for (const key of [...new Set(query.keys())])
 		if (key === LAYERS_KEY || key.startsWith(PARAM_PREFIX)) query.delete(key);

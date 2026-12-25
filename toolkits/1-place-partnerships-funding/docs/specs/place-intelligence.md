@@ -181,6 +181,7 @@ No new hosted database. Lookups that depend on user input call public APIs direc
   - get expansion candidates for an indicator and activity.
 
   Both the Place page and, optionally, Peers call this interface. It is pure: data in, results out, and loading is separate.
+
 - The existing **Leaflet** map (`PeerMap`, with its modern/OSM basemaps and region presets) is extended with Place layers: GeoJSON boundaries and choropleths, clustered asset and service points. No MapLibre. Network views reuse the existing `TrusteeChart` pattern; Cytoscape.js is added only if funder networks need it. Place code loads lazily inside the workspace.
 - The LLM layer (phase 5) uses the existing OpenRouter helper. The LLM only translates natural language into the module's structured filters and writes explanations from figures the module returns. It never computes numbers. The translated filters are shown to and editable by the user.
 
@@ -196,6 +197,7 @@ No new hosted database. Lookups that depend on user input call public APIs direc
   - provenance fields.
 
   Its input is the **OpenCharities** JSON API (opencharities.uk), the same source the workspace already uses (profile, income, lat/lng, trustees), filtered to charities linked to London. CharityBase is a fallback for missing fields, then the Charity Commission public extract. Each record keeps its source and as-of date.
+
 - **Geographic areas**: GSS code, name, geography type, boundary version and geometry.
 - **Indicator observations**: one record per area, indicator and period, with:
   - numerator, denominator and value;
@@ -204,6 +206,7 @@ No new hosted database. Lookups that depend on user input call public APIs direc
   - source reference.
 
   Indicator metadata records the source, method, licence and the relevant UK-CAT tags.
+
 - **Need ↔ activity mapping**: a small, human-authored table linking each need indicator to the UK-CAT tags that count as relevant provision. It is published and shown in the UI.
 - **Services** (Open Referral UK): service, provider, matched organisation identifier with match method and confidence, eligibility, locations, service areas, source feed and retrieval date.
 - **Community assets**: asset type, location, operator where known, source, and licence. **Overture Maps Places (GeoParquet) is the primary source**; OpenStreetMap supplements it (libraries, community centres, places of worship, public spaces), deduplicated against Overture by proximity and name with match confidence kept. Also NHS ODS, DfE GIAS, Sport England Active Places, Keep It in the Community (community-owned assets), and NaPTAN.
@@ -314,6 +317,7 @@ The plan uses three seams, from highest to lowest:
    - a shared URL restores the same view.
 
    This is the only UI seam.
+
 2. **Place-data module (Vitest).** All query behaviour is tested through the module's public interface using small fixture datasets:
    - nearby search and filters;
    - national-charity exclusion;
@@ -326,6 +330,7 @@ The plan uses three seams, from highest to lowest:
    - URL state round-trip.
 
    This seam covers most of the logic.
+
 3. **Published data contract (Pandera, run by the pipeline).** Every output file is validated against its schema before publication:
    - required provenance fields;
    - unique identifiers;

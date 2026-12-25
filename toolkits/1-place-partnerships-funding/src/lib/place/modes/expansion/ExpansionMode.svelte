@@ -54,8 +54,13 @@
 	let boundaries = $state<FeatureCollection | null>(null);
 	let view = $state<'chart' | 'table'>('chart');
 
-	const choose = <T extends { id: string }>(items: T[], wanted: string | undefined, fallback: string) =>
-		(items.find((i) => i.id === wanted) ?? items.find((i) => i.id === fallback) ?? items[0])?.id ?? null;
+	const choose = <T extends { id: string }>(
+		items: T[],
+		wanted: string | undefined,
+		fallback: string
+	) =>
+		(items.find((i) => i.id === wanted) ?? items.find((i) => i.id === fallback) ?? items[0])?.id ??
+		null;
 
 	const indicatorId = $derived(choose(indicators, place.params[P_INDICATOR], DEFAULT_INDICATOR_ID));
 	const activityId = $derived(choose(activities, place.params[P_ACTIVITY], DEFAULT_ACTIVITY_ID));
@@ -78,7 +83,9 @@
 			: null
 	);
 	const candidates = $derived(classified ? candidateRows(classified.rows) : []);
-	const selectedCode = $derived(place.selectedArea?.level === 'borough' ? place.selectedArea.code : null);
+	const selectedCode = $derived(
+		place.selectedArea?.level === 'borough' ? place.selectedArea.code : null
+	);
 	const selectedRow = $derived(classified?.rows.find((r) => r.code === selectedCode) ?? null);
 
 	onMount(() => {
@@ -140,8 +147,9 @@
 
 <div class="expansion">
 	<p class="lede">
-		Compare a need with local charity provision in each London borough. Boroughs where need is in the higher third
-		and provision in the lower third are listed as worth investigating further. There is no score and no ranking.
+		Compare a need with local charity provision in each London borough. Boroughs where need is in
+		the higher third and provision in the lower third are listed as worth investigating further.
+		There is no score and no ranking.
 	</p>
 
 	<div class="controls">
@@ -193,10 +201,10 @@
 			Counts as relevant provision: charities tagged
 			<span class="tag">{activity.code} {activity.label}</span>
 			whose declared area of operation lists the borough, per 10,000 residents.
-			<span class="muted-inline"
-				>UK-CAT tags are modelled from charity names and activities ({formatInt(activity.charities)} London
-				charities carry this one). Declared areas are self-reported.</span
-			>
+			<span class="muted-inline">
+				UK-CAT tags are modelled from charity names and activities ({formatInt(activity.charities)} London
+				charities carry this one). Declared areas are self-reported.
+			</span>
 		</p>
 	{/if}
 
@@ -213,14 +221,18 @@
 						type="button"
 						class:on={view === 'chart'}
 						aria-pressed={view === 'chart'}
-						onclick={() => (view = 'chart')}>Chart</button
+						onclick={() => (view = 'chart')}
 					>
+						Chart
+					</button>
 					<button
 						type="button"
 						class:on={view === 'table'}
 						aria-pressed={view === 'table'}
-						onclick={() => (view = 'table')}>Table</button
+						onclick={() => (view = 'table')}
 					>
+						Table
+					</button>
 				</div>
 			</div>
 
@@ -240,7 +252,9 @@
 					{selectedCode}
 					onselect={select}
 				/>
-				<p class="hint">The map uses the same colours. Select a dot or a borough on the map to see its values.</p>
+				<p class="hint">
+					The map uses the same colours. Select a dot or a borough on the map to see its values.
+				</p>
 			{:else}
 				<ExpansionTable rows={classified.rows} {data} {selectedCode} onselect={select} />
 			{/if}
@@ -253,15 +267,17 @@
 			<section class="card selected" aria-live="polite" aria-labelledby="expansion-selected-title">
 				<div class="card-head">
 					<h3 id="expansion-selected-title">{selectedRow.name}</h3>
-					<button type="button" class="small" onclick={() => (place.selectedArea = null)}
-						>Clear selection</button
-					>
+					<button type="button" class="small" onclick={() => (place.selectedArea = null)}>
+						Clear selection
+					</button>
 				</div>
 				<p class="cell-label">{bivariateLabel(selectedRow.cell)}</p>
 				<dl>
 					<dt>Need</dt>
 					<dd>
-						{data.indicator.label}: {needText(selectedRow, data.indicator)}{status ? ` (${status})` : ''}
+						{data.indicator.label}: {needText(selectedRow, data.indicator)}{status
+							? ` (${status})`
+							: ''}
 						{#if counts}<small>{counts}</small>{/if}
 					</dd>
 					<dt>Provision</dt>
@@ -279,7 +295,9 @@
 
 		<footer class="sources">
 			<ProvenanceNote
-				provenance={boundary ? uniqueProvenance([...data.provenance, boundary.provenance]) : data.provenance}
+				provenance={boundary
+					? uniqueProvenance([...data.provenance, boundary.provenance])
+					: data.provenance}
 			/>
 		</footer>
 	{/if}

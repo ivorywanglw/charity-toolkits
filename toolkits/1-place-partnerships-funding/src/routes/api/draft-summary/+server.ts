@@ -3,8 +3,10 @@ import { env } from 'cloudflare:workers';
 import { draftSummary, type SummaryCharity } from '#lib/server/draft-summary.js';
 
 const MAX_CHARITIES = 6;
-const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
-const number = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
+const text = (value: unknown, max: number) =>
+	typeof value === 'string' ? value.trim().slice(0, max) : '';
+const number = (value: unknown) =>
+	typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 
 function readCharity(raw: unknown): SummaryCharity[] {
 	if (!raw || typeof raw !== 'object') return [];
@@ -28,7 +30,8 @@ export async function POST({ request, url }: { request: Request; url: URL }) {
 	if (origin && origin !== url.origin)
 		return json({ error: 'Open this from the toolkit.' }, { status: 403, headers });
 	const raw = await request.text();
-	if (raw.length > 20_000) return json({ error: 'The request is too large.' }, { status: 413, headers });
+	if (raw.length > 20_000)
+		return json({ error: 'The request is too large.' }, { status: 413, headers });
 	let body: Record<string, unknown>;
 	try {
 		body = Object(JSON.parse(raw));
@@ -38,7 +41,8 @@ export async function POST({ request, url }: { request: Request; url: URL }) {
 	const charities = Array.isArray(body.charities)
 		? body.charities.slice(0, MAX_CHARITIES).flatMap(readCharity)
 		: [];
-	if (!charities.length) return json({ error: 'Add a charity to your shortlist first.' }, { status: 400, headers });
+	if (!charities.length)
+		return json({ error: 'Add a charity to your shortlist first.' }, { status: 400, headers });
 	return json(
 		await draftSummary(
 			{ issue: text(body.issue, 200), you: text(body.you, 200), charities },

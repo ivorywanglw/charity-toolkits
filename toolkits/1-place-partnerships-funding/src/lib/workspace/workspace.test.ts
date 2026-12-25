@@ -8,9 +8,12 @@ const query = (text: string) => new URLSearchParams(text);
 
 describe('the address', () => {
 	it('carries the search between views and leaves each view its own settings', () => {
-		const full = 'q=youth&postcode=E2+7DG&tab=board&award=x&layers=needs&p.indicator=age65&sort=income';
+		const full =
+			'q=youth&postcode=E2+7DG&tab=board&award=x&layers=needs&p.indicator=age65&sort=income';
 		expect(sharedSearch(full).toString()).toBe('q=youth&postcode=E2+7DG');
-		expect(withoutFunding(full).toString()).toBe('q=youth&postcode=E2+7DG&layers=needs&p.indicator=age65&sort=income');
+		expect(withoutFunding(full).toString()).toBe(
+			'q=youth&postcode=E2+7DG&layers=needs&p.indicator=age65&sort=income'
+		);
 	});
 });
 
@@ -20,9 +23,13 @@ describe('old links', () => {
 			'/?q=youth&number=302947&postcode=E2+7DG'
 		);
 		expect(fromFunders(query('returnTo=/?q=food&radius=5'))).toBe('/?q=food');
-		expect(fromGrants(query('tab=awards&q=arts&year=2025'))).toBe('/?tab=awards&award=arts&year=2025');
+		expect(fromGrants(query('tab=awards&q=arts&year=2025'))).toBe(
+			'/?tab=awards&award=arts&year=2025'
+		);
 		expect(fromGrants(query(''))).toBe('/');
-		expect(fromPlace(query('place=1&pmode=needs&q=youth'))).toBe('/area?q=youth&layers=needs%2Cpeers');
+		expect(fromPlace(query('place=1&pmode=needs&q=youth'))).toBe(
+			'/area?q=youth&layers=needs%2Cpeers'
+		);
 		expect(fromPlace(query('q=youth'))).toBeNull();
 	});
 
@@ -36,7 +43,9 @@ describe('what the browser kept', () => {
 	const peer = { id: 'ew/1', name: 'Elm Street', href: 'https://example.org/1' };
 
 	it('is read back without anything unsafe or unknown', () => {
-		const [read] = parseShortlist([{ ...peer, website: 'javascript:alert(1)', income: 'lots', extra: 1 }]);
+		const [read] = parseShortlist([
+			{ ...peer, website: 'javascript:alert(1)', income: 'lots', extra: 1 }
+		]);
 		expect(read).toMatchObject({ ...peer, website: null, income: null });
 		expect(read).not.toHaveProperty('extra');
 		expect(parseShortlist([{ ...peer, href: 'javascript:alert(1)' }, null, 'x'])).toEqual([]);
@@ -50,13 +59,28 @@ describe('what the browser kept', () => {
 	});
 
 	it('drops saved searches with no date', () => {
-		const good = { id: 'a', name: 'Bid', savedAt: '2026-12-25T00:00:00Z', query: 'q=x', shortlist: [peer] };
+		const good = {
+			id: 'a',
+			name: 'Bid',
+			savedAt: '2026-12-25T00:00:00Z',
+			query: 'q=x',
+			shortlist: [peer]
+		};
 		expect(parseSavedWorkspaces([good, { ...good, savedAt: 'soon' }])).toHaveLength(1);
 	});
 
 	it('resets settings that make no sense and forgets old contact details', () => {
-		const read = readSettings({ defaultRadius: 999, peerResultLimit: 5000, orgEmail: 'a@example.org', orgName: 'Elm' });
-		expect(read).toMatchObject({ defaultRadius: DEFAULT_SETTINGS.defaultRadius, peerResultLimit: 28, orgName: 'Elm' });
+		const read = readSettings({
+			defaultRadius: 999,
+			peerResultLimit: 5000,
+			orgEmail: 'a@example.org',
+			orgName: 'Elm'
+		});
+		expect(read).toMatchObject({
+			defaultRadius: DEFAULT_SETTINGS.defaultRadius,
+			peerResultLimit: 28,
+			orgName: 'Elm'
+		});
 		expect(read).not.toHaveProperty('orgEmail');
 	});
 });

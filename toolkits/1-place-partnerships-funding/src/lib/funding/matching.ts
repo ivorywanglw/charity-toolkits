@@ -135,7 +135,10 @@ function amountFinding(programme: Opportunity, project: FundingProject): Finding
 function locationFinding(rules: Rules | undefined, project: FundingProject): Finding {
 	const { country, place } = project;
 	if (!rules?.countries)
-		return { status: 'unknown', detail: 'Confirm eligible locations and any borough restrictions.' };
+		return {
+			status: 'unknown',
+			detail: 'Confirm eligible locations and any borough restrictions.'
+		};
 	if (!rules.countries.includes(country))
 		return { status: 'fail', detail: `Only funds work in ${rules.countries.join(', ')}.` };
 	const { area } = rules;
@@ -242,7 +245,10 @@ function incomeFinding(rules: Rules | undefined, project: FundingProject): Findi
 			status: 'fail',
 			detail: `Annual income must be ${exclusive ? 'under' : 'no more than'} ${money(max)}.`
 		};
-	return { status: 'pass', detail: `Reported income of ${money(income)} fits the published limits.` };
+	return {
+		status: 'pass',
+		detail: `Reported income of ${money(income)} fits the published limits.`
+	};
 }
 
 export type MatchCategory = 'shortlist' | 'check' | 'unlikely' | 'not-fit';
@@ -334,7 +340,15 @@ export function matchProgrammes(
 	validateProject(project, now);
 	const byFunder = new Map(evidence.map((p) => [p.funderId, p]));
 	return programmes
-		.map((p) => assessProgramme(p, project, now, byFunder.get(p.funderId), facts.get(p.funderId)?.typical_award))
+		.map((p) =>
+			assessProgramme(
+				p,
+				project,
+				now,
+				byFunder.get(p.funderId),
+				facts.get(p.funderId)?.typical_award
+			)
+		)
 		.sort(
 			(a, b) =>
 				RANK[a.category] - RANK[b.category] ||
@@ -361,10 +375,16 @@ const ANSWERS: Record<string, string> = {
  * The answer that removes the most programmes, so that someone with too few knows which one to
  * look at again. `alone` counts those that nothing else removes. Null when no answer removes any.
  */
-export function strictestAnswer(matches: ProgrammeMatch[]): { answer: string; removed: number; alone: number } | null {
+export function strictestAnswer(
+	matches: ProgrammeMatch[]
+): { answer: string; removed: number; alone: number } | null {
 	const found = Object.entries(ANSWERS).map(([key, answer]) => {
 		const removed = matches.filter((m) => m.blockers.some((b) => b.key === key));
-		return { answer, removed: removed.length, alone: removed.filter((m) => m.blockers.length === 1).length };
+		return {
+			answer,
+			removed: removed.length,
+			alone: removed.filter((m) => m.blockers.length === 1).length
+		};
 	});
 	const [top] = found.sort((a, b) => b.removed - a.removed || b.alone - a.alone);
 	return top.removed ? top : null;

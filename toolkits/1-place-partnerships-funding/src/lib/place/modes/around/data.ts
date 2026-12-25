@@ -89,7 +89,8 @@ export function registeredAddressProvenance(asOf = today()): Provenance {
 		source_id: 'around:charity-register',
 		title: 'Charity register entries (your charity and matched peers)',
 		publisher: 'Charity Commission for England and Wales',
-		source_url: 'https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download',
+		source_url:
+			'https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download',
 		licence: 'Open Government Licence v3.0',
 		licence_url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
 		attribution:

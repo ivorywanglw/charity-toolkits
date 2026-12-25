@@ -1,104 +1,104 @@
 [
-  {
-    "id": "c21_pop_usual_residents",
-    "need": "Population",
-    "counts": "Everyone who usually lives in the area.",
-    "why": "How many people live here, so that you can judge the size of everything else."
-  },
-  {
-    "id": "c21_age_0to17",
-    "need": "Children and young people",
-    "counts": "Residents aged 0 to 17, as a share of all residents.",
-    "why": "For work with children, young people and families."
-  },
-  {
-    "id": "census21_age_65_plus",
-    "need": "Older people",
-    "counts": "Residents aged 65 and over, as a share of all residents.",
-    "why": "For work with older people.",
-    "neutral": true,
-    "basis": "c21_age_65plus is the same share for larger neighbourhoods. An older population is not a need in itself, so the measure is neutral, as the one for children is."
-  },
-  {
-    "id": "census21_disabled_limited_a_lot",
-    "need": "Disability and poor health",
-    "counts": "Residents whose disability limits their day-to-day activities a lot, as a share of all residents.",
-    "why": "For work with disabled people and people in poor health.",
-    "basis": "Bad or very bad health ranks the boroughs almost the same way (0.88)."
-  },
-  {
-    "id": "census21_unpaid_care_20h_plus",
-    "need": "Unpaid carers",
-    "counts": "Residents who give 20 or more hours of unpaid care a week, as a share of residents aged 5 and over.",
-    "why": "For work with carers. Nothing else here measures caring."
-  },
-  {
-    "id": "dwp_cilif_rel_ahc",
-    "need": "Low income",
-    "counts": "Children under 16 in families on a relative low income after housing costs, as a share of all children under 16.",
-    "why": "The most recent poverty count here, and it allows for the cost of housing.",
-    "basis": "It ranks the boroughs like the count before housing costs (0.91), the index for children (0.96) and the income part of the index (0.98)."
-  },
-  {
-    "id": "fp24_households_fuel_poor",
-    "need": "Fuel poverty",
-    "counts": "Households in a home with an energy rating of D or below that would be under the poverty line after paying for the energy they need, as a share of all households. This is an estimate.",
-    "why": "For work on energy bills, warm homes and debt."
-  },
-  {
-    "id": "census21_unemployed",
-    "need": "Jobs",
-    "counts": "Residents who were out of work and looking for a job, as a share of residents aged 16 and over.",
-    "why": "For work on jobs. It describes March 2021, during the pandemic, so check it against newer local figures.",
-    "basis": "The employment part of the index follows the overall index (0.93)."
-  },
-  {
-    "id": "census21_no_qualifications",
-    "need": "Learning and skills",
-    "counts": "Residents with no qualifications, as a share of residents aged 16 and over.",
-    "why": "For adult learning, literacy and training.",
-    "basis": "The education part of the index ranks the boroughs almost the same way (0.93)."
-  },
-  {
-    "id": "census21_cannot_speak_english_well",
-    "need": "English language",
-    "counts": "Residents who cannot speak English well or at all, as a share of residents aged 3 and over.",
-    "why": "For language support, and for work with refugees and migrants.",
-    "basis": "The two other language measures also count people who speak English well."
-  },
-  {
-    "id": "mhclg_ta_households",
-    "need": "Temporary accommodation",
-    "counts": "Households that the council has placed in temporary accommodation, for every 1,000 households.",
-    "why": "How many households have no settled home today."
-  },
-  {
-    "id": "mhclg_hl_owed_duty",
-    "need": "New homelessness",
-    "counts": "Households that the council must help because they became homeless, or were about to, in the quarter, for every 1,000 households.",
-    "why": "How many households are losing their home now.",
-    "basis": "It ranks the boroughs differently from every other measure here, temporary accommodation included (0.50)."
-  },
-  {
-    "id": "imd25_crime_score",
-    "label": "Index of Multiple Deprivation 2025: crime score",
-    "need": "Crime",
-    "counts": "A score for the risk of being a victim of crime. A higher score means a higher risk.",
-    "why": "For work on crime, safety and justice. It is one part of the overall deprivation index, so do not count both.",
-    "basis": "Across the boroughs it follows unemployment (0.87). Across neighbourhoods it follows it much less (0.62), and nothing else here is about crime."
-  },
-  {
-    "id": "imd25_imd_avg_score",
-    "need": "Overall deprivation",
-    "counts": "The average deprivation score of the borough's neighbourhoods. It combines income, work, education, health, crime, housing and surroundings.",
-    "why": "One overall figure for a borough, to put the other measures in context.",
-    "basis": "The other versions for a borough repeat it or one another."
-  },
-  {
-    "id": "imd25_imd_decile",
-    "label": "Index of Multiple Deprivation 2025: decile",
-    "need": "Overall deprivation",
-    "counts": "Which tenth of England's neighbourhoods this one falls in. 1 is the most deprived tenth.",
-    "why": "The same index for a single neighbourhood. Many funders ask for it by name."
-  }
+	{
+		"id": "c21_pop_usual_residents",
+		"need": "Population",
+		"counts": "Everyone who usually lives in the area.",
+		"why": "How many people live here, so that you can judge the size of everything else."
+	},
+	{
+		"id": "c21_age_0to17",
+		"need": "Children and young people",
+		"counts": "Residents aged 0 to 17, as a share of all residents.",
+		"why": "For work with children, young people and families."
+	},
+	{
+		"id": "census21_age_65_plus",
+		"need": "Older people",
+		"counts": "Residents aged 65 and over, as a share of all residents.",
+		"why": "For work with older people.",
+		"neutral": true,
+		"basis": "c21_age_65plus is the same share for larger neighbourhoods. An older population is not a need in itself, so the measure is neutral, as the one for children is."
+	},
+	{
+		"id": "census21_disabled_limited_a_lot",
+		"need": "Disability and poor health",
+		"counts": "Residents whose disability limits their day-to-day activities a lot, as a share of all residents.",
+		"why": "For work with disabled people and people in poor health.",
+		"basis": "Bad or very bad health ranks the boroughs almost the same way (0.88)."
+	},
+	{
+		"id": "census21_unpaid_care_20h_plus",
+		"need": "Unpaid carers",
+		"counts": "Residents who give 20 or more hours of unpaid care a week, as a share of residents aged 5 and over.",
+		"why": "For work with carers. Nothing else here measures caring."
+	},
+	{
+		"id": "dwp_cilif_rel_ahc",
+		"need": "Low income",
+		"counts": "Children under 16 in families on a relative low income after housing costs, as a share of all children under 16.",
+		"why": "The most recent poverty count here, and it allows for the cost of housing.",
+		"basis": "It ranks the boroughs like the count before housing costs (0.91), the index for children (0.96) and the income part of the index (0.98)."
+	},
+	{
+		"id": "fp24_households_fuel_poor",
+		"need": "Fuel poverty",
+		"counts": "Households in a home with an energy rating of D or below that would be under the poverty line after paying for the energy they need, as a share of all households. This is an estimate.",
+		"why": "For work on energy bills, warm homes and debt."
+	},
+	{
+		"id": "census21_unemployed",
+		"need": "Jobs",
+		"counts": "Residents who were out of work and looking for a job, as a share of residents aged 16 and over.",
+		"why": "For work on jobs. It describes March 2021, during the pandemic, so check it against newer local figures.",
+		"basis": "The employment part of the index follows the overall index (0.93)."
+	},
+	{
+		"id": "census21_no_qualifications",
+		"need": "Learning and skills",
+		"counts": "Residents with no qualifications, as a share of residents aged 16 and over.",
+		"why": "For adult learning, literacy and training.",
+		"basis": "The education part of the index ranks the boroughs almost the same way (0.93)."
+	},
+	{
+		"id": "census21_cannot_speak_english_well",
+		"need": "English language",
+		"counts": "Residents who cannot speak English well or at all, as a share of residents aged 3 and over.",
+		"why": "For language support, and for work with refugees and migrants.",
+		"basis": "The two other language measures also count people who speak English well."
+	},
+	{
+		"id": "mhclg_ta_households",
+		"need": "Temporary accommodation",
+		"counts": "Households that the council has placed in temporary accommodation, for every 1,000 households.",
+		"why": "How many households have no settled home today."
+	},
+	{
+		"id": "mhclg_hl_owed_duty",
+		"need": "New homelessness",
+		"counts": "Households that the council must help because they became homeless, or were about to, in the quarter, for every 1,000 households.",
+		"why": "How many households are losing their home now.",
+		"basis": "It ranks the boroughs differently from every other measure here, temporary accommodation included (0.50)."
+	},
+	{
+		"id": "imd25_crime_score",
+		"label": "Index of Multiple Deprivation 2025: crime score",
+		"need": "Crime",
+		"counts": "A score for the risk of being a victim of crime. A higher score means a higher risk.",
+		"why": "For work on crime, safety and justice. It is one part of the overall deprivation index, so do not count both.",
+		"basis": "Across the boroughs it follows unemployment (0.87). Across neighbourhoods it follows it much less (0.62), and nothing else here is about crime."
+	},
+	{
+		"id": "imd25_imd_avg_score",
+		"need": "Overall deprivation",
+		"counts": "The average deprivation score of the borough's neighbourhoods. It combines income, work, education, health, crime, housing and surroundings.",
+		"why": "One overall figure for a borough, to put the other measures in context.",
+		"basis": "The other versions for a borough repeat it or one another."
+	},
+	{
+		"id": "imd25_imd_decile",
+		"label": "Index of Multiple Deprivation 2025: decile",
+		"need": "Overall deprivation",
+		"counts": "Which tenth of England's neighbourhoods this one falls in. 1 is the most deprived tenth.",
+		"why": "The same index for a single neighbourhood. Many funders ask for it by name."
+	}
 ]

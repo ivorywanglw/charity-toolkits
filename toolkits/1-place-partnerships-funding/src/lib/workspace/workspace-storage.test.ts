@@ -20,7 +20,8 @@ function browser(entries: Record<string, string> = {}) {
 }
 afterEach(() => vi.unstubAllGlobals());
 
-const item = (id: string) => newBoardItem({ id, title: id, funder: '', url: 'https://example.org' }, new Date());
+const item = (id: string) =>
+	newBoardItem({ id, title: id, funder: '', url: 'https://example.org' }, new Date());
 
 describe('workspace', () => {
 	it('deletes drafts from the old app along with everything else, and leaves other keys alone', () => {

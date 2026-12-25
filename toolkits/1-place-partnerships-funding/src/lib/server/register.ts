@@ -92,14 +92,17 @@ export async function activeRegister(db: D1Database | undefined): Promise<Active
 		throw error;
 	}
 	const active = stored && (JSON.parse(stored.value) as ActiveRegister);
-	if (active && !/^register_[a-f0-9]{16}$/.test(active.table)) throw new Error('Invalid register table.');
+	if (active && !/^register_[a-f0-9]{16}$/.test(active.table))
+		throw new Error('Invalid register table.');
 	return active;
 }
 
 /** `1164883`, `SC012345` or `100123`. */
-const written = (register: Register, digits: string) => (register === 'sc' ? `SC${digits.padStart(6, '0')}` : digits);
+const written = (register: Register, digits: string) =>
+	register === 'sc' ? `SC${digits.padStart(6, '0')}` : digits;
 
-const registerOf = (id: number): Register => (id >= REGISTERS.ni.offset ? 'ni' : id >= REGISTERS.sc.offset ? 'sc' : 'ew');
+const registerOf = (id: number): Register =>
+	id >= REGISTERS.ni.offset ? 'ni' : id >= REGISTERS.sc.offset ? 'sc' : 'ew';
 
 /** The regulator's own page. Its main address needs a page number that only our copy gives, so without one the charity number is used. */
 function official(register: Register, number: string, page: number | null): string {
@@ -108,7 +111,9 @@ function official(register: Register, number: string, page: number | null): stri
 	if (register === 'ni')
 		return `https://www.charitycommissionni.org.uk/charity-search/charity-details-page/?regId=${number}&subId=0`;
 	const site = 'https://register-of-charities.charitycommission.gov.uk';
-	return page === null ? `${site}/charity-details/?regid=${number}&subid=0` : `${site}/en/charity-search/-/charity-details/${page}`;
+	return page === null
+		? `${site}/charity-details/?regid=${number}&subid=0`
+		: `${site}/en/charity-search/-/charity-details/${page}`;
 }
 
 const list = (options: string | null) => options?.split('|') ?? [];
@@ -161,10 +166,16 @@ export async function findCharity(
  * Where a link to a charity leads, or null when there is no such charity. Links on the map must work
  * before anyone has loaded a register, so without a copy the number is taken as it is.
  */
-export async function regulatorPage(db: D1Database | undefined, register: string, number: string): Promise<string | null> {
+export async function regulatorPage(
+	db: D1Database | undefined,
+	register: string,
+	number: string
+): Promise<string | null> {
 	if (!Object.hasOwn(REGISTERS, register)) return null;
 	const known = register as Register;
-	const digits = (known === 'sc' ? /^(?:SC)?0*([1-9]\d{0,5})$/i : /^0*([1-9]\d{0,7})$/).exec(number)?.[1];
+	const digits = (known === 'sc' ? /^(?:SC)?0*([1-9]\d{0,5})$/i : /^0*([1-9]\d{0,7})$/).exec(
+		number
+	)?.[1];
 	if (!digits) return null;
 	const active = await activeRegister(db);
 	if (!active?.registers[known]) return official(known, written(known, digits), null);
@@ -199,8 +210,12 @@ export async function searchRegister(
 	search: RegisterSearch
 ): Promise<{ charities: RegisterCharity[]; total: number }> {
 	const { near } = search;
-	const words = search.words.map((word) => word.replace(/[^\p{L}\p{N}]+/gu, '')).filter(Boolean).slice(0, 12);
-	if (!active.registers[search.register] || (!words.length && !near)) return { charities: [], total: 0 };
+	const words = search.words
+		.map((word) => word.replace(/[^\p{L}\p{N}]+/gu, ''))
+		.filter(Boolean)
+		.slice(0, 12);
+	if (!active.registers[search.register] || (!words.length && !near))
+		return { charities: [], total: 0 };
 
 	const { table } = active;
 	const from = REGISTERS[search.register].offset;
@@ -224,7 +239,10 @@ export async function searchRegister(
 		}
 	}
 	if (words.length)
-		must(`${table}_text MATCH ?`, words.map((word) => `"${word}"`).join(search.match === 'all' ? ' AND ' : ' OR '));
+		must(
+			`${table}_text MATCH ?`,
+			words.map((word) => `"${word}"`).join(search.match === 'all' ? ' AND ' : ' OR ')
+		);
 	must("c.status = 'registered'");
 	must('c.id BETWEEN ? AND ?', from + 1, from + 999_999_999);
 	if (search.incomeMin != null) must('c.income >= ?', search.incomeMin);
@@ -233,19 +251,32 @@ export async function searchRegister(
 	if (search.hasAccounts) must('c.accounts_to IS NOT NULL');
 	if (search.registeredSince) must('c.registered_on >= ?', search.registeredSince);
 
-	const source = words.length ? `${table}_text JOIN ${table} c ON c.id = ${table}_text.rowid` : `${table} c`;
+	const source = words.length
+		? `${table}_text JOIN ${table} c ON c.id = ${table}_text.rowid`
+		: `${table} c`;
 	const filter = `FROM ${source} WHERE ${where.join(' AND ')}`;
 	const nearest = 'square_miles IS NULL, square_miles';
 	// A word in the name says more than one in the description, and both say more than a ticked box.
 	const match = words.length ? `bm25(${table}_text, 4, 2, 1, 1)` : nearest;
-	const first = search.sort === 'income' ? 'c.income IS NULL, c.income DESC, ' : search.sort === 'distance' && near ? `${nearest}, ` : '';
+	const first =
+		search.sort === 'income'
+			? 'c.income IS NULL, c.income DESC, '
+			: search.sort === 'distance' && near
+				? `${nearest}, `
+				: '';
 	const order = `${first}${match}, c.id`;
 	const [found, counted] = await Promise.all([
 		db
 			.prepare(`SELECT c.*, ${distance} AS square_miles ${filter} ORDER BY ${order} LIMIT ?`)
 			.bind(...values, search.limit)
 			.all<Row>(),
-		db.prepare(`SELECT count(*) AS total ${filter}`).bind(...values).first<{ total: number }>()
+		db
+			.prepare(`SELECT count(*) AS total ${filter}`)
+			.bind(...values)
+			.first<{ total: number }>()
 	]);
-	return { charities: found.results.map((row) => charity(row, active)), total: counted?.total ?? 0 };
+	return {
+		charities: found.results.map((row) => charity(row, active)),
+		total: counted?.total ?? 0
+	};
 }

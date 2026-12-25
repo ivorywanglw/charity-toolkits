@@ -7,8 +7,22 @@ export const MAX_SHORTLIST = 30;
 /** Facts about the charity itself. Fit is worked out again for whichever charity is searching. */
 export type ShortlistPeer = Pick<
 	PeerMatch,
-	| 'id' | 'name' | 'number' | 'purpose' | 'income' | 'sizeBand' | 'postcode' | 'lat' | 'lng'
-	| 'area' | 'href' | 'website' | 'whoHelps' | 'whatDoes' | 'accountsTo' | 'warning'
+	| 'id'
+	| 'name'
+	| 'number'
+	| 'purpose'
+	| 'income'
+	| 'sizeBand'
+	| 'postcode'
+	| 'lat'
+	| 'lng'
+	| 'area'
+	| 'href'
+	| 'website'
+	| 'whoHelps'
+	| 'whatDoes'
+	| 'accountsTo'
+	| 'warning'
 > & {
 	/** Null on a shortlist saved before the app kept the date of the register. */
 	asOf: string | null;
@@ -50,7 +64,8 @@ const number = (value: unknown) =>
 	typeof value === 'number' && Number.isFinite(value) ? value : null;
 const strings = (value: unknown) =>
 	Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
-const isoDay = (value: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(string(value)) ? string(value) : null);
+const isoDay = (value: unknown) =>
+	/^\d{4}-\d{2}-\d{2}$/.test(string(value)) ? string(value) : null;
 const webUrl = (value: unknown) => (/^https?:\/\//i.test(string(value)) ? string(value) : null);
 
 export function parseShortlist(raw: unknown): ShortlistPeer[] {

@@ -33,16 +33,59 @@ const TAG_TERMS = {
 	food: ['food', 'meal', 'hunger', 'foodbank'],
 	community: ['community', 'communities', 'neighbourhood', 'local'],
 	arts: ['art', 'drama', 'theatre', 'creative', 'music'],
-	'older-people': ['older people', 'older adult', 'older person', 'older men', 'older women', 'ageing', 'elderly', 'pensioner'],
+	'older-people': [
+		'older people',
+		'older adult',
+		'older person',
+		'older men',
+		'older women',
+		'ageing',
+		'elderly',
+		'pensioner'
+	],
 	youth: ['youth', 'teenage*', 'young adult'],
 	families: ['family', 'families', 'parent', 'parenting', 'carer'],
 	benefits: ['welfare benefit', 'benefits advice', 'universal credit', 'welfare rights'],
 	debt: ['debt', 'money advice'],
 	digital: ['digital', 'online', 'computer', 'internet'],
-	sport: ['sport', 'sporting', 'football', 'basketball', 'cricket', 'boxing', 'athletic*', 'physical activity', 'recreation'],
-	disability: ['disab*', 'special needs', 'special educational needs', 'learning difficult*', 'autis*'],
-	'domestic-abuse': ['domestic abuse', 'domestic violence', 'domestic sexual', 'domestic and sexual', 'sexual violence', 'gender based violence', 'violence against women', 'coercive control'],
-	environment: ['environmental', 'the environment', 'natural environment', 'climate', 'green space', 'conservation', 'surplus food', 'biodiversity'],
+	sport: [
+		'sport',
+		'sporting',
+		'football',
+		'basketball',
+		'cricket',
+		'boxing',
+		'athletic*',
+		'physical activity',
+		'recreation'
+	],
+	disability: [
+		'disab*',
+		'special needs',
+		'special educational needs',
+		'learning difficult*',
+		'autis*'
+	],
+	'domestic-abuse': [
+		'domestic abuse',
+		'domestic violence',
+		'domestic sexual',
+		'domestic and sexual',
+		'sexual violence',
+		'gender based violence',
+		'violence against women',
+		'coercive control'
+	],
+	environment: [
+		'environmental',
+		'the environment',
+		'natural environment',
+		'climate',
+		'green space',
+		'conservation',
+		'surplus food',
+		'biodiversity'
+	],
 	advocacy: ['campaign*', 'advocacy', 'policy'],
 	local: ['local', 'borough', 'neighbourhood']
 } as const satisfies Record<string, readonly string[]>;
@@ -60,23 +103,28 @@ export function inferTags(text: string): Tag[] {
 const weight = (tag: string) => (GENERIC.has(tag) ? GENERIC_WEIGHT : 1);
 
 const STOP_WORDS = new Set(
-	('a about all an and any are as at be but by both for from in into is it its not of on only or our that the their them they this to we with who which through have has will can also where when ' +
-		'charity charities registered support supporting service services provide provides providing people work works working help helping').split(' ')
+	(
+		'a about all an and any are as at be but by both for from in into is it its not of on only or our that the their them they this to we with who which through have has will can also where when ' +
+		'charity charities registered support supporting service services provide provides providing people work works working help helping'
+	).split(' ')
 );
 
 /** Each word once, in the form in which it first appears: "bereaved" and "bereavement" are one word. */
 function keywords(text: string): string[] {
 	const words = new Map<string, string>();
 	for (const word of normaliseText(text).split(' '))
-		if (word.length > 2 && !STOP_WORDS.has(word) && !words.has(stem(word))) words.set(stem(word), word);
+		if (word.length > 2 && !STOP_WORDS.has(word) && !words.has(stem(word)))
+			words.set(stem(word), word);
 	return [...words.values()];
 }
 
 /** Words that charity names and objects are written in, whatever the charity does. */
 const LEGAL_WORDS = new Set(
-	('activities activity advance advancement advancing area association benefit centre centres charitable cio club clubs community communities education exclusively facilities fit following foundation general group groups ' +
+	(
+		'activities activity advance advancement advancing area association benefit centre centres charitable cio club clubs community communities education exclusively facilities fit following foundation general group groups ' +
 		'including interests law local members need needs object objects organisation other particular particularly participation persons promote promoting promotion ' +
-		'project projects provided provision public purpose purposes related relief relieve see society such those time trust trustees ways well within').split(' ')
+		'project projects provided provision public purpose purposes related relief relieve see society such those time trust trustees ways well within'
+	).split(' ')
 );
 
 /** The few words that say most about a long description, to search a register with. */
@@ -88,7 +136,10 @@ export function searchWords(description: string, most = 6): string[] {
 		if (seen) seen.times++;
 		else counts.set(stem(word), { word, times: 1 });
 	}
-	return [...counts.values()].sort((a, b) => b.times - a.times).slice(0, most).map(({ word }) => word);
+	return [...counts.values()]
+		.sort((a, b) => b.times - a.times)
+		.slice(0, most)
+		.map(({ word }) => word);
 }
 
 /** The searcher's words that say something about the work, or all of them if none does. */

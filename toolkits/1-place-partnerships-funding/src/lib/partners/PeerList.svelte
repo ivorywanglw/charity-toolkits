@@ -32,7 +32,8 @@
 		<p>
 			Showing <strong>{peers.length}</strong> of {plural(result.totalCount, 'charity', 'charities')}
 			{result.source ? `on ${result.source.name}, as it stood on ${day(result.source.asOf)}` : ''}.
-			{#if noIncome}{noIncome} {noIncome === 1 ? 'has' : 'have'} no published income, so size is left out of their match.{/if}
+			{#if noIncome}{noIncome}
+				{noIncome === 1 ? 'has' : 'have'} no published income, so size is left out of their match.{/if}
 			{#if result.orderedAmong}This order covers only the {result.orderedAmong} closest matches.{/if}
 		</p>
 	{/if}
@@ -45,7 +46,12 @@
 		</select>
 	</label>
 	{#if top.length && !workspace.searching}
-		<button type="button" class="secondary" disabled={full} onclick={() => workspace.addToShortlist(top)}>
+		<button
+			type="button"
+			class="secondary"
+			disabled={full}
+			onclick={() => workspace.addToShortlist(top)}
+		>
 			Add the top 3 to compare
 		</button>
 	{/if}
@@ -64,17 +70,30 @@
 						peer.income === null
 							? 'income not published'
 							: `${money(peer.income)}${peer.accountsTo ? ` in the year to ${day(peer.accountsTo)}` : ' a year'}`
-					].filter(Boolean).join(' · ')}
+					]
+						.filter(Boolean)
+						.join(' · ')}
 				</p>
-				{#if peer.warning}<p><strong>The register says that this charity is {peer.warning}.</strong></p>{/if}
+				{#if peer.warning}<p>
+						<strong>The register says that this charity is {peer.warning}.</strong>
+					</p>{/if}
 				<p class="purpose">{peer.purpose || 'The register does not say what this charity does.'}</p>
 				<p class="muted">
 					{#if peer.sharedTags.length}Themes in common: {peer.sharedTags.join(', ')}.
-					{:else if peer.sharedWords.length}Words in common: {peer.sharedWords.slice(0, 6).join(', ')}.
+					{:else if peer.sharedWords.length}Words in common: {peer.sharedWords
+							.slice(0, 6)
+							.join(', ')}.
 					{:else}Nothing in common that we recognise.{/if}
-					{peer.score.total === null ? 'Too little is known to score.' : `Match ${peer.score.total} out of 100.`}
+					{peer.score.total === null
+						? 'Too little is known to score.'
+						: `Match ${peer.score.total} out of 100.`}
 				</p>
-				<button type="button" class="secondary" disabled={!added && full} onclick={() => workspace.toggleShortlist(peer)}>
+				<button
+					type="button"
+					class="secondary"
+					disabled={!added && full}
+					onclick={() => workspace.toggleShortlist(peer)}
+				>
 					{added ? 'Remove from comparison' : 'Compare'}<span class="sr-only">: {peer.name}</span>
 				</button>
 			</li>

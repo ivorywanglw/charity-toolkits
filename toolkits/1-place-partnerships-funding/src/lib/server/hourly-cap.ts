@@ -18,7 +18,9 @@ export async function withinHourlyCap(
 		)
 		.run();
 	await db
-		.prepare('DELETE FROM funder_live_search_usage WHERE length(window) = ? AND window >= ? AND window < ?')
+		.prepare(
+			'DELETE FROM funder_live_search_usage WHERE length(window) = ? AND window >= ? AND window < ?'
+		)
 		.bind(name.length + 13, name, window(now.getTime() - 24 * HOUR))
 		.run();
 	const allowed = await db

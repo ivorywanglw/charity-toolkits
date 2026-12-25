@@ -33,7 +33,8 @@ export function seeded(key: string): number {
 export function fakeBoroughValues(indicatorId: string) {
 	return LONDON_BOROUGHS.map((b) => {
 		const r = seeded(indicatorId + b.code);
-		if (r < 0.04) return { code: b.code, name: b.name, numerator: null, denominator: null, value: null };
+		if (r < 0.04)
+			return { code: b.code, name: b.name, numerator: null, denominator: null, value: null };
 		const denominator = Math.round(80000 + seeded(b.code) * 260000);
 		const numerator = Math.round(denominator * (0.03 + r * 0.25));
 		return { code: b.code, name: b.name, numerator, denominator, value: numerator / denominator };

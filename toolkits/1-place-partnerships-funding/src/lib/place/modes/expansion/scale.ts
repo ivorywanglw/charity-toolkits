@@ -44,7 +44,11 @@ export function axisCap(values: readonly number[]): number | null {
 }
 
 /** Domain widened to nice round ends, plus evenly spaced ticks inside it. */
-export function niceDomain(min: number, max: number, count = 4): { domain: [number, number]; ticks: number[] } {
+export function niceDomain(
+	min: number,
+	max: number,
+	count = 4
+): { domain: [number, number]; ticks: number[] } {
 	if (!Number.isFinite(min) || !Number.isFinite(max)) return { domain: [0, 1], ticks: [0, 1] };
 	if (max === min) {
 		const pad = min === 0 ? 1 : Math.abs(min) * 0.1;

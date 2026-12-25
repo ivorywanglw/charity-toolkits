@@ -62,8 +62,17 @@ const OUTSIDE = LONDON_BOROUGHS[20].code;
 function indicatorFile(id: string, overrides: Record<string, number | null> = {}) {
 	const values: Record<string, [number | null, number | null, number | null] | null> = {};
 	NINE.forEach((code, i) => (values[code] = [null, null, 9 - i]));
-	for (const [code, v] of Object.entries(overrides)) values[code] = v === null ? [null, null, null] : [null, null, v];
-	return { id, level: 'borough', basis: 'published', values, suppressed: [], flags: {}, flag_meanings: {} };
+	for (const [code, v] of Object.entries(overrides))
+		values[code] = v === null ? [null, null, null] : [null, null, v];
+	return {
+		id,
+		level: 'borough',
+		basis: 'published',
+		values,
+		suppressed: [],
+		flags: {},
+		flag_meanings: {}
+	};
 }
 
 function meta(id: string) {
@@ -81,7 +90,16 @@ function meta(id: string) {
 		why: 'Why it is here.',
 		period: '2021',
 		source_id: `src-${id}`,
-		levels: [{ level: 'borough', basis: 'published', file: `${id}.borough.json`, source_id: `src-${id}`, area_count: 9, area_vintage: '2021' }]
+		levels: [
+			{
+				level: 'borough',
+				basis: 'published',
+				file: `${id}.borough.json`,
+				source_id: `src-${id}`,
+				area_count: 9,
+				area_vintage: '2021'
+			}
+		]
 	};
 }
 
@@ -129,18 +147,41 @@ function files(opts: {
 			themes: [],
 			indicators: [meta('census21_disabled_limited_a_lot'), meta('census21_unpaid_care_20h_plus')]
 		},
-		'/place/data/indicators/provenance.json': [prov('src-census21_disabled_limited_a_lot'), prov('src-census21_unpaid_care_20h_plus')],
-		'/place/data/indicators/census21_disabled_limited_a_lot.borough.json': indicatorFile('census21_disabled_limited_a_lot', opts.disabled),
+		'/place/data/indicators/provenance.json': [
+			prov('src-census21_disabled_limited_a_lot'),
+			prov('src-census21_unpaid_care_20h_plus')
+		],
+		'/place/data/indicators/census21_disabled_limited_a_lot.borough.json': indicatorFile(
+			'census21_disabled_limited_a_lot',
+			opts.disabled
+		),
 		'/place/data/services/services.json': {
-			columns: ['service_id', 'name', 'organisation_name', 'organisation_website', 'lat', 'lng', 'borough_code', 'taxonomy_terms', 'schedule_summary', 'url'],
+			columns: [
+				'service_id',
+				'name',
+				'organisation_name',
+				'organisation_website',
+				'lat',
+				'lng',
+				'borough_code',
+				'taxonomy_terms',
+				'schedule_summary',
+				'url'
+			],
 			rows: opts.services ?? [],
 			retrieved_at: '2026-12-04',
 			caveats: []
 		},
-		'/place/data/services/provenance.json': [prov('opensessions-oruk', 'directory_listing'), prov('ons-lad-2021-bgc', 'reference_geography')]
+		'/place/data/services/provenance.json': [
+			prov('opensessions-oruk', 'directory_listing'),
+			prov('ons-lad-2021-bgc', 'reference_geography')
+		]
 	};
 	if (opts.caring !== 'absent')
-		out['/place/data/indicators/census21_unpaid_care_20h_plus.borough.json'] = indicatorFile('census21_unpaid_care_20h_plus', opts.caring);
+		out['/place/data/indicators/census21_unpaid_care_20h_plus.borough.json'] = indicatorFile(
+			'census21_unpaid_care_20h_plus',
+			opts.caring
+		);
 	return out;
 }
 
@@ -196,8 +237,12 @@ describe('communityNeed', () => {
 	});
 
 	it('is 0.5 for the middle third and 0 for the bottom third', async () => {
-		expect((await communityNeed(FOCUS, PARTNER, fakeFetch(files(pair([B5], [B5]))))).level).toBe(0.5);
-		expect((await communityNeed(FOCUS, PARTNER, fakeFetch(files(pair([B8], [B8, B1]))))).level).toBe(0);
+		expect((await communityNeed(FOCUS, PARTNER, fakeFetch(files(pair([B5], [B5]))))).level).toBe(
+			0.5
+		);
+		expect(
+			(await communityNeed(FOCUS, PARTNER, fakeFetch(files(pair([B8], [B8, B1]))))).level
+		).toBe(0);
 	});
 
 	it('is 0 when no borough is declared by both, and ignores registered addresses', async () => {
@@ -225,7 +270,11 @@ describe('communityNeed', () => {
 		expect(noValues.level).toBeNull();
 		expect(noValues.level === null && noValues.reason).toMatch(/No value is available/);
 
-		const noProfile = await communityNeed(FOCUS, { name: 'Unknown', number: '1000203' }, fakeFetch(files(pair([B1], [B1]))));
+		const noProfile = await communityNeed(
+			FOCUS,
+			{ name: 'Unknown', number: '1000203' },
+			fakeFetch(files(pair([B1], [B1])))
+		);
 		expect(noProfile.level).toBeNull();
 		expect(noProfile.level === null && noProfile.reason).toMatch(/No London register profile/);
 
@@ -246,7 +295,12 @@ describe('communityNeed', () => {
 		const r = await communityNeed(
 			FOCUS,
 			PARTNER,
-			fakeFetch(files({ focus: { name: 'A', areas: [], throughout_london: true }, partner: { name: 'B', areas: [B3] } }))
+			fakeFetch(
+				files({
+					focus: { name: 'A', areas: [], throughout_london: true },
+					partner: { name: 'B', areas: [B3] }
+				})
+			)
 		);
 		expect(r.sharedBoroughs).toEqual([B3]);
 		expect(r.level).toBe(1);
@@ -255,7 +309,16 @@ describe('communityNeed', () => {
 
 describe('evidence providers', () => {
 	it('sharedBoroughs is documented, from declared areas', async () => {
-		const f = await sharedBoroughs(FOCUS, PARTNER, fakeFetch(files({ focus: { name: 'A', areas: [B1, B2] }, partner: { name: 'B', areas: [B2, OUTSIDE] } })));
+		const f = await sharedBoroughs(
+			FOCUS,
+			PARTNER,
+			fakeFetch(
+				files({
+					focus: { name: 'A', areas: [B1, B2] },
+					partner: { name: 'B', areas: [B2, OUTSIDE] }
+				})
+			)
+		);
 		expect(f?.status).toBe('documented');
 		expect(f?.boroughs.map((b) => b.code)).toEqual([B2]);
 	});
@@ -266,7 +329,15 @@ describe('evidence providers', () => {
 			PARTNER,
 			fakeFetch(
 				files({
-					focus: { name: 'A', areas: [B1], shared_trustees: [[1000102, 2, 'trustee_id'], [1000102, 1, 'name_match'], [1000999, 4, 'trustee_id']] },
+					focus: {
+						name: 'A',
+						areas: [B1],
+						shared_trustees: [
+							[1000102, 2, 'trustee_id'],
+							[1000102, 1, 'name_match'],
+							[1000999, 4, 'trustee_id']
+						]
+					},
 					partner: { name: 'B', areas: [B1] }
 				})
 			)
@@ -277,20 +348,36 @@ describe('evidence providers', () => {
 		]);
 		// No trustee names or IDs anywhere in the output.
 		for (const k of keysDeep(facts)) expect(k).not.toMatch(/name|trustee_?id|person|director/i);
-		for (const f of facts ?? []) expect(Object.keys(f).sort()).toEqual(['count', 'evidence', 'kind', 'method', 'provenance', 'status']);
+		for (const f of facts ?? [])
+			expect(Object.keys(f).sort()).toEqual([
+				'count',
+				'evidence',
+				'kind',
+				'method',
+				'provenance',
+				'status'
+			]);
 	});
 
 	it('commonFunders wraps the funder data and is documented', async () => {
 		const cols = ['funder_id', 'awards_5y', 'gbp_5y', 'last_year'];
 		const fetchFn = fakeFetch({
-			'/funding/links/01.json': { columns: cols, recipients: { 'GB-CHC-1000001': [['F1', 2, 5000, 2025]] } },
-			'/funding/links/02.json': { columns: cols, recipients: { 'GB-CHC-1000102': [['F1', 1, 2000, 2024]] } },
+			'/funding/links/01.json': {
+				columns: cols,
+				recipients: { 'GB-CHC-1000001': [['F1', 2, 5000, 2025]] }
+			},
+			'/funding/links/02.json': {
+				columns: cols,
+				recipients: { 'GB-CHC-1000102': [['F1', 1, 2000, 2024]] }
+			},
 			'/funding/funders.json': [{ id: 'F1', name: 'Example Foundation' }],
 			'/funding/provenance.json': [prov('grantnav-uk')]
 		});
 		const f = await commonFunders(FOCUS, PARTNER, fetchFn);
 		expect(f?.status).toBe('documented');
-		expect(f?.funders).toEqual([{ funderId: 'F1', funderName: 'Example Foundation', grantsFocus: 2, grantsPartner: 1 }]);
+		expect(f?.funders).toEqual([
+			{ funderId: 'F1', funderName: 'Example Foundation', grantsFocus: 2, grantsPartner: 1 }
+		]);
 		expect(await commonFunders(FOCUS, { name: 'X', number: 'not-a-number' }, fetchFn)).toBeNull();
 	});
 
@@ -298,7 +385,20 @@ describe('evidence providers', () => {
 		const fetchFn = fakeFetch(
 			files({
 				...pair([B1], [B1]),
-				services: [['opensessions:svc:1', 'Job club', 'Partner Aid', null, 51.6, -0.2, B1, [], 'Weekly', 'https://opensessions.io/sessions/1']]
+				services: [
+					[
+						'opensessions:svc:1',
+						'Job club',
+						'Partner Aid',
+						null,
+						51.6,
+						-0.2,
+						B1,
+						[],
+						'Weekly',
+						'https://opensessions.io/sessions/1'
+					]
+				]
 			})
 		);
 		const f = await nearbyServices(PARTNER, fetchFn);
@@ -316,7 +416,10 @@ describe('evidence providers', () => {
 describe('no score fields', () => {
 	it('inputs and facts carry levels and evidence, never a score', async () => {
 		const fetchFn = fakeFetch(
-			files({ focus: { name: FOCUS.name, areas: [B2] }, partner: { name: PARTNER.name, areas: [B2], shared_trustees: [[1000001, 1, 'trustee_id']] } })
+			files({
+				focus: { name: FOCUS.name, areas: [B2] },
+				partner: { name: PARTNER.name, areas: [B2], shared_trustees: [[1000001, 1, 'trustee_id']] }
+			})
 		);
 		const outputs = await Promise.all([
 			communityNeed(FOCUS, PARTNER, fetchFn),
@@ -333,7 +436,9 @@ describe('showPairOnMap', () => {
 			files({
 				focus: { name: FOCUS.name, areas: [B1] },
 				partner: { name: PARTNER.name, areas: [B4, B6] },
-				services: [['opensessions:svc:9', 'Drop-in', 'Focus Trust', null, 51.55, -0.1, B1, [], null, null]]
+				services: [
+					['opensessions:svc:9', 'Drop-in', 'Focus Trust', null, 51.55, -0.1, B1, [], null, null]
+				]
 			})
 		);
 		const r = await showPairOnMap(FOCUS, PARTNER, { fetchFn, status: 'inferred' });
@@ -343,15 +448,25 @@ describe('showPairOnMap', () => {
 		const b4 = LONDON_BOROUGHS.find((b) => b.code === B4)!;
 		expect(r.to).toMatchObject({ kind: 'borough_centroid', lat: b4.lat, lng: b4.lng });
 		const line = place.layers.find((l) => l.id === 'collaborate:pair-line');
-		expect(line?.kind === 'lines' && line.lines[0]).toMatchObject({ from: [51.55, -0.1], to: [b4.lat, b4.lng], status: 'inferred' });
+		expect(line?.kind === 'lines' && line.lines[0]).toMatchObject({
+			from: [51.55, -0.1],
+			to: [b4.lat, b4.lng],
+			status: 'inferred'
+		});
 		for (const l of place.layers)
-			if (l.kind === 'points') for (const p of l.points) expect([p.lat, p.lng]).not.toEqual([50.1, -5.5]);
+			if (l.kind === 'points')
+				for (const p of l.points) expect([p.lat, p.lng]).not.toEqual([50.1, -5.5]);
 		clearPairOnMap();
 		expect(place.layers.filter((l) => l.id.startsWith('collaborate:'))).toEqual([]);
 	});
 
 	it('publishes nothing when a charity has no service location or declared borough', async () => {
-		const fetchFn = fakeFetch(files({ focus: { name: FOCUS.name, areas: [] }, partner: { name: PARTNER.name, areas: [B1] } }));
+		const fetchFn = fakeFetch(
+			files({
+				focus: { name: FOCUS.name, areas: [] },
+				partner: { name: PARTNER.name, areas: [B1] }
+			})
+		);
 		const r = await showPairOnMap(FOCUS, PARTNER, { fetchFn });
 		expect(r.published).toBe(false);
 		expect(place.layers.filter((l) => l.id.startsWith('collaborate:'))).toEqual([]);
@@ -361,8 +476,13 @@ describe('showPairOnMap', () => {
 describe('need-indicator table', () => {
 	it('has an owner and rationale on every row, and only real borough need indicators', () => {
 		const registry = JSON.parse(
-			readFileSync(new URL('../../../../static/place/data/indicators/registry.json', import.meta.url), 'utf8')
-		) as { indicators: { id: string; higher_is_worse: boolean | null; levels: { level: string }[] }[] };
+			readFileSync(
+				new URL('../../../../static/place/data/indicators/registry.json', import.meta.url),
+				'utf8'
+			)
+		) as {
+			indicators: { id: string; higher_is_worse: boolean | null; levels: { level: string }[] }[];
+		};
 		for (const row of NEED_INDICATORS) {
 			expect(row.owner).toBe('TBC');
 			expect(row.rationale.length).toBeGreaterThan(20);
@@ -372,7 +492,10 @@ describe('need-indicator table', () => {
 			const meta = registry.indicators.find((i) => i.id === id);
 			expect(meta, id).toBeDefined();
 			expect(meta!.higher_is_worse, id).toBe(true);
-			expect(meta!.levels.map((l) => l.level), id).toContain('borough');
+			expect(
+				meta!.levels.map((l) => l.level),
+				id
+			).toContain('borough');
 		}
 	});
 });

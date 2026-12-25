@@ -19,7 +19,11 @@ describe('map marks', () => {
 			[{ id: 'a', name: 'Lunch club', locations: [{ lat: 52, lng: -2, label: null }] }] as never,
 			{ name: 'Shropshire Council', url: 'https://example.org', readOn: '2026-12-25' }
 		)!;
-		expect(mapKey(['peer', 'peer', 'origin'], [layer, { kind: 'polygon' }])).toEqual([MARKS.peer, MARKS.origin, MARKS.service]);
+		expect(mapKey(['peer', 'peer', 'origin'], [layer, { kind: 'polygon' }])).toEqual([
+			MARKS.peer,
+			MARKS.origin,
+			MARKS.service
+		]);
 		expect(mapKey(['focus'], [{ kind: 'points', key: [MARKS.focus] }])).toEqual([MARKS.focus]);
 	});
 });

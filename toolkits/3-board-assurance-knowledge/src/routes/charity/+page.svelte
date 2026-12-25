@@ -112,8 +112,9 @@
 	<div class="stack">
 		<h1>Your charity</h1>
 		<p class="lead">
-			Your entries stay in this browser. There is no account and we receive nothing, so save a copy
-			if you want to keep them or pass them on.
+			Your entries stay in this browser. There is no account and we receive nothing. Some browsers
+			delete saved work after about a week without a visit, so
+			<a href="#your-copy">save a copy</a> before you leave.
 		</p>
 	</div>
 
@@ -209,11 +210,11 @@
 			</div>
 		</section>
 
-		<section class="card stack" aria-labelledby="{uid}-copy">
+		<section class="card stack" id="your-copy" aria-labelledby="{uid}-copy">
 			<h2 id="{uid}-copy">Your copy</h2>
 			<p>
-				Clearing this browser’s data deletes your entries. The saved file opens here again, on this
-				computer or somebody else’s.
+				The saved file opens here again, on this computer or somebody else’s. Keep it where the
+				charity keeps its other records. Clearing this browser’s data deletes your entries too.
 			</p>
 			<div class="actions">
 				<button class="button primary" disabled={!charity.hasContent} onclick={saveCopy}>

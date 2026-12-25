@@ -7,6 +7,11 @@ it('needs the charity’s name and a role that names nobody before an export', (
 	expect(exportProblems(state, '')).toEqual({});
 	expect(exportProblems(state, 'Treasurer')).toEqual({});
 	expect(Object.keys(exportProblems(state, 'Dr Jane Example'))).toEqual(['role']);
+	state.charityNumber = '1234567';
+	expect(Object.keys(exportProblems(state, ''))).toEqual(['register']);
+	state.register = 'GB-SC';
+	expect(Object.keys(exportProblems(state, ''))).toEqual(['number']);
+	state.charityNumber = '';
 	state.charity = ' ';
 	expect(Object.keys(exportProblems(state, 'jo@example.org'))).toEqual(['charity', 'role']);
 });

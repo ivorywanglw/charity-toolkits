@@ -49,24 +49,37 @@
 		<p class="muted">
 			Web search is not set up on this copy. You can add a programme you found yourself on the
 			<a href="?tab=board">board</a>, or use the free
-			<a href="https://www.gov.uk/guidance/find-government-grants" target="_blank" rel="noreferrer">Find a Grant</a> service from GOV.UK.
+			<a href="https://www.gov.uk/guidance/find-government-grants" target="_blank" rel="noreferrer">
+				Find a Grant
+			</a> service from GOV.UK.
 		</p>
 	{:else}
 		<p class="muted">
-			Your issue, area, country and amount go to a web search service (Tavily). If you have not typed an
-			issue, the register’s description of your charity goes instead, and that may name it. We keep the
-			pages found for up to seven days, or until the next search after that. We do not keep what you asked.
+			Your issue, area, country and amount go to a web search service (Tavily). If you have not
+			typed an issue, the register’s description of your charity goes instead, and that may name it.
+			We keep the pages found for up to seven days, or until the next search after that. We do not
+			keep what you asked.
 		</p>
-		<button type="button" class="secondary" onclick={search} disabled={busy || input.purpose.trim().length < 3}>
+		<button
+			type="button"
+			class="secondary"
+			onclick={search}
+			disabled={busy || input.purpose.trim().length < 3}
+		>
 			{busy ? 'Searching the web…' : 'Search the web'}
 		</button>
-		{#if input.purpose.trim().length < 3}<p class="muted">Add an issue or purpose above first.</p>{/if}
+		{#if input.purpose.trim().length < 3}<p class="muted">
+				Add an issue or purpose above first.
+			</p>{/if}
 	{/if}
 	<div aria-live="polite">
 		{#if error}<p class="error">{error}</p>{/if}
 		{#if response}
 			<p class="muted">
-				{plural(leads.length, 'page')} found on {day(response.searchedAt)}{#if leads.length < response.results.length}. Pages for programmes already in our list are left out{/if}.
+				{plural(leads.length, 'page')} found on {day(
+					response.searchedAt
+				)}{#if leads.length < response.results.length}. Pages for programmes already in our list are
+					left out{/if}.
 				{response.notice ?? ''}
 			</p>
 		{/if}
@@ -82,7 +95,8 @@
 				<details>
 					<summary>What the page says</summary>
 					<dl>
-						{#each lead.evidence as part}<dt>{part.label}</dt><dd>“{part.text}”</dd>{/each}
+						{#each lead.evidence as part}<dt>{part.label}</dt>
+							<dd>“{part.text}”</dd>{/each}
 					</dl>
 				</details>
 			{/if}
@@ -94,9 +108,16 @@
 			</div>
 			<footer>
 				<span class="muted">
-					{lead.pageReadAt ? `Page read ${day(lead.pageReadAt)}` : 'We could not read the page, only the search excerpt'}
+					{lead.pageReadAt
+						? `Page read ${day(lead.pageReadAt)}`
+						: 'We could not read the page, only the search excerpt'}
 				</span>
-				<button type="button" class="secondary" disabled={saved} onclick={() => workspace.addToBoard(item)}>
+				<button
+					type="button"
+					class="secondary"
+					disabled={saved}
+					onclick={() => workspace.addToBoard(item)}
+				>
 					{saved ? 'On your board' : 'Add to board'}<span class="sr-only">: {lead.title}</span>
 				</button>
 			</footer>

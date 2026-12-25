@@ -93,7 +93,11 @@ export const MAP_REGIONS = [
 		label: 'Manchester',
 		bounds: { north: 53.55, south: 53.38, east: -2.1, west: -2.4 }
 	},
-	{ id: 'bristol', label: 'Bristol', bounds: { north: 51.52, south: 51.4, east: -2.5, west: -2.7 } },
+	{
+		id: 'bristol',
+		label: 'Bristol',
+		bounds: { north: 51.52, south: 51.4, east: -2.5, west: -2.7 }
+	},
 	{
 		id: 'birmingham',
 		label: 'Birmingham',
@@ -116,7 +120,6 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
 	const dLng = toRad(b.lng - a.lng);
 	const lat1 = toRad(a.lat);
 	const lat2 = toRad(b.lat);
-	const h =
-		Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+	const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
 	return 2 * R * Math.asin(Math.sqrt(h));
 }

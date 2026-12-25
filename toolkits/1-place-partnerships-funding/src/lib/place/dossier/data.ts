@@ -13,7 +13,12 @@
  */
 import { LONDON_BOROUGHS } from '../boroughs.js';
 import { getLookups } from '../real/geo.js';
-import { areaStatus, getIndicator, getIndicatorMeta, type IndicatorData } from '../real/indicators.js';
+import {
+	areaStatus,
+	getIndicator,
+	getIndicatorMeta,
+	type IndicatorData
+} from '../real/indicators.js';
 import type { AreaLevel, Provenance, SelectedArea } from '../types.js';
 
 /** A rate with its parts, as published. `rate` is a share (0–1) or a rate per 1,000 (see `unit`). */
@@ -133,7 +138,10 @@ function read(data: IndicatorData, code: string): { count: Count; gap: Gap | nul
 	const status = areaStatus(data, code);
 	if (status !== 'available') return { count: EMPTY, gap: status };
 	const v = data.values[code]!;
-	return { count: { numerator: v.numerator, denominator: v.denominator, rate: v.value }, gap: null };
+	return {
+		count: { numerator: v.numerator, denominator: v.denominator, rate: v.value },
+		gap: null
+	};
 }
 
 /** London from borough parts; empty unless all 33 boroughs have a numerator and denominator. */
@@ -142,13 +150,22 @@ export function londonFromBoroughs(data: IndicatorData, multiplier: number): Cou
 	let denominator = 0;
 	for (const b of LONDON_BOROUGHS) {
 		const v = data.values[b.code];
-		if (!v || v.numerator === null || v.denominator === null || data.meta.suppressed.includes(b.code)) {
+		if (
+			!v ||
+			v.numerator === null ||
+			v.denominator === null ||
+			data.meta.suppressed.includes(b.code)
+		) {
 			return EMPTY;
 		}
 		numerator += v.numerator;
 		denominator += v.denominator;
 	}
-	return { numerator, denominator, rate: denominator > 0 ? (numerator / denominator) * multiplier : null };
+	return {
+		numerator,
+		denominator,
+		rate: denominator > 0 ? (numerator / denominator) * multiplier : null
+	};
 }
 
 async function figureFor(
@@ -164,7 +181,9 @@ async function figureFor(
 
 	const [boroughData, ownData] = await Promise.all([
 		levels.includes('borough') ? getIndicator(spec.id, 'borough', fetchFn) : null,
-		!isBorough && levels.includes(placed.level) ? getIndicator(spec.id, placed.level, fetchFn) : null
+		!isBorough && levels.includes(placed.level)
+			? getIndicator(spec.id, placed.level, fetchFn)
+			: null
 	]);
 	const areaData = isBorough ? boroughData : ownData;
 
@@ -192,11 +211,16 @@ async function figureFor(
 }
 
 /** Published figures for the selected area (or its borough summary), its borough and London. */
-export async function getAreaFigures(area: SelectedArea, fetchFn: typeof fetch = fetch): Promise<AreaFigures> {
+export async function getAreaFigures(
+	area: SelectedArea,
+	fetchFn: typeof fetch = fetch
+): Promise<AreaFigures> {
 	const placed = await boroughForArea(area, fetchFn);
 	if (!placed) return { requested: area, level: null, borough: null, figures: [], unavailable: [] };
 	const code = area.code.trim().toUpperCase();
-	const settled = await Promise.allSettled(EXPLAIN_INDICATORS.map((spec) => figureFor(spec, code, placed, fetchFn)));
+	const settled = await Promise.allSettled(
+		EXPLAIN_INDICATORS.map((spec) => figureFor(spec, code, placed, fetchFn))
+	);
 	const figures: AreaFigure[] = [];
 	const unavailable: string[] = [];
 	settled.forEach((r, i) => {
