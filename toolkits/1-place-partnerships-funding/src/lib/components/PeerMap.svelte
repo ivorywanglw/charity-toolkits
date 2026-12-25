@@ -263,6 +263,8 @@
 		source: PlaceLayer;
 		group: import('leaflet').FeatureGroup;
 		restyle?: () => void;
+		/** The chosen area, drawn after its neighbours so that they do not cover its outline. */
+		selected?: import('leaflet').Path;
 		redraw?: () => void;
 	};
 
@@ -294,8 +296,11 @@
 	}
 
 	function orderPlaceLayers() {
-		for (const layer of untrack(() => placeLayers))
-			placeEntries.get(layer.id)?.group.bringToFront();
+		for (const layer of untrack(() => placeLayers)) {
+			const entry = placeEntries.get(layer.id);
+			entry?.group.bringToFront();
+			entry?.selected?.bringToFront();
+		}
 	}
 
 	function syncPlaceLayers(layers: PlaceLayer[]) {
@@ -338,14 +343,14 @@
 			const v = layer.labelProperty ? propsOf(f)[layer.labelProperty] : null;
 			return v == null || v === '' ? codeOf(f) : String(v);
 		};
-		const layerClass = `place-poly place-poly-${layer.id.replace(/[^a-z0-9_-]/gi, '-')}${layer.fillByCode ? ' place-scale' : ''}`;
+		const layerClass = `place-poly place-poly-${layer.id.replace(/[^a-z0-9_-]/gi, '-')}${layer.fillByCode ? ' place-scale' : ''}${layer.outlineOnly ? ' place-outline' : ''}`;
 		const isSelected = (f?: Feature) =>
 			Boolean(layer.selectable && codeOf(f) && codeOf(f) === selectedAreaCode);
 		const styleFor = (f?: Feature): import('leaflet').PathOptions => {
 			const code = codeOf(f);
 			const selected = isSelected(f);
 			return {
-				color: selected ? 'var(--ink)' : lineColor(base),
+				color: selected ? 'var(--selected-line)' : lineColor(base),
 				weight: (s.weight ?? 1.2) + (selected ? 1.8 : 0),
 				opacity: 0.9,
 				dashArray: s.dash,
@@ -359,6 +364,7 @@
 			if (!map || placeEntries.get(layer.id) !== entry) return;
 			const gj = L.geoJSON(fc, {
 				pane: PLACE_PANES.polygon,
+				interactive: !layer.outlineOnly,
 				style: (f) => styleFor(f),
 				onEachFeature: (f, lyr) => {
 					const code = codeOf(f);
@@ -380,9 +386,12 @@
 			gj.addTo(entry.group);
 			entry.restyle = () => {
 				gj.setStyle((f) => styleFor(f));
+				entry.selected = undefined;
 				gj.eachLayer((lyr) => {
 					const path = lyr as import('leaflet').Path & { feature?: Feature };
-					path.getElement()?.classList.toggle('is-selected', isSelected(path.feature));
+					const selected = isSelected(path.feature);
+					path.getElement()?.classList.toggle('is-selected', selected);
+					if (selected) entry.selected = path;
 				});
 			};
 			entry.restyle();
@@ -593,6 +602,7 @@
 			if (code === selectedAreaCode) return;
 			selectedAreaCode = code;
 			for (const entry of placeEntries.values()) entry.restyle?.();
+			orderPlaceLayers();
 		});
 	});
 
@@ -977,8 +987,9 @@
 		:global([data-theme='dark'] .peer-map .place-scale) {
 			fill-opacity: 0.9;
 		}
-		/* A pale outline with a dark edge stands out from the palest area and from the darkest. */
-		:global([data-theme='dark'] .peer-map .place-poly.is-selected) {
+		/* An outline with a dark edge stands out from the palest area and from the darkest. */
+		:global([data-theme='dark'] .peer-map .place-poly.is-selected),
+		:global([data-theme='dark'] .peer-map .place-outline) {
 			filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000);
 		}
 	}

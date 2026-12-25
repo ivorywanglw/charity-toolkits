@@ -1,5 +1,5 @@
 import type { FeatureCollection } from 'geojson';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import boroughManifest from '../published/layers/london-boroughs-2021.json';
 import type { LayerManifestEntry } from '../manifest.js';
 import type { LineLayer, PointLayer, PolygonLayer } from '../types.js';
@@ -12,6 +12,7 @@ import {
 	clusterSize,
 	gridCluster,
 	lineDash,
+	lineColor,
 	lineWidth
 } from './style.js';
 import { layerTable, NO_DATA } from './table.js';
@@ -135,6 +136,13 @@ describe('style helpers', () => {
 		expect(lineWidth(-3)).toBe(1.5);
 		expect(lineWidth(4)).toBeGreaterThan(lineWidth(1));
 		expect(lineWidth(10_000)).toBe(8.5);
+	});
+
+	it('keeps the plain colour of a line in a browser that cannot mix colours', () => {
+		expect(lineColor('#0f766e')).toContain('color-mix');
+		vi.stubGlobal('CSS', { supports: () => false });
+		expect(lineColor('#0f766e')).toBe('#0f766e');
+		vi.unstubAllGlobals();
 	});
 
 	it('dashes inferred lines and keeps documented lines solid', () => {

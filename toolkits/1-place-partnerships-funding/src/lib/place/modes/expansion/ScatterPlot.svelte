@@ -255,13 +255,13 @@
 	}
 
 	.axis text {
-		font-size: 0.62rem;
+		font-size: max(10.5px, 0.62rem);
 		fill: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}
 
 	.axis text.title {
-		font-size: 0.62rem;
+		font-size: max(10.5px, 0.62rem);
 		font-weight: 700;
 		fill: var(--ink-2);
 	}

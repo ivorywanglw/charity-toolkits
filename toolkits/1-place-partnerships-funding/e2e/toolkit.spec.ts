@@ -587,18 +587,59 @@ for (const [colours, easier] of [
 				.toEqual([]);
 			await page.setViewportSize({ width: 375, height: 740 });
 			await expect(page.getByRole('link', { name: 'Place, Partnerships & Funding' })).toBeVisible();
-			const wide = await page.evaluate(() =>
-				document.documentElement.scrollWidth > innerWidth
-					? [...document.querySelectorAll('main *, header *')]
-							.filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
-							.map((e) => `${e.tagName}.${e.className}`)
-							.slice(0, 6)
-					: []
-			);
-			expect.soft(wide, path).toEqual([]);
+			// If the page scrolls sideways, this hides one part after another to name the one that causes it.
+			const wide = await page.evaluate(() => {
+				const scrolls = () => document.documentElement.scrollWidth > innerWidth;
+				if (!scrolls()) return null;
+				const show = (e: Element, display: string) =>
+					(e as HTMLElement).style.setProperty('display', display, 'important');
+				let cause: Element = document.body;
+				for (let next: Element | undefined = cause; next;) {
+					cause = next;
+					next = [...cause.children].find((part) => {
+						const before = getComputedStyle(part).display;
+						show(part, 'none');
+						if (scrolls()) return false;
+						show(part, before);
+						return true;
+					});
+				}
+				return cause.outerHTML.slice(0, 300);
+			});
+			expect.soft(wide, path).toBeNull();
 		}
 	});
 }
+
+test('the search radius lies on top of the shading, and a borough inside it can be chosen', async ({
+	page
+}) => {
+	await page.goto('/area?layers=needs,around');
+	const radius = page.locator('path.place-poly-around-radius');
+	await expect(page.locator('path.place-scale').first()).toBeAttached();
+	await expect(radius).toBeAttached();
+	// The layers arrive one by one, and the map moves to show them.
+	await expect(async () => {
+		const [above, spot] = await radius.evaluate((line) => {
+			const { x, y, width, height } = line.getBoundingClientRect();
+			const above = [...document.querySelectorAll('path.place-scale')].every(
+				(area) => area.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING
+			);
+			// A point near the middle of the circle that no mark covers.
+			for (let dy = 0.3; dy < 0.7; dy += 0.02)
+				for (let dx = 0.3; dx < 0.7; dx += 0.02) {
+					const at = { x: x + width * dx, y: y + height * dy };
+					if (document.elementFromPoint(at.x, at.y)?.matches('path.place-scale'))
+						return [above, at] as const;
+				}
+			return [above, null] as const;
+		});
+		expect(above).toBe(true);
+		expect(spot).not.toBeNull();
+		await page.mouse.click(spot!.x, spot!.y);
+		await expect(page.locator('path.place-scale.is-selected')).toHaveCount(1, { timeout: 1000 });
+	}).toPass();
+});
 
 test('the map follows the Display menu, and its scale keeps the colours of its key', async ({
 	page
@@ -619,11 +660,19 @@ test('the map follows the Display menu, and its scale keeps the colours of its k
 	expect(dark.outline).not.toBe(light.outline);
 	expect(dark.scale).toEqual(light.scale);
 	await page.emulateMedia({ media: 'print' });
+	await expect(page.locator('toolkit-display')).toBeHidden();
 	expect(await look()).toEqual(light);
 
 	await page.emulateMedia({ media: 'screen' });
 	await page.getByRole('button', { name: 'Bromley' }).first().click();
-	await expect(page.locator('path.place-poly.is-selected').first()).toBeAttached();
+	// No neighbour covers a part of the outline.
+	await expect(page.locator('path.place-scale').last()).toHaveClass(/is-selected/);
+	await page.goto('/area?layers=expansion');
+	await page.getByRole('button', { name: 'Bromley' }).first().click();
+	await expect(page.locator('path.place-poly-expansion-selected')).toHaveCSS(
+		'filter',
+		/drop-shadow/
+	);
 	await page.reload();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

@@ -177,7 +177,7 @@
 	}
 
 	text {
-		font-size: 0.62rem;
+		font-size: max(10.5px, 0.62rem);
 		font-weight: 500;
 		fill: var(--ink-2);
 		paint-order: stroke;
@@ -187,7 +187,7 @@
 	}
 
 	.node.d0 text {
-		font-size: 0.7rem;
+		font-size: max(12px, 0.7rem);
 		font-weight: 700;
 		fill: var(--ink);
 	}

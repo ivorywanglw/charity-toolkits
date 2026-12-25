@@ -611,6 +611,10 @@
 		margin: 0;
 	}
 
+	.statuses dt {
+		flex: none;
+	}
+
 	.statuses .status {
 		margin: 0;
 	}

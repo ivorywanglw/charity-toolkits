@@ -68,7 +68,7 @@
 				</a>
 			{/each}
 		</nav>
-		<toolkit-display></toolkit-display>
+		<toolkit-display class="no-print"></toolkit-display>
 	</header>
 	<main id="main">
 		<fieldset class="until-ready" role="presentation" disabled={!ready}>

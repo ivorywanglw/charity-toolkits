@@ -96,6 +96,7 @@ describe('selectedLayer', () => {
 		expect(layer?.id).toBe(SELECTED_LAYER_ID);
 		expect(layer?.data?.features).toHaveLength(1);
 		expect(layer?.style.fill_opacity).toBe(0);
+		expect(layer?.outlineOnly).toBe(true);
 	});
 
 	it('returns null without boundaries, selection or a matching borough', () => {

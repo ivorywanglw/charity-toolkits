@@ -32,8 +32,11 @@ export function categoryColors(
  * their colours in every look: the fills are a scale that the key explains, and the marks carry their
  * own white edge.
  */
-export const lineColor = (color: string) =>
-	`color-mix(in oklab, ${color}, white var(--line-lift, 0%))`;
+export function lineColor(color: string): string {
+	const mixed = `color-mix(in oklab, ${color}, white var(--line-lift, 0%))`;
+	// An older browser would drop the whole line. The server has no `CSS`.
+	return typeof CSS === 'undefined' || CSS.supports('color', mixed) ? mixed : color;
+}
 
 /** Line thickness in pixels for a relationship weight (e.g. shared-trustee count). */
 export function lineWidth(weight: number): number {
