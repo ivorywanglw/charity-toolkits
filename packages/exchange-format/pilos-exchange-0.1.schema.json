@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pilos.exchange/0.1",
+  "title": "Charity toolkit exchange file, pilos.exchange/0.1 (draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "exported_at", "tool", "owner", "sources", "records"],
+  "properties": {
+    "format": { "const": "pilos.exchange/0.1" },
+    "exported_at": { "type": "string", "format": "date-time" },
+    "tool": {
+      "type": "object", "additionalProperties": false, "required": ["name", "version"],
+      "properties": { "name": { "$ref": "#/$defs/text" }, "version": { "$ref": "#/$defs/text" } }
+    },
+    "owner": { "$ref": "#/$defs/party", "description": "The organisation that owns every record in this file." },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+    "records": {
+      "type": "array",
+      "items": { "oneOf": [
+        { "$ref": "#/$defs/commitment" }, { "$ref": "#/$defs/chain_event" }, { "$ref": "#/$defs/statement" }
+      ] }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "text_or_null": { "anyOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] },
+    "date_or_null": { "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }] },
+    "id": { "type": "string", "format": "uuid" },
+    "party": {
+      "type": "object", "additionalProperties": false, "required": ["name", "org_id", "post"],
+      "properties": {
+        "name": { "$ref": "#/$defs/text", "description": "Organisation name. Never a person's name." },
+        "org_id": { "$ref": "#/$defs/text_or_null", "description": "Public identifier in org-id.guide form, such as GB-CHC-1234567." },
+        "post": { "$ref": "#/$defs/text_or_null", "description": "Role, such as Treasurer. Never a person's name." }
+      }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false, "required": ["id", "kind", "title", "url", "sha256"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["document", "spreadsheet", "transcript", "web_page", "dataset", "form_entry"] },
+        "title": { "$ref": "#/$defs/text" },
+        "url": { "anyOf": [{ "type": "string", "pattern": "^https?://" }, { "type": "null" }] },
+        "sha256": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }],
+          "description": "Hash of the exact file read. Null for form_entry or a page that was not saved." }
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false, "required": ["source_id", "locator", "quote"],
+      "properties": {
+        "source_id": { "$ref": "#/$defs/id" },
+        "locator": { "$ref": "#/$defs/text_or_null", "description": "Where to look: Summary!B14:D14, page 3, a clause anchor or a timestamp." },
+        "quote": { "$ref": "#/$defs/text", "description": "The original words or cell value, character for character." }
+      }
+    },
+    "base": {
+      "type": "object",
+      "required": ["id", "kind", "state", "confirmed_by", "confirmed_at", "visibility", "supersedes", "evidence"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "state": { "enum": ["proposed", "confirmed", "withdrawn"] },
+        "confirmed_by": { "$ref": "#/$defs/text_or_null", "description": "The role of the person who confirmed it. Never a name." },
+        "confirmed_at": { "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+        "visibility": { "enum": ["owner", "parties", "public"], "description": "A label, not a permission. Use owner unless the charity chose otherwise." },
+        "supersedes": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }], "description": "The record this one replaces. Never edit an exported record." },
+        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/evidence" } }
+      },
+      "if": { "properties": { "state": { "const": "confirmed" } } },
+      "then": { "properties": { "confirmed_by": { "$ref": "#/$defs/text" }, "confirmed_at": { "type": "string", "format": "date-time" } } }
+    },
+    "commitment": {
+      "$ref": "#/$defs/base", "type": "object", "unevaluatedProperties": false,
+      "required": ["kind", "debtor", "creditor", "antecedent", "consequent", "due_text", "due_date"],
+      "properties": {
+        "kind": { "const": "commitment" },
+        "debtor": { "anyOf": [{ "$ref": "#/$defs/party" }, { "type": "null" }] },
+        "creditor": { "anyOf": [{ "$ref": "#/$defs/party" }, { "type": "null" }] },
+        "antecedent": { "$ref": "#/$defs/text_or_null" },
+        "consequent": { "$ref": "#/$defs/text_or_null" },
+        "due_text": { "$ref": "#/$defs/text_or_null" },
+        "due_date": { "$ref": "#/$defs/date_or_null" }
+      }
+    },
+    "chain_event": {
+      "$ref": "#/$defs/base", "type": "object", "unevaluatedProperties": false,
+      "required": ["kind", "event", "event_date", "commitment_id", "summary"],
+      "properties": {
+        "kind": { "const": "chain_event" },
+        "event": { "enum": ["specifies", "takes_on", "reports_progress", "claims_completion", "cancels_or_delegates", "cites"] },
+        "event_date": { "$ref": "#/$defs/date_or_null" },
+        "commitment_id": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }], "description": "Null when the commitment is not recorded yet." },
+        "summary": { "$ref": "#/$defs/text_or_null" }
+      }
+    },
+    "statement": {
+      "$ref": "#/$defs/base", "type": "object", "unevaluatedProperties": false,
+      "required": ["kind", "subject", "attribute", "value", "unit", "as_of"],
+      "properties": {
+        "kind": { "const": "statement" },
+        "subject": { "$ref": "#/$defs/text", "description": "What it is about: an org_id, or a label such as service:lunch-club." },
+        "attribute": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$", "description": "Dotted name owned by the toolkit, such as metric.attendees." },
+        "value": { "type": ["string", "number", "boolean"] },
+        "unit": { "$ref": "#/$defs/text_or_null" },
+        "as_of": { "$ref": "#/$defs/date_or_null" }
+      }
+    }
+  }
+}

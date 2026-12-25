@@ -1,0 +1,35 @@
+{
+  "format": "pilos.exchange/0.1",
+  "exported_at": "2026-12-25T09:00:00Z",
+  "tool": { "name": "evidence-and-impact", "version": "0.1.0" },
+  "owner": { "name": "Elm Street Centre (invented)", "org_id": null, "post": null },
+  "sources": [
+    { "id": "6f1c1a52-6f0e-4b7e-9a39-0d6a2f5f7a01", "kind": "document", "title": "Grant agreement", "url": null, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    { "id": "6f1c1a52-6f0e-4b7e-9a39-0d6a2f5f7a02", "kind": "spreadsheet", "title": "Activity totals", "url": null, "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+  ],
+  "records": [
+    {
+      "id": "0b0f5c0e-3a53-4d0a-8b6e-5f1f0a9d1c01", "kind": "commitment",
+      "state": "confirmed", "confirmed_by": "Programme manager", "confirmed_at": "2026-12-25T08:50:00Z",
+      "visibility": "owner", "supersedes": null,
+      "evidence": [{ "source_id": "6f1c1a52-6f0e-4b7e-9a39-0d6a2f5f7a01", "locator": "page 3", "quote": "The Centre will run 12 lunch clubs by 31 March 2027." }],
+      "debtor": { "name": "Elm Street Centre (invented)", "org_id": null, "post": null },
+      "creditor": { "name": "Riverside Fund (invented)", "org_id": null, "post": null },
+      "antecedent": null, "consequent": "run 12 lunch clubs", "due_text": "by 31 March 2027", "due_date": "2027-03-31"
+    },
+    {
+      "id": "0b0f5c0e-3a53-4d0a-8b6e-5f1f0a9d1c02", "kind": "statement",
+      "state": "confirmed", "confirmed_by": "Programme manager", "confirmed_at": "2026-12-25T08:52:00Z",
+      "visibility": "owner", "supersedes": null,
+      "evidence": [{ "source_id": "6f1c1a52-6f0e-4b7e-9a39-0d6a2f5f7a02", "locator": "Summary!B14", "quote": "11" }],
+      "subject": "service:lunch-club", "attribute": "metric.sessions_run", "value": 11, "unit": "sessions", "as_of": "2026-12-20"
+    },
+    {
+      "id": "0b0f5c0e-3a53-4d0a-8b6e-5f1f0a9d1c03", "kind": "chain_event",
+      "state": "proposed", "confirmed_by": null, "confirmed_at": null,
+      "visibility": "owner", "supersedes": null,
+      "evidence": [{ "source_id": "6f1c1a52-6f0e-4b7e-9a39-0d6a2f5f7a02", "locator": "Summary!B14", "quote": "11" }],
+      "event": "reports_progress", "event_date": "2026-12-20", "commitment_id": "0b0f5c0e-3a53-4d0a-8b6e-5f1f0a9d1c01", "summary": "11 of 12 lunch clubs have run."
+    }
+  ]
+}

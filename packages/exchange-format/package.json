@@ -1,0 +1,12 @@
+{
+	"name": "exchange-format",
+	"private": true,
+	"version": "0.1.0",
+	"description": "JSON Schema for pilos.exchange/0.1, the file format the charity toolkits share.",
+	"license": "Apache-2.0",
+	"type": "module",
+	"exports": {
+		"./schema": "./pilos-exchange-0.1.schema.json",
+		"./example": "./example.json"
+	}
+}
