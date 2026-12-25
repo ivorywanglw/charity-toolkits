@@ -36,6 +36,15 @@
 		--bad: #c2351b; /* 5.5:1 */
 		--bad-soft: #fcebe7;
 
+		/* Tints: a toolkit sets --tint to one of these, behind its hero, mark and icons. They mean
+		   nothing, so all four are equally light and none shares a hue with the accent, the source
+		   yellow or a status */
+		--tint-peach: #fce1ca; /* 1, place and funding */
+		--tint-aqua: #c7eff1; /* 2, evidence and impact */
+		--tint-lilac: #eedffc; /* 3, board and trustees */
+		--tint-sky: #cfebfd; /* 4, IT and cyber */
+		--tint: var(--tint-sky);
+
 		/* Type. Sizes follow the reader's browser setting */
 		--font: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
 		--font-title: 'Libre Baskerville', Georgia, serif; /* page titles, bold only */
@@ -59,6 +68,7 @@
 		--radius-tag: 6px;
 		--radius: 8px; /* buttons and inputs */
 		--radius-card: 12px;
+		--radius-hero: 20px;
 		--shadow-card: 0 1px 2px rgb(21 23 28 / 0.05), 0 0 0 1px rgb(21 23 28 / 0.08);
 		--shadow-pop: 0 8px 24px rgb(21 23 28 / 0.12), 0 0 0 1px rgb(21 23 28 / 0.08);
 		--target: 44px; /* the smallest height of a button or input */
