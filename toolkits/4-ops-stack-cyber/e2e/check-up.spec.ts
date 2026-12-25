@@ -513,4 +513,22 @@ test.describe('on a phone', () => {
 			expect(errors).toEqual([]);
 		});
 	}
+
+	test('a very long name does not widen any page', async ({ page }) => {
+		const word = 'long'.repeat(23);
+		const state = exampleState();
+		await withData(page, {
+			...state,
+			suppliers: state.suppliers.map((supplier) => ({ ...supplier, name: word })),
+			tools: state.tools.map((tool) => ({ ...tool, name: word })),
+		});
+		for (const path of ['/check/', '/software/', '/summary/']) {
+			await page.goto(path, { waitUntil: 'networkidle' });
+			await expect(page.getByText(word).first()).toBeAttached();
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+				path,
+			).toBeLessThanOrEqual(0);
+		}
+	});
 });
