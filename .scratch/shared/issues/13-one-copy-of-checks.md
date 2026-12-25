@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] Toolkits 3 and 4 take both functions from one shared package, and their own copies are gone.
 - [x] "Dr Jane Smith", an email address and a phone number are caught in both. "MS Teams" and "DR Plan" are not.
@@ -17,3 +17,4 @@
 - Held by the Toolkit 4 builder. Suggested by the code quality reviewer of Toolkit 4. Start from Toolkit 4's version of the check. The id functions are identical today.
 - Use the existing identifiers package if they fit there, and a new one only if they do not.
 - Toolkit 2 needs the id function for its ticket 10 and the role check for its ticket 09. Neither waits for this ticket. If they merge first, move Toolkit 2 over here as well. Its check on spreadsheets does a different job and stays where it is.
+- Delivered by [Pull request 32](https://github.com/ivorywanglw/charity-toolkits/pull/32).
