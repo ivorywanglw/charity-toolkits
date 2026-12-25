@@ -680,6 +680,9 @@ test('offers dark and an easier-to-read version, and fits a phone in each @phone
 			reading ? 7 : 4.5
 		);
 	}
+	await page.emulateMedia({ media: 'print' });
+	await expect(page.locator('toolkit-display')).toBeHidden();
+	await page.emulateMedia({ media: 'screen' });
 	page.on('dialog', (dialog) => dialog.accept());
 	await page.reload();
 	await expect(html).toHaveAttribute('data-read', 'easy');
