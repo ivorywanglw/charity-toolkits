@@ -48,3 +48,17 @@ export function personalDataIn(text) {
 	if (hasTitledName(text)) return 'a person’s name';
 	return null;
 }
+
+const checksumOf = (content) =>
+	[...JSON.stringify(content)].reduce((sum, char) => (Math.imul(sum, 31) + char.codePointAt(0)) | 0, 0);
+
+/** What to write in a saved copy, so that `isUnedited` can tell later whether somebody changed it. */
+export function withChecksum(content) {
+	const plain = JSON.parse(JSON.stringify(content));
+	return { ...plain, checksum: checksumOf(plain) };
+}
+
+/** False if a saved copy was edited, or has no checksum. The layout of the file does not matter. */
+export function isUnedited({ checksum, ...content }) {
+	return checksum === checksumOf(content);
+}

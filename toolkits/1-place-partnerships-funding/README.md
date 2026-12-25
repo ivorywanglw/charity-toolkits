@@ -8,7 +8,7 @@ For a small charity that asks "who would fund this, who could we do it with, and
 | **Partners**              | Puts any number of charities side by side, counts trustees that London charities share without naming them, and writes a neutral summary by fixed rules.                                                                                                                          |
 | **Area picture**          | A map with layers you switch on and off: local need, charities from your search, services in public directories, places nearby, and boroughs where need outruns provision. Click a borough, ward or neighbourhood for its figures.                                                |
 
-The search bar at the top (issue, charity number, postcode, size) follows you between the three screens, and the address holds the whole search, so a link reproduces it. Saved workspaces, the shortlist and the board stay in your browser.
+The search bar at the top (issue, charity number, postcode, size) follows you between the three screens, and the address holds the whole search, so a link reproduces it. Saved workspaces, the shortlist and the board stay in your browser. Some browsers delete them after about a week without a visit, so Settings can save a copy and restore it.
 
 ## What it cannot tell you
 
@@ -113,13 +113,13 @@ Directories without an open licence (for example the Kingston and Hounslow servi
 
 The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone.
 
-Safari deletes what a site has saved after [seven days of using Safari](https://webkit.org/tracking-prevention/) without a click or a key press on that site. That includes the board and saved workspaces, and the app cannot yet save a copy of either. The file it downloads holds only confirmed facts.
+Safari deletes what a site has saved after [seven days of using Safari](https://webkit.org/tracking-prevention/) without a click or a key press on that site. That includes the board and saved workspaces, so save a copy in Settings and restore it there. The file of confirmed facts cannot bring the board back.
 
 ## Privacy
 
 - Use public information only. Never enter personal data or casework.
 - The app never downloads the register file that names trustees. Trustees in common are counts, made in advance for London charities. Any other pair is shown as not compared.
-- The funding board and saved workspaces stay in the browser. The server sees a search, a shortlist (to draft a summary) and the amount and country of a web search, and stores none of them.
+- The funding board and saved workspaces stay in the browser, or in a copy that you save. The server sees a search, a shortlist (to draft a summary) and the amount and country of a web search, and stores none of them.
 - With `TAVILY_API_KEY` set, the web search sends the issue, area, country and amount to Tavily. If nobody typed an issue, it sends the register's description of the charity, which may name it. The database keeps the pages found, under a one-way hash of the request, and deletes them at the first search after seven days.
 - With `OPENROUTER_API_KEY` set, the summary sends the issue, the charity's name and the public facts about up to six shortlisted charities to OpenRouter. Each key is limited to 30 calls an hour, counted in the database. Without a database the AI summary stays off.
 

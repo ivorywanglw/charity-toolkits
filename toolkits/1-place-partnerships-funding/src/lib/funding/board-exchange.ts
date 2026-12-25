@@ -81,7 +81,7 @@ export const exportableChecks = (items: WithdrawnItem[]) => each(items.filter(on
 export const withdrawnChecks = (items: WithdrawnItem[]) => each(items, isWithdrawal);
 
 /** Call after the file is saved, so that later files repeat or replace what it carried. */
-export function markExported<T extends WithdrawnItem>(items: T[], role: string): T[] {
+export function markExported<T extends WithdrawnItem>(items: T[], role: string, now: Date): T[] {
 	return items.map((item) => ({
 		...item,
 		checks: Object.fromEntries(
@@ -91,6 +91,7 @@ export function markExported<T extends WithdrawnItem>(items: T[], role: string):
 					? {
 							...item.checks[key],
 							exported: true,
+							exportedAt: now.toISOString(),
 							confirmedBy: item.checks[key].confirmedBy ?? role.trim()
 						}
 					: item.checks[key]

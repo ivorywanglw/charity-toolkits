@@ -57,6 +57,8 @@ export interface State {
 	tools: Tool[];
 	/** What earlier exports wrote, by fact. See exchange.ts. */
 	exported: Record<string, ExportedRecord>;
+	/** When the last export was made, or ''. It shows which of two histories is the newer one. */
+	exportedAt: string;
 }
 
 /** Enough to recognise a record again, without keeping a second copy of anyone's words. */
@@ -87,6 +89,7 @@ export function emptyState(): State {
 		suppliers: [],
 		tools: [],
 		exported: {},
+		exportedAt: '',
 	};
 }
 
@@ -145,6 +148,13 @@ function count(value: unknown): number | null {
 
 function date(value: unknown): string {
 	return typeof value === 'string' && isIsoDate(value) ? value : '';
+}
+
+/** Only the form that toISOString writes, so that two of them compare as text. */
+function time(value: unknown): string {
+	return typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value)
+		? value
+		: '';
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -235,5 +245,6 @@ export function parseState(value: unknown): State {
 				];
 			}),
 		),
+		exportedAt: time(raw.exportedAt),
 	};
 }

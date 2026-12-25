@@ -1,8 +1,9 @@
 /**
  * Real London need indicators, read from static JSON in /place/data/indicators/ (written by
  * scripts/place/export_indicators.py from the staged Census 2021, IMD 2025, DESNZ, DWP and
- * MHCLG files). Browser- and SSR-safe: nothing is fetched at import time, and every function
- * takes an optional `fetchFn` (pass SvelteKit's `fetch` in a load function).
+ * MHCLG files, then cut to the measures named in scripts/data/area-indicators.json). Browser- and
+ * SSR-safe: nothing is fetched at import time, and every function takes an optional `fetchFn`
+ * (pass SvelteKit's `fetch` in a load function).
  *
  * Each indicator is published at its native resolution. A `borough` level, when present, is
  * either the publisher's own local-authority figure (`published` / `official_summary`) or a
@@ -59,8 +60,10 @@ export type IndicatorMeta = {
 	/** null means neutral context (e.g. age shares). For ranks and deciles 1 = most deprived. */
 	higher_is_worse: boolean | null;
 	theme: string;
-	/** In the short default picker list. */
-	featured: boolean;
+	/** What it counts, in plain words. */
+	counts: string;
+	/** Why a charity would look at it. */
+	why: string;
 	period: string;
 	period_note?: string;
 	period_start?: string;
@@ -69,7 +72,6 @@ export type IndicatorMeta = {
 	numerator_label?: string;
 	denominator_label?: string;
 	caveats?: string;
-	related: string[];
 	/** Native level first. */
 	levels: IndicatorLevelInfo[];
 };
@@ -116,25 +118,6 @@ export type AreaValueStatus = 'available' | 'suppressed' | 'missing' | 'absent';
 
 export type AreaInfo = { name: string; borough_code: string };
 
-export type MainLanguageCategory = {
-	code: string;
-	label: string;
-	group: string;
-	/** A group subtotal: never add it to its own sub-categories. */
-	is_group_subtotal: boolean;
-};
-
-export type MainLanguageDetail = {
-	id: string;
-	label: string;
-	period: string;
-	categories: MainLanguageCategory[];
-	/** Borough code -> category code -> value (share of residents aged 3+). */
-	values: Record<string, Record<string, IndicatorValue>>;
-	provenance: Provenance;
-	note?: string;
-};
-
 // ---- raw file shapes ---------------------------------------------------------------------------
 
 type Triple = [number | null, number | null, number | null];
@@ -143,17 +126,6 @@ type RegistryFile = {
 	version: number;
 	themes: IndicatorTheme[];
 	indicators: IndicatorMeta[];
-	language_detail: {
-		id: string;
-		label: string;
-		unit: string;
-		level: 'borough';
-		file: string;
-		source_id: string;
-		period: string;
-		denominator_label?: string;
-		note?: string;
-	};
 };
 
 type LevelFile = {
@@ -167,12 +139,6 @@ type LevelFile = {
 };
 
 type AreasFile = { level: AreaLevel; rows: Record<string, [string, string]> };
-
-type LanguageFile = {
-	categories: { rows: [string, string, string, boolean][] };
-	denominators: Record<string, number | null>;
-	numerators: Record<string, (number | null)[]>;
-};
 
 // ---- fetching with an in-memory promise cache ---------------------------------------------------
 
@@ -299,47 +265,26 @@ export async function listAreas(
 	return out;
 }
 
-/** Census 2021 TS024 main language (detailed), share of residents aged 3+ per borough. */
-export async function getMainLanguageDetail(
-	fetchFn: typeof fetch = fetch
-): Promise<MainLanguageDetail> {
-	const reg = await registry(fetchFn);
-	const info = reg.language_detail;
-	const [file, sources] = await Promise.all([
-		load<LanguageFile>(info.file, fetchFn),
-		provenance(fetchFn)
-	]);
-	const base = sources.find((p) => p.source_id === info.source_id);
-	if (!base) throw new Error(`No provenance for source "${info.source_id}"`);
-	const categories = file.categories.rows.map(([code, label, group, is_group_subtotal]) => ({
-		code,
-		label,
-		group,
-		is_group_subtotal
-	}));
-	const values: Record<string, Record<string, IndicatorValue>> = {};
-	for (const [area, counts] of Object.entries(file.numerators)) {
-		const denominator = file.denominators[area] ?? null;
-		const row: Record<string, IndicatorValue> = {};
-		categories.forEach((c, i) => {
-			const numerator = counts[i] ?? null;
-			row[c.code] = {
-				numerator,
-				denominator,
-				value: numerator != null && denominator ? numerator / denominator : null
-			};
-		});
-		values[area] = row;
-	}
-	return {
-		id: info.id,
-		label: info.label,
-		period: info.period,
-		categories,
-		values,
-		provenance: { ...base, resolution: 'borough' },
-		note: info.note
-	};
+const longDay = (iso: string) =>
+	new Date(iso).toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric',
+		timeZone: 'UTC'
+	});
+
+/** The source's period in plain words: "Census, 21 March 2021", "1 April 2024 to 31 March 2025". */
+export function periodText(
+	meta: Pick<IndicatorMeta, 'period' | 'period_note' | 'period_start' | 'period_end'>
+): string {
+	const text = `${meta.period} ${meta.period_note ?? ''}`;
+	const index = text.match(/IoD(\d{4}).*mostly (\d{4})-(\d{4})/);
+	if (index) return `${index[1]} index, from figures mostly for ${index[2]} to ${index[3]}`;
+	const start = meta.period_start ?? text.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+	if (!start) return meta.period;
+	const end = meta.period_end ?? start;
+	const dates = end === start ? longDay(start) : `${longDay(start)} to ${longDay(end)}`;
+	return `${/census/i.test(text) ? 'Census, ' : ''}${dates}${/provisional/i.test(text) ? ' (provisional)' : ''}`;
 }
 
 // ---- helpers -----------------------------------------------------------------------------------

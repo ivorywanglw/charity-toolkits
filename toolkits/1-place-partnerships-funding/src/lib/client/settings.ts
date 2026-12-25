@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 	orgPostcode: ''
 };
 
-const KEY = 'cpf_settings_v1';
+export const SETTINGS_KEY = 'cpf_settings_v1';
 const CHOICES: Partial<Record<keyof AppSettings, readonly unknown[]>> = {
 	defaultRadius: [1, 3, 5, 10, 15, 25],
 	defaultCountry: ['ew', 'sc', 'ni'],
@@ -62,14 +62,12 @@ export function readSettings(raw: unknown): AppSettings {
 	return settings as AppSettings;
 }
 
+/** Reads only. A write here would undo settings that another tab is storing at the same time. */
 export function loadSettings(): AppSettings {
 	if (typeof localStorage === 'undefined') return { ...DEFAULT_SETTINGS };
 	try {
-		const raw = localStorage.getItem(KEY);
-		if (!raw) return { ...DEFAULT_SETTINGS };
-		const settings = readSettings(JSON.parse(raw));
-		saveSettings(settings);
-		return settings;
+		const raw = localStorage.getItem(SETTINGS_KEY);
+		return raw ? readSettings(JSON.parse(raw)) : { ...DEFAULT_SETTINGS };
 	} catch {
 		return { ...DEFAULT_SETTINGS };
 	}
@@ -77,7 +75,7 @@ export function loadSettings(): AppSettings {
 
 export function saveSettings(settings: AppSettings) {
 	try {
-		localStorage.setItem(KEY, JSON.stringify(settings));
+		localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 	} catch {
 		/* Storage can be blocked or full; the settings still apply to this page. */
 	}

@@ -528,6 +528,23 @@ test('asks again what a new figure counts', async ({ page }) => {
 	await expect(panel).toContainText('looks like a count of people');
 });
 
+test('keeps ordinary words in a sheet whole @phone', async ({ page }) => {
+	await page.goto('/');
+	await addFile(
+		page,
+		'places.csv',
+		'Neighbourhood,Attendances,Volunteers,Refurbishments\nA,5,6,7\n'
+	);
+	for (const word of ['Neighbourhood', 'Attendances', 'Volunteers', 'Refurbishments']) {
+		const lines = await page.getByRole('cell', { name: word }).evaluate((cell) => {
+			const text = document.createRange();
+			text.selectNodeContents(cell);
+			return new Set([...text.getClientRects()].map(({ top }) => top)).size;
+		});
+		expect(lines, word).toBe(1);
+	}
+});
+
 test('fits a phone screen at every step @phone', async ({ page }) => {
 	await openExample(page);
 	for (const name of ['Add your data', 'Choose figures', 'Write answers', 'Check and download']) {

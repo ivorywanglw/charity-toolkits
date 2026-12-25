@@ -17,6 +17,7 @@ import {
 	areaStatus,
 	getIndicator,
 	getIndicatorMeta,
+	periodText,
 	type IndicatorData
 } from '../real/indicators.js';
 import type { AreaLevel, Provenance, SelectedArea } from '../types.js';
@@ -95,9 +96,9 @@ export const EXPLAIN_INDICATORS: Spec[] = [
 		predicate: 'cannot speak English well or at all'
 	},
 	{
-		id: 'dwp_cilif_rel_bhc',
+		id: 'dwp_cilif_rel_ahc',
 		base: 'children under 16',
-		predicate: 'live in relative low income families (before housing costs)'
+		predicate: 'live in relative low income families (after housing costs)'
 	},
 	{
 		id: 'fp24_households_fuel_poor',
@@ -201,7 +202,7 @@ async function figureFor(
 		base: spec.base,
 		unit: meta.value_type === 'rate_per_1000' ? 'per_1000' : 'share',
 		nativeLevel: meta.native_resolution,
-		period: meta.period_note ?? meta.period,
+		period: periodText(meta),
 		area: own.count,
 		areaGap: own.gap,
 		borough,

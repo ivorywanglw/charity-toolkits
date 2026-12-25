@@ -16,7 +16,8 @@
 	body {
 		margin: 0;
 		caret-color: var(--accent);
-		overflow-wrap: break-word;
+		/* Lets a very long word wrap inside a flex or grid item too, so the page never scrolls sideways. */
+		overflow-wrap: anywhere;
 	}
 
 	h1,
@@ -144,6 +145,16 @@
 		border-bottom: 1px solid var(--line);
 		text-align: left;
 		vertical-align: top;
+		/* Keeps each column at least as wide as its longest word. */
+		overflow-wrap: break-word;
+	}
+
+	/* A phone has no room to spare, so there a very long word may break. */
+	@media (max-width: 40rem) {
+		th,
+		td {
+			overflow-wrap: anywhere;
+		}
 	}
 
 	thead th {

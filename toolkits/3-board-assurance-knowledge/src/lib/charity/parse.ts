@@ -1,4 +1,5 @@
 /** Checks data that comes from outside the running app: a saved file or the browser's storage. */
+import { isUnedited, withChecksum } from 'record-helpers';
 import { isDate, isMonth } from '../reviews/dates.js';
 import { topicById } from '../rules/topics.js';
 import { parseExportLog, type ExportLog } from './exchange-log.js';
@@ -177,4 +178,15 @@ export function parseCharityJson(json: string): ParseResult {
 export function toJson(data: SavedCharity): string {
 	const mark = startsWithZero(data.profile) ? { zeroRefused: true } : {};
 	return JSON.stringify({ format: FILE_FORMAT, ...data, ...mark }, null, 2);
+}
+
+/** The file for "Save a copy". Its checksum shows later whether somebody has edited it. */
+export function toCopy(data: SavedCharity): string {
+	return JSON.stringify(withChecksum(JSON.parse(toJson(data))), null, 2);
+}
+
+/** What a copy says, or null if it was edited or comes from before copies had a checksum. */
+export function readUnedited(copy: string): CharityData | null {
+	const content = JSON.parse(copy);
+	return isUnedited(content) ? content : null;
 }

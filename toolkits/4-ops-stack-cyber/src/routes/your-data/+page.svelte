@@ -2,9 +2,16 @@
 	import { readCharityNumber, registers } from '#lib/charity-number.ts';
 	import { today } from '#lib/dates.ts';
 	import { download } from '#lib/download.ts';
-	import { buildExchange, exportProblems, personalDetailsIn } from '#lib/exchange.ts';
+	import {
+		buildExchange,
+		exportProblems,
+		followOn,
+		personalDetailsIn,
+		readBackup,
+		toBackup,
+	} from '#lib/exchange.ts';
 	import { plural } from '#lib/format.ts';
-	import { isEmpty, LIMITS, parseState, StateError } from '#lib/state.ts';
+	import { isEmpty, LIMITS, StateError } from '#lib/state.ts';
 	import { store } from '#lib/store.svelte.ts';
 
 	let message = $state('');
@@ -28,11 +35,7 @@
 	);
 
 	function backUp() {
-		download(
-			`it-check-up-${today()}.json`,
-			JSON.stringify(store.data, null, 2),
-			'application/json',
-		);
+		download(`it-check-up-${today()}.json`, toBackup(store.data), 'application/json');
 	}
 
 	async function restore(event: Event & { currentTarget: HTMLInputElement }) {
@@ -41,9 +44,9 @@
 		message = error = '';
 		if (!file) return;
 		try {
-			const state = parseState(JSON.parse(await file.text()));
+			const state = readBackup(await file.text());
 			if (nothing || window.confirm(replaceQuestion)) {
-				store.replace(state);
+				store.replace(followOn(state, $state.snapshot(store.data)));
 				message = `Restored. You now have ${counts}.`;
 			}
 		} catch (problem) {
@@ -92,6 +95,7 @@
 			'application/json',
 		);
 		store.data.exported = exported;
+		store.data.exportedAt = file.exported_at;
 	}
 </script>
 
@@ -122,8 +126,8 @@
 	<h2>Restore a backup</h2>
 	<label for="restore">Backup file</label>
 	<span class="hint" id="restore-hint">
-		This replaces what is here now. If you exported records after you made that backup, later
-		exports won’t follow on from them.
+		This replaces what is here now. If you have exported records in another browser since you made
+		that backup, later exports won’t follow on from them.
 	</span>
 	<input
 		id="restore"

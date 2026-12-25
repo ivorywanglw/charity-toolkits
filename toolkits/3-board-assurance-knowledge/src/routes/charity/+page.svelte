@@ -3,10 +3,10 @@
 	import { personalDataIn } from 'record-helpers';
 	import { version } from '../../../package.json';
 	import { exampleCharity } from '#lib/charity/example.js';
-	import { allChanged, buildExchange, canExport } from '#lib/charity/exchange.js';
+	import { buildExchange, canExport, followOn, noteRepairs } from '#lib/charity/exchange.js';
 	import { cleanItem } from '#lib/charity/clean.js';
 	import { readNumber } from '#lib/charity/number.js';
-	import { parseCharityJson, toJson } from '#lib/charity/parse.js';
+	import { parseCharityJson, toCopy } from '#lib/charity/parse.js';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import {
 		INCOME_LABELS,
@@ -44,7 +44,7 @@
 		download(
 			`board-toolkit-${charity.today}.json`,
 			'application/json',
-			toJson($state.snapshot(charity.data))
+			toCopy($state.snapshot(charity.data))
 		);
 
 	async function restore() {
@@ -64,9 +64,8 @@
 		];
 		replaceAfterAsking('Replace what is here with the file?', 'Replace it', () => {
 			const data = { ...result.data, items: cleaned.map(({ item }) => item) };
-			// If we had to change the file, its records may differ from what was exported.
-			const exportLog = toJson(data) === text ? data.exportLog : allChanged(data.exportLog);
-			charity.replace({ ...data, exportLog });
+			const repaired = { ...data, exportLog: noteRepairs(text, data) };
+			charity.replace({ ...data, exportLog: followOn(repaired, charity.data) });
 			message = { text: 'The file has been restored.', bad: false, notes };
 		});
 	}
