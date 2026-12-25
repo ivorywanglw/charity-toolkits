@@ -517,6 +517,8 @@ test('says in the next data file which record a corrected figure replaces', asyn
 
 	await page.reload();
 	await page.getByLabel('Open saved work').setInputFiles(saved.path);
+	// Reading the file takes a moment, and it would replace anything added before that.
+	await expect(page.getByLabel('Organisation')).toHaveValue('Riverside Youth Project (invented)');
 	await step(page, 'Add your data').click();
 	const { sources } = JSON.parse(readFileSync(saved.path, 'utf8'));
 	const { name, text } = sources.find((s: { text: string }) => s.text.includes('survey'));
