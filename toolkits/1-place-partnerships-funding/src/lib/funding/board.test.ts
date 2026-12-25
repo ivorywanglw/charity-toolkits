@@ -250,6 +250,14 @@ describe('exchangeOwner', () => {
 		expect(['12', '0', '01069833', 'nonsense'].map(orgId)).toEqual([null, null, 'GB-CHC-1069833', null]);
 		expect(exchangeOwner({ ...settings, orgNumber: 'SC012345', defaultCountry: 'sc' }, null).orgId).toBe('GB-SC-SC012345');
 	});
+	it('reads a number that names its own register, whichever register is chosen', () => {
+		for (const defaultCountry of ['ew', 'sc', 'ni'] as const) {
+			const orgId = (orgNumber: string) => exchangeOwner({ ...settings, orgNumber, defaultCountry }, null).orgId;
+			expect([orgId('NIC100166'), orgId('SC012345')], defaultCountry).toEqual(['GB-NIC-100166', 'GB-SC-SC012345']);
+		}
+		const search = { id: 'ni/100166', name: 'Ash Trust' };
+		expect(exchangeOwner({ ...settings, orgName: '', orgNumber: 'NIC100166' }, search)).toEqual({ name: 'Ash Trust', orgId: 'GB-NIC-100166' });
+	});
 	it('drops the number when someone types another name', () => {
 		expect(exchangeOwner(settings, focus, 'Oak Trust')).toEqual({ name: 'Oak Trust', orgId: null });
 		expect(exchangeOwner(settings, focus, ' Elm Trust ').orgId).toBe('GB-CHC-555555');

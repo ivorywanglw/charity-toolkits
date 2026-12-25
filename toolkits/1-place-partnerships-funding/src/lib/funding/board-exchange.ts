@@ -39,13 +39,14 @@ export function exchangeOwner(
 	typedName?: string
 ): ExchangeOwner {
 	const { orgName, orgNumber, defaultCountry } = settings;
-	const settingsId = orgNumber ? `${defaultCountry}/${orgNumber}` : null;
-	const useSearch = !orgName && focus !== null && (!settingsId || settingsId === focus.id);
+	const settingsId = orgNumber ? grantOrganisationId(`${defaultCountry}/${orgNumber}`) : null;
+	const focusId = focus && grantOrganisationId(focus.id);
+	const useSearch = !orgName && focus !== null && (!settingsId || settingsId === focusId);
 	const name = useSearch ? focus.name : orgName;
-	const id = useSearch ? focus.id : settingsId;
+	const id = useSearch ? focusId : settingsId;
 	if (!name || (typedName !== undefined && typedName.trim() !== name.trim()))
 		return { name: typedName?.trim() ?? '', orgId: null };
-	return { name: name.trim(), orgId: id && awardId(grantOrganisationId(id)) };
+	return { name: name.trim(), orgId: id && awardId(id) };
 }
 
 type Exportable<T> = { item: T; key: BoardCheckKey };
