@@ -1,17 +1,3 @@
 # Toolkit 1: Place, Partnerships & Funding
 
-See `README.md` for the app, stack and commands.
-
-## Agent skills
-
-### Issue tracker
-
-GitHub Issues on `ivorywanglw/charity-toolkits`; pull requests target its `main`. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.
+See `README.md` for the app, stack and commands. Specs and tickets are in `.scratch/1-place-partnerships-funding/` at the top of the repository, and the shared agent notes are in `docs/agents/` there.
