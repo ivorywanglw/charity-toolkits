@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { questions } from '#lib/questions.ts';
 
 	const ours = questions.filter((q) => q.origin === 'this-toolkit').length;
@@ -50,6 +51,12 @@
 	</a>.
 </p>
 
+<h2>Where the software facts come from</h2>
+<p>
+	Charity prices come from each seller’s own page, and support dates from each maker’s. We give the
+	day we read each price. Only the seller can decide whether you qualify.
+</p>
+
 <h2>Where the message check comes from</h2>
 <p>
 	It is based on the NCSC’s
@@ -78,4 +85,10 @@
 	</a>
 	takes 75% off a new one until the end of March 2027, or until the money runs out. Its page does not
 	say whether charities qualify, so ask.
+</p>
+
+<h2>Licences</h2>
+<p>
+	The code is open source. The site also uses other people’s work, under the terms in our
+	<a href={resolve('/licences.txt')} data-sveltekit-reload>licence notices</a>.
 </p>

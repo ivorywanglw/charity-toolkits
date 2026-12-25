@@ -1,12 +1,10 @@
-# Tech Library feed
+# Tech Library
 
-`src/lib/data/tech-library.json` is the only copy of the library. The app reads it, and the built site serves the same data at `/tech-library.json`. Types and field notes are in `src/lib/tech-library.ts`, and `tests/data.test.ts` checks the file.
+The data lives in [`data/`](../data), and [`data/SOURCES.md`](../data/SOURCES.md) says where it comes from, how to read an offer and how to update one. Read that before you change an entry.
 
-## Adding or correcting a tool
-
-- Read the seller's own page before you write a `charityOffer`, and set `checked` to that day. Use `confirmed` only when the page states the offer, `ask` when a scheme exists but its terms are not published, and `none-found` when you looked and found nothing.
-- Leave `charityOffer` as `null` when nobody has looked.
-- List a job in `alsoIncludes` only if the tool's usual plans cover it.
+- The app reads `data/tech-library.json` and `data/support-dates.json`. Types and matching rules are in `src/lib/tech-library.ts`.
+- The built site serves the library at `/tech-library.json` for other tools to read.
+- `node data/scripts/check-data.mjs` checks both files. CI runs it.
 
 ## Peer reports
 

@@ -25,5 +25,6 @@ jobs:
           cache-dependency-path: toolkits/4-ops-stack-cyber/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint && pnpm check && pnpm test
+      - run: node data/scripts/check-data.mjs
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
