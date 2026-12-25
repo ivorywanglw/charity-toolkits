@@ -1,0 +1,186 @@
+import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { exampleState } from '../tests/example';
+
+async function withExampleData(page: Page) {
+	const saved = JSON.stringify(exampleState());
+	await page.addInitScript((value) => {
+		if (!localStorage.getItem('it-check-up')) localStorage.setItem('it-check-up', value);
+	}, saved);
+}
+
+test('checks a supplier from first visit to trustee summary', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Check your IT supplier' }).click();
+	await page.getByRole('button', { name: 'Add supplier' }).click();
+	await expect(page.getByText('Enter the supplier’s name.')).toBeVisible();
+
+	await page.getByLabel('Supplier’s name').fill('Larkspur IT');
+	await page.getByRole('button', { name: 'Add supplier' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Larkspur IT');
+	await expect(page.getByLabel('Email to Larkspur IT')).toHaveValue(/6\. If we leave you/);
+
+	const backups = page.getByRole('region', { name: /test restoring our data/ });
+	await backups.getByLabel('What did they say?').fill('We back up every night.');
+	await backups.getByLabel('Concern').check();
+	await backups.getByLabel('What have they agreed to do?').fill('Run a restore test');
+	await expect(page.getByText('1 of 6 first questions answered.')).toBeVisible();
+
+	// The answers must survive a reload, because nothing else holds them.
+	await page.reload();
+	await expect(backups.getByLabel('What did they say?')).toHaveValue('We back up every night.');
+	await expect(backups.getByLabel('Concern')).toBeChecked();
+
+	await page.getByRole('link', { name: 'See the trustee summary' }).click();
+	await expect(page.getByText('Agreed, with no date yet: Run a restore test')).toBeVisible();
+	await expect(page.getByText('Ask Larkspur IT the 5 first questions')).toBeVisible();
+});
+
+test('lists software by hand and from a spreadsheet', async ({ page }) => {
+	await page.goto('/software/');
+	await page.getByLabel('Tool', { exact: true }).fill('Zoom');
+	await page.getByLabel('Cost per year (£)').fill('a lot');
+	await page.getByRole('button', { name: 'Add tool' }).click();
+	await expect(page.getByText('Enter an amount in pounds')).toBeVisible();
+	await expect(page.getByLabel('Cost per year (£)')).toBeFocused();
+	await page.getByLabel('Cost per year (£)').fill('£130');
+	await page.getByRole('button', { name: 'Add tool' }).click();
+	await expect(page.getByText('1 tool, £130 a year.')).toBeVisible();
+
+	await page.getByLabel('Software list (CSV)').setInputFiles({
+		name: 'software.csv',
+		mimeType: 'text/csv',
+		buffer: Buffer.from('Software,Annual cost\nMicrosoft 365,"£1,000"\nMystery app,unsure\n'),
+	});
+	await expect(
+		page.getByText('Row 3 (Mystery app): we could not read the cost “unsure”.'),
+	).toBeVisible();
+	await page.getByRole('button', { name: 'Add 2 tools' }).click();
+	await expect(page.getByText('3 tools, £1,130 a year.')).toBeVisible();
+	await expect(page.getByText('Do you still need Zoom as well?')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Change Zoom' }).click();
+	await page.getByLabel('Cost per year (£)').first().fill('99.50');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('3 tools, £1,099.50 a year.')).toBeVisible();
+
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.getByRole('button', { name: 'Delete Zoom' }).click();
+	await expect(page.getByText('2 tools, £1,000 a year.')).toBeVisible();
+});
+
+test('walks through a suspicious message with the keyboard and saves nothing', async ({ page }) => {
+	await page.goto('/scam/');
+	const answers = [
+		/^Pay money/,
+		/^No, it came/,
+		/^No, something is different/,
+		/^Yes$/,
+		/^Yes, something/,
+		/^Not yet/,
+	];
+	for (const name of answers) {
+		await page.getByRole('button', { name }).focus();
+		await page.keyboard.press('Enter');
+	}
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stop. Treat this as a scam.');
+	await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+	await expect(page.getByLabel('Note for your manager')).toHaveValue(/sent a scam message/);
+
+	await page.getByRole('button', { name: 'Back to the last question' }).click();
+	await page.getByRole('button', { name: /they confirmed they sent it/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('No warning signs found');
+	expect(await page.evaluate(() => localStorage.getItem('it-check-up') ?? '')).not.toContain(
+		'money',
+	);
+});
+
+test('backs up, deletes and restores', async ({ page }) => {
+	await withExampleData(page);
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.goto('/your-data/');
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download a backup' }).click();
+	const backup = await readFile(await (await downloading).path());
+
+	await page.getByRole('button', { name: 'Delete my data' }).click();
+	await expect(page.getByText('You have 0 suppliers and 0 tools saved here.')).toBeVisible();
+	await page.getByLabel('Backup file').setInputFiles({
+		name: 'wrong.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from('{"version":9}'),
+	});
+	await expect(page.getByText(/does not look like a backup/)).toBeVisible();
+	await page.getByLabel('Backup file').setInputFiles({
+		name: 'backup.json',
+		mimeType: 'application/json',
+		buffer: backup,
+	});
+	await expect(page.getByText('Restored. You now have 1 supplier and 2 tools.')).toBeVisible();
+});
+
+test('never overwrites saved data it cannot read', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('it-check-up', '{broken'));
+	await page.goto('/check/');
+	await expect(page.getByRole('alert')).toContainText('could not read');
+	await page.getByLabel('Supplier’s name').fill('New supplier');
+	await page.getByRole('button', { name: 'Add supplier' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('New supplier');
+	expect(await page.evaluate(() => localStorage.getItem('it-check-up'))).toBe('{broken');
+});
+
+test('shows a change made in another tab', async ({ context }) => {
+	const [first, second] = [await context.newPage(), await context.newPage()];
+	await first.goto('/check/');
+	await second.goto('/check/');
+	await first.getByLabel('Supplier’s name').fill('Larkspur IT');
+	await first.getByRole('button', { name: 'Add supplier' }).click();
+	await expect(second.getByRole('link', { name: 'Larkspur IT' })).toBeVisible();
+});
+
+const pages = [
+	'/',
+	'/check/',
+	'/check/supplier/?id=11111111-1111-4111-8111-111111111111',
+	'/software/',
+	'/summary/',
+	'/scam/',
+	'/library/',
+	'/your-data/',
+	'/about/',
+];
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	test.describe(`${colorScheme} colours on a phone`, () => {
+		test.use({ colorScheme, viewport: { width: 360, height: 740 } });
+		for (const path of pages) {
+			test(`${path} is accessible, fits, and talks to no other site`, async ({ page, baseURL }) => {
+				const elsewhere: string[] = [];
+				const errors: string[] = [];
+				page.on('request', (request) => {
+					if (/^https?:/.test(request.url()) && !request.url().startsWith(baseURL!)) {
+						elsewhere.push(request.url());
+					}
+				});
+				page.on('console', (message) => {
+					if (message.type() === 'error') errors.push(message.text());
+				});
+				page.on('pageerror', (error) => errors.push(error.message));
+
+				await withExampleData(page);
+				await page.goto(path, { waitUntil: 'networkidle' });
+				await page.evaluate(() => {
+					for (const details of document.querySelectorAll('details')) details.open = true;
+				});
+				const { violations } = await new AxeBuilder({ page }).analyze();
+				expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+				expect(
+					await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+				).toBeLessThanOrEqual(0);
+				expect(elsewhere).toEqual([]);
+				expect(errors).toEqual([]);
+			});
+		}
+	});
+}
