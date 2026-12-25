@@ -4,11 +4,11 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] The email for the further questions stays available after the first six are answered.
 - [ ] A second click on "Export records" does not produce a second file for the same facts.
 
 ## Comments
 
-- Points 5 and 10 of the code quality recheck. Point 10 was found by reading the code and has not been reproduced.
+- Built in [Pull request 1](https://github.com/ivorywanglw/charity-toolkits/pull/1). Points 5 and 10 of the code quality recheck.

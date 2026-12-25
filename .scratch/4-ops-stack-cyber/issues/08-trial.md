@@ -1,4 +1,4 @@
-# 07: Watch an office manager check their supplier
+# 08: Watch an office manager check their supplier
 
 **What to build:** Someone who looks after IT without a technical background sends the questions to their real supplier and takes the page to their trustees.
 

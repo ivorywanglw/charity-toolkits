@@ -16,4 +16,4 @@
 
 ## Comments
 
-- Held by the Toolkit 4 builder, in [Pull request 1](https://github.com/ivorywanglw/charity-toolkits/pull/1). The function reviewer found nothing left that blocks at 6d130c6. The code quality reviewer is rechecking 4696fc5.
+- Held by the Toolkit 4 builder, in [Pull request 1](https://github.com/ivorywanglw/charity-toolkits/pull/1). The function reviewer found nothing left that blocks at 6d130c6. At d6b9e80 the function reviewer has cleared it, and the code quality reviewer is still checking.

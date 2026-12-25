@@ -4,14 +4,14 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] "Server 2012" is flagged without the word "Windows".
 - [ ] "Norton 360 for Windows 10 users", "Windows Pro, 10 licences", "Affinity Publisher" and "WPS Office 2019" are not reported as a product or version that they are not.
 - [ ] Google Drive and OneDrive do not count as email.
 - [ ] Two tools with names in another alphabet are not reported as the same tool.
-- [ ] Every name that matches today still matches.
+- [ ] A make, a room or a machine name before the product, as in "Dell Windows 10", does not hide the warning.
 
 ## Comments
 
-- From the function review and points 6, 8 and 9 of the code quality recheck. Remove any that pull request 1 already fixes.
+- Built in [Pull request 1](https://github.com/ivorywanglw/charity-toolkits/pull/1). The points come from the function review and from points 6, 8 and 9 of the code quality recheck.
