@@ -1,8 +1,10 @@
 /**
- * Who has funded similar charities, from the London 360Giving extract served with the app.
+ * Who has funded similar charities anywhere in the UK, from the 360Giving extract served with the app.
  * This is evidence of past awards. It never shows that a funder is open or that anyone is eligible.
  */
-import { charityNumber, getFunders, type FunderLink } from '../place/real/funders.js';
+import { awardId, funderFacts, getFunders, type FunderLink } from '../place/real/funders.js';
+import { funderCaution } from './funder-facts.ts';
+import { grantOrganisationId } from './identifiers.ts';
 import type { PeerEvidence } from './matching.ts';
 
 export type FunderHistory = PeerEvidence & {
@@ -10,8 +12,10 @@ export type FunderHistory = PeerEvidence & {
 	grants: number;
 	amountGbp: number;
 	lastYear: number;
-	/** The searching charity has had an award from this funder too, in any year. */
+	/** The searching charity has had an award from this funder too. */
 	fundedYou: boolean;
+	/** Why this funder may be a dead end, from the register. Null when the register gives no reason. */
+	caution: string | null;
 };
 
 export type PeerAwards = {
@@ -24,33 +28,34 @@ export type PeerAwards = {
 
 type Charity = { id: string; name: string; number: string };
 
-/** Only the England and Wales register is in the extract. */
-const inExtract = (peer: Charity) => peer.id.startsWith('ew/') && charityNumber(peer.number) !== null;
+/** Null when the charity has no number on a UK charity register, so no award can be matched to it. */
+const awardIdOf = (charity: Charity) => awardId(grantOrganisationId(charity.id));
 
 export async function peerAwards(
 	peers: Charity[],
 	you: Charity | null,
 	fetchFn: typeof fetch = fetch
 ): Promise<PeerAwards> {
-	const checked = peers.filter((p) => inExtract(p) && p.id !== you?.id);
+	const checked = peers.filter((p) => awardIdOf(p) && p.id !== you?.id);
 	const read = async (charity: Charity): Promise<FunderLink[] | null> => {
 		try {
-			return (await getFunders(charity.number, fetchFn)) ?? [];
+			return (await getFunders(awardIdOf(charity)!, fetchFn)) ?? [];
 		} catch {
 			return null;
 		}
 	};
 	const [yours, ...links] = await Promise.all([
-		you && inExtract(you) ? read(you) : Promise.resolve([]),
+		you && awardIdOf(you) ? read(you) : Promise.resolve([]),
 		...checked.map(read)
 	]);
 	const yourFunders = new Set((yours ?? []).map((link) => link.funderId));
+	// The links are worth showing even if the register's notes about funders do not load.
+	const facts = await funderFacts(fetchFn).catch(() => null);
 	const funders = new Map<string, FunderHistory>();
 	let peersWithAwards = 0;
 	for (const [i, list] of links.entries()) {
-		const recent = (list ?? []).filter((link) => link.grants5y > 0);
-		if (recent.length) peersWithAwards++;
-		for (const link of recent) {
+		if (list?.length) peersWithAwards++;
+		for (const link of list ?? []) {
 			let funder = funders.get(link.funderId);
 			if (!funder) {
 				funder = {
@@ -61,19 +66,20 @@ export async function peerAwards(
 					amountGbp: 0,
 					lastYear: 0,
 					fundedYou: yourFunders.has(link.funderId),
+					caution: funderCaution(facts?.get(link.funderId)),
 					evidence: []
 				};
 				funders.set(link.funderId, funder);
 			}
 			funder.peerCount++;
-			funder.grants += link.grants5y;
-			funder.amountGbp += link.amount5yGbp;
+			funder.grants += link.grants;
+			funder.amountGbp += link.amountGbp;
 			funder.lastYear = Math.max(funder.lastYear, link.lastYear);
 			funder.evidence.push({
 				recipientId: checked[i].id,
 				recipientName: checked[i].name,
-				grants: link.grants5y,
-				amountGbp: link.amount5yGbp,
+				grants: link.grants,
+				amountGbp: link.amountGbp,
 				lastYear: link.lastYear
 			});
 		}

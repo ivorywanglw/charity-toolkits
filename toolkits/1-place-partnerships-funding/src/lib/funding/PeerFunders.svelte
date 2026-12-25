@@ -17,7 +17,7 @@
 	{#if awards.funders.length}
 		<p class="muted">
 			{awards.peersWithAwards} of the {plural(awards.peersChecked, 'charity', 'charities')} we checked
-			{awards.peersWithAwards === 1 ? 'has' : 'have'} a published award. Our copy covers London and only
+			{awards.peersWithAwards === 1 ? 'has' : 'have'} a published award. Our copy covers the UK, but only
 			funders that publish.
 		</p>
 		<ul class="card">
@@ -31,7 +31,9 @@
 								{plural(funder.grants, 'grant')}, last in {funder.lastYear}
 							</span>
 							{#if funder.fundedYou}<span class="tag accent">Has funded you</span>{/if}
+							{#if funder.caution}<span class="tag warn">Check first</span>{/if}
 						</summary>
+						{#if funder.caution}<p class="caution">{funder.caution}</p>{/if}
 						<ul>
 							{#each funder.evidence as award}
 								<li>
@@ -52,10 +54,10 @@
 	{:else if awards.peersChecked}
 		<p>
 			We hold no published award for the {plural(awards.peersChecked, 'charity', 'charities')} we checked.
-			Our copy covers London only, so this does not mean they were never funded.
+			Many funders do not publish, so this does not mean they were never funded.
 		</p>
 	{:else}
-		<p>Our copy of the awards covers charities on the England and Wales register only.</p>
+		<p>We can only look up past awards for charities with a registered number.</p>
 	{/if}
 	{#if awards.failed}
 		<p class="muted">Records for {plural(awards.failed, 'charity', 'charities')} could not be read.</p>
@@ -86,6 +88,9 @@
 		cursor: pointer;
 		padding: 0.6rem 0;
 		font-size: var(--text-sm);
+	}
+	.caution {
+		margin-bottom: 0.4rem;
 	}
 	details ul {
 		margin: 0 0 0.7rem;

@@ -37,7 +37,8 @@ def parse_org_id(raw: str | None) -> dict:
             return {**result, 'id': text, 'scheme': 'publisher', 'status': 'local'}
         return invalid('register_not_stated' if re.fullmatch(r'(SC)?[0-9]+', text, re.I) else 'not_an_org_id')
     scheme, given = match[1].upper(), match[2].strip()
-    code = re.sub(r'\s+', '', given.upper())
+    code = re.sub(r'[.,;]+$', '', re.sub(r'\s+', '', given.upper()))
+    code = re.sub(r'^SCO(?=[0-9]{5}$)', 'SC0', code)  # the letter O typed for a zero
 
     def ok(id_, status='ok', **extra):
         return {**result, 'id': id_, 'scheme': re.match(r'[A-Z]{2}-[A-Z]+', id_)[0], 'status': status,
@@ -46,6 +47,8 @@ def parse_org_id(raw: str | None) -> dict:
     if scheme == 'GB-CHC':
         if _SCOTTISH.fullmatch(code):
             return ok(f'GB-SC-{code}', notes=['wrong_register_corrected'])
+        if re.fullmatch(r'NIC1[0-9]{5}', code):
+            return ok(f'GB-NIC-{code[3:]}', notes=['wrong_register_corrected'])
         charity = _CHARITY_EW.fullmatch(code)
         if not charity:
             return invalid('not_a_charity_number')

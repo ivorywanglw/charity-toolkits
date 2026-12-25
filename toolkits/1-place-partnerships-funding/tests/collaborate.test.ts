@@ -47,7 +47,6 @@ const prog = (over: Record<string, unknown> = {}) =>
 		reviewedAt: '2026-12-01',
 		reviewWithinDays: 30,
 		deadlineAt: null,
-		sourceSha256: null,
 		conditions: { countries: ['England'], incomeMax: 1000000, toConfirm: 'x' },
 		...over
 	}) as never;

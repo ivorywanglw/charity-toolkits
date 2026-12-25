@@ -63,7 +63,7 @@ const fixture: NetworkResult = {
 		p3: { trustees: true, grants: true },
 		p4: { trustees: true, grants: true }
 	},
-	period: { window: '5y', from: '2021-12-05', to: '2026-12-04' },
+	period: { start: '2021-12-05', end: '2026-12-04' },
 	trusteesAsOf: '2026-12-04',
 	outsideDirect: 0,
 	outsideNotShown: 0,

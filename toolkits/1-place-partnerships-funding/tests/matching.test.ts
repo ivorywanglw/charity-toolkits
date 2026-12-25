@@ -228,3 +228,22 @@ test('someone with too few programmes learns which answer removes the most', () 
 	const open = { ...project, amount: null, expense: null, focus: null, startDate: null, annualIncome: null };
 	assert.equal(strictestAnswer(matchProgrammes(programmes, open, now)), null);
 });
+
+test('a request far from the usual award is a question, and never overrides a published limit', () => {
+	const facts = (low: number, high: number) =>
+		new Map(['GB-CHC-230260', 'GB-COH-RC000766'].map((id) => [
+			id, { id, name: id, typical_award: { low, middle: low, high }, register: null }
+		]));
+	const find = (id: string, amount: number, low: number, high: number) =>
+		matchProgrammes(programmes, { ...project, amount }, now, [], facts(low, high)).find((m) => m.programme.id === id)!;
+	const usual = (m: ReturnType<typeof find>) => m.checks.find((c) => c.key === 'usual');
+	const settled = find('sport-england-movement', 8000, 100, 200);
+	assert.equal(settled.checks.find((c) => c.key === 'amount')!.status, 'pass');
+	assert.equal(usual(settled), undefined);
+	const open = programmes.find((x) => x.conditions?.amount?.basis !== 'total')!;
+	const asked = matchProgrammes([open], { ...project, amount: 90000 }, now, [], new Map([
+		[open.funderId, { id: open.funderId, name: 'x', typical_award: { low: 1000, middle: 2000, high: 3000 }, register: null }]
+	]))[0];
+	assert.equal(usual(asked)!.status, 'unknown');
+	assert.match(usual(asked)!.detail, /much more than this funder usually gives/);
+});

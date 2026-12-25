@@ -18,8 +18,8 @@ export interface Opportunity {
 	reviewedAt: string;
 	reviewWithinDays: number;
 	deadlineAt: string | null;
-	/** Hash of visible source text (or PDF bytes), captured after review. */
-	sourceSha256: string | null;
+	/** The funder's own words behind this record, the one on applying first. From `sourceUrl` unless it names a page. */
+	quotes?: { text: string; url?: string }[];
 	conditions?: ProgrammeConditions;
 }
 
@@ -50,8 +50,11 @@ export function validateOpportunities(raw: unknown): Opportunity[] {
 				!Number.isFinite(Date.parse(p.deadlineAt)))
 		)
 			throw new Error('Deadline must be a UTC timestamp or null.');
-		if (p.sourceSha256 !== null && !/^[a-f0-9]{64}$/.test(p.sourceSha256))
-			throw new Error('Invalid source hash.');
+		for (const quote of p.quotes ?? []) {
+			if (typeof quote?.text !== 'string' || !quote.text.trim()) throw new Error('A quotation needs text.');
+			if (quote.url !== undefined && new URL(quote.url).protocol !== 'https:')
+				throw new Error('A quotation needs an HTTPS page.');
+		}
 		if (p.conditions !== undefined) validateConditions(p.conditions);
 	}
 	return raw as Opportunity[];

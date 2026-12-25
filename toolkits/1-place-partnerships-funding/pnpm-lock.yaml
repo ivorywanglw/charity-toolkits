@@ -42,6 +42,9 @@ importers:
       exchange-format:
         specifier: link:../../packages/exchange-format
         version: link:../../packages/exchange-format
+      identifiers:
+        specifier: link:../../packages/identifiers
+        version: link:../../packages/identifiers
       prettier:
         specifier: ^3.9.10
         version: 3.10.1

@@ -1,3 +1,5 @@
+import type { FunderFacts } from '../place/real/funders.js';
+import { unusualRequest } from './funder-facts.ts';
 import { opportunityStatus, statusAsRead, type Opportunity } from './opportunities.ts';
 import { purposeOverlap } from './purpose.ts';
 import {
@@ -250,7 +252,8 @@ export function assessProgramme(
 	programme: Opportunity,
 	project: FundingProject,
 	now: Date,
-	peer?: PeerEvidence
+	peer?: PeerEvidence,
+	usual?: FunderFacts['typical_award']
 ) {
 	const status = opportunityStatus(programme, now);
 	const fresh = status !== 'needs-review';
@@ -276,7 +279,11 @@ export function assessProgramme(
 	});
 	add('income', 'Organisation size', incomeFinding(rules, project));
 	add('location', 'Project location', locationFinding(rules, project));
-	add('amount', 'Your request', amountFinding(programme, project));
+	const amount = amountFinding(programme, project);
+	add('amount', 'Your request', amount);
+	// A published limit says more than history, so history only speaks when no limit settles it.
+	const unusual = amount.status === 'unknown' ? unusualRequest(project.amount, usual) : null;
+	add('usual', 'Usual award', unusual ? { status: 'unknown', detail: unusual } : null);
 	add('expense', 'Use of funds', expenseFinding(rules, project.expense));
 	add('timing', 'Start date', timingFinding(rules, project.startDate, now));
 	add('focus', 'Project focus', focusFinding(rules, project.focus));
@@ -312,12 +319,13 @@ export function matchProgrammes(
 	programmes: Opportunity[],
 	project: FundingProject,
 	now: Date,
-	evidence: PeerEvidence[] = []
+	evidence: PeerEvidence[] = [],
+	facts: ReadonlyMap<string, FunderFacts> = new Map()
 ) {
 	validateProject(project, now);
 	const byFunder = new Map(evidence.map((p) => [p.funderId, p]));
 	return programmes
-		.map((p) => assessProgramme(p, project, now, byFunder.get(p.funderId)))
+		.map((p) => assessProgramme(p, project, now, byFunder.get(p.funderId), facts.get(p.funderId)?.typical_award))
 		.sort(
 			(a, b) =>
 				RANK[a.category] - RANK[b.category] ||

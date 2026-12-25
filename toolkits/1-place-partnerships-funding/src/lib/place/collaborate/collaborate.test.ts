@@ -282,12 +282,12 @@ describe('evidence providers', () => {
 	});
 
 	it('commonFunders wraps the funder data and is documented', async () => {
-		const cols = ['funder_id', 'grants_5y', 'amount_5y_gbp', 'grants_all', 'amount_all_gbp', 'first_year', 'last_year'];
+		const cols = ['funder_id', 'awards_5y', 'gbp_5y', 'last_year'];
 		const fetchFn = fakeFetch({
-			'/place/data/funders/by-recipient/01.json': { columns: cols, recipients: { 'GB-CHC-1000001': [['F1', 2, 5000, 3, 9000, 2019, 2025]] } },
-			'/place/data/funders/by-recipient/02.json': { columns: cols, recipients: { 'GB-CHC-1000102': [['F1', 1, 2000, 1, 2000, 2024, 2024]] } },
-			'/place/data/funders/funders.json': { F1: 'Example Foundation' },
-			'/place/data/funders/provenance.json': [prov('grantnav-london')]
+			'/funding/links/01.json': { columns: cols, recipients: { 'GB-CHC-1000001': [['F1', 2, 5000, 2025]] } },
+			'/funding/links/02.json': { columns: cols, recipients: { 'GB-CHC-1000102': [['F1', 1, 2000, 2024]] } },
+			'/funding/funders.json': [{ id: 'F1', name: 'Example Foundation' }],
+			'/funding/provenance.json': [prov('grantnav-uk')]
 		});
 		const f = await commonFunders(FOCUS, PARTNER, fetchFn);
 		expect(f?.status).toBe('documented');
