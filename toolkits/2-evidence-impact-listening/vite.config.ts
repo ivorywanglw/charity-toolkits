@@ -30,6 +30,41 @@ function typstCompiler(): Plugin {
 }
 
 /**
+ * The PDF compiler builds a few tiny functions from text, such as “return 0”, which the policy below
+ * forbids. This swaps them for ordinary functions and refuses any text not on the list.
+ */
+const FIXED_FUNCTIONS = `
+const fixedFunctions = {
+	'return this': () => globalThis,
+	'return 0': () => 0,
+	'return true': () => true,
+	'path|return path': (path) => path
+};
+function fixedFunction(...text) {
+	const known = fixedFunctions[text.join('|')];
+	if (known) return known;
+	return () => { throw new Error('The PDF compiler asked to run: ' + text.join('|')); };
+}
+`;
+
+function compilerWithoutEval(): Plugin {
+	const uses: Record<string, number> = {
+		'typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs': 2,
+		'typst.ts/dist/esm/init.mjs': 1
+	};
+	return {
+		name: 'compiler-without-eval',
+		transform(code, id) {
+			const file = Object.keys(uses).find((name) => id.split('?')[0]!.endsWith(name));
+			if (!file) return;
+			const parts = code.split('new Function(');
+			if (parts.length !== uses[file]! + 1) this.error(`Check how ${file} now uses Function.`);
+			return { code: `${FIXED_FUNCTIONS}\n${parts.join('fixedFunction(')}`, map: null };
+		}
+	};
+}
+
+/**
  * The promise that data stays on the computer is enforced by the browser: with this policy the page
  * cannot send anything to another website, whatever its code or its libraries try to do.
  */
@@ -60,7 +95,7 @@ function contentPolicy(): Plugin {
 
 export default defineConfig({
 	base: './',
-	plugins: [svelte(), typstCompiler(), contentPolicy()],
+	plugins: [svelte(), typstCompiler(), compilerWithoutEval(), contentPolicy()],
 	build: { target: 'es2023', assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
 	optimizeDeps: { exclude: ['@myriaddreamin/typst.ts', '@myriaddreamin/typst-ts-web-compiler'] },
 	test: { include: ['tests/**/*.test.ts'] }

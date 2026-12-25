@@ -1,0 +1,199 @@
+import { readFileSync } from 'node:fs';
+import { expect, test as base, type Page } from '@playwright/test';
+
+/** Every test also checks the promise on the front page: nothing is sent anywhere. */
+const test = base.extend<{ quiet: void }>({
+	quiet: [
+		async ({ page, baseURL }, use) => {
+			const sent: string[] = [];
+			const errors: string[] = [];
+			page.on('request', (request) => {
+				const url = request.url();
+				if (url.startsWith('blob:') || url.startsWith('data:')) return;
+				const own = url.startsWith(`${baseURL}/`) && !new URL(url).search;
+				if (!own || request.method() !== 'GET') sent.push(`${request.method()} ${url}`);
+			});
+			page.on('console', (message) => {
+				if (message.type() === 'error') errors.push(message.text());
+			});
+			page.on('pageerror', (error) => errors.push(error.message));
+			await use();
+			const stored = await page.evaluate(
+				() => localStorage.length + sessionStorage.length + document.cookie.length
+			);
+			const unexpected = errors.filter((text) => !text.includes('https://example.com/'));
+			expect({ sent, errors: unexpected, stored }).toEqual({ sent: [], errors: [], stored: 0 });
+		},
+		{ auto: true }
+	]
+});
+
+const step = (page: Page, name: string) =>
+	page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name });
+
+const csv = (name: string, text: string) => ({
+	name,
+	mimeType: 'text/csv',
+	buffer: Buffer.from(text)
+});
+
+async function addFile(page: Page, name: string, text: string) {
+	await page.getByLabel('Choose CSV files').setInputFiles(csv(name, text));
+}
+
+async function openExample(page: Page) {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'See an example report with invented data' }).click();
+}
+
+const lottery = (page: Page) => page.getByRole('region', { name: /National Lottery/ });
+
+async function approve(page: Page) {
+	const report = lottery(page);
+	for (const box of await report.getByRole('checkbox').all()) await box.check();
+	await report.getByLabel('Your role').fill('Programme manager');
+	await report.getByRole('button', { name: 'Mark as checked' }).click();
+	return report;
+}
+
+async function downloaded(page: Page, press: () => Promise<void>) {
+	const [file] = await Promise.all([page.waitForEvent('download'), press()]);
+	return { name: file.suggestedFilename(), path: await file.path() };
+}
+
+test('makes a report from a new file', async ({ page }) => {
+	await page.goto('/');
+	await addFile(
+		page,
+		'ages.csv',
+		'Age,People\nUnder 18,40\n18 and over,57\nOver 65,3\nTotal,100\n'
+	);
+	await expect(page.getByRole('region', { name: 'ages.csv', exact: true })).toBeVisible();
+
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	await page.getByRole('gridcell', { name: '100', exact: true }).click();
+	await panel.getByLabel('What does it count?').selectOption('people');
+	await panel.getByLabel('Name', { exact: true }).fill('People helped');
+	await panel.getByRole('button', { name: 'Add figure' }).click();
+	await expect(page.getByText('Added “People helped”.')).toBeVisible();
+
+	await step(page, 'Write answers').click();
+	await page.getByRole('checkbox', { name: /National Lottery/ }).check();
+	const question = page
+		.getByRole('region', { name: /./ })
+		.filter({ has: page.locator('textarea') });
+	const first = question.first();
+	await first.getByRole('textbox').fill('We helped ');
+	await first.getByLabel('Put a figure in the text').selectOption('People helped');
+	await expect(first.getByText('We helped 100').first()).toBeVisible();
+});
+
+test('refuses a file with details about people @phone', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'list.csv', 'Client,Email\nA,sam@example.org\nB,jo@example.org\n');
+	await expect(page.getByText('it was not added')).toBeVisible();
+	await expect(page.getByText('sam@example.org')).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'list.csv', exact: true })).toHaveCount(0);
+});
+
+test('shows where a number came from', async ({ page }) => {
+	await openExample(page);
+	await page.getByRole('button', { name: /^165/ }).first().click();
+	const panel = page.getByRole('dialog');
+	await expect(panel).toContainText('activity-summary.csv');
+	await expect(panel).toContainText('B9');
+	await page.keyboard.press('Escape');
+	await expect(panel).toBeHidden();
+});
+
+test('withholds small numbers on the page and in every download', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	const report = await approve(page);
+	await expect(report.getByText('Checked by Programme manager')).toBeVisible();
+
+	const word = await downloaded(page, () =>
+		report.getByRole('button', { name: 'Download Word' }).click()
+	);
+	expect(word.name).toBe(
+		'after-school-programme-national-lottery-community-fund-yearly-update.docx'
+	);
+	expect(readFileSync(word.path).subarray(0, 2).toString()).toBe('PK');
+
+	const pdf = await downloaded(page, () =>
+		report.getByRole('button', { name: 'Download PDF' }).click()
+	);
+	expect(readFileSync(pdf.path).subarray(0, 5).toString()).toBe('%PDF-');
+
+	const data = await downloaded(page, () =>
+		report.getByRole('button', { name: 'Download the figures as data' }).click()
+	);
+	const records = JSON.parse(readFileSync(data.path, 'utf8')).records;
+	expect(records.map((r: { attribute: string }) => r.attribute)).not.toContain(
+		'metric.people_by_age_group_over_25'
+	);
+	if (process.env.KEEP) {
+		const { copyFileSync } = await import('node:fs');
+		for (const f of [word, pdf, data]) copyFileSync(f.path, `${process.env.KEEP}/${f.name}`);
+	}
+});
+
+test('asks for a new check when a checked report changes', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	await approve(page);
+	await step(page, 'Write answers').click();
+	await page.getByRole('textbox', { name: /learn/i }).fill('We learned a lot.');
+	await step(page, 'Check and download').click();
+	const report = lottery(page);
+	await expect(report.getByText('This report has changed since')).toBeVisible();
+	await expect(report.getByRole('button', { name: 'Download Word' })).toHaveCount(0);
+});
+
+test('saves work and opens it again', async ({ page }) => {
+	await openExample(page);
+	const saved = await downloaded(page, () =>
+		page.getByRole('button', { name: 'Save work' }).click()
+	);
+	await page.reload();
+	await page.getByLabel('Open saved work').setInputFiles(saved.path);
+	await expect(page.getByLabel('Organisation')).toHaveValue('Riverside Youth Project (invented)');
+});
+
+test('chooses cells with the keyboard alone', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'ages.csv', 'Age,People\nUnder 18,40\n18 and over,57\n');
+	await step(page, 'Choose figures').press('Enter');
+	const cell = page.getByRole('gridcell', { name: '40', exact: true });
+	await cell.focus();
+	await page.keyboard.press('Space');
+	await page.keyboard.press('Shift+ArrowDown');
+	await expect(page.getByRole('heading', { name: /B2.*B3/ })).toBeVisible();
+});
+
+test('fits a phone screen at every step @phone', async ({ page }) => {
+	await openExample(page);
+	for (const name of ['Add your data', 'Choose figures', 'Write answers', 'Check and download']) {
+		await step(page, name).click();
+		const spill = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+		expect(spill, name).toBeLessThanOrEqual(0);
+	}
+});
+
+test('blocks requests to other websites', async ({ page }) => {
+	// The policy, not good behaviour, is what keeps data here, so try to break it on purpose.
+	await page.goto('/');
+	const blocked = await page.evaluate(
+		() =>
+			new Promise<string>((resolve) => {
+				document.addEventListener('securitypolicyviolation', (event) =>
+					resolve(event.effectiveDirective)
+				);
+				fetch('https://example.com/?data=1').catch(() => {});
+			})
+	);
+	expect(blocked).toBe('connect-src');
+});
