@@ -93,6 +93,11 @@
 		gap: 0.5rem 1rem;
 		align-items: start;
 		justify-content: space-between;
+		flex-wrap: wrap;
+	}
+	/* On a narrow screen the status goes under the title, so that no word has to break. */
+	header div {
+		flex: 1 12rem;
 	}
 	header .tag {
 		flex-shrink: 0;
@@ -135,7 +140,6 @@
 	}
 	footer {
 		align-items: center;
-		flex-wrap: wrap;
 		font-size: var(--text-sm);
 	}
 	footer .muted {
