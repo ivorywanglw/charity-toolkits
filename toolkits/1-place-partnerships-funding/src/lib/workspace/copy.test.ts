@@ -12,7 +12,7 @@ const yes = { answer: 'yes', quote: 'We are open.', url: '' } as const;
 const programme = (id: string) =>
 	newBoardItem({ id, title: id, funder: 'A Trust', url: 'https://example.org/' }, now);
 const exported = (id: string) =>
-	markExported([answerCheck(programme(id), 'open', yes, now)], 'Trustee')[0];
+	markExported([answerCheck(programme(id), 'open', yes, now)], 'Trustee', now)[0];
 const peer = {
 	id: 'ew/1000001',
 	name: 'Marsh Lane Youth Club',
@@ -112,7 +112,10 @@ describe('a copy of the work', () => {
 });
 
 describe('restoring', () => {
-	afterEach(() => vi.unstubAllGlobals());
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.useRealTimers();
+	});
 
 	/** Storage with room for this many characters. */
 	function browser(room: number) {
@@ -134,6 +137,30 @@ describe('restoring', () => {
 		workspace.board = [programme('old')];
 		expect(workspace.restore(work)).toBe(true);
 		expect(workspace.work).toEqual(work);
+	});
+
+	it('carries on from the last file of facts, unless the copy is about another charity', () => {
+		vi.useFakeTimers({ now: now.getTime() + 60_000 });
+		browser(1e6);
+		workspace.restore(work);
+		const changed = { ...yes, quote: 'Changed.' };
+		workspace.updateBoard(answerCheck(workspace.board[0], 'open', changed, new Date()));
+		workspace.boardExported('Trustee');
+		const last = workspace.board[0].checks.open.recordId;
+
+		workspace.restore(work);
+		const { open } = workspace.board[0].checks;
+		expect(open).toMatchObject({ quote: yes.quote, supersedes: last });
+		expect(workspace.settings).toEqual(work.settings);
+
+		const other = {
+			...work,
+			settings: { ...work.settings, orgName: 'Oak Trust' },
+			board: [exported('three')],
+			withdrawn: []
+		};
+		workspace.restore(other);
+		expect(workspace.work).toEqual(other);
 	});
 
 	it('changes nothing when the browser has no room', () => {

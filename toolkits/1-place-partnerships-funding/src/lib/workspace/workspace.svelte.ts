@@ -17,6 +17,7 @@ import {
 	type WithdrawnItem
 } from '#lib/funding/board.js';
 import { markExported } from '#lib/funding/board-exchange.js';
+import { carryOn, sameWork } from '#lib/funding/board-restore.js';
 import { parseProject, type SavedProject } from '#lib/funding/project.js';
 import type { PeerSearch } from '#lib/server/charity.js';
 import { parseWork, type Work } from './copy.js';
@@ -171,8 +172,9 @@ class Workspace {
 	}
 
 	boardExported(role: string) {
-		this.board = markExported(this.#board, role);
-		this.#setWithdrawn(markExported(this.#withdrawn, role));
+		const now = new Date();
+		this.board = markExported(this.#board, role, now);
+		this.#setWithdrawn(markExported(this.#withdrawn, role, now));
 	}
 
 	updateBoard(item: BoardItem) {
@@ -192,7 +194,10 @@ class Workspace {
 	}
 
 	/** Puts a copy in place of what is here. False, with nothing changed, when it does not fit. */
-	restore(work: Work): boolean {
+	restore(copy: Work): boolean {
+		const work = sameWork(copy, this.work)
+			? { ...copy, ...carryOn(copy, this.work, new Date()) }
+			: copy;
 		const next = Object.entries({ ...KEYS, settings: SETTINGS_KEY }).map(
 			([name, key]) => [key, JSON.stringify(work[name as keyof Work])] as const
 		);

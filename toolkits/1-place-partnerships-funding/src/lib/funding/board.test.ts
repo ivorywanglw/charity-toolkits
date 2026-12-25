@@ -175,7 +175,7 @@ describe('correcting facts that were already exported', () => {
 	) => answerCheck(from, 'open', { ...yes, ...change }, now, () => ids[n]);
 	const records = (items: WithdrawnItem[]) =>
 		boardExchange(items, owner, 'Fundraiser', now).records;
-	const exported = () => markExported([answer(item(), 0, {})], 'Fundraiser')[0];
+	const exported = () => markExported([answer(item(), 0, {})], 'Fundraiser', now)[0];
 
 	it('writes the same records and sources again, whatever role saves the next file', () => {
 		const first = answerCheck(
@@ -189,14 +189,19 @@ describe('correcting facts that were already exported', () => {
 			boardExchange(items, owner, role, later(1));
 		const before = save([first, other], 'Fundraiser');
 		expect(new Set(before.sources.map((s) => s.id)).size).toBe(3);
-		const kept = parseBoard(JSON.parse(JSON.stringify(markExported([first, other], 'Fundraiser'))));
+		const kept = parseBoard(
+			JSON.parse(JSON.stringify(markExported([first, other], 'Fundraiser', now)))
+		);
 		const after = save(kept, 'Trustee');
 		expect(after.records).toEqual(before.records);
 		expect(after.sources).toEqual(before.sources);
 
 		const gone = withdrawnItem(kept[0], now)!;
 		const withdrawal = save([gone, kept[1]], 'Trustee').records.slice(1);
-		const again = save([...markExported([gone], 'Trustee'), kept[1]], 'Volunteer').records.slice(1);
+		const again = save(
+			[...markExported([gone], 'Trustee', now), kept[1]],
+			'Volunteer'
+		).records.slice(1);
 		expect(withdrawal[0]).toMatchObject({ state: 'withdrawn', confirmed_by: 'Trustee' });
 		expect(again).toEqual(withdrawal);
 	});
@@ -204,10 +209,10 @@ describe('correcting facts that were already exported', () => {
 	it('keeps none of the words of a removed programme', () => {
 		const full = { ...exported(), amount: '£5,000', hints: { open: 'Open all year' } };
 		const gone = withdrawnItem(full, now, () => 'second')!;
-		const stored = JSON.stringify(markExported([gone], 'Fundraiser'));
+		const stored = JSON.stringify(markExported([gone], 'Fundraiser', now));
 		for (const word of ['Small grants', 'A Trust', 'example.org', '5,000', 'all year'])
 			expect(stored).not.toContain(word);
-		expect(parseWithdrawn(JSON.parse(stored))).toEqual(markExported([gone], 'Fundraiser'));
+		expect(parseWithdrawn(JSON.parse(stored))).toEqual(markExported([gone], 'Fundraiser', now));
 		expect(JSON.stringify(parseWithdrawn([{ ...full, checks: gone.checks }]))).not.toContain(
 			'Small grants'
 		);
@@ -240,7 +245,7 @@ describe('correcting facts that were already exported', () => {
 			evidence: [],
 			supersedes: 'first'
 		});
-		const third = answer(markExported([second], 'Fundraiser')[0], 2, {});
+		const third = answer(markExported([second], 'Fundraiser', now)[0], 2, {});
 		expect(records([third])).toMatchObject([
 			{ id: 'third', state: 'confirmed', supersedes: 'second' }
 		]);
@@ -261,7 +266,7 @@ describe('correcting facts that were already exported', () => {
 		expect(records([gone])).toMatchObject([
 			{ id: 'second', state: 'withdrawn', supersedes: 'first' }
 		]);
-		const back = readdBoardItem(item(), markExported([gone], 'Fundraiser'));
+		const back = readdBoardItem(item(), markExported([gone], 'Fundraiser', now));
 		expect(records([answer(back, 2, {})])).toMatchObject([{ id: 'third', supersedes: 'second' }]);
 	});
 
@@ -277,7 +282,8 @@ describe('correcting facts that were already exported', () => {
 					now
 				)
 			],
-			'Fundraiser'
+			'Fundraiser',
+			now
 		)[0];
 		const file = boardExchange([withdrawnItem(dated, now)!], owner, 'Fundraiser', now);
 		expect(file.records).toHaveLength(2);

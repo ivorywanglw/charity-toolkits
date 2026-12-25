@@ -17,4 +17,4 @@
 - Some browsers delete what a site has saved after seven days of use without a click or a key press on that site. This is in the [tracking prevention policy](https://webkit.org/tracking-prevention/) of WebKit, the engine behind Safari. Nobody has seen it happen here, and automated tests cannot show it.
 - Suggested words, so that Toolkits 1, 3 and 4 say the same: "Some browsers delete saved work after about a week without a visit." Then say where to save a copy.
 - The file downloaded today holds only confirmed facts, so it cannot bring the board back.
-- Known limit: export facts, restore a copy from before that export, and export again under another role. Both files then hold the same record ID with a different `confirmed_by`. The page warns before a restore that later files will not follow on.
+- An older copy could bring back records that a later file had replaced. That is ticket shared/17.
