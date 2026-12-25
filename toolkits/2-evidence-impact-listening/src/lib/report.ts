@@ -1,3 +1,4 @@
+import { charityNumberOf } from './charity-number';
 import { namesPeople } from '../data/check';
 import { findInText } from './identifiers';
 import {
@@ -379,6 +380,11 @@ export function buildReport(
 	}
 	if (!project.organisation.trim()) {
 		problems.push({ level: 'stop', questionKey: null, text: 'Add your organisation’s name.' });
+	}
+	const { problem } = charityNumberOf(project);
+	if (problem) {
+		const text = `The data file leaves out your charity number. ${problem}`;
+		problems.push({ level: 'check', questionKey: null, text });
 	}
 	return {
 		templateId: template.id,

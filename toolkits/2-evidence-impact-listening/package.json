@@ -43,6 +43,7 @@
 		"@myriaddreamin/typst-ts-web-compiler": "^0.7.0",
 		"@myriaddreamin/typst.ts": "^0.7.0",
 		"docx": "^9.21.0",
+		"identifiers": "link:../../packages/identifiers",
 		"record-helpers": "link:../../packages/record-helpers"
 	}
 }

@@ -4,13 +4,13 @@
 
 **Blocked by:** 11, shared/14
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The number is optional. Without it, every download works as before and the file gives no number.
-- [ ] A charity in England and Wales, Scotland or Northern Ireland can enter its number, and the page asks which register if the number does not say.
-- [ ] The file gives the number in the shared form, such as `GB-CHC-1069833`. A number that no register could hold is refused with a reason, and never reaches a file.
-- [ ] The saved work keeps the number, and work saved before this change still opens.
-- [ ] Adding or correcting the number replaces no figure's record, because no figure has changed.
+- [x] The number is optional. Without it, every download works as before and the file gives no number.
+- [x] A charity in England and Wales, Scotland or Northern Ireland can enter its number, and the page asks which register if the number does not say.
+- [x] The file gives the number in the shared form, such as `GB-CHC-1069833`. A number that no register could hold is refused with a reason, and never reaches a file.
+- [x] The saved work keeps the number, and work saved before this change still opens.
+- [x] Adding or correcting the number replaces no figure's record, because no figure has changed.
 
 ## Comments
 
