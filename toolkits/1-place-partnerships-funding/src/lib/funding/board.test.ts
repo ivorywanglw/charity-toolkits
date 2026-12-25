@@ -8,6 +8,7 @@ import {
 	BOARD_CHECK_KEYS,
 	itemStage,
 	newBoardItem,
+	notesProblem,
 	parseBoard,
 	readdBoardItem,
 	setDeadline,
@@ -15,6 +16,7 @@ import {
 	type BoardItem
 } from './board.ts';
 import { boardExchange, exchangeOwner, markExported } from './board-exchange.ts';
+import type { Opportunity } from './opportunities.ts';
 import { deadlinesCalendar } from './deadlines-ics.ts';
 
 const now = new Date('2026-12-25T10:00:00Z');
@@ -43,6 +45,17 @@ describe('itemStage', () => {
 		expect(itemStage(no, now)).toBe('ruled-out');
 		expect(itemStage(item({ deadline: '2026-12-24' }), now)).toBe('past');
 		expect(itemStage(item({ deadline: '2026-12-25' }), now)).toBe('verify');
+	});
+});
+
+describe('notesProblem', () => {
+	const programme = (over = {}) =>
+		({ id: 'one', status: 'open', reviewedAt: '2026-12-20', reviewWithinDays: 14, deadlineAt: null, ...over }) as Opportunity;
+	it('says when the notes saved with a programme are too old, or it has left the list', () => {
+		expect(notesProblem(item(), [programme()], now)).toBeNull();
+		expect(notesProblem(item(), [programme()], later(30))).toEqual({ kind: 'old', readOn: '2026-12-20' });
+		expect(notesProblem(item(), [], now)).toEqual({ kind: 'gone' });
+		expect(notesProblem(item({ id: 'own:1' }), [], now)).toBeNull();
 	});
 });
 

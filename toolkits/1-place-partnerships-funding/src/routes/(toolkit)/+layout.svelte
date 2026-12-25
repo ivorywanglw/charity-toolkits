@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import art from 'toolkit-style/art/place.svg';
 	import mark from 'toolkit-style/icons/map-pin.svg';
+	import { sharedSearch } from '#lib/workspace/address.js';
 	import ContextBar from '#lib/workspace/ContextBar.svelte';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
@@ -29,10 +30,7 @@
 
 	/** The search travels between views. A view's own parameters do not. */
 	const shared = $derived.by(() => {
-		const query = new URLSearchParams(page.url.search);
-		for (const key of [...query.keys()])
-			if (['tab', 'award', 'year', 'page', 'layers'].includes(key) || key.startsWith('p.'))
-				query.delete(key);
+		const query = sharedSearch(page.url.search);
 		return query.size ? `?${query}` : '';
 	});
 	/** The very first screen: Funding, before anyone has searched. */

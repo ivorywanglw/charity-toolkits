@@ -2,13 +2,14 @@
 	/** Search of the published 360Giving award records held in this copy's database. */
 	import { page } from '$app/state';
 	import { day } from '#lib/format.js';
+	import { withoutFunding } from '#lib/workspace/address.js';
 	import type { searchLibrary } from '#lib/server/grant-library.js';
 
 	type Library = Awaited<ReturnType<typeof searchLibrary>>;
 	let { library, error }: { library: Library; error: string | null } = $props();
 
 	const params = $derived(page.url.searchParams);
-	const shared = $derived([...params].filter(([key]) => !['award', 'year', 'page', 'tab'].includes(key)));
+	const shared = $derived([...withoutFunding(params)]);
 	const pages = $derived(library ? Math.max(1, Math.ceil(library.total / library.query.limit)) : 1);
 	const pageLink = (number: number) => {
 		const query = new URLSearchParams(page.url.search);

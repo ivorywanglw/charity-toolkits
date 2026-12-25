@@ -6,6 +6,7 @@
 	import { INCOME_PRESETS, PURPOSE_SUGGESTIONS, RADIUS_OPTIONS } from '#lib/data/peers.js';
 	import { plural } from '#lib/format.js';
 	import type { Filters } from '../../routes/(toolkit)/+layout.server.ts';
+	import { sharedSearch } from './address.js';
 	import type { SavedWorkspace, ShortlistPeer } from './shortlist.js';
 	import { workspace } from './workspace.svelte.js';
 
@@ -61,8 +62,7 @@
 	}
 
 	function saveWorkspace() {
-		const query = new URLSearchParams(page.url.search);
-		query.delete('tab');
+		const query = sharedSearch(page.url.search);
 		const name =
 			[filters.q || focus?.name, filters.postcode].filter(Boolean).join(', ') || 'Untitled search';
 		workspace.saved = [

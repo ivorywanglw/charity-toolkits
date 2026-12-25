@@ -6,7 +6,7 @@
 		answerCheck, BOARD_CHECKS, needsRecheck, type Answer, type BoardCheckKey, type BoardItem
 	} from './board.ts';
 
-	let { item, check: key }: { item: BoardItem; check: BoardCheckKey } = $props();
+	let { item, check: key, notesAreOld }: { item: BoardItem; check: BoardCheckKey; notesAreOld: boolean } = $props();
 	const check = $derived(item.checks[key]);
 	const old = $derived(check.answer !== 'unknown' && needsRecheck(check, new Date()));
 
@@ -40,7 +40,7 @@
 				</p>
 				{#if check.quote}<p class="muted">“{check.quote}”</p>{/if}
 			{:else}
-				<p class="muted">Verification still needed{item.hints[key] ? `. Our notes say: ${item.hints[key]}` : ''}</p>
+				<p class="muted">Verification still needed{item.hints[key] ? `. Our ${notesAreOld ? 'old notes said' : 'notes say'}: ${item.hints[key]}` : ''}</p>
 			{/if}
 		{:else}
 			<form onsubmit={save}>

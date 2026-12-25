@@ -5,6 +5,7 @@
  */
 import type { LiveFundingLead } from './live.ts';
 import type { ProgrammeMatch } from './matching.ts';
+import { opportunityStatus, type Opportunity } from './opportunities.ts';
 
 export const BOARD_CHECKS = {
 	open: 'Applications are open to new applicants',
@@ -205,6 +206,24 @@ export function itemStage(item: BoardItem, now: Date): Stage {
 	if (checks.some((c) => c.answer === 'no')) return 'ruled-out';
 	if (item.deadline && item.deadline < now.toISOString().slice(0, 10)) return 'past';
 	return checks.every((c) => c.answer === 'yes' && !needsRecheck(c, now)) ? 'ready' : 'verify';
+}
+
+/**
+ * How far our own notes on a saved programme can be trusted now, or null when they still can.
+ * The entry keeps the words it was saved with, so the current list has to be asked again.
+ */
+export function notesProblem(
+	item: BoardItem,
+	programmes: Opportunity[],
+	now: Date
+): { kind: 'old'; readOn: string } | { kind: 'gone' } | null {
+	const id = /^programme:(.+)$/.exec(item.id)?.[1];
+	if (!id) return null;
+	const programme = programmes.find((p) => p.id === id);
+	if (!programme) return { kind: 'gone' };
+	return opportunityStatus(programme, now) === 'needs-review'
+		? { kind: 'old', readOn: programme.reviewedAt }
+		: null;
 }
 
 /** Soonest deadline first, then the ones without a date in the order they were added. */

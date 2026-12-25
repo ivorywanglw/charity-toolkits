@@ -12,14 +12,14 @@
 	import WebSearch from '#lib/funding/WebSearch.svelte';
 	import { day, plural } from '#lib/format.js';
 	import { describePeer } from '#lib/partners/compare.js';
+	import { withoutFunding } from '#lib/workspace/address.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
 	let { data } = $props();
 
 	const tab = $derived(page.url.searchParams.get('tab') ?? 'programmes');
 	const tabLink = (name: string) => {
-		const query = new URLSearchParams(page.url.search);
-		for (const key of ['tab', 'award', 'year', 'page']) query.delete(key);
+		const query = withoutFunding(page.url.search);
 		if (name !== 'programmes') query.set('tab', name);
 		return `/${query.size ? `?${query}` : ''}`;
 	};

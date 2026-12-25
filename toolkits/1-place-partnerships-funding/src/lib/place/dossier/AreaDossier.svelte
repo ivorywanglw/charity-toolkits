@@ -1,11 +1,13 @@
 <script lang="ts">
 	/**
-	 * Area Dossier: published figures for the area someone clicked, next to its borough and London.
+	 * Area Dossier: published figures for the area someone clicked, next to its borough and London, and
+	 * then the charities and sessions there.
 	 * Fixed sentence templates write it, and every number comes from `getAreaFigures`.
 	 */
 	import { place } from '#lib/place/state.svelte.js';
 	import type { SelectedArea } from '#lib/place/types.js';
 	import ProvenanceNote from '#lib/place/ui/ProvenanceNote.svelte';
+	import LocalList from './LocalList.svelte';
 	import { getAreaFigures, type AreaFigures, type Count, type Gap, type RateUnit } from './data.js';
 	import { formatNumber, formatRate, GAP_SHORT, narrate } from './narrate.js';
 
@@ -138,6 +140,7 @@
 				</details>
 			{/if}
 		</div>
+		<LocalList {area} />
 </article>
 
 <style>
@@ -203,7 +206,6 @@
 	}
 	.sentences li {
 		padding-left: 0.65rem;
-		border-left: 2px solid var(--line);
 	}
 	.sentences p {
 		margin: 0 0 0.2rem;

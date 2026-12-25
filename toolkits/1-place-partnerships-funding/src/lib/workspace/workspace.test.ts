@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, readSettings } from '../client/settings.ts';
 import { fromFunders, fromGrants, fromPlace } from './legacy-links.ts';
+import { sharedSearch, withoutFunding } from './address.ts';
 import { MAX_SHORTLIST, parseSavedWorkspaces, parseShortlist } from './shortlist.ts';
 
 const query = (text: string) => new URLSearchParams(text);
+
+describe('the address', () => {
+	it('carries the search between views and leaves each view its own settings', () => {
+		const full = 'q=youth&postcode=E2+7DG&tab=board&award=x&layers=needs&p.indicator=age65';
+		expect(sharedSearch(full).toString()).toBe('q=youth&postcode=E2+7DG');
+		expect(withoutFunding(full).toString()).toBe('q=youth&postcode=E2+7DG&layers=needs&p.indicator=age65');
+	});
+});
 
 describe('old links', () => {
 	it('keep the search', () => {

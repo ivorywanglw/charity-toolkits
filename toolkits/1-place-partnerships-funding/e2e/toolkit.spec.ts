@@ -50,7 +50,7 @@ test('confirmed facts can be saved, corrected and withdrawn', async ({ page }) =
 	await open.getByRole('button', { name: 'Save' }).click();
 	await page.getByText('Save confirmed facts for the other toolkits').click();
 	await page.getByLabel('Your organisation').fill('Elm Trust');
-	await page.getByLabel('Your role, not your name').fill('Fundraising lead');
+	await page.getByLabel('Role of whoever checked them').selectOption('Fundraiser');
 	const first = await save();
 	expect(first.owner).toMatchObject({ name: 'Elm Trust', org_id: null });
 	expect(first.records).toMatchObject([{ state: 'confirmed', value: true, supersedes: null }]);
@@ -102,6 +102,8 @@ test('Area picture opens a dossier for the borough or ward someone clicks', asyn
 	const dossier = page.getByTestId('area-dossier');
 	await expect(dossier.getByRole('heading', { name: 'Bromley' })).toBeVisible();
 	await expect(dossier).toContainText('OGL-UK-3.0');
+	await expect(dossier).toContainText(/charities are registered at an address here/);
+	await expect(dossier.getByRole('heading', { name: 'Activity sessions listed here' })).toBeVisible();
 
 	await page.getByRole('radio', { name: 'Wards' }).check();
 	await expect(page.locator('path[class*="london-wards"]').first()).toBeAttached();

@@ -4,12 +4,12 @@
 	import { day, plural } from '#lib/format.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 	import {
-		BOARD_CHECK_KEYS, byDeadline, isWebUrl, itemStage, newBoardItem, setDeadline, type BoardItem, type Stage
+		BOARD_CHECK_KEYS, byDeadline, isWebUrl, itemStage, newBoardItem, notesProblem, setDeadline, type BoardItem, type Stage
 	} from './board.ts';
-	import { boardExchange, exchangeOwner, exportableChecks, withdrawnChecks } from './board-exchange.ts';
+	import { boardExchange, EXPORT_ROLES, exchangeOwner, exportableChecks, withdrawnChecks } from './board-exchange.ts';
 	import BoardCheckRow from './BoardCheckRow.svelte';
 	import { deadlinesCalendar } from './deadlines-ics.ts';
-	import { opportunityStatus, type Opportunity } from './opportunities.ts';
+	import type { Opportunity } from './opportunities.ts';
 
 	let { programmes }: { programmes: Opportunity[] } = $props();
 
@@ -24,11 +24,6 @@
 	const stages = $derived(
 		STAGES.map((stage) => ({ ...stage, items: board.filter((i) => itemStage(i, now) === stage.id) }))
 	);
-	/** Our own review of a saved programme, when it is too old to rely on. */
-	const expired = (item: BoardItem) =>
-		programmes.find(
-			(p) => item.id === `programme:${p.id}` && opportunityStatus(p, now) === 'needs-review'
-		);
 	const dated = $derived(board.filter((i) => i.deadline && itemStage(i, now) !== 'ruled-out'));
 	const facts = $derived(exportableChecks(board));
 	/** Answers an earlier file carried that no longer stand. */
@@ -118,14 +113,17 @@
 			<h3>{stage.title} <span class="muted">({stage.items.length})</span></h3>
 			{#if stage.hint}<p class="muted">{stage.hint}</p>{/if}
 			{#each stage.items as item (item.id)}
-				{@const old = expired(item)}
+				{@const problem = notesProblem(item, programmes, now)}
 				<article class="card">
 					<header>
 						<div>
 							<h4><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a></h4>
 							<p class="muted">{[item.funder, item.amount].filter(Boolean).join(' · ')}</p>
-							{#if old}
-								<p><span class="tag warn">Needs a fresh check</span> We last read these rules on {day(old.reviewedAt)}.</p>
+							{#if problem}
+								<p>
+									<span class="tag warn">Needs a fresh check</span>
+									{problem.kind === 'old' ? `We last read these rules on ${day(problem.readOn)}.` : 'This programme is no longer in our list.'}
+								</p>
 							{/if}
 						</div>
 						<label class="field">
@@ -142,7 +140,7 @@
 							{BOARD_CHECK_KEYS.length} checked
 						</summary>
 						<ul>
-							{#each BOARD_CHECK_KEYS as key (key)}<BoardCheckRow {item} check={key} />{/each}
+							{#each BOARD_CHECK_KEYS as key (key)}<BoardCheckRow {item} check={key} notesAreOld={problem !== null} />{/each}
 						</ul>
 					</details>
 					<footer class="muted">
@@ -181,7 +179,11 @@
 			<form onsubmit={saveFacts}>
 				<label class="field">Your organisation <input required maxlength="200" bind:value={owner} /></label>
 				<label class="field">
-					Your role, not your name <input required maxlength="100" bind:value={role} placeholder="e.g. Fundraising lead" />
+					Role of whoever checked them
+					<select required bind:value={role}>
+						<option value="">Choose a role</option>
+						{#each EXPORT_ROLES as name}<option>{name}</option>{/each}
+					</select>
 				</label>
 				<button type="submit" class="secondary" disabled={!facts.length && !withdrawn.length}>Download file</button>
 			</form>

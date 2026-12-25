@@ -16,6 +16,16 @@ const ATTRIBUTE: Record<BoardCheckKey, string> = {
 	deadline: 'funding.deadline'
 };
 
+/** A list to choose from, because no check can tell a typed role from a person's name. */
+export const EXPORT_ROLES = [
+	'Fundraiser',
+	'Chief executive or manager',
+	'Finance lead',
+	'Trustee',
+	'Volunteer',
+	'Another role at the charity'
+];
+
 export type ExchangeOwner = { name: string; orgId: string | null };
 
 /**

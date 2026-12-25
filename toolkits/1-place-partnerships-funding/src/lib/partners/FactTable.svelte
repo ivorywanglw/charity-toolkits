@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** Shortlisted charities side by side. One column each, one row per fact. */
-	import { levelLabel } from '#lib/collaborate/match.js';
+	import { CRITERIA, levelLabel } from '#lib/collaborate/match.js';
 	import { money } from '#lib/format.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 	import { describeRatio, type Comparison, type You } from './compare.js';
@@ -78,7 +78,7 @@
 			{/each}
 			<tr>
 				<th scope="row">
-					Fit score <small>Mission, groups and area 20% each, services that fit together 30%, local need 10%</small>
+					Fit score <small>{CRITERIA.map((c) => `${c.label} ${Math.round(c.weight * 100)}%`).join(', ')}</small>
 				</th>
 				{#each rows as { peer, score } (peer.id)}
 					<td>{#if score === null}Too little is known to score{:else}<strong>{score}</strong> out of 100{#if !score}<small>Nothing in what they do connects, so distance and local need do not count.</small>{/if}{/if}</td>

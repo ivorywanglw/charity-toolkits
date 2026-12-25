@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { day } from '../format.ts';
 	import type { FunderHistory } from '../funding/peer-awards.ts';
 	import type { Opportunity } from '../funding/opportunities.ts';
 	import type { Country } from '../funding/programme-conditions.ts';
@@ -105,7 +106,8 @@
 			<ul>
 				{#each result.excluded as row (row.programme.id)}
 					<li>
-						{row.programme.title}:
+						<a href={row.programme.sourceUrl} target="_blank" rel="noreferrer">{row.programme.title}</a>
+						(rules last read {day(row.programme.reviewedAt)}):
 						{row.gate.filter((g) => g.status === 'fail').map((g) => g.detail).join(' ')}
 					</li>
 				{/each}
