@@ -1,10 +1,10 @@
 name: Toolkit 2
 on:
   pull_request:
-    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', 'packages/record-helpers/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-2.yml']
+    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', 'packages/identifiers/**', 'packages/record-helpers/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-2.yml']
   push:
     branches: [main]
-    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', 'packages/record-helpers/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-2.yml']
+    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', 'packages/identifiers/**', 'packages/record-helpers/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-2.yml']
 permissions:
   contents: read
 defaults:

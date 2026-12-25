@@ -1,3 +1,5 @@
+import type { CharityRegister } from 'identifiers';
+import { REGISTERS } from './charity-number';
 import { FileProblem, decode, readCsv } from './csv';
 import type { Exported } from './exchange';
 import { findInRows, type FileFinding } from './identifiers';
@@ -24,6 +26,9 @@ export interface Approval {
 
 export interface Project {
 	organisation: string;
+	/** The number on a charity register, as typed. It is optional and may be wrong. */
+	charityNumber: string;
+	register: CharityRegister | '';
 	name: string;
 	period: string;
 	/** Counts of people below this are withheld. Never lower than 5. */
@@ -51,6 +56,8 @@ export const LOWEST_MINIMUM = 5;
 export function emptyProject(): Project {
 	return {
 		organisation: '',
+		charityNumber: '',
+		register: '',
 		name: '',
 		period: '',
 		minimum: LOWEST_MINIMUM,
@@ -171,8 +178,9 @@ function assertComplete(project: Project) {
 	const current = new Map(project.sources.map((source) => [source.id, source]));
 	const all = new Map(files.map((source) => [source.id, source]));
 
-	for (const text of [project.organisation, project.name, project.period])
+	for (const text of [project.organisation, project.charityNumber, project.name, project.period])
 		ok(typeof text === 'string');
+	ok(project.register === '' || REGISTERS.some(({ id }) => id === project.register));
 	for (const source of files) {
 		ok([source.id, source.name, source.sha256].every((v) => typeof v === 'string'));
 		ok([source.headingRow, source.labelCol].every((n) => Number.isInteger(n) && n >= 0));

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { app } from '../lib/app.svelte';
+	import { charityNumberOf, REGISTERS } from '../lib/charity-number';
 	import { ROUND_TO } from '../lib/figures';
 	import { TEMPLATES, templateFromLines } from '../lib/templates';
 	import AnswerEditor from './AnswerEditor.svelte';
@@ -13,6 +14,7 @@
 	const current = $derived(app.templates.find((t) => t.id === chosen) ?? app.templates[0]);
 	const report = $derived(current && app.reports.get(current.id));
 	const draft = $derived(templateFromLines(formName, formLines));
+	const number = $derived(charityNumberOf(app.project));
 
 	function addForm() {
 		app.project.custom.push(draft);
@@ -94,6 +96,28 @@
 		<label>
 			Organisation <input bind:value={app.project.organisation} autocomplete="organization" />
 		</label>
+		<div class="field">
+			<label for="charity-number">Charity number (optional)</label>
+			<span class="hint" id="charity-number-hint">
+				Only the data file gives it, so that other tools know whose figures these are. Use the
+				number on the charity register, not a company number.
+			</span>
+			<input
+				id="charity-number"
+				bind:value={app.project.charityNumber}
+				autocomplete="off"
+				aria-invalid={number.problem ? 'true' : undefined}
+				aria-describedby="charity-number-hint charity-number-problem"
+			/>
+			{#if number.asksRegister}
+				<label for="register">Which register is it from?</label>
+				<select id="register" bind:value={app.project.register}>
+					<option value="">Choose a register</option>
+					{#each REGISTERS as { id, name } (id)}<option value={id}>{name}</option>{/each}
+				</select>
+			{/if}
+			<span class="error" id="charity-number-problem" aria-live="polite">{number.problem}</span>
+		</div>
 		<label>Project <input bind:value={app.project.name} autocomplete="off" /></label>
 		<label>
 			Reporting period

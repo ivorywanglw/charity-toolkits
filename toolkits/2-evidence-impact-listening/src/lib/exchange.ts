@@ -1,3 +1,4 @@
+import { charityNumberOf } from './charity-number';
 import {
 	breakdownRows,
 	format,
@@ -257,7 +258,11 @@ export function buildExchange(
 			format: 'pilos.exchange/0.1',
 			exported_at: new Date().toISOString(),
 			tool: { name: 'evidence-and-impact', version },
-			owner: { name: project.organisation.trim(), org_id: null, post: null },
+			owner: {
+				name: project.organisation.trim(),
+				org_id: charityNumberOf(project).id,
+				post: null
+			},
 			sources: [
 				...project.sources
 					.filter((source) => cited.has(source.id))

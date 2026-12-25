@@ -20,6 +20,9 @@ importers:
       docx:
         specifier: ^9.21.0
         version: 9.21.0
+      identifiers:
+        specifier: link:../../packages/identifiers
+        version: link:../../packages/identifiers
       record-helpers:
         specifier: link:../../packages/record-helpers
         version: link:../../packages/record-helpers

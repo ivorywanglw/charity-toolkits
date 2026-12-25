@@ -320,6 +320,28 @@ test('withholds small numbers on the page and in every download', async ({ page 
 	}
 });
 
+test('gives the charity’s number in the data file, and says why a wrong one is left out @phone', async ({
+	page
+}) => {
+	await openExample(page);
+	await step(page, 'Write answers').click();
+	const number = page.getByLabel('Charity number (optional)');
+	await number.fill('06874729');
+	await expect(page.getByText('Choose the register')).toBeVisible();
+	await page.getByLabel('Which register is it from?').selectOption('GB-CHC');
+	await expect(page.getByText('This looks like a company number')).toBeVisible();
+	await number.fill('1069833');
+	await expect(page.getByText('This looks like a company number')).toBeHidden();
+	await expect(number).not.toHaveAttribute('aria-invalid');
+
+	await step(page, 'Check and download').click();
+	const report = await approve(page);
+	const data = await downloaded(page, () =>
+		report.getByRole('button', { name: 'Download the figures as data' }).click()
+	);
+	expect(JSON.parse(readFileSync(data.path, 'utf8')).owner.org_id).toBe('GB-CHC-1069833');
+});
+
 test('asks for a new check when a checked report changes', async ({ page }) => {
 	await openExample(page);
 	await step(page, 'Check and download').click();

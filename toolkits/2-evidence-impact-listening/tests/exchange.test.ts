@@ -410,3 +410,63 @@ describe('comparisons in a data file', () => {
 		expect(compared(1, 900, 'share')).toEqual(['under 1%', 'percent', 'under 1%']);
 	});
 });
+
+describe('the charity’s number', () => {
+	const areas = source('Area,Sessions\nEast,41\nWest,30', ID);
+	const work = (parts: Partial<Project>) =>
+		project({
+			sources: [areas],
+			reports: ['small-grant-end'],
+			figures: [breakdown('Areas', 'B2:B3', 'activity', ID)],
+			answers: { story: { text: '', figures: ['Areas'] } },
+			...parts
+		});
+
+	it.each([
+		['', '', null],
+		['1069833', 'GB-CHC', 'GB-CHC-1069833'],
+		[' SC002327 ', '', 'GB-SC-SC002327'],
+		['100041', 'GB-NIC', 'GB-NIC-100041'],
+		['1069833', '', null],
+		['06874729', 'GB-CHC', null],
+		['Elm Street 12', 'GB-CHC', null]
+	] as const)('“%s” with the register “%s” is given as %s', (charityNumber, register, id) => {
+		expect(exported(work({ charityNumber, register })).owner.org_id).toBe(id);
+	});
+
+	it.each([
+		['1069833', '', 'Choose the register'],
+		['06874729', 'GB-CHC', 'company number'],
+		['12', 'GB-NIC', 'six digits starting with 1'],
+		['Elm Street', '', 'Enter only the number']
+	] as const)('says why “%s” is left out', (charityNumber, register, reason) => {
+		const full = work({ charityNumber, register });
+		const { problems } = buildReport(
+			full,
+			TEMPLATES.find((t) => t.id === 'small-grant-end')!,
+			new Map()
+		);
+		const about = problems.filter(({ text }) => text.includes('leaves out your charity number'));
+		expect(about).toHaveLength(1);
+		expect(about[0]).toMatchObject({ level: 'check', text: expect.stringContaining(reason) });
+	});
+
+	it('replaces no record when it is added', () => {
+		const first = download(work({}));
+		const second = download({ ...first.work, charityNumber: '1069833', register: 'GB-CHC' });
+		expect(second.file.owner.org_id).toBe('GB-CHC-1069833');
+		expect(second.file.records).toEqual(first.file.records);
+	});
+
+	it('is kept in saved work, which also opens without it', () => {
+		const full = work({ charityNumber: '1069833', register: 'GB-CHC' });
+		expect(loadProject(saveProject(full))).toMatchObject({
+			charityNumber: '1069833',
+			register: 'GB-CHC'
+		});
+		const { charityNumber: _, register: __, ...older } = JSON.parse(saveProject(full));
+		expect(loadProject(JSON.stringify(older))).toMatchObject({ charityNumber: '', register: '' });
+		const damaged = { ...JSON.parse(saveProject(full)), register: 'GB-COH' };
+		expect(() => loadProject(JSON.stringify(damaged))).toThrow('damaged');
+	});
+});
