@@ -3,12 +3,14 @@
 It reads the pages quoted in src/lib/data/opportunities.json and looks for each quotation, word for
 word. It never changes the list: words that are still there do not prove that a programme is open.
 
-Exit code 0: nothing to read now. 1: at least one programme needs reading.
-Reading PDF pages needs the pypdf package.
+Exit code 1: quoted words are gone, a deadline has passed, or the review of an open programme is
+running out. Pages that this check cannot read are listed but do not fail it, because some funders
+turn away automatic readers. Reading PDF pages needs the pypdf package.
 """
 import argparse
 import concurrent.futures
 import datetime as dt
+import difflib
 import html
 from html.parser import HTMLParser
 import io
@@ -29,13 +31,17 @@ REASONS = {
     'page_not_read': 'The page could not be read by this check. Open it by hand.',
     'no_quotation': 'Nothing from the funder is quoted, so nobody has confirmed this programme.',
 }
-CHANGED = ('words_gone', 'deadline_passed')
+BLOCKS = {'script', 'style', 'p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'section', 'td', 'th', 'tr', 'br', 'dt', 'dd'}
 
 
 class PageText(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in BLOCKS:
+            self.parts.append('\n')
 
     def handle_data(self, data):
         self.parts.append(data)
@@ -47,9 +53,10 @@ def plain(text):
 
 
 def page_text(body, content_type):
+    """The words of a web page or PDF, one block per line."""
     if 'pdf' in content_type or body.startswith(b'%PDF-'):
         from pypdf import PdfReader
-        return plain(' '.join(page.extract_text() for page in PdfReader(io.BytesIO(body)).pages))
+        return ' '.join(page.extract_text() for page in PdfReader(io.BytesIO(body)).pages)
     if 'html' not in content_type:
         raise ValueError('Expected a web page or PDF, received ' + content_type)
     source = body.decode('utf-8', errors='replace')
@@ -58,7 +65,7 @@ def page_text(body, content_type):
     text = ''.join(parser.parts)  # includes data in scripts, where some sites keep their wording
     if len(plain(text)) < 200:
         raise ValueError('The page has too little text to check.')
-    return plain(re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m[1], 16)), text))
+    return html.unescape(re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m[1], 16)), text))
 
 
 def fetch_text(url):
@@ -76,7 +83,14 @@ def fetch_text(url):
 def missing_parts(quote, text):
     """Parts of a quotation that the page no longer has. An ellipsis joins separate parts."""
     parts = [p for p in re.split(r'…|\.\.\.|\[[^\]]*\]', quote) if plain(p)]
-    return [p.strip() for p in parts if plain(p) not in text]
+    return [p.strip() for p in parts if plain(p) not in plain(text)]
+
+
+def closest(words, text):
+    """The sentence on the page that is most like the missing words, or None."""
+    sentences = {' '.join(s.split()) for s in re.split(r'(?<=[.!?])\s+|\n', text) if 15 < len(s) < 400}
+    found = difflib.get_close_matches(words, sorted(sentences), n=1, cutoff=0.45)
+    return found[0] if found else None
 
 
 def check_programmes(programmes, now, fetch=fetch_text):
@@ -99,7 +113,7 @@ def check_programmes(programmes, now, fetch=fetch_text):
             if error:
                 errors[url] = error
             else:
-                gone += [{'text': part, 'url': url} for part in missing_parts(quote, text)]
+                gone += [{'text': part, 'url': url, 'closest': closest(part, text)} for part in missing_parts(quote, text)]
         runs_out = dt.date.fromisoformat(p['reviewedAt']) + dt.timedelta(days=p['reviewWithinDays'])
         deadline = p.get('deadlineAt')
         reasons = [
@@ -131,7 +145,9 @@ def summary(report):
             also = [REASONS[x] for x in r['reasons'][1:]]
             lines.append(f"- **{r['funder']}: {r['title']}** (`{r['id']}`, {r['status']}, read {r['reviewedAt']}). "
                          f"<{r['sourceUrl']}>" + (' Also: ' + ' '.join(also) if also else ''))
-            lines += [f"  - Not found on <{g['url']}>: “{g['text']}”" for g in r['wordsGone']]
+            for g in r['wordsGone']:
+                now = f"The closest words there now: “{g['closest']}”" if g['closest'] else 'Nothing similar is there now.'
+                lines.append(f"  - Not found on <{g['url']}>: “{g['text']}” {now}")
             lines += [f'  - <{url}>: {error}' for url, error in r['errors'].items()]
         lines.append('')
     return '\n'.join(lines)
@@ -141,8 +157,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--catalogue', type=Path, default=Path('src/lib/data/opportunities.json'))
     parser.add_argument('--out', type=Path, default=Path('reports'))
-    parser.add_argument('--only-changes', action='store_true',
-                        help='fail only when quoted words are gone or a deadline has passed')
     args = parser.parse_args()
     report = check_programmes(json.loads(args.catalogue.read_text()), dt.datetime.now(dt.timezone.utc))
     args.out.mkdir(parents=True, exist_ok=True)
@@ -153,9 +167,11 @@ def main():
     if os.environ.get('GITHUB_ACTIONS'):  # also show each group on the pull request and in the run's notes
         for group in text.split('\n## ')[1:]:
             meaning, _, body = group.partition('\n')
-            print(f"::warning title={meaning}::" + body.strip().replace('%', '%25').replace('\n', '%0A'))
-    reasons = {reason for row in report['programmes'] for reason in row['reasons']}
-    raise SystemExit(1 if reasons & set(CHANGED if args.only_changes else REASONS) else 0)
+            title = meaning.replace(',', '%2C')
+            print(f"::warning title={title}::" + body.strip().replace('%', '%25').replace('\n', '%0A'))
+    raise SystemExit(any(
+        {'words_gone', 'deadline_passed'} & set(row['reasons'])
+        or row['status'] == 'open' and 'review_due' in row['reasons'] for row in report['programmes']))
 
 
 if __name__ == '__main__':
