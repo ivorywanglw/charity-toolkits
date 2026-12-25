@@ -14,4 +14,4 @@
 ## Comments
 
 - Built in [Pull request 4](https://github.com/ivorywanglw/charity-toolkits/pull/4). Findings 8 to 11 of the code quality review. The second unreadable copy has no test yet.
-- Resolved in [Pull request 10](https://github.com/ivorywanglw/charity-toolkits/pull/10), with a test for the second unreadable copy.
+- Resolved in [Pull request 14](https://github.com/ivorywanglw/charity-toolkits/pull/14), with a test for the second unreadable copy.
