@@ -42,7 +42,7 @@ function byLabel<K extends string>(labels: Record<K, string>, text: string): K |
 export function readCsv(
 	csv: string,
 	existing: Item[],
-	newId = () => crypto.randomUUID()
+	newId: () => string = () => crypto.randomUUID()
 ): CsvResult {
 	const parsed = Papa.parse<Record<string, string>>(csv.replace(/^\uFEFF/, ''), {
 		header: true,

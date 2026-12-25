@@ -1,4 +1,4 @@
-import Ajv2020 from 'ajv/dist/2020.js';
+import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import schema from 'exchange-format/schema' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import { exampleCharity } from '#lib/charity/example.js';
 import type { CharityData, Item } from '#lib/charity/types.js';
 import { item, TODAY } from './helpers.js';
 
-const ajv = new Ajv2020.default({ allErrors: true });
+const ajv = new Ajv2020({ allErrors: true });
 addFormats.default(ajv);
 const matchesSchema = ajv.compile(schema);
 
@@ -101,6 +101,15 @@ describe('buildExchange', () => {
 		const removed = run(charity([]), planned.log);
 		expect(removed.file.records.every((record) => record.state === 'withdrawn')).toBe(true);
 		expect(run(charity([]), removed.log).file.records).toEqual(removed.file.records);
+	});
+
+	it('gives the charity’s register number only when it is a valid one', () => {
+		const owner = (number: string, registered: boolean | null = true) =>
+			run({ ...example, profile: { ...example.profile, number, registered } }).file.owner.org_id;
+		expect(owner('1069833')).toBe('GB-CHC-1069833');
+		expect(owner('123')).toBeNull();
+		expect(owner('')).toBeNull();
+		expect(owner('1069833', false)).toBeNull();
 	});
 
 	it('needs a name and a document', () => {

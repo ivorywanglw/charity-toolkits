@@ -2,6 +2,7 @@
  * Builds a pilos.exchange/0.1 file (packages/exchange-format) from the charity's records.
  * Nothing is sent anywhere: the charity downloads the file.
  */
+import { parseOrgId } from 'identifiers';
 import { formatMonth, lastDayOf } from '../reviews/dates.js';
 import { reviewBy } from '../reviews/status.js';
 import type { ExportLog, ExportLogEntry } from './exchange-log.js';
@@ -173,9 +174,10 @@ export function buildExchange(
 	{ now, version, confirmedBy, newId = () => crypto.randomUUID() }: ExportOptions
 ): { file: ExchangeFile; log: ExportLog } {
 	const { profile, items } = data;
+	const orgId = profile.registered === false ? null : parseOrgId(`GB-CHC-${profile.number}`).id;
 	const party = (post: string | null): Party => ({
 		name: profile.name,
-		org_id: profile.registered !== false && profile.number ? `GB-CHC-${profile.number}` : null,
+		org_id: orgId,
 		post
 	});
 	const sourceId = log.sourceId ?? newId();

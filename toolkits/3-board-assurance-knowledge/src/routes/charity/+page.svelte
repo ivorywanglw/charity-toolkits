@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { parseOrgId } from 'identifiers';
 	import { version } from '../../../package.json';
 	import { exampleCharity } from '#lib/charity/example.js';
 	import { buildExchange, canExport } from '#lib/charity/exchange.js';
@@ -24,8 +25,8 @@
 
 	const profile = $derived(charity.data.profile);
 	const numberError = $derived(
-		profile.number && !/^\d{6,7}$/.test(profile.number)
-			? 'A Charity Commission number has six or seven digits.'
+		profile.number && parseOrgId(`GB-CHC-${profile.number}`).status !== 'ok'
+			? 'This is not a Charity Commission number. They have six or seven digits.'
 			: null
 	);
 	const roleProblem = $derived(personalDataIn(confirmedBy));
