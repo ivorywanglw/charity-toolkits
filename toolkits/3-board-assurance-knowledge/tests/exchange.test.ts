@@ -8,10 +8,17 @@ import {
 	canExport,
 	factsIn,
 	noteChanges,
+	noteRepairs,
 	type ExchangeRecord
 } from '#lib/charity/exchange.js';
 import { exampleCharity } from '#lib/charity/example.js';
-import { FILE_FORMAT, parseCharityJson, toJson, type SavedCharity } from '#lib/charity/parse.js';
+import {
+	FILE_FORMAT,
+	parseCharityJson,
+	toCopy,
+	toJson,
+	type SavedCharity
+} from '#lib/charity/parse.js';
 import type { CharityData, Item } from '#lib/charity/types.js';
 import { item, TODAY } from './helpers.js';
 
@@ -201,6 +208,75 @@ describe('buildExchange', () => {
 		expect(next.map((record) => record.supersedes)).toEqual(
 			first.file.records.map((record) => record.id)
 		);
+	});
+
+	describe('after a restore', () => {
+		const kept = item({ id: 'kept' });
+		const edited = item({ id: 'edited' });
+		const gone = item({ id: 'gone' });
+		const first = run(charity([kept, edited, gone]));
+
+		/** Saves a copy and reads it back as the page does. */
+		const restore = (saved: SavedCharity, edit = (text: string) => text) => {
+			const text = edit(toCopy(saved));
+			const result = parseCharityJson(text);
+			if (!result.ok) throw new Error(result.error);
+			return { ...result.data, exportLog: noteRepairs(text, result.data) };
+		};
+		const statesAfter = (saved: SavedCharity) => {
+			const data = restore(saved);
+			const { records } = run(data, { data, log: data.exportLog }).file;
+			return records.map((record) => [
+				record.kind === 'statement' && record.subject,
+				record.supersedes ? record.state : 'same as before'
+			]);
+		};
+
+		it('replaces what was edited, and withdraws what was removed, before the copy was saved', () => {
+			const data = charity([kept, { ...edited, title: 'New title', reviewEveryMonths: 6 }]);
+			const exportLog = noteChanges(first.log, factsIn(first.data), factsIn(data));
+			expect(statesAfter({ ...data, exportLog })).toEqual([
+				['document:kept', 'same as before'],
+				['document:kept', 'same as before'],
+				['document:edited', 'confirmed'],
+				['document:edited', 'confirmed'],
+				['document:gone', 'withdrawn'],
+				['document:gone', 'withdrawn']
+			]);
+		});
+
+		const saved: SavedCharity = { ...first.data, exportLog: first.log };
+		const changedAfter = (edit: (text: string) => string) => [
+			...new Set(restore(saved, edit).exportLog.entries.map((entry) => entry.changed))
+		];
+
+		it('replaces only what had to be repaired in a copy that nobody edited', () => {
+			const repaired = { ...saved, items: [kept, { ...edited, says: '' }, gone] };
+			const { entries } = noteRepairs(toCopy(saved), repaired);
+			expect(entries.filter((entry) => entry.changed).map((entry) => entry.key)).toEqual([
+				'edited/rule_basis'
+			]);
+		});
+
+		it('replaces nothing when only the layout of the file has changed', () => {
+			expect(changedAfter((text) => text)).toEqual([false]);
+			expect(changedAfter((text) => JSON.stringify(JSON.parse(text)))).toEqual([false]);
+			expect(changedAfter((text) => text.replaceAll('\n', '\r\n'))).toEqual([false]);
+		});
+
+		it.each([
+			['a changed title', 'Safeguarding policy', 'Protection policy'],
+			['a number removed', /"number": .*/, ''],
+			['a role removed', /"ownerRole": .*/, ''],
+			['a month that cannot be read', '"plannedMonth": null', '"plannedMonth": "May"'],
+			['no checksum, as in older copies', /,\s*"checksum": .*/, '']
+		])('replaces everything after an edit by hand: %s', (_, from, to) => {
+			const edit = (text: string) => {
+				expect(text).toMatch(from);
+				return text.replace(from, to);
+			};
+			expect(changedAfter(edit)).toEqual([true]);
+		});
 	});
 
 	it('drops a log that is damaged', () => {
