@@ -17,7 +17,7 @@ import { templatesInUse, type Answer, type Project } from './project';
 import { decide, type Equation, type Item, type Sum, type Withheld } from './suppression';
 import { TOPICS, type Question, type Template } from './templates';
 import { checkTotals } from '../data/check';
-import { add, heading, numberAt, rowLabel, type CellRef, type Source } from './table';
+import { add, heading, numberAt, readAt, rowLabel, type CellRef, type Source } from './table';
 
 /** The standard government shorthand for a number withheld to protect people. */
 export const WITHHELD = '[c]';
@@ -63,6 +63,32 @@ export function rowKey(figure: BreakdownFigure, ref: CellRef): string {
 	return `${figure.id}:${ref.row}:${ref.col}`;
 }
 
+/**
+ * A file can hide a number itself, as “<5”, and still print the total. Subtracting the other rows
+ * then gives the number back, so it needs the same protection as a small number in plain sight.
+ */
+function numbersHiddenInFiles(project: Project) {
+	const values = new Map<string, number>();
+	const equations: Equation[] = [];
+	for (const source of project.sources) {
+		for (const { total, parts, without, stated, added } of checkTotals(source)) {
+			const left = add([stated, -added]);
+			const hidden = without.filter((ref) => readAt(source, ref).kind === 'withheld');
+			// With a gap as well, the difference does not say what the hidden number is.
+			if (hidden.length === 0 || hidden.length < without.length || left <= 0) continue;
+			const sum = new Map([...parts, ...hidden].map((ref) => [cellKey(source, ref), 1]));
+			sum.set(cellKey(source, total), -1);
+			equations.push({ sum, value: 0 });
+			// Several hidden numbers cannot be told apart, so any split that adds up will do.
+			hidden.forEach((ref, i) => {
+				const share = Math.floor(left / hidden.length) + (i < left % hidden.length ? 1 : 0);
+				values.set(cellKey(source, ref), share);
+			});
+		}
+	}
+	return { values, equations };
+}
+
 /** Works out which numbers to withhold if these figures are published together. */
 export function decideWithheld(project: Project, published: Figure[]): Map<string, Withheld> {
 	const sources = new Map(project.sources.map((source) => [source.id, source]));
@@ -82,6 +108,8 @@ export function decideWithheld(project: Project, published: Figure[]): Map<strin
 		}
 		return { sum, value: add([...sum.keys()].map((key) => values.get(key)!)) };
 	};
+	const hiddenInFile = numbersHiddenInFiles(project);
+	equations.push(...hiddenInFile.equations);
 	const countsPeople = (figure: TotalFigure | BreakdownFigure) =>
 		isProtected(figure) || figure.measure === 'volunteers';
 
@@ -113,11 +141,14 @@ export function decideWithheld(project: Project, published: Figure[]): Map<strin
 			const source = sources.get(figure.sourceId)!;
 			whole.push({ ...sumOf(figure), breakdown: true });
 			for (const { label, cell, reading } of breakdownRows(figure, source)) {
-				if (reading.kind !== 'number') continue;
+				const key = cellKey(source, cell);
+				const value = reading.kind === 'number' ? reading.value : hiddenInFile.values.get(key);
+				if (value === undefined) continue;
+				values.set(key, value);
 				items.push({
 					key: rowKey(figure, cell),
 					label: `${label} (${figure.label})`,
-					reveals: [{ sum: new Map([[cellKey(source, cell), 1]]), value: reading.value }],
+					reveals: [{ sum: new Map([[key, 1]]), value }],
 					rank: 0,
 					protects: true
 				});

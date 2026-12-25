@@ -48,6 +48,24 @@ describe('reports', () => {
 		expect(withheldNote(result)).toContain('fewer than 5');
 	});
 
+	it('protects a number the file hides itself, when the total would give it back', () => {
+		const hidden = source('Age,People\nUnder 18,12\n18 to 64,<5\n65 and over,25\nTotal,40');
+		const figures = [breakdown('Ages', 'B2:B4'), total('People', 'B5')];
+		const both = report({
+			sources: [hidden],
+			figures,
+			answers: { story: answer('', ['Ages', 'People']) }
+		});
+		// Not “12, [c], 25” beside 40, which leaves 3.
+		expect(both.answers[0]!.plain).toBe(
+			'Ages:\n- Under 18: [c]\n- 18 to 64: [c]\n- 65 and over: 25\n\nPeople: 40'
+		);
+		const alone = report({ sources: [hidden], figures, answers: { story: answer('', ['Ages']) } });
+		expect(alone.answers[0]!.plain).toBe(
+			'Ages:\n- Under 18: 12\n- 18 to 64: [c]\n- 65 and over: 25'
+		);
+	});
+
 	it('decides what to withhold across all chosen reports, not one at a time', () => {
 		// One funder sees the groups and the other sees the total. Together they give away the 3.
 		const full = project({
