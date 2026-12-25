@@ -1,5 +1,7 @@
 import { RADIUS_OPTIONS, incomeBand, type MapPoint } from '#lib/data/peers.js';
-import { inferTags, scorePeer, sortPeers, type PeerScore } from '#lib/matching/peer-score.js';
+import {
+	inferTags, scorePeer, searchWords, sharedWords, sortPeers, type PeerScore
+} from '#lib/matching/peer-score.js';
 import { sharedBoardCounts, type BoardOverlap } from '#lib/trustees.js';
 
 export type { MapPoint };
@@ -27,6 +29,8 @@ export type PeerMatch = {
 	purpose: string;
 	tags: string[];
 	sharedTags: string[];
+	/** The searcher's own words found in this charity's description. */
+	sharedWords: string[];
 	income: number | null;
 	sizeBand: string;
 	postcode: string | null;
@@ -52,6 +56,8 @@ export type GeoPoint = {
 	postcode?: string;
 	adminDistrict?: string | null;
 	region?: string | null;
+	/** England, Wales, Scotland or Northern Ireland. */
+	country?: string | null;
 };
 
 export type PeerSearchInput = {
@@ -236,6 +242,7 @@ export async function geocode(postcode: string): Promise<GeoPoint | null> {
 				postcode?: string;
 				admin_district?: string | null;
 				region?: string | null;
+				country?: string | null;
 			};
 		};
 		if (!data.result) return null;
@@ -244,7 +251,8 @@ export async function geocode(postcode: string): Promise<GeoPoint | null> {
 			lng: data.result.longitude,
 			postcode: data.result.postcode,
 			adminDistrict: data.result.admin_district ?? null,
-			region: data.result.region ?? null
+			region: data.result.region ?? null,
+			country: data.result.country ?? null
 		};
 	} catch {
 		return null;
@@ -301,16 +309,18 @@ function ocHref(country: string, number: string) {
 	return `https://opencharities.uk/${country.toLowerCase()}/${number}`;
 }
 
+/** `unknown` means the register has no such number. `unread` means it did not answer. */
 export async function lookupByNumber(
 	number: string,
 	country: 'ew' | 'sc' | 'ni' = 'ew'
-): Promise<LiveCharity | null> {
+): Promise<LiveCharity | 'unknown' | 'unread'> {
 	const clean = number.replace(/\D/g, '');
-	if (!clean && country === 'ew') return null;
+	if (!clean) return 'unknown';
 	const id = country === 'sc' ? number.toUpperCase() : clean || number;
 	try {
-		const res = await fetchWithTimeout(`https://opencharities.uk/${country}/${id}.json`, {}, 5000);
-		if (!res.ok) return null;
+		const res = await fetchWithTimeout(`https://opencharities.uk/${country}/${encodeURIComponent(id)}.json`, {}, 5000);
+		if (res.status === 404) return 'unknown';
+		if (!res.ok) return 'unread';
 		const org = (await res.json()) as OcCharity;
 		const name = org.display_name || org.name || `Charity ${id}`;
 		const description = descriptionFromOrg(org);
@@ -332,7 +342,7 @@ export async function lookupByNumber(
 			href: ocHref(country, String(org.charity_number ?? id))
 		};
 	} catch {
-		return null;
+		return 'unread';
 	}
 }
 
@@ -439,6 +449,12 @@ export type PeerSearch = {
 	searchError: string | null;
 };
 
+const REGISTERS = {
+	ew: { name: 'England and Wales', countries: ['England', 'Wales'] },
+	sc: { name: 'Scotland', countries: ['Scotland'] },
+	ni: { name: 'Northern Ireland', countries: ['Northern Ireland'] }
+} as const;
+
 export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 	const country = input.country ?? 'ew';
 	const radius = RADIUS_OPTIONS.includes(input.radius as (typeof RADIUS_OPTIONS)[number])
@@ -448,15 +464,17 @@ export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 	const excludeSchoolPta = input.excludeSchoolPta !== false;
 	const peerLimit = Math.min(28, Math.max(10, Math.round(input.limit ?? 20)));
 
-	const focus = input.number ? await lookupByNumber(input.number, country) : null;
+	const found = input.number ? await lookupByNumber(input.number, country) : null;
+	const focus = typeof found === 'object' ? found : null;
 
 	const purposeText = (input.q || focus?.description || focus?.name || '').trim();
 	const tags = [...new Set([...(focus?.tags ?? []), ...inferTags(purposeText)])];
 	const postcode = (input.postcode || focus?.postcode || '').trim();
 
+	// The register looks for every word it is given, so a whole description would match nothing.
 	const searchQ =
-		purposeText ||
-		tags.slice(0, 3).join(' ') ||
+		input.q?.trim() ||
+		searchWords(focus?.description ?? '').join(' OR ') ||
 		(focus ? focus.name.split(/\s+/).slice(0, 3).join(' ') : '');
 
 	// Parallel: geo origin + OpenCharities search (has distance + income built-in)
@@ -542,6 +560,7 @@ export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 			purpose: described.slice(0, 420),
 			tags: peerTags,
 			sharedTags,
+			sharedWords: sharedWords(purposeText, text),
 			income: hit.latest_income,
 			sizeBand: hit.latest_income == null ? 'Unknown size' : incomeBand(hit.latest_income),
 			postcode: hit.postcode,
@@ -618,6 +637,17 @@ export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 		});
 	}
 
+	const notices = [
+		found === 'unknown' &&
+			`The register for ${REGISTERS[country].name} has no charity with the number ${input.number}, so nothing here uses it. Check the number, or choose another register under More filters.`,
+		found === 'unread' &&
+			'The register did not answer for your charity number, so nothing here uses it. Try again in a moment.',
+		origin?.country &&
+			!REGISTERS[country].countries.some((c) => c === origin.country) &&
+			`${origin.postcode ?? postcode} is in ${origin.country}, but this search covers the register for ${REGISTERS[country].name}. You can change the register under More filters.`,
+		search.error
+	].filter(Boolean);
+
 	return {
 		focus: focusResolved,
 		peers,
@@ -625,6 +655,6 @@ export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 		mapPoints,
 		tagsUsed: tags,
 		totalCount: search.count,
-		searchError: search.error
+		searchError: notices.join(' ') || null
 	};
 }

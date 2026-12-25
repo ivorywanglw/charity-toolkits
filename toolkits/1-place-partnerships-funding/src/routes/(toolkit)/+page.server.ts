@@ -8,6 +8,16 @@ import { fromPlace } from '#lib/workspace/legacy-links.js';
 
 const programmes = validateOpportunities(catalogue);
 
+/** Most copies hold no award-by-award records, and then the screen offers no search of them. */
+async function holdsAwards(): Promise<boolean> {
+	try {
+		const db = env.DB as D1Database | undefined;
+		return Boolean(await db?.prepare("SELECT 1 FROM grant_library_meta WHERE key = 'active'").first());
+	} catch {
+		return false;
+	}
+}
+
 async function awardSearch(params: URLSearchParams) {
 	const query = new URLSearchParams({
 		q: params.get('award') ?? '',
@@ -36,6 +46,7 @@ export async function load({ url }: { url: URL }) {
 		programmes,
 		webSearchAvailable: Boolean(TAVILY_API_KEY),
 		now: new Date().toISOString(),
+		awardsHeld: await holdsAwards(),
 		awards: url.searchParams.get('tab') === 'awards' ? await awardSearch(url.searchParams) : null
 	};
 }

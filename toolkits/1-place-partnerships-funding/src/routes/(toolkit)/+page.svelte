@@ -7,7 +7,7 @@
 	import { peerAwards, type PeerAwards } from '#lib/funding/peer-awards.js';
 	import PeerFunders from '#lib/funding/PeerFunders.svelte';
 	import ProgrammeRow from '#lib/funding/ProgrammeRow.svelte';
-	import { countryOfRegister } from '#lib/funding/project.js';
+	import { defaultCountry } from '#lib/funding/project.js';
 	import ProjectForm from '#lib/funding/ProjectForm.svelte';
 	import WebSearch from '#lib/funding/WebSearch.svelte';
 	import { day, plural } from '#lib/format.js';
@@ -25,18 +25,20 @@
 	};
 	const TABS = $derived([
 		{ id: 'programmes', label: 'Programmes' },
-		{ id: 'awards', label: 'Past awards' },
+		...(data.awardsHeld || tab === 'awards' ? [{ id: 'awards', label: 'Past awards' }] : []),
 		{ id: 'board', label: `Your board${workspace.board.length ? ` (${workspace.board.length})` : ''}` }
 	]);
 
 	const now = $derived(new Date(data.now));
 	const focus = $derived(workspace.result?.focus ?? null);
 	const purpose = $derived(data.filters.q || focus?.description || '');
-	const country = $derived(countryOfRegister(data.filters.country));
+	const origin = $derived(workspace.result?.origin ?? null);
+	const country = $derived(defaultCountry(data.filters.country, origin?.country));
 	const project = $derived({
 		...workspace.project,
 		description: purpose.slice(0, 2000),
 		country: workspace.project.country ?? country,
+		place: origin && { district: origin.adminDistrict ?? null, region: origin.region ?? null },
 		annualIncome: workspace.project.annualIncome ?? focus?.income ?? null
 	});
 
@@ -65,7 +67,7 @@
 	const GROUPS: { id: MatchCategory; title: string; hint: string }[] = [
 		{ id: 'shortlist', title: 'Could fit', hint: 'Every rule we could check fits. Read the funder’s page before you apply.' },
 		{ id: 'check', title: 'To check', hint: 'Nothing rules these out yet, but at least one rule needs a person to check it.' },
-		{ id: 'unlikely', title: 'Probably not', hint: 'These broke a rule when we last read it. Check before you spend time on them.' },
+		{ id: 'unlikely', title: 'Probably not', hint: 'These seem to break a rule, or did when we last read it. Check before you spend time on them.' },
 		{ id: 'not-fit', title: 'Ruled out', hint: 'These are closed or break a rule we read recently.' }
 	];
 	const groups = $derived(
@@ -74,6 +76,11 @@
 	const stale = $derived(outcome.matches.filter((m) => m.currentStatus === 'needs-review'));
 	const lastRead = $derived(
 		stale.map((m) => m.programme.reviewedAt).sort().at(-1) ?? ''
+	);
+	const staleNote = $derived(
+		stale.length === 1
+			? `It was last read on ${day(lastRead)}, and funders open and close often. So it is not confirmed as open.`
+			: `They were last read on ${day(lastRead)} or earlier, and funders open and close often. So ${stale.length === outcome.matches.length ? 'nothing here' : 'none of them'} is confirmed as open.`
 	);
 	const you = $derived({ name: focus?.name ?? 'Your charity', purpose, income: project.annualIncome });
 	const partners = $derived(
@@ -118,8 +125,7 @@
 						<strong>
 							{stale.length === outcome.matches.length ? 'All these rules need' : `${plural(stale.length, 'programme')} below ${stale.length === 1 ? 'needs' : 'need'}`} a fresh check.
 						</strong>
-						They were last read on {day(lastRead)} or earlier, and funders open and close often. So nothing
-						here is confirmed as open.
+						{staleNote}
 					</p>
 				{/if}
 				{#each groups as group (group.id)}
@@ -140,7 +146,7 @@
 				input={{
 					purpose: project.description,
 					country: project.country,
-					area: (focus?.area ?? workspace.result?.origin?.adminDistrict ?? '').slice(0, 120),
+					area: (focus?.area ?? origin?.adminDistrict ?? '').slice(0, 120),
 					amount: project.amount
 				}}
 			/>

@@ -242,6 +242,12 @@
       "countries": [
         "England"
       ],
+      "area": {
+        "name": "London",
+        "regions": [
+          "London"
+        ]
+      },
       "focus": [
         "justice"
       ],
@@ -442,6 +448,12 @@
       "countries": [
         "England"
       ],
+      "area": {
+        "name": "London",
+        "regions": [
+          "London"
+        ]
+      },
       "focus": [
         "justice"
       ],
@@ -476,6 +488,12 @@
       "countries": [
         "England"
       ],
+      "area": {
+        "name": "London",
+        "regions": [
+          "London"
+        ]
+      },
       "focus": [
         "justice"
       ],
@@ -719,7 +737,7 @@
     "sourceUrl": "https://abcharitabletrust.org.uk/apply/",
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
-    "deadlineAt": null,
+    "deadlineAt": "2027-01-29T23:59:00Z",
     "sourceSha256": null,
     "conditions": {
       "focus": [
@@ -766,6 +784,20 @@
       "countries": [
         "England"
       ],
+      "area": {
+        "name": "nine north and west London boroughs",
+        "districts": [
+          "Barnet",
+          "Brent",
+          "Camden",
+          "City of London",
+          "Ealing",
+          "Hammersmith and Fulham",
+          "Harrow",
+          "Kensington and Chelsea",
+          "Westminster"
+        ]
+      },
       "allowedExpenses": [
         "core",
         "activities"
@@ -799,6 +831,20 @@
       "countries": [
         "England"
       ],
+      "area": {
+        "name": "nine north and west London boroughs",
+        "districts": [
+          "Barnet",
+          "Brent",
+          "Camden",
+          "City of London",
+          "Ealing",
+          "Hammersmith and Fulham",
+          "Harrow",
+          "Kensington and Chelsea",
+          "Westminster"
+        ]
+      },
       "allowedExpenses": [
         "capital"
       ],
@@ -1152,6 +1198,12 @@
       "countries": [
         "England"
       ],
+      "area": {
+        "name": "London",
+        "regions": [
+          "London"
+        ]
+      },
       "focus": [
         "justice"
       ],
@@ -1180,6 +1232,12 @@
       "countries": [
         "England"
       ],
+      "area": {
+        "name": "London",
+        "regions": [
+          "London"
+        ]
+      },
       "focus": [
         "environment",
         "justice"
@@ -1209,6 +1267,12 @@
       "countries": [
         "England"
       ],
+      "area": {
+        "name": "London",
+        "regions": [
+          "London"
+        ]
+      },
       "focus": [
         "justice"
       ],
@@ -1895,6 +1959,9 @@
         "Wales",
         "Northern Ireland"
       ],
+      "area": {
+        "name": "communities near a Co-op store"
+      },
       "focus": [
         "community"
       ],
@@ -1923,6 +1990,9 @@
       "countries": [
         "England"
       ],
+      "area": {
+        "name": "the south of England"
+      },
       "toConfirm": "Check the 2027 criteria and dates once they are published. The 2026 criteria may change."
     },
     "quotes": [
@@ -2008,6 +2078,12 @@
         "Scotland",
         "Wales"
       ],
+      "area": {
+        "name": "England, Scotland and Wales outside Greater London",
+        "excludedRegions": [
+          "London"
+        ]
+      },
       "excludedExpenses": [
         "capital"
       ],

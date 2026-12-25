@@ -189,6 +189,22 @@ test('an old check asks a question instead of ruling a funder out, even after it
 	}
 });
 
+test('a funder with a local limit is never ticked for a charity based somewhere else', () => {
+	const local = (id: string, place: { district: string; region: string } | null) => {
+		const programme = p(id);
+		const conditions = { ...programme.conditions!, area: { name: 'London', regions: ['London'] } };
+		const result = assessProgramme({ ...programme, conditions }, { ...project, place }, now);
+		return { result, check: result.checks.find((c) => c.key === 'location')! };
+	};
+	const leeds = local('trust-london-main', { district: 'Leeds', region: 'Yorkshire and The Humber' });
+	assert.equal(leeds.result.category, 'unlikely');
+	assert.equal(leeds.check.status, 'unknown');
+	assert.match(leeds.check.detail, /Only funds work in London\. Your postcode is in Leeds/);
+	assert.equal(leeds.result.blockers[0].key, 'location');
+	assert.equal(local('trust-london-main', { district: 'Camden', region: 'London' }).check.status, 'pass');
+	assert.equal(local('trust-london-main', null).check.status, 'unknown');
+});
+
 test('programmes can be ruled out before the charity has described a project', () => {
 	const blank = { ...project, amount: null, startDate: null, focus: null, expense: null, description: '' };
 	validateProject(blank, now);

@@ -5,14 +5,17 @@
 	import type { You } from './compare.js';
 	import { sharedGovernance, type Governance } from './evidence.js';
 
-	let { you, shortlist }: { you: You; shortlist: ShortlistPeer[] } = $props();
+	let {
+		you,
+		shortlist,
+		found = $bindable()
+	}: { you: You; shortlist: ShortlistPeer[]; found: Governance | null } = $props();
 
 	const names = $derived(
 		new Map([...(you.id ? [[you.id, you.name] as const] : []), ...shortlist.map((p) => [p.id, p.name] as const)])
 	);
 	/** A string, so that the check runs again only when the set of charities changes. */
 	const ids = $derived([...names.keys()].join(' '));
-	let found = $state.raw<Governance | null>(null);
 	let failed = $state(false);
 
 	$effect(() => {

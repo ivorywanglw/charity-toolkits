@@ -52,7 +52,9 @@
 			</p>
 			<p class="purpose">{peer.purpose || 'The register does not say what this charity does.'}</p>
 			<p class="muted">
-				{peer.sharedTags.length ? `Themes in common: ${peer.sharedTags.join(', ')}.` : 'No theme in common that we recognise.'}
+				{#if peer.sharedTags.length}Themes in common: {peer.sharedTags.join(', ')}.
+				{:else if peer.sharedWords.length}Words in common: {peer.sharedWords.slice(0, 6).join(', ')}.
+				{:else}Nothing in common that we recognise.{/if}
 				{peer.score.total === null ? 'Too little is known to score.' : `Match ${peer.score.total} out of 100.`}
 			</p>
 			<button type="button" class="secondary" disabled={!added && full} onclick={() => workspace.toggleShortlist(peer)}>

@@ -2,6 +2,9 @@
 	import { day } from '#lib/format.js';
 	import { FEEDS_CHECKED_ON, SERVICE_FEEDS } from '#lib/oruk/feeds.js';
 	import { aboutSections } from '#lib/place/registry.js';
+	import outfit from 'toolkit-style/fonts/Outfit-OFL.txt?raw';
+	import baskerville from 'toolkit-style/fonts/LibreBaskerville-OFL.txt?raw';
+	import icons from 'toolkit-style/icons/LICENSE?raw';
 	import PlaceAboutSections from '#lib/place/shell/PlaceAboutSections.svelte';
 </script>
 
@@ -66,6 +69,16 @@
 			says that it still needs verification.
 		</p>
 	</article>
+	<article class="card">
+		<h2>Fonts and icons</h2>
+		<p>The licences of the fonts and icons that this app sends to your browser.</p>
+		{#each [['Outfit font', outfit], ['Libre Baskerville font', baskerville], ['Tabler icons', icons]] as [name, text] (name)}
+			<details>
+				<summary>{name}</summary>
+				<pre>{text}</pre>
+			</details>
+		{/each}
+	</article>
 </div>
 
 <PlaceAboutSections sections={aboutSections} />
@@ -90,6 +103,12 @@
 	}
 	p {
 		margin: 0.4rem 0;
+	}
+	pre {
+		max-height: 16rem;
+		overflow: auto;
+		white-space: pre-wrap;
+		font-size: var(--text-sm);
 	}
 	ul {
 		margin: 0.3rem 0;

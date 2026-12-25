@@ -48,13 +48,15 @@ button:disabled {
 	cursor: not-allowed;
 }
 
-button.accent {
+button.accent,
+.btn.accent {
 	border-color: var(--accent);
 	background: var(--accent);
 	color: var(--accent-ink);
 }
 
-button.accent:hover:not(:disabled) {
+button.accent:hover:not(:disabled),
+.btn.accent:hover {
 	border-color: var(--accent-hover);
 	background: var(--accent-hover);
 	color: var(--accent-ink);

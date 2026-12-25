@@ -8,7 +8,8 @@ const MAX_BYTES = 5_000_000;
 
 async function getJson(url: URL, fetchFn: typeof fetch): Promise<unknown> {
 	const response = await fetchFn(url, {
-		headers: { accept: 'application/json' },
+		// Shropshire refuses a request that names no client.
+		headers: { accept: 'application/json', 'user-agent': 'open-data-client/0.1' },
 		signal: AbortSignal.timeout(TIMEOUT_MS)
 	});
 	if (!response.ok) throw new Error(`The feed answered with status ${response.status}.`);

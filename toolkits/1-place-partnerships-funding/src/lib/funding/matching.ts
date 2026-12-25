@@ -9,6 +9,9 @@ import {
 	type Focus
 } from './programme-conditions.ts';
 
+/** Names as Postcodes.io gives them. */
+export type Place = { district: string | null; region: string | null };
+
 /** Null means the charity has not said yet, so the rules that need it stay unchecked. */
 export interface FundingProject {
 	amount: number | null;
@@ -17,6 +20,8 @@ export interface FundingProject {
 	focus: Focus | null;
 	expense: Expense | null;
 	country: Country;
+	/** Where the charity's postcode is. The work may be somewhere else. */
+	place?: Place | null;
 	annualIncome: number | null;
 }
 export type Check = {
@@ -26,6 +31,8 @@ export type Check = {
 	detail: string;
 	/** What a rule we last read too long ago would have said. The status itself stays unknown. */
 	stale?: 'pass' | 'fail';
+	/** Probably breaks the rule, but only the charity can say. */
+	doubtful?: boolean;
 };
 export interface PeerEvidence {
 	funderId: string;
@@ -67,7 +74,7 @@ export function validateProject(project: FundingProject, now: Date) {
 		throw new Error('Enter a valid annual income or leave it blank.');
 }
 
-type Finding = Pick<Check, 'status' | 'detail'>;
+type Finding = Pick<Check, 'status' | 'detail' | 'doubtful'>;
 type Rules = NonNullable<Opportunity['conditions']>;
 
 const reviewDate = (date: string) =>
@@ -117,15 +124,34 @@ function amountFinding(programme: Opportunity, project: FundingProject): Finding
 	};
 }
 
-function locationFinding(rules: Rules | undefined, country: Country): Finding {
+function locationFinding(rules: Rules | undefined, project: FundingProject): Finding {
+	const { country, place } = project;
 	if (!rules?.countries)
 		return { status: 'unknown', detail: 'Confirm eligible locations and any borough restrictions.' };
-	return rules.countries.includes(country)
-		? {
-				status: 'pass',
-				detail: `${country} is within the country coverage; check any local restrictions.`
-			}
-		: { status: 'fail', detail: `Only funds work in ${rules.countries.join(', ')}.` };
+	if (!rules.countries.includes(country))
+		return { status: 'fail', detail: `Only funds work in ${rules.countries.join(', ')}.` };
+	const { area } = rules;
+	if (!area)
+		return {
+			status: 'pass',
+			detail: `${country} is within the country coverage; check any local restrictions.`
+		};
+	const limit = `Only funds work in ${area.name}.`;
+	const checkable = area.regions || area.districts || area.excludedRegions;
+	if (!checkable || !place?.district)
+		return { status: 'unknown', detail: `${limit} Check that your work is there.` };
+	const inside =
+		!area.excludedRegions?.includes(place.region ?? '') &&
+		(area.regions?.includes(place.region ?? '') ||
+			area.districts?.includes(place.district) ||
+			!(area.regions || area.districts));
+	return inside
+		? { status: 'pass', detail: `${limit} Your postcode is in ${place.district}.` }
+		: {
+				status: 'unknown',
+				doubtful: true,
+				detail: `${limit} Your postcode is in ${place.district}, so this fits only if the work happens there.`
+			};
 }
 
 function expenseFinding(rules: Rules | undefined, expense: Expense | null): Finding {
@@ -249,7 +275,7 @@ export function assessProgramme(
 		detail: fresh ? `${availability.detail} Checked ${reviewed}.` : availability.detail
 	});
 	add('income', 'Organisation size', incomeFinding(rules, project));
-	add('location', 'Project location', locationFinding(rules, project.country));
+	add('location', 'Project location', locationFinding(rules, project));
 	add('amount', 'Your request', amountFinding(programme, project));
 	add('expense', 'Use of funds', expenseFinding(rules, project.expense));
 	add('timing', 'Start date', timingFinding(rules, project.startDate, now));
@@ -261,7 +287,7 @@ export function assessProgramme(
 	const checkedFit = checks.filter((c) => c.key !== 'remaining').every((c) => c.status === 'pass');
 	const category: MatchCategory = checks.some((c) => c.status === 'fail')
 		? 'not-fit'
-		: checks.some((c) => c.stale === 'fail')
+		: checks.some((c) => c.stale === 'fail' || c.doubtful)
 			? 'unlikely'
 			: status === 'open' && checkedFit
 				? 'shortlist'
@@ -274,7 +300,7 @@ export function assessProgramme(
 		peer: peer ?? null,
 		currentStatus: status,
 		/** The rules this project breaks, current or last known. */
-		blockers: checks.filter((c) => c.status === 'fail' || c.stale === 'fail'),
+		blockers: checks.filter((c) => c.status === 'fail' || c.stale === 'fail' || c.doubtful),
 		passed: checks.filter((c) => c.status === 'pass').length,
 		unknown: checks.filter((c) => c.status === 'unknown').length
 	};

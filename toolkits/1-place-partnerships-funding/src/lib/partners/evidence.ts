@@ -43,6 +43,15 @@ export async function pairEvidence(you: Charity, peer: Charity): Promise<PairEvi
 
 export type Governance = { overlaps: BoardOverlap[]; unread: string[] };
 
+/** What the trustee comparison found for one charity, in a sentence. Null when it was not checked. */
+export function trusteeNote(id: string, found: Governance | null, names: Map<string, string>): string | null {
+	if (!found || found.unread.includes(id)) return null;
+	const links = found.overlaps
+		.filter((o) => o.count > 0 && (o.a === id || o.b === id))
+		.map((o) => `${o.count} with ${names.get(o.a === id ? o.b : o.a) ?? 'another charity'}`);
+	return links.join('; ') || 'None found';
+}
+
 /** Counts of trustees that charities may share, compared on the server so names never arrive here. */
 export async function sharedGovernance(ids: string[], signal: AbortSignal): Promise<Governance> {
 	const query = new URLSearchParams(ids.map((id) => ['id', id]));

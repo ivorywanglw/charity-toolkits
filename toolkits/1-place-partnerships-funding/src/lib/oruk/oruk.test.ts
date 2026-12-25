@@ -111,6 +111,14 @@ describe('loadServicePage', () => {
 		expect(asked[0]).toBe('https://feed.example/v3/services?page=1&per_page=20&text=lunch');
 		expect(page.services.map((s) => s.locations.length)).toEqual([1, 0]);
 	});
+	it('names itself, because one directory refuses a request that does not', async () => {
+		let agent: string | null = null;
+		await loadServicePage(feed, { search: '', page: 1 }, async (_input, init) => {
+			agent = new Headers(init?.headers).get('user-agent');
+			return reply({ contents: [] });
+		});
+		expect(agent).toBeTruthy();
+	});
 	it('does not send a search to a feed that would ignore it', async () => {
 		let asked = '';
 		await loadServicePage({ ...feed, searchParam: null }, { search: 'lunch', page: 2 }, async (input) => {

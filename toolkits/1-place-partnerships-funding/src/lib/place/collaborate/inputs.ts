@@ -193,7 +193,6 @@ export async function communityNeed(focus: Pair, partner: Pair, fetchFn: Fetch =
 			provenance: regProv
 		};
 	}
-	for (const r of rows) evidence.push(`Mapping (owner ${r.owner}): UK-CAT ${r.ukcat} ${r.category} → ${r.indicators.join(', ')}.`);
 
 	const ids = [...new Set(rows.flatMap((r) => r.indicators))];
 	const loaded = await Promise.all(

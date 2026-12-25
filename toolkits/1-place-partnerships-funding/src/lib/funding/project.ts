@@ -37,7 +37,10 @@ export function parseProject(raw: unknown): SavedProject {
 	};
 }
 
-export function countryOfRegister(register: string): Country {
+/** Where the postcode is, or else the register: England and Wales share one. */
+export function defaultCountry(register: string, postcodeCountry?: string | null): Country {
+	const known = countries.find((c) => c === postcodeCountry);
+	if (known) return known;
 	if (register === 'sc') return 'Scotland';
 	if (register === 'ni') return 'Northern Ireland';
 	return 'England';

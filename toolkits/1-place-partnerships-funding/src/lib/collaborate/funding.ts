@@ -66,8 +66,12 @@ export function eligibility(
 	checks.push({
 		key: 'area',
 		label: `Area (${country})`,
-		status: countries ? (countries.includes(country) ? 'pass' : 'fail') : 'unknown',
-		detail: countries ? `Funds in ${countries.join(', ')}.` : 'Confirm which areas are eligible.'
+		status: !countries ? 'unknown' : !countries.includes(country) ? 'fail' : rules?.area ? 'unknown' : 'pass',
+		detail: rules?.area
+			? `Only funds work in ${rules.area.name}.`
+			: countries
+				? `Funds in ${countries.join(', ')}.`
+				: 'Confirm which areas are eligible.'
 	});
 	const { incomeMin: min, incomeMax: max, incomeMaxExclusive: excl } = rules ?? {};
 	if ((min === undefined && max === undefined) || lead.income == null) {

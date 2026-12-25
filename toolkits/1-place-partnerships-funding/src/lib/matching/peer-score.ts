@@ -38,6 +38,9 @@ const TAG_TERMS = {
 	benefits: ['welfare benefit', 'benefits advice', 'universal credit', 'welfare rights'],
 	debt: ['debt', 'money advice'],
 	digital: ['digital', 'online', 'computer', 'internet'],
+	sport: ['sport', 'sporting', 'football', 'basketball', 'cricket', 'boxing', 'athletic*', 'physical activity', 'recreation'],
+	disability: ['disab*', 'special needs', 'special educational needs', 'learning difficult*', 'autis*'],
+	'domestic-abuse': ['domestic abuse', 'domestic violence', 'sexual violence'],
 	environment: ['environmental', 'the environment', 'natural environment', 'climate', 'green space', 'conservation', 'surplus food', 'biodiversity'],
 	advocacy: ['campaign*', 'advocacy', 'policy'],
 	local: ['local', 'borough', 'neighbourhood']
@@ -64,6 +67,28 @@ function keywords(text: string): Set<string> {
 	return new Set(normaliseText(text).split(' ').filter((w) => w.length > 2 && !STOP_WORDS.has(w)));
 }
 
+/** Words that charity objects are written in, whatever the charity does. */
+const LEGAL_WORDS = new Set(
+	('activities activity advance advancement advancing area benefit charitable community communities education facilities fit following general ' +
+		'including interests local members object objects organisation other particular particularly participation persons promote promoting promotion ' +
+		'provided provision public purpose purposes related relief relieve see such those time trustees ways well within').split(' ')
+);
+
+/** The few words that say most about a long description, to search a register with. */
+export function searchWords(description: string, most = 6): string[] {
+	const counts = new Map<string, number>();
+	for (const word of normaliseText(description).split(' '))
+		if (word.length > 3 && !STOP_WORDS.has(word) && !LEGAL_WORDS.has(word))
+			counts.set(word, (counts.get(word) ?? 0) + 1);
+	return [...counts].sort((a, b) => b[1] - a[1]).slice(0, most).map(([word]) => word);
+}
+
+/** The searcher's own words that the other charity's text repeats. */
+export function sharedWords(focusText: string, peerText: string): string[] {
+	const found = keywords(peerText);
+	return [...keywords(focusText)].filter((word) => found.has(word));
+}
+
 /**
  * Share of what the searcher described that the other charity's text also mentions. Falls back to
  * plain word overlap when the search text holds no known theme. Null without text to compare.
@@ -77,11 +102,9 @@ export function purposeScore(focusText: string, peerText: string): number | null
 		const shared = focusTags.reduce((sum, t) => sum + (peerTags.has(t) ? weight(t) : 0), 0);
 		return Math.round((shared / possible) * PEER_MAX.purpose);
 	}
-	const wanted = keywords(focusText);
-	if (!wanted.size) return null;
-	const found = keywords(peerText);
-	const hits = [...wanted].filter((w) => found.has(w)).length;
-	return Math.round((hits / wanted.size) * PEER_MAX.purpose);
+	const wanted = keywords(focusText).size;
+	if (!wanted) return null;
+	return Math.round((sharedWords(focusText, peerText).length / wanted) * PEER_MAX.purpose);
 }
 
 /** Ten times the income, or a tenth, loses 12 of the 30 points. */

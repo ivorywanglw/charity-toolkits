@@ -2,7 +2,7 @@
 	import { downloadFile } from '#lib/client/download.js';
 	import { compare, comparisonCsv, type You } from '#lib/partners/compare.js';
 	import DraftSummary from '#lib/partners/DraftSummary.svelte';
-	import { pairEvidence, type PairEvidence } from '#lib/partners/evidence.js';
+	import { pairEvidence, trusteeNote, type Governance, type PairEvidence } from '#lib/partners/evidence.js';
 	import FactTable from '#lib/partners/FactTable.svelte';
 	import GovernanceStrip from '#lib/partners/GovernanceStrip.svelte';
 	import PeerList from '#lib/partners/PeerList.svelte';
@@ -38,6 +38,10 @@
 		};
 	});
 
+	let governance = $state.raw<Governance | null>(null);
+	const names = $derived(
+		new Map([...(you.id ? [[you.id, you.name] as const] : []), ...workspace.shortlist.map((p) => [p.id, p.name] as const)])
+	);
 	const rows = $derived(
 		workspace.shortlist
 			.filter((peer) => peer.id !== you.id)
@@ -50,7 +54,7 @@
 			'text/csv',
 			comparisonCsv(
 				rows,
-				Object.fromEntries(Object.entries(evidence).flatMap(([id, e]) => (e?.trustees ? [[id, e.trustees]] : [])))
+				Object.fromEntries(rows.map(({ peer }) => [peer.id, trusteeNote(peer.id, governance, names) ?? 'Not checked']))
 			)
 		);
 </script>
@@ -74,7 +78,7 @@
 			<p class="notice">Add an issue or your charity number above. Without one there is nothing to compare these charities with.</p>
 		{/if}
 		<FactTable {rows} {you} {evidence} />
-		<GovernanceStrip {you} shortlist={rows.map((r) => r.peer)} />
+		<GovernanceStrip {you} shortlist={rows.map((r) => r.peer)} bind:found={governance} />
 		{#if workspace.settings.draftSummaries}
 			<DraftSummary {rows} {you} issue={data.filters.q} usesAi={data.draftSummariesUseAi} />
 		{/if}
