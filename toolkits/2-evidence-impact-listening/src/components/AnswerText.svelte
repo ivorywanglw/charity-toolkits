@@ -75,7 +75,8 @@
 
 	.withheld mark,
 	mark.none {
-		background: var(--line);
+		background: var(--ground);
+		box-shadow: inset 0 0 0 1px var(--line);
 	}
 
 	.typed {

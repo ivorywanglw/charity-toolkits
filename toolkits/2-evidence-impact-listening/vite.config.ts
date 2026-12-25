@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createReadStream, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createGzip, gzipSync } from 'node:zlib';
@@ -64,6 +65,12 @@ function compilerWithoutEval(): Plugin {
 	};
 }
 
+const displayScript = readFileSync(
+	createRequire(import.meta.url).resolve('toolkit-style/display.js'),
+	'utf8'
+);
+const displayHash = createHash('sha256').update(displayScript).digest('base64');
+
 /**
  * Backs up the promise that data stays on the computer. With this policy the browser refuses any
  * background request to another website, even one made by a library. It does not cover links that a
@@ -71,7 +78,7 @@ function compilerWithoutEval(): Plugin {
  */
 const POLICY = [
 	"default-src 'none'",
-	"script-src 'self' 'wasm-unsafe-eval'",
+	`script-src 'self' 'wasm-unsafe-eval' 'sha256-${displayHash}'`,
 	"style-src 'self'",
 	"font-src 'self'",
 	"img-src 'self' data:",
@@ -79,6 +86,14 @@ const POLICY = [
 	"base-uri 'none'",
 	"form-action 'none'"
 ].join('; ');
+
+/** Puts the Display menu's script in the page, so that the chosen look applies before the first paint. */
+function displayMenu(): Plugin {
+	return {
+		name: 'display-menu',
+		transformIndexHtml: () => [{ tag: 'script', children: displayScript, injectTo: 'head-prepend' }]
+	};
+}
 
 function contentPolicy(): Plugin {
 	return {
@@ -96,7 +111,7 @@ function contentPolicy(): Plugin {
 
 export default defineConfig({
 	base: './',
-	plugins: [svelte(), typstCompiler(), compilerWithoutEval(), contentPolicy()],
+	plugins: [svelte(), typstCompiler(), compilerWithoutEval(), displayMenu(), contentPolicy()],
 	build: {
 		target: 'es2023',
 		assetsInlineLimit: 0,

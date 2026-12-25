@@ -78,6 +78,7 @@
 			<button class="button" onclick={save} disabled={app.project.sources.length === 0}>
 				Save work
 			</button>
+			<toolkit-display></toolkit-display>
 		</div>
 	</div>
 	<nav class="wrap" aria-label="Steps">
@@ -119,7 +120,9 @@
 		padding-inline: clamp(1rem, 3vw, 2rem);
 	}
 
+	/* The Display menu opens under this row. */
 	.top {
+		position: relative;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.75rem 2rem;

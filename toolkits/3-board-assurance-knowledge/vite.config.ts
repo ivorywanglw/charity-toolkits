@@ -1,6 +1,16 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
+
+/** Lets +layout.svelte put the Display menu's script in the page. */
+const displayScript = readFileSync(
+	createRequire(import.meta.url).resolve('toolkit-style/display.js')
+);
+const displayHash =
+	`sha256-${createHash('sha256').update(displayScript).digest('base64')}` as const;
 
 export default defineConfig({
 	plugins: [
@@ -15,6 +25,7 @@ export default defineConfig({
 				mode: 'hash',
 				directives: {
 					'default-src': ['self'],
+					'script-src': ['self', displayHash],
 					'connect-src': ['self'],
 					'img-src': ['self', 'data:'],
 					'style-src': ['self', 'unsafe-inline'],

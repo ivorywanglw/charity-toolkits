@@ -1,6 +1,7 @@
 /** The licence notices that must travel with the built site. The repository has them already. */
 import { text } from '@sveltejs/kit';
 import notice from '../../../NOTICE.md?raw';
+import atkinson from 'toolkit-style/fonts/AtkinsonHyperlegibleNext-OFL.txt?raw';
 import baskerville from 'toolkit-style/fonts/LibreBaskerville-OFL.txt?raw';
 import outfit from 'toolkit-style/fonts/Outfit-OFL.txt?raw';
 import tabler from 'toolkit-style/icons/LICENSE?raw';
@@ -16,6 +17,7 @@ export function GET() {
 		notice,
 		`Outfit\n\n${outfit}`,
 		`Libre Baskerville\n\n${baskerville}`,
+		`Atkinson Hyperlegible Next\n\n${atkinson}`,
 		`Tabler Icons\n\n${tabler}`,
 		`Svelte\n\n${svelte}`,
 		`SvelteKit\n\n${kit}`,

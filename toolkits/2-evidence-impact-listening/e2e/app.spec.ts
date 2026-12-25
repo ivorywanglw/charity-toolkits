@@ -20,7 +20,11 @@ const test = base.extend<{ quiet: void }>({
 			page.on('pageerror', (error) => errors.push(error.message));
 			await use();
 			const stored = await page.evaluate(
-				() => localStorage.length + sessionStorage.length + document.cookie.length
+				// The look that somebody chose in the Display menu is all that may stay.
+				() =>
+					Object.keys(localStorage).filter((key) => key !== 'toolkit-display').length +
+					sessionStorage.length +
+					document.cookie.length
 			);
 			const unexpected = errors.filter((text) => !text.includes('https://example.com/'));
 			expect({ sent, errors: unexpected, stored }).toEqual({ sent: [], errors: [], stored: 0 });
@@ -621,6 +625,64 @@ test('fits a phone screen at every step @phone', async ({ page }) => {
 		);
 		expect(spill, name).toBeLessThanOrEqual(0);
 	}
+});
+
+test('offers dark and an easier-to-read version, and fits a phone in each @phone', async ({
+	page
+}) => {
+	await openExample(page);
+	const html = page.locator('html');
+	const background = () => html.evaluate((element) => getComputedStyle(element).backgroundColor);
+	const light = await background();
+	for (const [colours, reading] of [
+		['Dark', false],
+		['Dark', true],
+		['Light', true]
+	] as const) {
+		await page.getByText('Display', { exact: true }).click();
+		await page.getByRole('radio', { name: colours, exact: true }).check();
+		await page.getByRole('checkbox', { name: 'Easier to read' }).setChecked(reading);
+		await page.keyboard.press('Escape');
+		await expect(html).toHaveAttribute('data-theme', colours.toLowerCase());
+		await expect(html).toHaveAttribute('data-read', reading ? 'easy' : 'standard');
+		expect((await background()) === light).toBe(colours === 'Light');
+		for (const name of ['Add your data', 'Choose figures', 'Write answers', 'Check and download']) {
+			await step(page, name).click();
+			const spill = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			);
+			expect(spill, `${name}, ${colours}, ${reading}`).toBeLessThanOrEqual(0);
+		}
+		// The accessibility scan does not look at the example inside an empty field.
+		const example = await page
+			.getByLabel('Your role')
+			.first()
+			.evaluate((field) => {
+				const luminance = (colour: string) => {
+					const [r, g, b] = colour
+						.match(/[\d.]+/g)!
+						.slice(0, 3)
+						.map((part) => Number(part) / 255)
+						.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [
+						number,
+						number,
+						number
+					];
+					return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+				};
+				const shades = [
+					getComputedStyle(field, '::placeholder').color,
+					getComputedStyle(field).backgroundColor
+				].map(luminance);
+				return (Math.max(...shades) + 0.05) / (Math.min(...shades) + 0.05);
+			});
+		expect(example, `example in a field, ${colours}, ${reading}`).toBeGreaterThan(
+			reading ? 7 : 4.5
+		);
+	}
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.reload();
+	await expect(html).toHaveAttribute('data-read', 'easy');
 });
 
 test('blocks requests to other websites', async ({ page }) => {

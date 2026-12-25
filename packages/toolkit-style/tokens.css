@@ -12,10 +12,11 @@
 		--ink: #15171c; /* 17.9:1 */
 		--ink-2: #3f434c; /* 9.9:1, field keys and quieter controls */
 		--muted: #5b6270; /* 6.1:1, hints and captions; the lightest text allowed */
+		--example: #5b6270; /* 6.1:1 on a field, an example shown inside an empty one */
 
 		/* Lines */
 		--line: #e4e6ea; /* dividers and card edges only */
-		--line-strong: #7f8794; /* 3.6:1, the edge of anything you can type in or press */
+		--line-strong: #7a8290; /* 3.9:1, the edge of anything you can type in or press */
 
 		/* The one accent: links, the main button, the current page, focus */
 		--accent: #2337c6; /* 8.6:1 */
@@ -44,6 +45,7 @@
 		--tint-lilac: #eedffc; /* 3, board and trustees */
 		--tint-sky: #cfebfd; /* 4, IT and cyber */
 		--tint: var(--tint-sky);
+		--hero: var(--tint); /* the first screen's panel */
 
 		/* Type. Sizes follow the reader's browser setting */
 		--font: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
