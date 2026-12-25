@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import catalogue from '../src/lib/data/opportunities.json' with { type: 'json' };
+import catalogue from './fixtures/programmes-2026-12-04.json' with { type: 'json' };
 import { validateOpportunities } from '../src/lib/funding/opportunities.ts';
 import {
 	assessProgramme,
