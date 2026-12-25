@@ -2,10 +2,10 @@
 	/** Saves everything this browser holds for the toolkit as a file, and puts it back. */
 	import { downloadFile } from '#lib/client/download.js';
 	import { day } from '#lib/format.js';
-	import { describeWork, readCopy, writeCopy, type Work } from './copy.js';
+	import { describeWork, readCopy, writeCopy, type Copy } from './copy.js';
 	import { workspace } from './workspace.svelte.js';
 
-	let found = $state.raw<{ savedOn: string; work: Work } | null>(null);
+	let found = $state.raw<Copy | null>(null);
 	let message = $state('');
 	let problem = $state('');
 
@@ -65,6 +65,13 @@
 				If you saved a file of confirmed facts after this copy, and did so on another computer or
 				before this browser lost or replaced your work, later files will not follow on from it.
 			</p>
+			{#if found.edited}
+				<p>
+					Somebody changed this file, or an earlier version of the toolkit saved it. Check the
+					answers on the board before you save the next file of confirmed facts, because it replaces
+					the earlier ones.
+				</p>
+			{/if}
 			<div class="actions">
 				<button type="button" onclick={restore}>Replace with this copy</button>
 				<button type="button" onclick={() => (found = null)}>Keep what is here</button>
