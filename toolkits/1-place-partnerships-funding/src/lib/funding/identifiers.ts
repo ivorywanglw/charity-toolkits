@@ -9,5 +9,8 @@ export function grantOrganisationId(id: string): string {
 	return id;
 }
 
-/** A register number as someone typed it. People also paste the longer form, such as GB-CHC-1164277. */
-export const typedNumber = (value: string) => value.trim().replace(/^GB-(CHC|SC|NIC)-/i, '').slice(0, 12);
+/**
+ * A register number as someone typed it. People also paste the longer form, such as GB-CHC-1164277.
+ * A Scottish number starts with SC. A Northern Irish one looks like any other, so it keeps its NIC.
+ */
+export const typedNumber = (value: string) => value.trim().replace(/^GB-(?:CHC|SC|(NIC))-/i, '$1').slice(0, 12);

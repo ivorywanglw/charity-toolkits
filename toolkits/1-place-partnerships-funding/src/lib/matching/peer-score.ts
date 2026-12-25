@@ -7,6 +7,7 @@
  * judged on the parts that are known, so a charity with no published income is
  * neither rewarded nor penalised for the gap.
  */
+import { stem } from './stem.ts';
 import { findTerms, normaliseText } from './terms.ts';
 
 export const PEER_MAX = { purpose: 40, size: 30, location: 30 } as const;
@@ -59,41 +60,48 @@ export function inferTags(text: string): Tag[] {
 const weight = (tag: string) => (GENERIC.has(tag) ? GENERIC_WEIGHT : 1);
 
 const STOP_WORDS = new Set(
-	('a an and are as at be by for from in into is it its of on or our that the their them they this to we with who which through have has will can also where when ' +
+	('a about all an and any are as at be but by both for from in into is it its not of on only or our that the their them they this to we with who which through have has will can also where when ' +
 		'charity charities registered support supporting service services provide provides providing people work works working help helping').split(' ')
 );
 
-function keywords(text: string): Set<string> {
-	return new Set(normaliseText(text).split(' ').filter((w) => w.length > 2 && !STOP_WORDS.has(w)));
+/** Each word once, in the form in which it first appears: "bereaved" and "bereavement" are one word. */
+function keywords(text: string): string[] {
+	const words = new Map<string, string>();
+	for (const word of normaliseText(text).split(' '))
+		if (word.length > 2 && !STOP_WORDS.has(word) && !words.has(stem(word))) words.set(stem(word), word);
+	return [...words.values()];
 }
 
 /** Words that charity names and objects are written in, whatever the charity does. */
 const LEGAL_WORDS = new Set(
-	('activities activity advance advancement advancing area association benefit centre centres charitable club clubs community communities education facilities fit following foundation general group groups ' +
-		'including interests local members object objects organisation other particular particularly participation persons promote promoting promotion ' +
+	('activities activity advance advancement advancing area association benefit centre centres charitable cio club clubs community communities education exclusively facilities fit following foundation general group groups ' +
+		'including interests law local members need needs object objects organisation other particular particularly participation persons promote promoting promotion ' +
 		'project projects provided provision public purpose purposes related relief relieve see society such those time trust trustees ways well within').split(' ')
 );
 
 /** The few words that say most about a long description, to search a register with. */
 export function searchWords(description: string, most = 6): string[] {
-	const counts = new Map<string, number>();
-	for (const word of normaliseText(description).split(' '))
-		if (word.length > 3 && !STOP_WORDS.has(word) && !LEGAL_WORDS.has(word))
-			counts.set(word, (counts.get(word) ?? 0) + 1);
-	return [...counts].sort((a, b) => b[1] - a[1]).slice(0, most).map(([word]) => word);
+	const counts = new Map<string, { word: string; times: number }>();
+	for (const word of normaliseText(description).split(' ')) {
+		if (word.length < 4 || STOP_WORDS.has(word) || LEGAL_WORDS.has(word)) continue;
+		const seen = counts.get(stem(word));
+		if (seen) seen.times++;
+		else counts.set(stem(word), { word, times: 1 });
+	}
+	return [...counts.values()].sort((a, b) => b.times - a.times).slice(0, most).map(({ word }) => word);
 }
 
 /** The searcher's words that say something about the work, or all of them if none does. */
 export function tellingWords(text: string): string[] {
-	const words = [...keywords(text)];
+	const words = keywords(text);
 	const telling = words.filter((word) => !LEGAL_WORDS.has(word));
 	return telling.length ? telling : words;
 }
 
-/** The searcher's own words that the other charity's text repeats. */
+/** The searcher's own words that the other charity's text repeats, in any form that the register's search also finds. */
 export function sharedWords(focusText: string, peerText: string): string[] {
-	const found = keywords(peerText);
-	return tellingWords(focusText).filter((word) => found.has(word));
+	const found = new Set(keywords(peerText).map(stem));
+	return tellingWords(focusText).filter((word) => found.has(stem(word)));
 }
 
 /**

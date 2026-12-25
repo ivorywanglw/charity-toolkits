@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test, { after } from 'node:test';
+import { stem } from '../src/lib/matching/stem.ts';
+import { normaliseText } from '../src/lib/matching/terms.ts';
 import { activeRegister, findCharity, regulatorPage, searchRegister, type RegisterSearch } from '../src/lib/server/register.ts';
 import { asD1, inventedRegisters } from './register-database.ts';
 
@@ -62,6 +65,17 @@ test('a missing income stays missing, and an income filter leaves it out', async
 	for (const filter of [{ incomeMin: 0 }, { incomeMax: 100_000 }, { hasWebsite: true }, { hasAccounts: true }])
 		assert.deepEqual(await names({ words: ['garden'], ...filter }), []);
 	assert.deepEqual(await names({ words: ['garden'], registeredSince: '2026-01-01' }), ['Quiet Garden Trust']);
+});
+
+test('the match score reads word forms as the search index does', () => {
+	const words = readFileSync(new URL('./fixtures/words.txt', import.meta.url), 'utf8').trim().split('\n');
+	const index = new DatabaseSync(':memory:');
+	index.exec("CREATE VIRTUAL TABLE t USING fts5(word, tokenize = 'porter unicode61 remove_diacritics 2'); CREATE VIRTUAL TABLE v USING fts5vocab(t, 'instance')");
+	const add = index.prepare('INSERT INTO t(rowid, word) VALUES (?, ?)');
+	words.forEach((word, i) => add.run(i, word));
+	const stored = index.prepare('SELECT doc, term FROM v ORDER BY doc').all() as { doc: number; term: string }[];
+	index.close();
+	assert.deepEqual(words.map((word) => stem(normaliseText(word))), stored.map((row) => row.term));
 });
 
 test('all words must match, or the closest matches to any', async () => {

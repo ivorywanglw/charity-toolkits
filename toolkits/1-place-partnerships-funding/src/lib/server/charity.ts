@@ -309,6 +309,7 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 	}
 
 	const register = REGISTERS[country];
+	const elsewhere = origin?.country && !register.countries.some((c) => c === origin.country) ? origin.country : null;
 	const missing = active && [asked?.register ?? country, country].find((r) => !active.registers[r]);
 	const notices = [
 		!active &&
@@ -319,9 +320,10 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 		found?.status === 'removed' &&
 			`${found.name} was removed from ${REGISTERS[found.register].name}${found.removedOn ? ` on ${day(found.removedOn)}` : ''}. If it changed its legal form, it may have a new number.`,
 		found?.warning && `${upper(REGISTERS[found.register].name)} says that ${found.name} is ${found.warning}.`,
-		origin?.country &&
-			!register.countries.some((c) => c === origin.country) &&
-			`${origin.postcode ?? postcode} is in ${origin.country}, but this search covers ${register.name}. You can change the register under More filters.`,
+		elsewhere &&
+			`${origin?.postcode ?? postcode} is in ${elsewhere}, but this search covers ${register.name}. You can change the register under More filters.`,
+		found && found.register !== country && !elsewhere &&
+			`${found.name} is on ${REGISTERS[found.register].name}, but this search covers ${register.name}. You can change the register under More filters.`,
 		held && input.postcode && !origin &&
 			`We could not find the postcode ${input.postcode}${words.length ? ', so these charities come from the whole register' : ''}. Check it and search again.`,
 		held && country === 'ni' && origin?.country === 'Northern Ireland' &&

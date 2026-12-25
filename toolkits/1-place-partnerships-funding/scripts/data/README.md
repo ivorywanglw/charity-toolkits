@@ -60,6 +60,7 @@ Funding fit leads this toolkit, so each file answers one question that a fundrai
 | One table for the three registers | One search, and one shape for the app to read. Each result still names its register and date |
 | A new table for each load, then a switch | A load that stops halfway leaves the old copy in use |
 | Removed charities keep only a name and dates | People need to know that a charity has gone, and nothing else about it |
+| A charity that wrote no description gets its formal objects | 7,700 charities in England and Wales, mostly new ones, wrote nothing. Without this, no search by subject finds them |
 | Missing income stays empty | Northern Ireland publishes 0 for a charity with no accounts yet, so that 0 is dropped |
 | Emails and phone numbers are cut out of descriptions | Some charities typed them there |
 | Contact details and trustees are not kept | Some belong to people, and the look-up does not need them |

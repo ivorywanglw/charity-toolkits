@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findTerms, normaliseText } from './terms.ts';
-import { inferTags, purposeScore, scorePeer, sharedWords, sizeScore, sortPeers } from './peer-score.ts';
+import { inferTags, purposeScore, scorePeer, searchWords, sharedWords, sizeScore, sortPeers, tellingWords } from './peer-score.ts';
 
 describe('findTerms', () => {
 	it('matches whole words, plurals and marked stems only', () => {
@@ -52,6 +52,13 @@ describe('peer scores', () => {
 		expect(purposeScore('domestic abuse', solace)).toBe(40);
 		expect(purposeScore('domestic abuse', 'Ending gender-based violence')).toBe(40);
 		expect(purposeScore('domestic abuse', 'A gospel choir')).toBe(0);
+	});
+	it('counts other forms of a word, as the search of the register does', () => {
+		expect(sharedWords('bereavement', 'We listen to bereaved families')).toEqual(['bereavement']);
+		expect(purposeScore('bereavement', 'We listen to bereaved families')).toBe(40);
+		expect(purposeScore('café', 'A community cafe')).toBe(40);
+		expect(tellingWords('bereaved and bereavement')).toEqual(['bereaved']);
+		expect(searchWords('Rowing for rowers. Sailing. We row.')).toEqual(['rowing', 'rowers', 'sailing']);
 	});
 	it('counts words that any charity uses neither as shared nor as a match', () => {
 		const other = 'Theatre for the local community and the public benefit';

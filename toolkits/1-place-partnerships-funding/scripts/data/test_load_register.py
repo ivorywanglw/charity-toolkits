@@ -100,6 +100,11 @@ class Loader(unittest.TestCase):
              'classification_description': name}
             for kind, name in (('Who', 'Elderly/old People'), ('Who', 'Children/young People'), ('What', 'General Charitable Purposes'))
         ], **tabs)
+        write(cls.raw / 'ew/charity_governing_document.txt', [
+            {'registered_charity_number': number, 'linked_charity_number': linked, 'charitable_objects': objects}
+            for number, linked, objects in (('1000001', '0', 'OBJECTS THAT NOBODY NEEDS'), ('1000002', '1', 'A LINKED FUND'),
+                                            ('1000002', '0', 'TO RELIEVE BEREAVED FAMILIES. WRITE TO JO@ELM.EXAMPLE'))
+        ], **tabs)
         write(cls.raw / 'sc/registered.csv', [SCOTLAND], encoding='utf-8-sig')
         write(cls.raw / 'sc/removed.csv', [SCOTLAND | {'Charity Number': 'SC054321', 'Known As': '', 'Ceased Date': '05/06/2019'}])
         write(cls.raw / 'ni/register.csv', [NORTH, NORTH | {'Reg charity number': '100124', 'Status': 'Removed'},
@@ -139,6 +144,11 @@ class Loader(unittest.TestCase):
         self.assertIsNone(self.by_id[1_000_002]['income'])
         # Northern Ireland publishes 0 for a charity that has filed no accounts.
         self.assertIsNone(self.by_id[2_000_100_125]['income'])
+
+    def test_formal_objects_stand_in_for_a_missing_description(self):
+        self.assertEqual(self.by_id[1_000_001]['purpose'], 'Advice and food for families. Call or')
+        self.assertEqual(self.by_id[1_000_002]['purpose'], 'TO RELIEVE BEREAVED FAMILIES. WRITE TO')
+        self.assertIsNone(self.by_id[1_000_003]['purpose'], 'a removed charity keeps only its name and dates')
 
     def test_removed_and_insolvent_charities_are_marked(self):
         gone = self.by_id[1_000_003]

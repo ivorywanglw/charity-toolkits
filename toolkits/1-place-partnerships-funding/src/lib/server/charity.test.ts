@@ -74,6 +74,14 @@ describe('findPeers', () => {
 		expect((await find({ number })).focus?.name).toBe('Glen Football Trust');
 	});
 
+	it('says so when the charity is on another register than the one searched', async () => {
+		const other = 'Glen Football Trust is on the Scottish Charity Register, but this search covers the register for England and Wales.';
+		expect((await find({ number: 'SC012345' })).searchError).toContain(other);
+		expect((await find({ number: 'SC012345', country: 'sc' })).searchError).toBeNull();
+		// One notice is enough when the postcode already gives the reason.
+		expect((await find({ number: 'SC012345', postcode: 'EH1 1YZ' })).searchError).not.toContain(other);
+	});
+
 	it('points to the right register for a postcode in another country', async () => {
 		expect((await find({ q: 'food', postcode: 'EH1 1YZ' })).searchError).toContain('EH1 1YZ is in Scotland');
 	});

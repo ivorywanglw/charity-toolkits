@@ -128,6 +128,12 @@ def joined(options) -> str | None:
 # ------------------------------------------------------------------ read each register
 
 def england_wales(folder: Path):
+    # One charity in 22 wrote no description. The formal objects in its governing document say what it is for.
+    silent = {row['registered_charity_number'] for row in tab_file(folder / 'charity.txt')
+              if row['linked_charity_number'] == '0' and not text(row['charity_activities'])}
+    objects = {row['registered_charity_number']: row['charitable_objects']
+               for row in tab_file(folder / 'charity_governing_document.txt')
+               if row['linked_charity_number'] == '0' and row['registered_charity_number'] in silent}
     options = collections.defaultdict(lambda: collections.defaultdict(set))
     for row in tab_file(folder / 'charity_classification.txt'):
         if row['linked_charity_number'] == '0':
@@ -146,7 +152,7 @@ def england_wales(folder: Path):
                 'warning': ' and '.join(words for words, flag in WARNINGS.items() if row[flag] == 'True') or None,
                 'income': pounds(row['latest_income']),
                 'accounts_to': day(row['latest_acc_fin_period_end_date']),
-                'purpose': description(row['charity_activities']),
+                'purpose': description(row['charity_activities']) or description(objects.get(number)),
                 'who': joined(chosen.get('Who', ())), 'what': joined(chosen.get('What', ())),
                 'how': joined(chosen.get('How', ())),
                 'website': web_address(row['charity_contact_web']), 'postcode': parse_postcode(row['charity_contact_postcode']),
@@ -228,7 +234,8 @@ def fetch(register: str, folder: Path) -> str:
     folder.mkdir(parents=True, exist_ok=True)
     today = dt.date.today().isoformat()
     if register == 'ew':
-        return min(fetch_register(table, folder)['extract_date'] or today for table in ('charity', 'charity_classification'))
+        return min(fetch_register(table, folder)['extract_date'] or today
+                   for table in ('charity', 'charity_classification', 'charity_governing_document'))
     if register == 'sc':
         for name, url in SCOTLAND.items():
             download(url, folder / f'{name}.zip')
