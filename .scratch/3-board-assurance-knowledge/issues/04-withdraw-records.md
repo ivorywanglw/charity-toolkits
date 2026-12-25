@@ -4,12 +4,13 @@
 
 **Blocked by:** 02, shared/02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A withdrawn record carries no words that the charity typed.
-- [ ] A document that returns replaces its withdrawn record.
-- [ ] The export page explains this in one sentence.
+- [x] A withdrawn record carries no words that the charity typed.
+- [x] A document that returns replaces its withdrawn record.
+- [x] The export page explains this in one sentence.
 
 ## Comments
 
 - [Pull request 4](https://github.com/ivorywanglw/charity-toolkits/pull/4) sends a withdrawn record with the neutral quotation "Removed from the register". This ticket drops that quotation and leaves the evidence empty.
+- Resolved in [Pull request 18](https://github.com/ivorywanglw/charity-toolkits/pull/18). The values are empty too, as the shared format asks. Tests cover the empty records, a document that returns, and the sentence on the export page.
