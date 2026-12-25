@@ -295,6 +295,33 @@ test('replaces no record of a charity’s own entries after a restore without a 
 	expect(second).toEqual(first);
 });
 
+test('follows on from the last export after a restore of an older copy', async ({ page }) => {
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Add a document' }).click();
+	await page.getByLabel('Title').fill('Reserves policy');
+	await page.getByRole('button', { name: 'Add it' }).click();
+	await page.goto('/charity/');
+	await page.getByLabel('Name').fill('Friends of the Park');
+	const exportRecords = async () =>
+		JSON.parse(await downloaded(page, 'Download the records')).records;
+	const [first] = await exportRecords();
+	const copy = await downloaded(page, 'Save a copy');
+
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Change Reserves policy' }).click();
+	await page.getByLabel('Title').fill('Savings policy');
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await page.goto('/charity/');
+	const [second] = await exportRecords();
+	expect(second.supersedes).toBe(first.id);
+
+	await restoreOver(page, copy);
+	await expect(page.getByText('The file has been restored.')).toBeVisible();
+	const [third] = await exportRecords();
+	expect(third).toMatchObject({ supersedes: second.id, evidence: [{ quote: 'Reserves policy' }] });
+	expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('Savings');
+});
+
 test('replaces every record after a restore of a copy that somebody edited', async ({ page }) => {
 	await loadExample(page);
 	await page.goto('/charity/');

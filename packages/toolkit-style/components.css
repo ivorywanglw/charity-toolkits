@@ -256,6 +256,7 @@
 		color: var(--ink-2);
 		font-size: var(--text-sm);
 		font-weight: 500;
+		overflow-wrap: break-word;
 	}
 
 	.tag.accent {

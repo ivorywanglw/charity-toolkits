@@ -3,7 +3,7 @@
 	import { personalDataIn } from 'record-helpers';
 	import { version } from '../../../package.json';
 	import { exampleCharity } from '#lib/charity/example.js';
-	import { buildExchange, canExport, noteRepairs } from '#lib/charity/exchange.js';
+	import { buildExchange, canExport, followOn, noteRepairs } from '#lib/charity/exchange.js';
 	import { cleanItem } from '#lib/charity/clean.js';
 	import { readNumber } from '#lib/charity/number.js';
 	import { parseCharityJson, toCopy } from '#lib/charity/parse.js';
@@ -64,7 +64,8 @@
 		];
 		replaceAfterAsking('Replace what is here with the file?', 'Replace it', () => {
 			const data = { ...result.data, items: cleaned.map(({ item }) => item) };
-			charity.replace({ ...data, exportLog: noteRepairs(text, data) });
+			const repaired = { ...data, exportLog: noteRepairs(text, data) };
+			charity.replace({ ...data, exportLog: followOn(repaired, charity.data) });
 			message = { text: 'The file has been restored.', bad: false, notes };
 		});
 	}
