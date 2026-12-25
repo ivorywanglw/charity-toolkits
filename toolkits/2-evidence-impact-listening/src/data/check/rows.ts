@@ -180,7 +180,8 @@ const ATTRIBUTE: { what: string; pattern: RegExp }[] = [
 	{ what: 'ethnicity', pattern: /^ethnic(ity| group| origin| background)$/i },
 	{
 		what: 'disability',
-		pattern: /^(disab(ility|led)|health condition|long[- ]term condition)\??$/i
+		pattern:
+			/^(disab(ility|led)|((long[- ]term )?(health |medical )?conditions?)|diagnosis|support needs?)\??$/i
 	},
 	{ what: 'religion', pattern: /^(religion|faith)( or belief)?$/i },
 	{ what: 'sexual orientation', pattern: /^sexual(ity| orientation)$/i },
@@ -192,8 +193,12 @@ const ATTRIBUTE: { what: string; pattern: RegExp }[] = [
 ];
 const PERSON_ID =
 	/^((client|participant|member(ship)?|beneficiary|service user|person|case|learner|pupil|user) ?(id|no\.?|number|ref(erence)?|code)|initials|urn|uln|upn)$/i;
-const PERSON_NAME =
-	/^(names?|attendee|participant|client|member|beneficiary|service user|volunteer|learner)$/i;
+const PERSON =
+	/^(attendee|participant|client|member|beneficiary|service user|volunteer|learner|pupil|young person|child)$/i;
+/** “P001”, “MW-12” or “7”. */
+const CODE = /^[a-z]{0,4}[-/ ]?\d{1,6}$/i;
+const PRESENT = /^(yes|no|y|n|x|p|a|[01]|true|false|present|absent|attended|dna|✓|✔|✗|✘)?$/i;
+const ATTENDED = /^(attend(ed|ance)?|present|came|turned up|signed in|here)\??$/i;
 
 /**
  * Removing names does not make a list of people safe. A row for each person, with an age and a
@@ -202,10 +207,13 @@ const PERSON_NAME =
 export function checkOneRowPerPerson(table: Table): Problem[] {
 	const { source, block, numbers } = table;
 	const rows = table.rows.filter((row) => !table.totals.has(row));
-	if (rows.length < 2) return [];
 	const cols = range(0, columnCount(source));
 	const heading = (col: number) => textAt(source, block.headingRow, col);
 	const values = (col: number) => rows.map((row) => textAt(source, row, col)).filter(Boolean);
+	const eachDifferent = (col: number) => {
+		const all = values(col);
+		return all.length > 0 && new Set(all).size === all.length;
+	};
 
 	const attributes = cols.flatMap((col) => {
 		const found = ATTRIBUTE.find(({ pattern }) => pattern.test(heading(col)));
@@ -214,18 +222,28 @@ export function checkOneRowPerPerson(table: Table): Problem[] {
 	const singleAges = attributes.some(
 		({ col, what }) => what === 'age' && values(col).every((v) => /^\d{1,3}$/.test(v) && +v <= 120)
 	);
-	const ids = cols.filter((col) => {
-		const all = values(col);
-		return PERSON_ID.test(heading(col)) && new Set(all).size === all.length;
-	});
-	const names = cols.filter((col) => {
-		const all = values(col);
-		return (
-			PERSON_NAME.test(heading(col)) &&
-			all.every((v) => !/\d/.test(v)) &&
-			new Set(all).size === all.length
-		);
-	});
+	const isPerson = (col: number) => PERSON.test(heading(col)) && eachDifferent(col);
+	const ids = cols.filter(
+		(col) =>
+			(PERSON_ID.test(heading(col)) && eachDifferent(col)) ||
+			// “Participant” over 12, 25 and 40 counts people. Over P001 and P002, or 1, 2 and 3, it lists them.
+			(isPerson(col) &&
+				values(col).every((v) => CODE.test(v)) &&
+				values(col).every((v, i) => /[a-z]/i.test(v) || +v === i + 1))
+	);
+	const names = cols.filter(
+		(col) =>
+			(isPerson(col) || (/^names?$/i.test(heading(col)) && eachDifferent(col))) &&
+			values(col).every((v) => !/\d/.test(v))
+	);
+	// A register: a tick for each date, or one column that says who came.
+	const dates = cols.filter((col) => readDate(heading(col)).kind !== 'none');
+	const isTicks = (col: number) =>
+		values(col).length > 0 && values(col).every((v) => PRESENT.test(v));
+	const isRegister =
+		names.length > 0 &&
+		(cols.some((col) => ATTENDED.test(heading(col)) && isTicks(col)) ||
+			(dates.length > 1 && dates.every(isTicks)));
 	const attributeCols = attributes.map(({ col }) => col);
 	const counts = numbers.filter(
 		(col) =>
@@ -237,8 +255,9 @@ export function checkOneRowPerPerson(table: Table): Problem[] {
 	// “Gender, Age group, People” is a table of totals, because a column says how many people.
 	const listsPeople =
 		counts.length === 0 &&
-		((singleAges && (attributes.length > 1 || names.length > 0)) ||
-			ids.length > 0 ||
+		(isRegister ||
+			(singleAges && (attributes.length > 1 || names.length > 0)) ||
+			(ids.length > 0 && (rows.length > 1 || attributes.length > 0)) ||
 			(names.length > 0 && attributes.length > 0) ||
 			attributes.length > 2);
 	if (!listsPeople) return [];

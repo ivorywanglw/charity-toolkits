@@ -115,7 +115,8 @@ export function totalChecksIn(table: Table): TotalCheck[] {
 			const best =
 				options.find((check) => check.verdict === 'matches') ??
 				options.find((check) => check.verdict !== 'differs') ??
-				options[0];
+				// A subtotal can cover its own section or everything so far. The nearest sum is what was meant.
+				options.toSorted((a, b) => offBy(a) - offBy(b))[0];
 			if (best) checks.push(best);
 		}
 	}
@@ -311,6 +312,10 @@ function numberAt(source: Source, cell: CellRef): number {
 
 function sumOf(source: Source, cells: CellRef[]): number {
 	return add(cells.map((cell) => numberOrNull(source, cell) ?? 0));
+}
+
+function offBy({ stated, added }: TotalCheck): number {
+	return Math.abs(stated - added);
 }
 
 function show(value: number): string {

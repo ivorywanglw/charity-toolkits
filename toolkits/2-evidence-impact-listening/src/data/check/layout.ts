@@ -114,8 +114,13 @@ export function hasWordsOrNumbers(source: Source, row: number, numbers: number[]
 
 /** Includes a last row that names something but has no number yet, and leaves out notes. */
 function lastDataRow(source: Source): number {
-	let last =
-		range(0, source.rows.length).findLast((row) => hasNumber(source, row)) ?? source.headingRow;
+	const all = range(0, source.rows.length);
+	const numbered = all.findLast((row) => hasNumber(source, row));
+	// A list of people can have no numbers at all, and its rows still have to be looked at.
+	if (numbered === undefined) {
+		return all.findLast((row) => !isEmptyRow(source, row)) ?? source.headingRow;
+	}
+	let last = numbered;
 	const names = (row: number) => {
 		const label = textAt(source, row, source.labelCol);
 		return (
@@ -173,6 +178,16 @@ export function checkLayout(source: Source, tables: Table[], repeats: number[]):
 	const problems: Problem[] = [];
 	const blocks = tables.map((table) => table.block);
 	const cols = range(0, columnCount(source));
+
+	if (tables.every((table) => table.numbers.length === 0)) {
+		problems.push({
+			code: 'no_numbers',
+			level: 'check',
+			message:
+				'There are no columns of numbers in this file, so there is nothing to make a figure from. If the amounts are typed as words, change them to digits.',
+			cells: []
+		});
+	}
 
 	if (blocks.length > 1) {
 		const places = blocks.map((b) => `rows ${b.headingRow + 1} to ${b.lastRow + 1}`);
