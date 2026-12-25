@@ -270,21 +270,25 @@ export function explain(figure: CellFigure, source: Source): string {
 	const missing = figure.cells.filter((ref) =>
 		['blank', 'text'].includes(readAt(source, ref).kind)
 	);
-	// Which rows of a breakdown the file hides is for nobody else, because those are not none.
-	const isHere = (ref: CellRef) =>
-		used.includes(ref) || (figure.kind === 'breakdown' && withheld.includes(ref));
-	const cells = rangeName(figure.cells.filter(isHere));
-	const [first] = used;
+	// A count of people that the file hides is not none. A reader may not tell those cells apart from the
+	// ones that are, so every total of people says the same, whether its file hides anything or not.
+	const isPeople = COUNTS_PEOPLE.includes(figure.measure);
+	const counted = isPeople ? figure.cells.filter((ref) => !missing.includes(ref)) : used;
+	const cells = rangeName(counted);
+	const [first] = counted;
 	const how =
 		figure.kind === 'breakdown'
 			? `cells ${cells}`
-			: used.length > 1
+			: counted.length > 1
 				? `cells ${cells} added together`
 				: first && `cell ${cells} (${rowLabel(source, first.row)}, ${heading(source, first.col)})`;
 	const notes = [first && how ? `${source.name}, ${how}` : source.name];
-	if (withheld.length > 0 && figure.kind !== 'breakdown') {
+	if (isPeople && figure.kind === 'total' && counted.length > 1) {
+		notes.push('If the file withholds any of these, the true total is higher');
+	}
+	if (!isPeople && withheld.length > 0 && figure.kind !== 'breakdown') {
 		const names = withheld.map(cellName).join(', ');
-		notes.push(`The file already withholds ${names}, so the true total can be higher`);
+		notes.push(`The file already withholds ${names}, so the true total is higher`);
 	}
 	if (missing.length > 0) {
 		const names = missing.map(cellName).join(', ');

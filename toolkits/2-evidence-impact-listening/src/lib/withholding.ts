@@ -102,6 +102,24 @@ const sumOfNumbers = (facts: Facts, figure: TotalFigure | BreakdownFigure) => {
 	return sumOf(facts, source, numberCells(figure, source));
 };
 
+/**
+ * A total with a number in it that the file hides is printed without it. A reader who saw that nothing
+ * else was withheld beside it would know that the hidden number is not none.
+ */
+function asIfWhole(facts: Facts, figure: TotalFigure, { sum, value }: Shown) {
+	const source = sourceOf(facts, figure);
+	const whole = { sum: new Map(sum), value };
+	for (const ref of figure.cells) {
+		const place = facts.resolve(source, ref);
+		if (!place || readAt(source, ref).kind !== 'withheld') continue;
+		const key = cellKey(place.source, place.ref);
+		if (whole.sum.has(key)) continue;
+		whole.sum.set(key, 1);
+		whole.value += facts.values.get(key) ?? 1;
+	}
+	return whole;
+}
+
 /** With more than this, working out what to withhold would freeze the page for many seconds. */
 export const MOST_NUMBERS = 500;
 
@@ -119,6 +137,10 @@ export const countsPeople = (figure: CellFigure): figure is TotalFigure | Breakd
 /** The numbers about people that a figure shows, each of which can be withheld by itself. */
 function itemsOf(facts: Facts, figure: Figure): (Item & { reveals: Shown[] })[] {
 	const { key, label } = { key: figure.id, label: figure.label };
+	const wholes = (figures: TotalFigure[], sums: Shown[]) => {
+		const all = figures.map((figure, i) => asIfWhole(facts, figure, sums[i]!));
+		return all.some(({ sum }, i) => sum.size > sums[i]!.sum.size) ? all : undefined;
+	};
 	if (isPair(figure)) {
 		const part = facts.figures.get(figure.partId) as TotalFigure;
 		const base = facts.figures.get(figure.wholeId) as TotalFigure;
@@ -130,6 +152,7 @@ function itemsOf(facts: Facts, figure: Figure): (Item & { reveals: Shown[] })[] 
 				key,
 				label,
 				reveals,
+				asIfWhole: wholes([part, base], reveals),
 				rank: 1,
 				protects: isProtected(part) || isProtected(base),
 				compares: figure.kind
@@ -139,7 +162,17 @@ function itemsOf(facts: Facts, figure: Figure): (Item & { reveals: Shown[] })[] 
 	if (!countsPeople(figure)) return [];
 	if (figure.kind === 'total') {
 		const total = sumOfNumbers(facts, figure);
-		return total ? [{ key, label, reveals: [total], rank: 2, protects: isProtected(figure) }] : [];
+		if (!total) return [];
+		return [
+			{
+				key,
+				label,
+				reveals: [total],
+				asIfWhole: wholes([figure], [total]),
+				rank: 2,
+				protects: isProtected(figure)
+			}
+		];
 	}
 	const source = sourceOf(facts, figure);
 	return breakdownRows(figure, source).flatMap(({ label: row, cells, reading }) => {

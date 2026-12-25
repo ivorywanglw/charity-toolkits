@@ -26,7 +26,7 @@ import {
 import { templatesInUse, type Answer, type Project } from './project';
 import type { Withheld } from './suppression';
 import { TOPICS, type Question, type Template } from './templates';
-import { add, heading, readAt, type CellRef, type Source } from './table';
+import { add, cellName, heading, readAt, type CellRef, type Source } from './table';
 import { rowKey } from './withholding';
 
 export const ROUNDED = `Numbers of people are rounded to the nearest ${ROUND_TO}, so they may not add up.`;
@@ -352,6 +352,14 @@ export function buildReport(
 		const figure = project.figures.find((f) => f.id === figureId)!;
 		if (isPair(figure)) continue;
 		const source = project.sources.find((s) => s.id === figure.sourceId)!;
+		const missed = figure.cells.filter((ref) => readAt(source, ref).kind === 'withheld');
+		if (figure.kind === 'total' && missed.length > 0) {
+			problems.push({
+				level: 'check',
+				questionKey: null,
+				text: `“${figure.label}” is too low, because your file withholds ${missed.map(cellName).join(', ')}. The report does not say which numbers are missing.`
+			});
+		}
 		if (!namesPeople(source, figure.cells, figure.measure)) continue;
 		problems.push({
 			level: 'check',

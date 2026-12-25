@@ -246,7 +246,7 @@ describe('reports', () => {
 			answers: { story: answer('{People}') }
 		});
 		expect(result.notes[0]!.basis).toBe(
-			's1.csv, cells B2, B4 added together. There was no number in B3, which is not the same as zero'
+			's1.csv, cells B2, B4 added together. If the file withholds any of these, the true total is higher. There was no number in B3, which is not the same as zero'
 		);
 	});
 });
@@ -259,8 +259,29 @@ describe('cells the file already withholds', () => {
 			answers: { story: answer('{People}') }
 		});
 		expect(result.notes[0]!.basis).toBe(
-			's1.csv, cells B2, B4 added together. The file already withholds B3, so the true total can be higher'
+			's1.csv, cells B2:B4 added together. If the file withholds any of these, the true total is higher'
 		);
+		expect(result.problems.map(({ text }) => text).join()).toContain('your file withholds B3');
+	});
+
+	it('reads the same whether a group is hidden, small or none', () => {
+		const about = (men: string) => {
+			const result = report({
+				sources: [
+					source('Age,People\n18 to 64,47\n65 and over,7\nUnder 18,30', 'ages'),
+					source(`Adults by gender,People\nWomen,53\nMen,${men}`, 'gender')
+				],
+				figures: [
+					breakdown('Ages', 'B2:B4', 'people', 'ages'),
+					breakdown('Gender', 'B2:B3', 'people', 'gender'),
+					total('Adults', 'B2:B3', 'people', 'gender')
+				],
+				answers: { story: { text: '', figures: ['Ages', 'Gender', 'Adults'] } }
+			});
+			return result.notes.map(({ basis }) => basis);
+		};
+		expect(about('0')).toEqual(about('<5'));
+		expect(about('0')).toEqual(about('1'));
 	});
 
 	it('does not say which rows of a breakdown those are, because the others can be none', () => {
