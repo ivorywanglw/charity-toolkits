@@ -15,7 +15,8 @@ it.each([
 	['NIC100041', /only charities in England and Wales/],
 	['GB-CHC-SC212345', /only charities in England and Wales/],
 	['123', /six or seven digits/],
-	['Charity 1069833', /six or seven digits/]
+	['12345678', /six or seven digits/],
+	['Charity 1069833', /Enter only the number/]
 ])('refuses “%s” with a reason', (typed, reason) =>
 	expect(readNumber(typed)).toEqual({ id: null, error: expect.stringMatching(reason) })
 );

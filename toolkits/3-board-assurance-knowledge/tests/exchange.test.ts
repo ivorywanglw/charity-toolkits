@@ -11,7 +11,7 @@ import {
 	type ExchangeRecord
 } from '#lib/charity/exchange.js';
 import { exampleCharity } from '#lib/charity/example.js';
-import { parseCharityJson, toJson } from '#lib/charity/parse.js';
+import { FILE_FORMAT, parseCharityJson, toJson, type SavedCharity } from '#lib/charity/parse.js';
 import type { CharityData, Item } from '#lib/charity/types.js';
 import { item, TODAY } from './helpers.js';
 
@@ -224,15 +224,32 @@ describe('buildExchange', () => {
 		expect(owner('1069833', false)).toBeNull();
 	});
 
-	it('replaces records whose charity number an earlier version read from a company number', () => {
+	it('replaces reviews once if an earlier version read their charity from a company number', () => {
 		const { log } = run(example);
-		const changed = (number: string) => {
-			const profile = { ...example.profile, number };
-			const result = parseCharityJson(toJson({ ...example, profile, exportLog: log }));
-			return result.ok && result.data.exportLog.entries.map((entry) => entry.changed);
+		const reload = (text: string) => {
+			const result = parseCharityJson(text);
+			if (!result.ok) throw new Error(result.error);
+			return result.data;
 		};
-		expect(changed('01234567')).toEqual(log.entries.map(() => true));
-		expect(changed('1234567')).toEqual(log.entries.map(() => false));
+		const kinds = ({ exportLog }: SavedCharity) =>
+			new Set(exportLog.entries.filter((e) => e.changed).map((e) => e.outline.kind));
+		const savedBefore = (number: string) =>
+			JSON.stringify({
+				format: FILE_FORMAT,
+				...example,
+				profile: { ...example.profile, number },
+				exportLog: log
+			});
+		expect(kinds(reload(savedBefore('1234567')))).toEqual(new Set());
+
+		// Only a planned review names the charity.
+		const first = reload(savedBefore('01234567'));
+		expect(kinds(first)).toEqual(new Set(['commitment']));
+		// Not yet exported, so still to do after another reload.
+		expect(kinds(reload(toJson(first)))).toEqual(new Set(['commitment']));
+
+		const next = run(first, { data: first, log: first.exportLog });
+		expect(kinds(reload(toJson({ ...first, exportLog: next.log })))).toEqual(new Set());
 	});
 
 	it('needs a name and a document', () => {

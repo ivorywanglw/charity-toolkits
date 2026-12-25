@@ -1,7 +1,6 @@
 /** Checks data that comes from outside the running app: a saved file or the browser's storage. */
 import { isDate, isMonth } from '../reviews/dates.js';
 import { topicById } from '../rules/topics.js';
-import { allChanged } from './exchange.js';
 import { parseExportLog, type ExportLog } from './exchange-log.js';
 import {
 	EFFORT_LABELS,
@@ -101,6 +100,19 @@ function parseItem(value: unknown): Item | null {
 	};
 }
 
+const startsWithZero = ({ number }: Profile) => number.startsWith('0');
+
+/**
+ * An earlier version dropped the 0 and exported what was left as the charity's number. Only a
+ * planned review names the charity. `zeroRefused` in what we save says that this has been done.
+ */
+const reviewsChanged = (log: ExportLog): ExportLog => ({
+	...log,
+	entries: log.entries.map((entry) =>
+		entry.outline.kind === 'commitment' ? { ...entry, changed: true } : entry
+	)
+});
+
 /** Refuses the whole file rather than drop an item without saying so. */
 export function parseCharity(value: unknown): ParseResult {
 	if (!isRecord(value) || value.format !== FILE_FORMAT) {
@@ -147,8 +159,8 @@ export function parseCharity(value: unknown): ParseResult {
 			monthlyCapacity:
 				wholeNumber(value.monthlyCapacity, 1, LIMITS.monthlyCapacity) ??
 				EMPTY_CHARITY.monthlyCapacity,
-			// An earlier version dropped the 0 and exported what was left as the charity's number.
-			exportLog: profile.number.startsWith('0') ? allChanged(exportLog) : exportLog
+			exportLog:
+				startsWithZero(profile) && !value.zeroRefused ? reviewsChanged(exportLog) : exportLog
 		},
 		notes
 	};
@@ -163,5 +175,6 @@ export function parseCharityJson(json: string): ParseResult {
 }
 
 export function toJson(data: SavedCharity): string {
-	return JSON.stringify({ format: FILE_FORMAT, ...data }, null, 2);
+	const mark = startsWithZero(data.profile) ? { zeroRefused: true } : {};
+	return JSON.stringify({ format: FILE_FORMAT, ...data, ...mark }, null, 2);
 }

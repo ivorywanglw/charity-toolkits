@@ -487,14 +487,18 @@ test('refuses a number that is not from the charity register of England and Wale
 	await loadExample(page);
 	await page.goto('/charity/');
 	const number = page.getByLabel('Charity number');
-	const orgId = async () => {
+	const read = async () => {
 		const download = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Download the records' }).click();
-		return JSON.parse(await readFile(await (await download).path(), 'utf8')).owner.org_id;
+		return JSON.parse(await readFile(await (await download).path(), 'utf8'));
 	};
+	const orgId = async () => (await read()).owner.org_id;
 	await number.fill('01234567');
 	await expect(number).toHaveAccessibleDescription(/looks like a company number/);
-	expect(await orgId()).toBeNull();
+	const { owner, records } = await read();
+	expect(owner.org_id).toBeNull();
+	await page.reload();
+	expect((await read()).records).toEqual(records);
 	await number.fill('SC212345');
 	await expect(number).toHaveAccessibleDescription(/covers only charities in England and Wales/);
 	expect(await orgId()).toBeNull();
