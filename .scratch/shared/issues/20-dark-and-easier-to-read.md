@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] A reader who changes nothing sees today's look on a device set to light, and dark on a device set to dark.
 - [x] A choice survives a reload and moving to another page, and the page does not flash in the other colours first.
@@ -22,3 +22,4 @@
 
 - The repository owner asked for an accessibility version and a dark mode on 25 December 2026. Toolkits 3 and 4 used Atkinson Hyperlegible before the shared look, and Toolkit 4 had a dark mode.
 - Held by the shared design thread.
+- [Pull request 67](https://github.com/ivorywanglw/charity-toolkits/pull/67) has the shared part and Toolkits 2, 3 and 4. [Pull request 68](https://github.com/ivorywanglw/charity-toolkits/pull/68) has Toolkit 1.
