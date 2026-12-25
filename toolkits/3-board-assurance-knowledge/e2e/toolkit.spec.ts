@@ -238,12 +238,7 @@ test('sends new versions after a restore that had to change the file, and only t
 	const text = await readFile(await (await copy).path(), 'utf8');
 
 	const changedAfter = async (restored: string) => {
-		await page.getByLabel('Restore a copy').setInputFiles({
-			name: 'copy.json',
-			mimeType: 'application/json',
-			buffer: Buffer.from(restored)
-		});
-		await page.getByRole('button', { name: 'Replace it' }).click();
+		await restoreOver(page, restored);
 		await expect(page.getByText('The file has been restored.')).toBeVisible();
 		return page.evaluate(() => {
 			const { exportLog } = JSON.parse(localStorage.getItem('board-toolkit/1')!);
@@ -313,6 +308,18 @@ test('deletes a short damaged copy when the browser is full, and tells the other
 	expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('our words');
 	await expect(other.getByRole('alert')).toHaveCount(0);
 });
+
+/** Waits for the app first: Playwright hands over a file even while the control is disabled. */
+async function restoreOver(page: Page, text: string) {
+	const input = page.getByLabel('Restore a copy');
+	await expect(input).toBeEnabled();
+	await input.setInputFiles({
+		name: 'copy.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(text)
+	});
+	await page.getByRole('button', { name: 'Replace it' }).click();
+}
 
 /** Leaves no room for even one more character. */
 async function fillBrowser(page: Page) {
@@ -387,10 +394,7 @@ test('restores a copy without what the forms would refuse, and says so', async (
 		return JSON.stringify(data);
 	});
 	await page.goto('/charity/');
-	await page
-		.getByLabel('Restore a copy')
-		.setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(saved) });
-	await page.getByRole('button', { name: 'Replace it' }).click();
+	await restoreOver(page, saved);
 	const status = page.getByRole('status').filter({ hasText: 'The file has been restored.' });
 	await expect(status).toContainText('the owner looks like an email address');
 	await expect(status).toContainText('the last review is in the future');
@@ -408,10 +412,7 @@ test('restores two documents with the same title and the same problem', async ({
 		return JSON.stringify(data);
 	});
 	await page.goto('/charity/');
-	await page
-		.getByLabel('Restore a copy')
-		.setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(saved) });
-	await page.getByRole('button', { name: 'Replace it' }).click();
+	await restoreOver(page, saved);
 	const notes = page.getByRole('status').getByText('“Risk register”: the last review');
 	await expect(notes).toHaveCount(2);
 	await expect(page.getByRole('heading', { name: 'Your copy' })).toBeVisible();
