@@ -8,7 +8,7 @@
  * The approach is standard primary and secondary suppression. Limits are listed in the README.
  */
 
-import { findSmallGroups, solve, type Solution } from './solver';
+import { findFullGroups, findSmallGroups, solve, type Solution } from './solver';
 import { add } from './table';
 
 /** Cell key to the number of times it is counted. */
@@ -77,7 +77,10 @@ interface Reader {
 	without(item: Item): Reader;
 	/** Rules out most items that would not keep this number from the reader. */
 	waysToHide(target: { sum: Sum }): { couldHide(item: Item): boolean; isPrecise: boolean };
-	/** The cells of each small group that this reader can count by adding and subtracting. */
+	/**
+	 * The cells of each group that this reader can count by adding and subtracting, if it is small or
+	 * its count gives away that each cell is one less than the minimum.
+	 */
 	smallGroups(): string[][];
 }
 
@@ -281,9 +284,12 @@ function decideOnce(
 				smallGroups() {
 					const known = [...[...seen].flatMap((item) => item.reveals), ...smaller.equations];
 					const valueOf = (cell: string) => add(smaller.countedWith(cell).map(sizeOf));
-					return findSmallGroups(known, least, valueOf, minimum).map((group) =>
-						group.flatMap(smaller.countedWith)
-					);
+					const isFull = (cell: string) =>
+						smaller.countedWith(cell).every((part) => values.get(part) === minimum - 1);
+					return [
+						...findSmallGroups(known, least, valueOf, minimum),
+						...findFullGroups(known, isFull)
+					].map((group) => group.flatMap(smaller.countedWith));
 				}
 			};
 		}

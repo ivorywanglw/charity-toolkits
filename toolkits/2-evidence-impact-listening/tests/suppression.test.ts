@@ -148,6 +148,25 @@ describe('small numbers', () => {
 		for (const west of ['3', '0', '<5']) expect(linked(west), west).toEqual(['areas:1:1']);
 	});
 
+	it('withholds a sum that puts each of its small groups at the limit', () => {
+		// If nothing else explains the two [c], both are below 5, and with 8 between them they are 4 and 4.
+		const linked = (north: number, south: number) => {
+			const women = north + south;
+			const tables = [
+				source(`Area,Women\nNorth,${north}\nSouth,${south}`, 'areas'),
+				source(`Gender,People\nWomen,${women}\nMen,14\nTotal,${women + 14}`, 'gender')
+			];
+			const figures = [
+				breakdown('areas', 'B2:B3', 'people', 'areas'),
+				breakdown('gender', 'B2:B3', 'people', 'gender'),
+				total('all', 'B4', 'people', 'gender')
+			];
+			return [...withhold(tables, figures).keys()].sort();
+		};
+		expect(linked(4, 4)).toEqual(['areas:1:1', 'areas:2:1', 'gender:1:1', 'gender:2:1']);
+		expect(linked(4, 3)).toEqual(['areas:1:1', 'areas:2:1']);
+	});
+
 	it('protects volunteers only when they are split into groups', () => {
 		const table = source('Volunteers,Number\nDisabled,2\nNot disabled,9');
 		expect(withhold([table], [total('v', 'B2', 'volunteers')]).size).toBe(0);

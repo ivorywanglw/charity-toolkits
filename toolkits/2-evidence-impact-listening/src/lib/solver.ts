@@ -311,6 +311,21 @@ export function findSmallGroups(
 	}
 }
 
+/**
+ * Finds sums of small cells that a reader can work out when each cell is as large as a small one can
+ * be. Two withheld areas with 8 women between them are 4 and 4, unless one is 5 or more and withheld
+ * for another reason. A reader can often tell that there is none, so this always assumes it.
+ */
+export function findFullGroups(all: Equation[], isFull: (cell: string) => boolean): string[][] {
+	const { equations, known } = substitute(all);
+	const { rows } = reduce(equations, (a, b) => !isFull(a) && isFull(b));
+	const sums = [...rows.map(({ sum }) => sum), ...[...known.keys()].map((c) => new Map([[c, 1]]))];
+	return sums
+		.filter((sum) => sum.size > 0 && [...sum.keys()].every(isFull))
+		.filter((sum) => new Set(sum.values()).size === 1)
+		.map((sum) => [...sum.keys()].sort());
+}
+
 /** Fills in cells that are published on their own, which leaves far smaller sums to solve. */
 function substitute(all: Equation[]) {
 	const known = new Map<string, number>();
