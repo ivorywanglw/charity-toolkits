@@ -5,14 +5,14 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Toolkit style: example page</title>
 		<link rel="stylesheet" href="index.css" />
+		<script src="display.js"></script>
 		<style>
 			main { display: grid; gap: 24px; max-width: 60rem; margin: 0 auto; padding: 16px clamp(16px, 3vw, 32px) 40px; }
 			main > *, .card > * { min-width: 0; }
 			.card { display: grid; gap: 16px; }
 			.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 			.tints { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 16px; }
-			.tints div { padding: 16px; border-radius: var(--radius-card); background: var(--tint); }
-			.tints img { display: block; width: 100%; height: auto; }
+			.tints img { display: block; width: 100%; height: auto; padding: 16px; border-radius: var(--radius-card); background: var(--tint); }
 			p { margin: 0; max-width: 66ch; }
 		</style>
 	</head>
@@ -25,6 +25,7 @@
 				<a href="#">Software</a>
 				<a href="#">Summary</a>
 			</nav>
+			<toolkit-display></toolkit-display>
 		</header>
 		<main id="main">
 			<div class="hero">

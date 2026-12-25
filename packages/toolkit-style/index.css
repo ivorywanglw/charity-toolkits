@@ -1,5 +1,6 @@
 /* Everything: fonts, variables, page defaults and components. See README.md. */
 @import './fonts.css';
 @import './tokens.css';
+@import './looks.css';
 @import './base.css';
 @import './components.css';

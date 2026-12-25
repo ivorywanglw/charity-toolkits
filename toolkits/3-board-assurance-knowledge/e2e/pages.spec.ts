@@ -52,6 +52,69 @@ test('a very long word in a title does not widen any page', async ({ page }) => 
 	}
 });
 
+for (const [colours, reading] of [
+	['Dark', false],
+	['Light', true],
+	['Dark', true]
+] as const) {
+	const look = `${colours.toLowerCase()}${reading ? ' and easier to read' : ''}`;
+	test(`every page is accessible and fits in the ${look} look`, async ({ page }) => {
+		await loadExample(page);
+		await page.getByText('Display', { exact: true }).click();
+		await page.getByRole('radio', { name: colours, exact: true }).check();
+		await page.getByRole('checkbox', { name: 'Easier to read' }).setChecked(reading);
+		for (const path of PAGES) {
+			await page.goto(path, { waitUntil: 'networkidle' });
+			await expect(page.locator('html')).toHaveAttribute('data-theme', colours.toLowerCase());
+			await expect(page.locator('html')).toHaveAttribute(
+				'data-read',
+				reading ? 'easy' : 'standard'
+			);
+			const { violations } = await new AxeBuilder({ page })
+				.options({ rules: { 'color-contrast-enhanced': { enabled: reading } } })
+				.analyze();
+			expect(violations.map(({ id, nodes }) => [path, id, nodes[0]?.html])).toEqual([]);
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			);
+			expect(overflow, path).toBe(0);
+		}
+	});
+}
+
+test('the chosen look follows the device until somebody chooses, and never reaches paper', async ({
+	page
+}) => {
+	const look = () =>
+		page.evaluate(() => {
+			const { backgroundColor, color, fontFamily, fontSize } = getComputedStyle(
+				document.documentElement
+			);
+			return { backgroundColor, color, fontFamily, fontSize };
+		});
+	await page.goto('/induction/');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	await page.emulateMedia({ media: 'print' });
+	const printed = await look();
+	await page.emulateMedia({ media: 'screen', colorScheme: 'dark' });
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+	expect(await page.evaluate(() => localStorage.getItem('toolkit-display'))).toBeNull();
+
+	// By keyboard alone. Escape closes the menu and returns to its button.
+	const menu = page.locator('toolkit-display summary');
+	await menu.focus();
+	await page.keyboard.press('Enter');
+	await page.getByRole('checkbox', { name: 'Easier to read' }).focus();
+	await page.keyboard.press('Space');
+	await expect(page.locator('html')).toHaveAttribute('data-read', 'easy');
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeFocused();
+	await expect(page.getByRole('checkbox', { name: 'Easier to read' })).toBeHidden();
+
+	await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+	expect(await look()).toEqual(printed);
+});
+
 test('the dialogs are accessible', async ({ page }) => {
 	await loadExample(page);
 	for (const name of ['Add a document', 'Record a review of Risk register']) {

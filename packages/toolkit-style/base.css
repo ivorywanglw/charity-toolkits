@@ -87,6 +87,11 @@
 		contain: paint;
 	}
 
+	::placeholder {
+		color: var(--example);
+		opacity: 1; /* Firefox fades it */
+	}
+
 	input[type='file'] {
 		max-width: 100%;
 	}

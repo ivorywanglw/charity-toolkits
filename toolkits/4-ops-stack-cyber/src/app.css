@@ -43,8 +43,7 @@ p {
 	align-items: center;
 }
 
-label,
-legend {
+:where(label:not(.display-panel *), legend) {
 	display: block;
 	margin: 0 0 4px;
 }

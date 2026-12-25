@@ -8,13 +8,15 @@
 	"exports": {
 		".": "./index.css",
 		"./tokens.css": "./tokens.css",
+		"./display.js": "./display.js",
 		"./fonts.css": "./fonts.css",
 		"./fonts/*": "./fonts/*",
 		"./art/*": "./art/*",
 		"./icons/*": "./icons/*"
 	},
 	"sideEffects": [
-		"*.css"
+		"*.css",
+		"./display.js"
 	],
 	"scripts": {
 		"test": "node --test"

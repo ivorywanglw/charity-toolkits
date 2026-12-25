@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import display from 'toolkit-style/display.js?raw';
 	import mark from 'toolkit-style/icons/scale.svg';
 	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -24,6 +25,12 @@
 	onMount(() => charity.start());
 </script>
 
+<svelte:head>
+	<!-- Part of the page, so that the chosen look applies before the first paint and no slow request
+	     can hold the page back. vite.config.ts allows it by its hash. -->
+	{@html `<script>${display}</` + 'script>'}
+</svelte:head>
+
 <a class="skip-link no-print" href="#main">Skip to the page</a>
 
 <header class="no-print">
@@ -42,6 +49,7 @@
 				{/each}
 			</ul>
 		</nav>
+		<toolkit-display></toolkit-display>
 	</div>
 </header>
 

@@ -3,6 +3,7 @@
 	import { FEEDS_CHECKED_ON, SERVICE_FEEDS } from '#lib/oruk/feeds.js';
 	import { aboutSections } from '#lib/place/registry.js';
 	import outfit from 'toolkit-style/fonts/Outfit-OFL.txt?raw';
+	import atkinson from 'toolkit-style/fonts/AtkinsonHyperlegibleNext-OFL.txt?raw';
 	import baskerville from 'toolkit-style/fonts/LibreBaskerville-OFL.txt?raw';
 	import icons from 'toolkit-style/icons/LICENSE?raw';
 	import KeepCopy from '#lib/workspace/KeepCopy.svelte';
@@ -113,7 +114,7 @@
 	<article class="card">
 		<h2>Fonts and icons</h2>
 		<p>The licences of the fonts and icons that this app sends to your browser.</p>
-		{#each [['Outfit font', outfit], ['Libre Baskerville font', baskerville], ['Tabler icons', icons]] as [name, text] (name)}
+		{#each [['Outfit font', outfit], ['Libre Baskerville font', baskerville], ['Atkinson Hyperlegible Next font', atkinson], ['Tabler icons', icons]] as [name, text] (name)}
 			<details>
 				<summary>{name}</summary>
 				<pre>{text}</pre>

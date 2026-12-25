@@ -21,7 +21,7 @@
 	.law {
 		border-color: var(--law);
 		background: var(--law);
-		color: #fff;
+		color: var(--surface);
 	}
 
 	.good-practice {

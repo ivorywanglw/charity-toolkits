@@ -16,20 +16,22 @@ The four toolkits stay separate products. They share only what a user would noti
 4. As someone reading a warning, legal wording or a withheld number, I want it plain and clear, so that decoration never hides its meaning.
 5. As someone who cannot tell certain colours apart, I want every status to carry a word or a shape, so that I can read it.
 6. As a keyboard or screen reader user, I want the same reliable focus and labels everywhere, so that I can use every toolkit.
-7. As a visitor, I want no request sent to another company for fonts or styles, so that nobody learns that I came.
-8. As a charity, I want to download my confirmed records in one format, so that another tool can read them.
-9. As a charity, I want each record to say where it came from, so that a reader can check it.
-10. As a charity that has deleted something, I want later files to say that it no longer holds without repeating the deleted words, so that deleting means deleting.
-11. As someone reading an old and a new file, I want to see which record replaces which, so that I do not rely on an outdated one.
-12. As a small charity on any common browser, I want the toolkits to work, so that I do not have to install another one.
-13. As a developer reusing this code, I want a clear licence for each part, so that I know what I may do.
-14. As a charity, I want to open a toolkit from a link, so that I never need a developer.
+7. As someone with low vision, dyslexia or eyes that tire in bright light, I want to choose larger, clearer text or a dark page once and have it stay, so that I can read every toolkit.
+8. As a visitor, I want no request sent to another company for fonts or styles, so that nobody learns that I came.
+9. As a charity, I want to download my confirmed records in one format, so that another tool can read them.
+10. As a charity, I want each record to say where it came from, so that a reader can check it.
+11. As a charity that has deleted something, I want later files to say that it no longer holds without repeating the deleted words, so that deleting means deleting.
+12. As someone reading an old and a new file, I want to see which record replaces which, so that I do not rely on an outdated one.
+13. As a small charity on any common browser, I want the toolkits to work, so that I do not have to install another one.
+14. As a developer reusing this code, I want a clear licence for each part, so that I know what I may do.
+15. As a charity, I want to open a toolkit from a link, so that I never need a developer.
 
 ## Implementation Decisions
 
 - Each toolkit runs, builds and is released by itself. There is no shared application, account or server, and no root install.
 - Toolkit 1 is AGPL. The other toolkits and the shared packages are Apache-2.0. Nothing outside Toolkit 1 may import or copy its code.
 - The shared style is plain CSS with fonts served from the same site. It follows the Pilos interface: a cool grey page, white cards, near-black text and one ultramarine accent. Livelier touches, such as an illustration and a tint for each toolkit, stay away from warnings, legal wording and withheld numbers.
+- Every toolkit offers the same Display menu, with light, dark and an easier-to-read version. The choice stays in the browser. Printed pages and reports do not change with it.
 - Colours that carry meaning in a toolkit keep that meaning when the style changes. Each toolkit's builder checks the change before it merges.
 - An organisation or place ID always carries its register, such as `GB-CHC-1069833`. A missing value is null, never zero.
 - The exchange format is a file that a person downloads. Nothing is sent. It names organisations and roles, never people.
