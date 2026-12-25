@@ -6,6 +6,9 @@ it.each([
 	[' 234567 ', 'GB-CHC', 'GB-CHC-234567'],
 	['1234567-1', 'GB-CHC', 'GB-CHC-1234567-1'],
 	['\u200B1234567\u200B', 'GB-CHC', 'GB-CHC-1234567'],
+	['1,234,567', 'GB-CHC', 'GB-CHC-1234567'],
+	// The one charity whose number has eight digits.
+	['19262026', 'GB-CHC', 'GB-CHC-19262026'],
 	['012345', 'GB-SC', 'GB-SC-SC012345'],
 	['123456', 'GB-NIC', 'GB-NIC-123456'],
 	// These say which register they come from, whatever the page was told before.
@@ -36,6 +39,10 @@ it('asks for the register only when the number does not say', () => {
 it.each([
 	['12345678', 'GB-CHC', /Charity Commission/],
 	['123456', 'GB-CHC', /Charity Commission/],
+	// Company numbers, which would otherwise pass as another charity's number.
+	['01234567', 'GB-CHC', /company number/],
+	['00278257', 'GB-CHC', /company number/],
+	['GB-CHC-00278257', '', /company number/],
 	['1234567', 'GB-SC', /Scottish/],
 	['234567', 'GB-NIC', /Northern Ireland/],
 	['SC1', '', /Scottish/],

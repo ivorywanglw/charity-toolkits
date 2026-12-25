@@ -38,7 +38,7 @@ export interface CharityNumber {
 
 export function readCharityNumber(typed: string, chosen: Register | ''): CharityNumber {
 	// Text copied from a web page can hold characters that nobody sees.
-	const number = typed.replace(/\p{Cf}/gu, '').trim();
+	const number = typed.replace(/[\p{Cf},]/gu, '').trim();
 	if (!number) return { id: null, askRegister: false, problem: null };
 
 	const askRegister = /^\d/.test(number);
@@ -54,6 +54,13 @@ export function readCharityNumber(typed: string, chosen: Register | ''): Charity
 	);
 	if (!register) {
 		return refuse('number', 'Enter only your charity’s number, as its register gives it.');
+	}
+	// The package drops the zeros, which would turn a company number into another charity's number.
+	if (register.id === 'GB-CHC' && /^(GB-CHC-\s*)?0/i.test(number)) {
+		return refuse(
+			'number',
+			'This looks like a company number. Charity numbers in England and Wales don’t start with 0.',
+		);
 	}
 	const { id, status } = parseOrgId(/^GB-/i.test(number) ? number : `${register.id}-${number}`);
 	return status === 'ok' ? { id, askRegister, problem: null } : refuse('number', register.format);

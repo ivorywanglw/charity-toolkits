@@ -29,6 +29,10 @@ test('checks a supplier from first visit to trustee summary', async ({ page }) =
 		'href',
 		/your-data/,
 	);
+	const desktop = page.viewportSize()!;
+	await page.setViewportSize({ width: 390, height: 664 });
+	await expect(warning).toBeInViewport({ ratio: 1 });
+	await page.setViewportSize(desktop);
 
 	const backups = page.getByRole('region', { name: /test restoring our data/ });
 	await backups.getByLabel('What did they say?').fill('We back up every night.');
