@@ -153,8 +153,9 @@ function chooseNext(
 	withheld: ReadonlyMap<string, Withheld>,
 	assumptions: Equation[]
 ): Item | undefined {
+	// Zeros are always printed. Otherwise “withheld” would stop meaning “at least one person”.
 	const candidates = items
-		.filter((item) => !withheld.has(item.key))
+		.filter((item) => !withheld.has(item.key) && smallest(item) > 0)
 		.sort((a, b) => a.rank - b.rank || smallest(a) - smallest(b));
 	const without = (item: Item) => new Map([...withheld, [item.key, { why: 'linked' } as Withheld]]);
 	const enough = candidates.find((item) => {

@@ -148,5 +148,5 @@ export function explain(figure: TotalFigure | BreakdownFigure, source: Source): 
 				: `${source.name}, cell ${cells} (${rowLabel(source, used[0]!.row)}, ${heading(source, used[0]!.col)})`;
 	if (left.length === 0) return how;
 	const names = left.map(cellName).join(', ');
-	return `${how}. No number was recorded in ${names}, and ${left.length === 1 ? 'it is' : 'they are'} not counted as zero`;
+	return `${how}. There was no number in ${names}, which is not the same as zero`;
 }

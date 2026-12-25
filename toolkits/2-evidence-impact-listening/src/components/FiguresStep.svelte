@@ -1,0 +1,476 @@
+<script lang="ts">
+	import { MEASURES, app } from '../lib/app.svelte';
+	import {
+		breakdownRows,
+		format,
+		isProtected,
+		problemWith,
+		totalOf,
+		type BreakdownFigure,
+		type Figure,
+		type Measure,
+		type TotalFigure
+	} from '../lib/figures';
+	import { basisText, valueText } from '../lib/report';
+	import { heading, isTotalRow, rangeName, readAt, rowLabel, type CellRef } from '../lib/table';
+	import SheetView from './SheetView.svelte';
+
+	let { onback, onnext }: { onback: () => void; onnext: () => void } = $props();
+
+	let sourceId = $state(app.project.sources[0]?.id ?? '');
+	let cells = $state<CellRef[]>([]);
+	let kind = $state<'total' | 'breakdown'>('total');
+	let measure = $state<Measure | ''>('');
+	let overlap = $state<'no' | 'yes' | ''>('');
+	let label = $state('');
+	let labelEdited = $state(false);
+	let added = $state('');
+
+	const source = $derived(app.project.sources.find((s) => s.id === sourceId));
+	const numbers = $derived(
+		source ? cells.filter((ref) => readAt(source, ref).kind === 'number') : []
+	);
+	const several = $derived(numbers.length > 1);
+	const draft = $derived({
+		kind: several ? kind : ('total' as const),
+		measure: measure || 'other',
+		cells
+	});
+	const problem = $derived(source && cells.length > 0 ? problemWith(draft, source) : null);
+	/** Adding up people is only right when nobody is in two of the cells. */
+	const askOverlap = $derived(measure === 'people' && several && kind === 'total');
+	const mixesTotal = $derived(
+		source !== undefined &&
+			several &&
+			numbers.some((ref) => isTotalRow(source, ref.row)) &&
+			numbers.some((ref) => !isTotalRow(source, ref.row))
+	);
+	const labelProblem = $derived(app.labelProblem(label));
+	const ready = $derived(
+		numbers.length > 0 &&
+			!problem &&
+			!labelProblem &&
+			measure !== '' &&
+			!mixesTotal &&
+			(!askOverlap || overlap === 'no')
+	);
+
+	function choose(next: CellRef[]) {
+		cells = next;
+		overlap = '';
+		added = '';
+		if (!labelEdited) label = suggestLabel(next);
+	}
+
+	function suggestLabel(chosen: CellRef[]): string {
+		const first = chosen[0];
+		if (!source || !first) return '';
+		const column = heading(source, first.col);
+		const base =
+			chosen.length === 1 && !isTotalRow(source, first.row)
+				? /^(number|value|count|amount|total)$/i.test(column)
+					? rowLabel(source, first.row)
+					: `${column}, ${rowLabel(source, first.row)}`
+				: column;
+		const clean = base.replace(/[{}]/g, '');
+		let name = clean;
+		for (let n = 2; app.project.figures.some((f) => f.label === name); n += 1)
+			name = `${clean} ${n}`;
+		return name;
+	}
+
+	function add() {
+		if (!source || !ready || !measure) return;
+		const figure: TotalFigure | BreakdownFigure = {
+			id: crypto.randomUUID(),
+			label: label.trim(),
+			kind: draft.kind,
+			measure,
+			sourceId: source.id,
+			cells: $state.snapshot(cells)
+		};
+		app.project.figures.push(figure);
+		added = `Added “${figure.label}”.`;
+		cells = [];
+		label = '';
+		labelEdited = false;
+		overlap = '';
+	}
+
+	// Percentages
+	let partId = $state('');
+	let wholeId = $state('');
+	const totals = $derived(app.project.figures.filter((f) => f.kind === 'total'));
+	const shareProblem = $derived.by(() => {
+		const part = totals.find((f) => f.id === partId);
+		const whole = totals.find((f) => f.id === wholeId);
+		if (!part || !whole) return null;
+		if (part.id === whole.id) return 'Choose two different figures.';
+		if (part.measure !== whole.measure) return 'Both figures need to count the same kind of thing.';
+		if (totalOf(whole, app.source(whole.sourceId)).value <= 0) return 'The second figure is zero.';
+		return null;
+	});
+
+	function addShare() {
+		const part = totals.find((f) => f.id === partId);
+		const whole = totals.find((f) => f.id === wholeId);
+		if (!part || !whole || shareProblem) return;
+		const base = `${part.label} as % of ${whole.label}`;
+		let name = base;
+		for (let n = 2; app.labelProblem(name); n += 1) name = `${base} ${n}`;
+		app.project.figures.push({
+			id: crypto.randomUUID(),
+			label: name,
+			kind: 'share',
+			partId,
+			wholeId
+		});
+		partId = wholeId = '';
+	}
+
+	const summary = (figure: Figure) =>
+		figure.kind === 'breakdown'
+			? `${figure.cells.length} rows`
+			: valueText(app.project, figure, new Map());
+
+	/** Shown while choosing, before anything is withheld. */
+	const small = $derived.by(() => {
+		if (!source || problem || !measure || !isProtected({ ...draft, id: '', label: '', sourceId }))
+			return false;
+		const values =
+			draft.kind === 'total'
+				? [totalOf({ ...draft, kind: 'total', id: '', label: '', sourceId }, source).value]
+				: numbers.map((ref) => {
+						const reading = readAt(source, ref);
+						return reading.kind === 'number' ? reading.value : 0;
+					});
+		return values.some((value) => value > 0 && value < app.project.minimum);
+	});
+</script>
+
+<div class="intro">
+	<h2>Choose the figures your funders ask for</h2>
+	<p>
+		Click a cell, drag over several, or click a column letter to take the whole column. Each figure
+		keeps its link to these cells.
+	</p>
+</div>
+
+{#if !source}
+	<p class="notice">
+		Add a file first. <button class="link" onclick={onback}>Go to step 1</button>
+	</p>
+{:else}
+	<div class="columns">
+		<div class="stack">
+			{#if app.project.sources.length > 1}
+				<label class="file">
+					File
+					<select
+						bind:value={sourceId}
+						onchange={() => {
+							cells = [];
+							if (!labelEdited) label = '';
+						}}
+					>
+						{#each app.project.sources as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+					</select>
+				</label>
+			{:else}
+				<p class="label">{source.name}</p>
+			{/if}
+			{#key source.id}
+				<SheetView
+					{source}
+					marked={cells}
+					onchoose={choose}
+					caption={`Choose cells in ${source.name}`}
+				/>
+			{/key}
+		</div>
+
+		<section class="sheet stack" aria-label="New figure">
+			{#if numbers.length === 0}
+				<h3>New figure</h3>
+				<p class="soft">
+					{cells.length > 0 ? problem : 'Choose a number in the table to begin.'}
+				</p>
+			{:else}
+				<div>
+					<h3 class="soft">{rangeName(numbers)}</h3>
+					{#if problem}
+						<p class="notice stop">{problem}</p>
+					{:else if draft.kind === 'total' && !(askOverlap && overlap !== 'no') && !mixesTotal}
+						<p class="value number">
+							<mark>
+								{format(
+									totalOf({ ...draft, kind: 'total', id: '', label: '', sourceId }, source),
+									draft.measure
+								)}
+							</mark>
+						</p>
+					{:else if draft.kind === 'breakdown'}
+						<ul class="preview">
+							{#each breakdownRows({ ...draft, kind: 'breakdown', id: '', label: '', sourceId }, source) as row (`${row.cell.row}:${row.cell.col}`)}
+								<li>
+									<span>{row.label}</span>
+									<mark class="number">
+										{row.reading.kind === 'number'
+											? format(row.reading, draft.measure)
+											: 'Not recorded'}
+									</mark>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+				{#if several}
+					<fieldset>
+						<legend class="label">Show these as</legend>
+						<label class="choice">
+							<input type="radio" bind:group={kind} value="total" /> One total
+						</label>
+						<label class="choice">
+							<input type="radio" bind:group={kind} value="breakdown" /> A breakdown, group by group
+						</label>
+					</fieldset>
+				{/if}
+				{#if mixesTotal}
+					<p class="notice">
+						Your choice includes a total and the rows it already covers. Leave one of them out.
+					</p>
+				{/if}
+				<label>
+					What does it count?
+					<select bind:value={measure}>
+						<option value="" disabled>Choose one</option>
+						{#each Object.entries(MEASURES) as [id, { name }] (id)}<option value={id}>
+								{name}
+							</option>{/each}
+					</select>
+				</label>
+				{#if askOverlap}
+					<fieldset>
+						<legend class="label">Could one person be in more than one of these cells?</legend>
+						<label class="choice">
+							<input type="radio" bind:group={overlap} value="no" /> No, everyone is in one cell only
+						</label>
+						<label class="choice">
+							<input type="radio" bind:group={overlap} value="yes" /> Yes, or I am not sure
+						</label>
+					</fieldset>
+					{#if overlap === 'yes'}
+						<div class="notice">
+							<p>
+								Then these cells cannot be added up as people, because some would be counted twice.
+								Use a cell where your records already count each person once, or report attendances.
+							</p>
+							<button class="link" onclick={() => (measure = 'attendances')}>
+								Report attendances
+							</button>
+						</div>
+					{/if}
+				{/if}
+				{#if small}
+					<p class="notice">
+						This includes fewer than {app.project.minimum} people, so reports will withhold it.
+					</p>
+				{/if}
+				<label>
+					Name
+					<input
+						bind:value={label}
+						oninput={() => (labelEdited = label !== '')}
+						aria-describedby="label-problem"
+						maxlength="80"
+					/>
+				</label>
+				{#if labelProblem}<p id="label-problem" class="problem">{labelProblem}</p>{/if}
+				<button onclick={add} disabled={!ready}>Add figure</button>
+			{/if}
+			<p role="status" class="added">{added}</p>
+		</section>
+	</div>
+
+	{#if app.project.figures.length > 0}
+		<section class="sheet stack chosen">
+			<h3>Your figures</h3>
+			<ul class="figures">
+				{#each app.project.figures as figure (figure.id)}
+					<li>
+						<input
+							value={figure.label}
+							aria-label={`Name of ${figure.label}`}
+							maxlength="80"
+							onchange={(event) => {
+								const next = event.currentTarget.value.trim();
+								if (app.labelProblem(next, figure.id)) event.currentTarget.value = figure.label;
+								else app.renameFigure(figure.id, next);
+							}}
+						/>
+						<button class="link figure number" onclick={() => (app.tracing = figure.id)}>
+							<mark>{summary(figure)}</mark>
+						</button>
+						<span class="soft basis">{basisText(app.project, figure)}</span>
+						<button
+							class="link"
+							aria-label={`Remove ${figure.label}`}
+							onclick={() => app.removeFigure(figure.id)}
+						>
+							Remove
+						</button>
+					</li>
+				{/each}
+			</ul>
+			{#if totals.length > 1}
+				<div class="share">
+					<p class="label">Work out a percentage</p>
+					<div class="row">
+						<select bind:value={partId} aria-label="Part">
+							<option value="" disabled>Choose a figure</option>
+							{#each totals as f (f.id)}<option value={f.id}>{f.label}</option>{/each}
+						</select>
+						<span>as a percentage of</span>
+						<select bind:value={wholeId} aria-label="Whole">
+							<option value="" disabled>Choose a figure</option>
+							{#each totals as f (f.id)}<option value={f.id}>{f.label}</option>{/each}
+						</select>
+						<button
+							class="quiet"
+							onclick={addShare}
+							disabled={!partId || !wholeId || shareProblem !== null}
+						>
+							Add percentage
+						</button>
+					</div>
+					{#if shareProblem}<p class="problem">{shareProblem}</p>{/if}
+				</div>
+			{/if}
+		</section>
+		<p class="next"><button onclick={onnext}>Next: write answers</button></p>
+	{/if}
+{/if}
+
+<style>
+	.intro {
+		max-width: 42rem;
+		margin-bottom: 1.5rem;
+	}
+
+	.intro p {
+		margin-top: 0.4rem;
+	}
+
+	.columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 22rem;
+		gap: 1.5rem;
+		align-items: start;
+	}
+
+	.columns > section {
+		position: sticky;
+		top: 1rem;
+	}
+
+	.file select {
+		max-width: 24rem;
+	}
+
+	.value {
+		font-size: 2.2rem;
+		font-weight: 700;
+		line-height: 1.2;
+	}
+
+	.preview {
+		max-height: 14rem;
+		margin-top: 0.4rem;
+		overflow: auto;
+	}
+
+	.preview li {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.15rem 0;
+	}
+
+	.problem {
+		color: var(--stop);
+	}
+
+	.added:empty {
+		display: none;
+	}
+
+	.added {
+		color: var(--good);
+		font-weight: 600;
+	}
+
+	.chosen,
+	.next {
+		margin-top: 1.5rem;
+	}
+
+	.figures li {
+		display: grid;
+		grid-template-columns: minmax(10rem, 18rem) 7rem minmax(0, 1fr) auto;
+		gap: 0.25rem 1rem;
+		align-items: center;
+		padding: 0.5rem 0;
+		border-top: 1px solid var(--line);
+	}
+
+	.figures input {
+		margin: 0;
+		border-color: transparent;
+		font-weight: 600;
+	}
+
+	.figures input:hover,
+	.figures input:focus {
+		border-color: var(--line-strong);
+	}
+
+	.figure {
+		justify-content: flex-end;
+		font-size: 1.1rem;
+		text-decoration: none;
+	}
+
+	.basis {
+		overflow-wrap: anywhere;
+	}
+
+	.share {
+		padding-top: 1rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.share select {
+		width: auto;
+		max-width: 16rem;
+		margin: 0;
+	}
+
+	@media (max-width: 900px) {
+		.columns {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.columns > section {
+			position: static;
+		}
+
+		.figures li {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+
+		.basis {
+			grid-column: 1 / -1;
+			grid-row: 2;
+		}
+	}
+</style>

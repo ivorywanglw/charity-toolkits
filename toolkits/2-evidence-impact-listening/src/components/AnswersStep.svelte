@@ -1,0 +1,182 @@
+<script lang="ts">
+	import { app } from '../lib/app.svelte';
+	import { TEMPLATES, templateFromLines } from '../lib/templates';
+	import AnswerEditor from './AnswerEditor.svelte';
+
+	let { onnext }: { onnext: () => void } = $props();
+
+	let chosen = $state(app.project.reports[0] ?? '');
+	let formName = $state('');
+	let formLines = $state('');
+
+	const current = $derived(app.templates.find((t) => t.id === chosen) ?? app.templates[0]);
+	const report = $derived(current && app.reports.get(current.id));
+	const draft = $derived(templateFromLines(formName, formLines));
+
+	function addForm() {
+		app.project.custom.push(draft);
+		app.project.reports.push(draft.id);
+		chosen = draft.id;
+		formName = formLines = '';
+	}
+
+	function removeForm(id: string) {
+		app.project.custom = app.project.custom.filter((t) => t.id !== id);
+		app.project.reports = app.project.reports.filter((r) => r !== id);
+	}
+</script>
+
+<div class="top">
+	<section class="sheet stack">
+		<h2>Which reports do you owe?</h2>
+		<p>Questions that ask the same thing share one answer, so you write it once.</p>
+		<fieldset>
+			<legend class="sr-only">Reports</legend>
+			{#each TEMPLATES as template (template.id)}
+				<label class="choice">
+					<input type="checkbox" bind:group={app.project.reports} value={template.id} />
+					<span>
+						<strong>{template.name}</strong><br />
+						{template.about}
+						{#if template.basis}
+							<a href={template.basis.url} target="_blank" rel="noreferrer">
+								Read the funder’s page<span class="sr-only"> for {template.name}</span>
+							</a>
+						{/if}
+					</span>
+				</label>
+			{/each}
+			{#each app.project.custom as template (template.id)}
+				<div class="custom">
+					<label class="choice">
+						<input type="checkbox" bind:group={app.project.reports} value={template.id} />
+						<span><strong>{template.name}</strong><br />{template.questions.length} questions</span>
+					</label>
+					<button class="link" onclick={() => removeForm(template.id)}>
+						Remove<span class="sr-only"> {template.name}</span>
+					</button>
+				</div>
+			{/each}
+		</fieldset>
+		<p class="soft">
+			These are our summaries, checked on 25 December 2026. The funders have not approved them. Your
+			own grant agreement comes first.
+		</p>
+		<details>
+			<summary>Add another funder’s form</summary>
+			<div class="stack form">
+				<label>Name of the form <input bind:value={formName} maxlength="100" /></label>
+				<label>
+					Its questions, one on each line
+					<textarea bind:value={formLines}></textarea>
+				</label>
+				<button onclick={addForm} disabled={!draft.name || draft.questions.length === 0}>
+					Add form{draft.questions.length > 0
+						? ` with ${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}`
+						: ''}
+				</button>
+			</div>
+		</details>
+	</section>
+
+	<section class="sheet stack">
+		<h2>About your work</h2>
+		<label>
+			Organisation <input bind:value={app.project.organisation} autocomplete="organization" />
+		</label>
+		<label>Project <input bind:value={app.project.name} autocomplete="off" /></label>
+		<label>
+			Reporting period
+			<input
+				bind:value={app.project.period}
+				placeholder="April 2025 to March 2026"
+				autocomplete="off"
+			/>
+		</label>
+		<label>
+			Withhold counts of people below
+			<select bind:value={app.project.minimum}>
+				{#each [5, 6, 7, 8, 10] as n (n)}<option value={n}>{n}</option>{/each}
+			</select>
+		</label>
+		<p class="soft">
+			Some funders and health bodies ask for a higher number. It cannot go below 5.
+		</p>
+	</section>
+</div>
+
+{#if current && report}
+	<section class="sheet answers">
+		{#if app.templates.length > 1}
+			<div class="row switch" role="group" aria-label="Report to work on">
+				{#each app.templates as template (template.id)}
+					<button
+						class="quiet"
+						aria-pressed={template.id === current.id}
+						onclick={() => (chosen = template.id)}
+					>
+						{template.name}
+					</button>
+				{/each}
+			</div>
+		{/if}
+		<h2>{current.name}</h2>
+		{#each current.questions as question, i (`${current.id}/${question.id}`)}
+			<AnswerEditor template={current} {question} shown={report.answers[i]!} />
+		{/each}
+	</section>
+	<p class="next"><button onclick={onnext}>Next: check and download</button></p>
+{/if}
+
+<style>
+	.top {
+		display: grid;
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		gap: 1.5rem;
+		align-items: start;
+	}
+
+	.custom {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	summary {
+		color: var(--link);
+		cursor: pointer;
+	}
+
+	.form {
+		padding-top: 1rem;
+	}
+
+	.answers,
+	.next {
+		margin-top: 1.5rem;
+	}
+
+	.answers {
+		padding-bottom: 0.5rem;
+	}
+
+	.answers h2 {
+		margin-bottom: 1.25rem;
+	}
+
+	.switch {
+		margin-bottom: 1.5rem;
+	}
+
+	.switch button[aria-pressed='true'] {
+		border-color: var(--brand);
+		background: var(--brand);
+		color: #fff;
+	}
+
+	@media (max-width: 900px) {
+		.top {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
