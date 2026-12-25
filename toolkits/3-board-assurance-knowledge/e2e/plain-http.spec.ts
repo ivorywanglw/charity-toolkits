@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 /** Browsers trust localhost as if it had HTTPS, so this gives the same server another name. */
 const SITE = 'http://board.test:4173';
 
-test.use({ launchOptions: { args: ['--host-resolver-rules=MAP board.test 127.0.0.1'] } });
+test.use({ launchOptions: { args: ['--host-resolver-rules=MAP board.test localhost'] } });
 
 test('works on a host without HTTPS, and lets nothing out', async ({ page }) => {
 	const errors: string[] = [];
