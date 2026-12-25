@@ -1,0 +1,66 @@
+/* Contrast ratios are on white. tokens.test.js checks every pair the README allows. */
+@layer toolkit-style {
+	:root {
+		color-scheme: light;
+
+		/* Surfaces */
+		--ground: #f3f4f6; /* the page */
+		--surface: #ffffff; /* cards, panels, tables, inputs */
+		--surface-2: #f7f8fa; /* a quiet area or a hovered row inside a card */
+
+		/* Text */
+		--ink: #15171c; /* 17.9:1 */
+		--ink-2: #3f434c; /* 9.9:1, field keys and quieter controls */
+		--muted: #5b6270; /* 6.1:1, hints and captions; the lightest text allowed */
+
+		/* Lines */
+		--line: #e4e6ea; /* dividers and card edges only */
+		--line-strong: #7f8794; /* 3.6:1, the edge of anything you can type in or press */
+
+		/* The one accent: links, the main button, the current page, focus */
+		--accent: #2337c6; /* 8.6:1 */
+		--accent-hover: #1c2da6;
+		--accent-ink: #ffffff; /* text on the accent */
+		--accent-soft: #e9ecfa; /* behind a tag or notice */
+		--accent-select: #f4f5fd; /* a selected row */
+		--accent-line: #c3caf3;
+
+		/* Where a value came from: the source sentence or cell, and nothing else */
+		--source: #ffe9a8;
+
+		/* Status. Always with a word, never colour alone */
+		--good: #0b7a4b; /* 5.4:1 */
+		--good-soft: #e3f4ec;
+		--warn: #6b5300; /* 7.3:1 */
+		--warn-soft: #fbf3dc;
+		--bad: #c2351b; /* 5.5:1 */
+		--bad-soft: #fcebe7;
+
+		/* Type. Sizes follow the reader's browser setting */
+		--font: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+		--font-title: 'Libre Baskerville', Georgia, serif; /* page titles, bold only */
+		--text-sm: 0.875rem; /* 14.9px, the smallest size */
+		--text: 1rem; /* 17px */
+		--text-lg: 1.1875rem; /* 20px */
+		--text-xl: 1.4375rem; /* 24px */
+		--text-title: clamp(1.5rem, 1.25rem + 1.2vw, 2rem); /* 26px to 34px */
+
+		/* Spacing: steps of 4px */
+		--space-1: 4px;
+		--space-2: 8px;
+		--space-3: 12px;
+		--space-4: 16px;
+		--space-5: 20px;
+		--space-6: 24px;
+		--space-8: 32px;
+		--space-10: 40px;
+
+		/* Shape */
+		--radius-tag: 6px;
+		--radius: 8px; /* buttons and inputs */
+		--radius-card: 12px;
+		--shadow-card: 0 1px 2px rgb(21 23 28 / 0.05), 0 0 0 1px rgb(21 23 28 / 0.08);
+		--shadow-pop: 0 8px 24px rgb(21 23 28 / 0.12), 0 0 0 1px rgb(21 23 28 / 0.08);
+		--target: 44px; /* the smallest height of a button or input */
+	}
+}

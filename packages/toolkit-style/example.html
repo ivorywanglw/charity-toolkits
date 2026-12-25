@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Toolkit style: example page</title>
+		<link rel="stylesheet" href="index.css" />
+		<style>
+			main { display: grid; gap: 24px; max-width: 60rem; margin: 0 auto; padding: 16px clamp(16px, 3vw, 32px) 40px; }
+			main > *, .card > * { min-width: 0; }
+			.card { display: grid; gap: 16px; }
+			.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+			p { margin: 0; max-width: 66ch; }
+		</style>
+	</head>
+	<body>
+		<a class="skip-link" href="#main">Skip to the content</a>
+		<header class="site-header">
+			<a class="site-name" href="#">Example toolkit</a>
+			<nav class="site-nav" aria-label="Main">
+				<a href="#" aria-current="page">Suppliers</a>
+				<a href="#">Software</a>
+				<a href="#">Summary</a>
+			</nav>
+		</header>
+		<main id="main">
+			<div>
+				<h1>Check your IT supplier</h1>
+				<p class="lead">Invented content that shows every shared component.</p>
+			</div>
+			<section class="card">
+				<h2>Supplier details</h2>
+				<div class="field">
+					<label for="name">Supplier name</label>
+					<span class="hint" id="name-hint">As it appears on the invoice</span>
+					<input id="name" aria-describedby="name-hint" value="Tŷ Gwyn Computing Ltd" />
+				</div>
+				<div class="field">
+					<label for="cost">Yearly cost</label>
+					<input id="cost" aria-invalid="true" aria-describedby="cost-error" value="about 300" />
+					<span class="error" id="cost-error">Enter a number, such as 300</span>
+				</div>
+				<label class="row"><input type="checkbox" checked /> We have a written contract</label>
+				<div class="row">
+					<button class="button primary">Save supplier</button>
+					<button class="button">Add another</button>
+					<button class="button danger">Delete</button>
+					<button class="button" disabled>Download</button>
+					<button class="link-button">Clear the form</button>
+				</div>
+			</section>
+			<section class="card">
+				<h2>What we found</h2>
+				<p class="notice"><strong>Note:</strong> prices were checked on 25 December 2026. <a href="#">See the source</a>.</p>
+				<p class="notice warn"><strong>Check:</strong> this contract renews in 30 days.</p>
+				<p class="notice bad"><strong>Stop:</strong> this software no longer gets security updates.</p>
+				<div class="table-scroll" tabindex="0" role="region" aria-label="Software list">
+					<table>
+						<thead><tr><th>Software</th><th>Status</th><th class="num">Yearly cost</th></tr></thead>
+						<tbody>
+							<tr><td>Office suite</td><td><span class="tag good">Supported</span></td><td class="num">£1,140</td></tr>
+							<tr><td>Accounts package</td><td><span class="tag warn">Ends soon</span></td><td class="num">£311</td></tr>
+							<tr><td>Old server</td><td><span class="tag bad">Unsupported</span></td><td class="num">£0</td></tr>
+							<tr><td>Newsletter tool</td><td><span class="tag">Not checked</span></td><td class="num">£96</td></tr>
+						</tbody>
+					</table>
+				</div>
+				<p>The contract says <mark>“renews every 12 months unless cancelled”</mark>. <span class="tag accent">Agreed</span></p>
+			</section>
+		</main>
+		<footer class="site-footer">Your data stays in this browser.</footer>
+	</body>
+</html>
