@@ -1,0 +1,210 @@
+{
+  "jurisdiction": "England and Wales",
+  "checked_on": "2026-12-25",
+  "not_for": "Exempt charities, NHS charities, and charities also registered in Scotland or Northern Ireland, which have further rules.",
+  "how_to_read": "Use the first period whose year_end_before is after the charity's financial year end. A period without year_end_before is current. A duty applies when any entry in its list is met, and an entry is met when all its figures are. 'over' means more than. A duty with unless falls away when the duty it names applies.",
+  "measured_on": "Gross income in that financial year. Assets are the total at the year end, before taking off debts.",
+  "change": {
+    "what": "The Charities Acts 1992 and 2011 (Substitution of Sums) Order 2026, SI 2026/427, in force 30 September 2026. Article 5(6) leaves financial years ending before that date on the old figures.",
+    "url": "https://www.legislation.gov.uk/uksi/2026/427/made"
+  },
+  "duties": [
+    {
+      "id": "independent-examination",
+      "plain": "Have the accounts independently examined, or audited if you prefer.",
+      "unless": "audit",
+      "structures": [
+        "cio",
+        "company",
+        "trust",
+        "association",
+        "other"
+      ],
+      "periods": [
+        {
+          "year_end_before": "2026-09-30",
+          "any_of": [
+            {
+              "income_over": 25000
+            }
+          ]
+        },
+        {
+          "any_of": [
+            {
+              "income_over": 40000
+            }
+          ]
+        }
+      ],
+      "except": "At a lower income too, if the governing document or a funder requires it.",
+      "source": {
+        "section": "accounts-limits#intro",
+        "row": "Accounts must be independently examined"
+      },
+      "law": "https://www.legislation.gov.uk/ukpga/2011/25/section/145"
+    },
+    {
+      "id": "qualified-examiner",
+      "plain": "The independent examiner must belong to one of the professional bodies the law lists.",
+      "unless": "audit",
+      "structures": [
+        "cio",
+        "company",
+        "trust",
+        "association",
+        "other"
+      ],
+      "periods": [
+        {
+          "year_end_before": "2026-09-30",
+          "any_of": [
+            {
+              "income_over": 250000
+            }
+          ]
+        },
+        {
+          "any_of": [
+            {
+              "income_over": 500000
+            }
+          ]
+        }
+      ],
+      "source": {
+        "section": "accounts-limits#intro",
+        "row": "Examination must be by a professionally qualified Independent Examiner"
+      },
+      "law": "https://www.legislation.gov.uk/ukpga/2011/25/section/145"
+    },
+    {
+      "id": "audit",
+      "plain": "Have the accounts audited by a registered auditor.",
+      "structures": [
+        "cio",
+        "company",
+        "trust",
+        "association",
+        "other"
+      ],
+      "periods": [
+        {
+          "year_end_before": "2026-09-30",
+          "any_of": [
+            {
+              "income_over": 1000000
+            },
+            {
+              "income_over": 250000,
+              "assets_over": 3260000
+            }
+          ]
+        },
+        {
+          "any_of": [
+            {
+              "income_over": 1500000
+            },
+            {
+              "income_over": 500000,
+              "assets_over": 5000000
+            }
+          ]
+        }
+      ],
+      "except": "At a lower income too, if the governing document or a funder requires it. Some companies also need an audit under the Companies Act 2006.",
+      "source": {
+        "section": "accounts-limits#intro",
+        "row": "Accounts must be audited"
+      },
+      "law": "https://www.legislation.gov.uk/ukpga/2011/25/section/144"
+    }
+  ],
+  "examples": [
+    {
+      "structure": "trust",
+      "income": 25000,
+      "assets": 0,
+      "year_end": "2027-03-31",
+      "duties": []
+    },
+    {
+      "structure": "cio",
+      "income": 3000,
+      "assets": 0,
+      "year_end": "2027-03-31",
+      "duties": []
+    },
+    {
+      "structure": "association",
+      "income": 32000,
+      "assets": 0,
+      "year_end": "2026-09-29",
+      "duties": [
+        "independent-examination"
+      ]
+    },
+    {
+      "structure": "association",
+      "income": 32000,
+      "assets": 0,
+      "year_end": "2026-09-30",
+      "duties": []
+    },
+    {
+      "structure": "company",
+      "income": 40000,
+      "assets": 0,
+      "year_end": "2027-03-31",
+      "duties": []
+    },
+    {
+      "structure": "company",
+      "income": 40001,
+      "assets": 0,
+      "year_end": "2027-03-31",
+      "duties": [
+        "independent-examination"
+      ]
+    },
+    {
+      "structure": "trust",
+      "income": 600000,
+      "assets": 5000000,
+      "year_end": "2027-03-31",
+      "duties": [
+        "independent-examination",
+        "qualified-examiner"
+      ]
+    },
+    {
+      "structure": "trust",
+      "income": 600000,
+      "assets": 5000001,
+      "year_end": "2027-03-31",
+      "duties": [
+        "audit"
+      ]
+    },
+    {
+      "structure": "cio",
+      "income": 1200000,
+      "assets": 0,
+      "year_end": "2026-03-31",
+      "duties": [
+        "audit"
+      ]
+    },
+    {
+      "structure": "cio",
+      "income": 1200000,
+      "assets": 0,
+      "year_end": "2027-03-31",
+      "duties": [
+        "independent-examination",
+        "qualified-examiner"
+      ]
+    }
+  ]
+}
