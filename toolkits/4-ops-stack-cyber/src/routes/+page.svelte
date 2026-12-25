@@ -39,7 +39,7 @@
 				</p>
 			{:else}
 				<a class="button primary" href={resolve('/check')}>Check your IT supplier</a>
-				<p class="muted">No account. What you type stays in this browser.</p>
+				<p class="muted">No account, and nothing you type is sent to us.</p>
 			{/if}
 		</div>
 	</div>

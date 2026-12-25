@@ -69,9 +69,13 @@
 </main>
 
 <footer class="site-footer no-print">
-	<p>What you type stays in this browser. It is not sent to us or anyone else.</p>
 	<p>
-		<a href={resolve('/your-data')}>Your data and backups</a> ·
+		What you type stays in this browser. It is not sent to us or anyone else. Some browsers delete
+		saved work after about a week without a visit.
+		<a href={resolve('/your-data')}>Download a backup</a> to keep yours.
+	</p>
+	<p>
+		<a href={resolve('/your-data')}>Your data</a> ·
 		<a href={resolve('/library')}>Tech Library</a> ·
 		<a href={resolve('/about')}>Sources and limits</a>
 	</p>

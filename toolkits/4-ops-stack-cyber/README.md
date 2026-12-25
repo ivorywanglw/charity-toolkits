@@ -34,6 +34,7 @@ pnpm test:e2e       # browser tests, including accessibility
 - `src/lib/software.ts`, `csv.ts`: the software list
 - `src/lib/summary.ts`: the trustee summary
 - `src/lib/state.ts`, `store.svelte.ts`: saved data, and how it is checked when read back
+- `src/lib/charity-number.ts`: reads the charity's register number, which is optional and only goes into the export
 - `src/lib/exchange.ts`: the export. A fact that was deleted or cleared since the last file is written as withdrawn, without its words
 
 ## Not in this version
