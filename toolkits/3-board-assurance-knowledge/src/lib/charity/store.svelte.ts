@@ -45,8 +45,8 @@ class CharityStore {
 
 	/** Reads the browser's copy and follows changes made in other tabs. Returns a clean-up function. */
 	start(): () => void {
-		this.#read();
-		this.#dropOldHashes();
+		// Not over a copy that we could not read: it may still be there.
+		if (this.#read()) this.#dropOldHashes();
 		this.ready = true;
 		const onStorage = (event: StorageEvent) => {
 			if (event.key === KEY || event.key === null) this.#read();
@@ -61,7 +61,8 @@ class CharityStore {
 		};
 	}
 
-	#read() {
+	/** Returns whether the browser holds a copy that we could read. */
+	#read(): boolean {
 		let saved: string | null;
 		try {
 			saved = localStorage.getItem(KEY);
@@ -69,16 +70,16 @@ class CharityStore {
 		} catch {
 			this.problem =
 				'This browser does not allow saving, so your entries will be lost when you leave.';
-			return;
+			return false;
 		}
 		if (saved === null) {
 			this.#set(empty());
-			return;
+			return false;
 		}
 		const result = parseCharityJson(saved);
 		if (result.ok) {
 			this.#set(result.data);
-			return;
+			return true;
 		}
 		this.problem = 'The copy saved in this browser cannot be read, so we set it aside.';
 		this.unreadable = [this.unreadable, saved].filter((copy) => copy !== null).join('\n\n');
@@ -88,6 +89,7 @@ class CharityStore {
 		} catch {
 			// The copy stays where it is, and a later save reports its own failure.
 		}
+		return false;
 	}
 
 	/**

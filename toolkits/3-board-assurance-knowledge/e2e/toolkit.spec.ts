@@ -256,6 +256,21 @@ test('sends new versions after a restore that had to change the file, and only t
 	expect(await changedAfter(JSON.stringify(data, null, 2))).toEqual([true]);
 });
 
+test('leaves a damaged copy in place when there is no room to set it aside', async ({ page }) => {
+	await page.addInitScript(() => {
+		const { setItem } = Storage.prototype;
+		Storage.prototype.setItem = function (key, value) {
+			if (key.endsWith('/unreadable')) throw new DOMException('Full', 'QuotaExceededError');
+			setItem.call(this, key, value);
+		};
+	});
+	const damaged = '{"title":"Our words","hash":"0123456789abcdef"';
+	await saveCopy(page, damaged);
+	await page.goto('/about/');
+	await expect(page.getByRole('alert')).toContainText('cannot be read');
+	expect(await page.evaluate(() => localStorage.getItem('board-toolkit/1'))).toBe(damaged);
+});
+
 /** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */
 async function saveCopy(page: Page, text: string) {
 	await page.goto('/licences.txt');
