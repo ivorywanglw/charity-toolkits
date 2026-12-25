@@ -32,6 +32,12 @@ const FILES: { name: string; csv: string; heading?: number; problems: string[] }
 		problems: []
 	},
 	{
+		name: 'a first row whose numbers are all hidden',
+		csv: 'Area,Women,Men,Other\nLeeds,<5,<5,<5\nYork,48,20,14\nEveryone,51,24,18',
+		heading: 1,
+		problems: []
+	},
+	{
 		name: 'pounds rounded for display',
 		csv: 'Item,Cost\nRent,£12\nFood,£12\nTotal,£25',
 		problems: []

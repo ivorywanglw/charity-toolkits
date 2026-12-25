@@ -11,7 +11,7 @@ import {
 	type Source
 } from './table';
 import type { Equation } from './suppression';
-import { cleanName } from './versions';
+import { cleanName, isSameCell, MOST_HIDDEN } from './versions';
 
 /**
  * Works out what a reader can assume about numbers that belong together. It does not rely on a row
@@ -42,9 +42,6 @@ export interface Assumptions {
 	/** Cells the file hides itself, as “<5” or “*”. They stay protected whatever their size. */
 	secret: Set<string>;
 }
-
-/** A cell that only says “*” or “x” may hide a number up to ten, the highest limit in common use. */
-const LIKELY_LIMIT = 10;
 
 /** The cells of one row or column that could add up to a total. */
 interface Group {
@@ -85,6 +82,7 @@ export function findAssumptions(
 	names: NamesOf = ownNames
 ): Assumptions {
 	const found: Assumptions = { equations: [], values: new Map(), secret: new Set() };
+	const shares: { keys: string[]; left: number }[] = [];
 	const all = sources.flatMap((source) => groupsIn(source, names));
 	// A line that ends in its own total, under any name, is also a line without it.
 	const groups = [...all, ...all.flatMap(withoutTotal)];
@@ -105,23 +103,20 @@ export function findAssumptions(
 		...groups.flatMap((split) => groups.flatMap((row) => leftOutOf(split, row)))
 	];
 	const cells = gaps.length > 0 ? cellsByName(sources, names) : new Map<string, Place[]>();
-	for (const { total, parts, others, rest, names, certain } of gaps) {
-		const sum = new Map<string, number>();
-		const count = ({ source, ref }: Place, times: number) => {
-			const key = keyOf(source, ref);
-			sum.set(key, (sum.get(key) ?? 0) + times);
-			found.values.set(key, numberAt(source, ref));
-		};
-		for (const place of parts) count(place, 1);
-		for (const place of total) count(place, -1);
+	const elsewhere = ({ names, total, parts }: Gap) =>
+		[...new Set(names.flatMap((name) => cells.get(name) ?? []))].filter(
+			({ source }) => ![...total, ...parts].some((place) => place.source === source)
+		);
+	for (const gap of gaps.filter(({ hidden }) => hidden.length === 0)) {
+		const { others, rest, certain } = gap;
+		const sum = count(gap);
 		if (others > 0) sum.set(rest, 1);
 		found.equations.push({ sum, value: 0, certain });
 		if (others === 0) continue;
 		found.values.set(rest, others);
 		// Another file can have them under the same name, such as last year's column of women.
-		for (const other of new Set(names.flatMap((name) => cells.get(name) ?? []))) {
-			const isInside = [...total, ...parts].some(({ source }) => source === other.source);
-			if (isInside || numberAt(other.source, other.ref) !== others) continue;
+		for (const other of elsewhere(gap)) {
+			if (numberAt(other.source, other.ref) !== others) continue;
 			const key = keyOf(other.source, other.ref);
 			if (sum.has(key)) continue;
 			found.values.set(key, others);
@@ -129,9 +124,13 @@ export function findAssumptions(
 		}
 	}
 	for (const [a, b] of sources.flatMap(sameTwice)) {
-		const value = numberAt(a.source, a.ref);
 		const keys = [keyOf(a.source, a.ref), keyOf(b.source, b.ref)] as const;
-		for (const key of keys) found.values.set(key, value);
+		const isHidden = ({ source, ref }: Place) => readAt(source, ref).kind === 'withheld';
+		const value = numberAt(a.source, isHidden(a) ? b.ref : a.ref);
+		for (const place of [a, b]) {
+			if (isHidden(place)) share(place.source, [place.ref], value);
+			else found.values.set(keyOf(place.source, place.ref), value);
+		}
 		if (keys[0] === keys[1]) continue;
 		const sum = new Map([
 			[keys[0], 1],
@@ -155,7 +154,50 @@ export function findAssumptions(
 		}
 	}
 	for (const { row, group } of splitRows()) assume(group, row.sum, row.value);
+	const known = hiddenValues();
+	for (const gap of gaps.filter(({ hidden }) => hidden.length > 0)) assumeHidden(gap, known);
+	for (const [key, value] of hiddenValues()) found.values.set(key, value);
 	return found;
+
+	function count({ total, parts }: Pick<Gap, 'total' | 'parts'>) {
+		const sum = new Map<string, number>();
+		for (const [places, times] of [
+			[parts, 1],
+			[total, -1]
+		] as const) {
+			for (const { source, ref } of places) {
+				const key = keyOf(source, ref);
+				sum.set(key, (sum.get(key) ?? 0) + times);
+				found.values.set(key, numberAt(source, ref));
+			}
+		}
+		return sum;
+	}
+
+	/**
+	 * A total less its parts leaves the hidden ones and the people in no group. If another file has
+	 * those people, that gives the hidden ones away. Otherwise a reader can only suppose that there
+	 * are none.
+	 */
+	function assumeHidden(gap: Gap, values: ReadonlyMap<string, number>) {
+		const { source } = gap.hidden[0]!;
+		const refs = gap.hidden.map(({ ref }) => ref);
+		const known = refs.map((ref) => values.get(keyOf(source, ref)));
+		const isUnclear = known.includes(undefined);
+		const agrees = (left: number) => isUnclear || add(known.map((value) => value!)) === left;
+		const others = new Map(
+			elsewhere(gap)
+				.filter((place) => couldHide(gap.others - numberAt(place.source, place.ref), source, refs))
+				.map((place) => [keyOf(place.source, place.ref), place])
+		);
+		const other = others.size === 1 ? [...others.values()] : [];
+		if (other.length === 0 && !(couldHide(gap.others, source, refs) && agrees(gap.others))) return;
+		const sum = count({ ...gap, parts: [...gap.parts, ...other] });
+		for (const ref of refs) sum.set(keyOf(source, ref), 1);
+		const left = other.map(({ source, ref }) => -numberAt(source, ref));
+		share(source, refs, add([gap.others, ...left]));
+		found.equations.push({ sum, value: 0 });
+	}
 
 	/**
 	 * “Children 60” is split up by another table of girls and boys. Many numbers are equal by chance,
@@ -220,6 +262,8 @@ export function findAssumptions(
 	}
 
 	function withoutTotal(group: Group): Group[] {
+		// With a hidden number, any other could be the total, and most of those guesses are wrong.
+		if (group.hidden.length > 0) return [];
 		const isTotal = (ref: CellRef) =>
 			couldBeTotal(numberAt(group.source, ref), without(group, ref));
 		return group.numbers.filter(isTotal).map((ref) => without(group, ref));
@@ -229,15 +273,47 @@ export function findAssumptions(
 		value: number,
 		{ source, numbers, hidden, sum }: Pick<Group, 'source' | 'numbers' | 'hidden' | 'sum'>
 	): boolean {
-		const mostIn = (refs: CellRef[]) =>
-			add(
-				refs.map((ref) =>
-					Math.max(minimum - 1, mostHidden(cellAt(source, ref)?.value ?? '') ?? LIKELY_LIMIT)
-				)
-			);
 		if (numbers.length + hidden.length < 2) return false;
 		const left = add([value, -sum]);
-		return left === 0 ? hidden.length === 0 : left >= hidden.length && left <= mostIn(hidden);
+		return left === 0 ? hidden.length === 0 : couldHide(left, source, hidden);
+	}
+
+	/** Whether these hidden cells can hold this many people together. */
+	function couldHide(left: number, source: Source, hidden: CellRef[]): boolean {
+		const most = hidden.map((ref) =>
+			Math.max(minimum - 1, mostHidden(cellAt(source, ref)?.value ?? '') ?? MOST_HIDDEN)
+		);
+		return left >= hidden.length && left <= add(most);
+	}
+
+	function share(source: Source, hidden: CellRef[], left: number) {
+		const keys = hidden.map((ref) => keyOf(source, ref));
+		for (const key of keys) found.secret.add(key);
+		if (keys.length > 0) shares.push({ keys, left });
+	}
+
+	/** Works out the hidden numbers that add up everywhere, as far as that is possible. */
+	function hiddenValues(): Map<string, number> {
+		const values = new Map<string, number>();
+		const valueOf = (key: string) => found.values.get(key) ?? values.get(key);
+		let open = shares.toReversed();
+		while (open.length > 0) {
+			open = open
+				.map(({ keys, left }) => {
+					const unknown = keys.filter((key) => valueOf(key) === undefined);
+					const known = keys.filter((key) => valueOf(key) !== undefined);
+					return { keys: unknown, left: add([left, ...known.map((key) => -valueOf(key)!)]) };
+				})
+				.filter(({ keys }) => keys.length > 0);
+			// A number that is hidden by itself is clear. Others get a share of what is left over.
+			const next = open.find(({ keys }) => keys.length === 1) ?? open[0];
+			next?.keys.forEach((key, i) => {
+				const { left, keys } = next;
+				const part = Math.floor(left / keys.length) + (i < left % keys.length ? 1 : 0);
+				values.set(key, Math.max(1, part));
+			});
+		}
+		return values;
 	}
 
 	function assume(
@@ -251,12 +327,7 @@ export function findAssumptions(
 		for (const [cell, times] of total) sum.set(cell, (sum.get(cell) ?? 0) - times);
 		found.equations.push({ sum, value: 0, certain });
 		for (const ref of numbers) found.values.set(keyOf(source, ref), numberAt(source, ref));
-		const left = add([value, -group.sum]);
-		hidden.forEach((ref, i) => {
-			const share = Math.floor(left / hidden.length) + (i < left % hidden.length ? 1 : 0);
-			found.values.set(keyOf(source, ref), share);
-			found.secret.add(keyOf(source, ref));
-		});
+		share(source, hidden, add([value, -group.sum]));
 	}
 }
 
@@ -264,6 +335,8 @@ export function findAssumptions(
 interface Gap {
 	total: Place[];
 	parts: Place[];
+	/** Parts that the file hides itself. Then `others` includes them. */
+	hidden: Place[];
 	others: number;
 	/** Stands for them in the equations. */
 	rest: string;
@@ -292,16 +365,19 @@ function leftOut(source: Source, { rows, cols }: NamesOf): Gap[] {
 			})
 	);
 	return [...checks, ...single].flatMap(({ total, parts }) => {
-		const readings = [total, ...parts].map((ref) => readAt(source, ref));
+		const isHidden = (ref: CellRef) => readAt(source, ref).kind === 'withheld';
+		const plain = parts.filter((ref) => !isHidden(ref));
+		const readings = [total, ...plain].map((ref) => readAt(source, ref));
 		const isPlain = readings.every((r) => r.kind === 'number' && r.unit === null);
 		if (parts.length === 0 || !isPlain) return [];
-		const others = add([numberAt(source, total), ...parts.map((ref) => -numberAt(source, ref))]);
+		const others = add([numberAt(source, total), ...plain.map((ref) => -numberAt(source, ref))]);
 		if (others < 0) return [];
 		const isAcross = parts.every(({ row }) => row === total.row);
 		return [
 			{
 				total: [{ source, ref: total }],
-				parts: parts.map((ref) => ({ source, ref })),
+				parts: plain.map((ref) => ({ source, ref })),
+				hidden: parts.filter(isHidden).map((ref) => ({ source, ref })),
 				others,
 				// Two versions of a file can share the total and leave out different people.
 				rest: `${cellKey(source, total)}:${isAcross ? 'row' : 'column'}`,
@@ -325,6 +401,7 @@ function leftOutOf(split: Group, row: Group): Gap[] {
 		{
 			total: placesOf(split),
 			parts: placesOf(row),
+			hidden: [],
 			others,
 			rest,
 			names: row.names,
@@ -369,14 +446,15 @@ function sameTwice(source: Source): [Place, Place][] {
 			...(numbers.length === 2 ? [numbers.map(inCol)] : [])
 		];
 		return both.flatMap(([one, two]): [Place, Place][] => {
-			const isSame = one!.every((ref, i) => {
-				const [a, b] = [readAt(source, ref), readAt(source, two![i]!)];
-				return a.kind === 'number' && b.kind === 'number' && a.value === b.value;
-			});
-			if (!isSame || one!.length < 2) return [];
-			return one!.map((ref, i) => [
-				{ source, ref },
-				{ source, ref: two![i]! }
+			const isNumber = (ref: CellRef) => readAt(source, ref).kind === 'number';
+			const pairs = one!.map((ref, i): [CellRef, CellRef] => [ref, two![i]!]);
+			const isSame = pairs.every(([a, b]) => isSameCell(source, a, source, b));
+			if (!isSame || pairs.length < 2 || !pairs.some((pair) => pair.every(isNumber))) return [];
+			// If the file hides both, there is nothing to say that they are equal.
+			const known = pairs.filter((pair) => pair.some(isNumber));
+			return known.map(([a, b]) => [
+				{ source, ref: a },
+				{ source, ref: b }
 			]);
 		});
 	});

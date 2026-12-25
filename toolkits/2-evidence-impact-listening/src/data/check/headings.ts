@@ -57,7 +57,9 @@ function couldBeHeadings(rows: Cell[][], row: number): boolean {
 
 /** “Choir, tbc” and “11-17, 12 people” are data with a slip in it. “Group, 11-17, 65+” is not. */
 function standsForData(cells: Cell[]): boolean {
-	const ages = cells.filter(({ value }) => readAgeBand(value) !== null).length;
+	const bands = cells.filter(({ value }) => readAgeBand(value) !== null);
+	// Each age group is there once, so “Leeds, <5, <5, <5” is a row of hidden numbers.
+	const ages = new Set(bands.map(({ value }) => value.trim())).size;
 	return cells.slice(1).some(({ value }) => {
 		// “<5” is a hidden number, unless it stands in a row of age groups.
 		if (isYear({ value }) || (readAgeBand(value) !== null && ages > 2)) return false;

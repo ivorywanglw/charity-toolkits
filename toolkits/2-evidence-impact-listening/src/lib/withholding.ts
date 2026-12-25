@@ -16,6 +16,7 @@ import { add, heading, readAt, rowLabel, type CellRef, type Source } from './tab
 import {
 	areVersions,
 	isEqual,
+	isSameCell,
 	isSameMatch,
 	matchByContent,
 	matchByName,
@@ -85,7 +86,8 @@ function sumOf(facts: Facts, source: Source, cells: CellRef[]): Shown | null {
 		if (!place) return null;
 		const reading = readAt(place.source, place.ref);
 		const key = cellKey(place.source, place.ref);
-		if (reading.kind === 'number') facts.values.set(key, reading.value);
+		const known = reading.kind === 'number' ? reading : here;
+		if (known.kind === 'number') facts.values.set(key, known.value);
 		else if (!facts.values.has(key)) return null;
 		sum.set(key, 1);
 	}
@@ -246,16 +248,9 @@ function linked(
 		sources: all,
 		names: namesIn(matches),
 		resolve(source, ref) {
-			const now = readAt(source, ref);
 			for (const [older, match] of olderOf.get(source)!) {
 				const to = match.cell(ref);
-				if (!to) continue;
-				const then = readAt(older, to);
-				const isSame =
-					now.kind === 'number'
-						? then.kind === 'number' && then.value === now.value
-						: now.kind === 'withheld' && then.kind === 'withheld';
-				if (isSame) return { source: older, ref: to };
+				if (to && isSameCell(source, ref, older, to)) return { source: older, ref: to };
 			}
 			return { source, ref };
 		}
@@ -353,7 +348,7 @@ function decideIn(
 		[...named.values()],
 		view.names
 	);
-	for (const [cell, value] of values) facts.values.set(cell, value);
+	for (const [cell, value] of values) if (!facts.values.has(cell)) facts.values.set(cell, value);
 	// A breakdown also adds up to any figure with the same total, wherever that came from.
 	for (const [i, a] of whole.entries()) {
 		for (const b of whole.slice(i + 1)) {

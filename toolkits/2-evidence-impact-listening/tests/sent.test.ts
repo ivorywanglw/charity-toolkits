@@ -350,6 +350,95 @@ describe('a report after one that was sent', () => {
 	});
 });
 
+describe('a file that hides a number itself', () => {
+	/** Sends one report from the old file, and says what the next one withholds. */
+	function next(
+		old: Source,
+		first: Figure[],
+		put: 'beside' | 'instead',
+		now: Source,
+		...last: Figure[]
+	) {
+		const sent = send(project({ sources: [old] }), ...first);
+		const work =
+			put === 'beside'
+				? { ...sent, sources: [old, now] }
+				: { ...removeFile(sent, old.id), sources: [now] };
+		return [...decideWithheld({ ...work, figures: last }, last).keys()];
+	}
+
+	const some = (id: string, names: string, sourceId: string) => ({
+		...breakdown(id, 'B2', 'people', sourceId),
+		cells: names.split(' ').flatMap((name) => cells(name))
+	});
+
+	it('is matched with a newer version that gives the number', () => {
+		const old = source('Group,People\nA,<5\nB,51\nC,54\nD,63\nE,6\nTotal,177', 'old');
+		const now = source('Who,How many\nV,3\nY,63\nZ,6\nX,54\nW,51', 'new');
+		const first = [
+			some('All', 'B2 B3 B4 B5 B6', 'old'),
+			some('Total', 'B4 B6 B7', 'old'),
+			some('Most', 'B2 B3 B4 B6', 'old')
+		];
+		const last = some('Groups', 'B3 B6', 'new');
+		// 177 people less 54, 6 and these 114 leaves 3.
+		const groups = [{ label: 'W and Y', cells: last.cells }];
+		expect(next(old, first, 'instead', now, { ...last, groups })).toHaveLength(1);
+	});
+
+	it('is the same as the number beside it when the two columns are equal', () => {
+		const old = source('Group,People\nA,1\nB,8\nC,4\nD,38\nE,7\nTotal,58', 'old');
+		const now = source('Who,How many,Altogether\nY,38,38\nV,<5,1\nW,8,8\nZ,7,7\nX,4,4', 'new');
+		const first = [some('C', 'B4 B6 B7', 'old'), some('A', 'B2 B5 B6 B7', 'old')];
+		const groups = [
+			{ label: 'V, Y and Z', cells: some('', 'C2 C3 C5', 'new').cells },
+			{ label: 'W', cells: cells('C4') }
+		];
+		const last = [
+			total('D', 'B2', 'people', 'new'),
+			{ ...some('Groups', 'C2 C3 C4 C5', 'new'), groups },
+			{ ...some('Some', 'B2 B4 B5 B6', 'new'), kind: 'total' as const },
+			share('Share', 'D', 'Some')
+		];
+		// They are 46 people, less the 38 and the 7 that the first report showed.
+		expect(next(old, first, 'instead', now, ...last)).toContain('Groups:1:2+2:2+4:2');
+	});
+
+	it('is matched with a file that has only the people it leaves out', () => {
+		const old = source('Group,Men,Total\nA,<5,40\nB,3,25\nEveryone,6,65', 'old');
+		const now = source('Group,Women\nA,37\nB,22', 'new');
+		const first = [breakdown('All', 'C2:C4', 'people', 'old')];
+		const last = breakdown('Women', 'B2:B3', 'people', 'new');
+		// There are 40 people in A, and 37 of them are women.
+		expect(next(old, first, 'beside', now, last)).toContain('Women:1:1');
+	});
+
+	it('gives it away when another version has the rest of its row', () => {
+		const old = source('Group,Men,NB\nA,1,43\nB,61,40\nC,16,37\nEveryone,78,120', 'old');
+		const now = source('Group,Women,NB,All\nA,15,43,59\nB,0,40,101\nC,<5,37,56', 'new');
+		const first = [breakdown('Old', 'B4:C5', 'people', 'old')];
+		const last = breakdown('All', 'D4', 'people', 'new');
+		// 56 people less 16 men and 37 others leaves 3 women.
+		expect(next(old, first, 'instead', now, last)).toEqual(['All:3:3']);
+	});
+
+	it('expects a total to leave nobody else out', () => {
+		const text = 'Group,Men,All\nTotal,87,204\nA,<5,3\nB,0,113\nC,84,88';
+		const figures = [breakdown('Total', 'B2:C2'), breakdown('B', 'B4:C4')];
+		const withheld = decideWithheld(project({ sources: [source(text)], figures }), figures);
+		// 204 less 87 is 117, and 113 of those are in B. If A has none, the other 4 are in C.
+		expect(withheld.size).toBeGreaterThan(0);
+	});
+
+	it('has one value that fits every sum it is in', () => {
+		const table = source('Area,X,Y,Z\nB,148,0,194\nA,<5,<5,<5\nEveryone,151,4,198');
+		const split = source('A,People\nAdults,11', 's2');
+		const figures = [breakdown('X', 'B2'), breakdown('All', 'B4')];
+		const withheld = decideWithheld(project({ sources: [table, split], figures }), figures);
+		expect(withheld.size).toBeGreaterThan(0);
+	});
+});
+
 describe('totals under another name', () => {
 	const sheet = (text: string): Source => source(text);
 

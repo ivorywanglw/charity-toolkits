@@ -103,6 +103,17 @@ describe('leaks found by checking random tables with a separate solver', () => {
 	});
 });
 
+it('is not misled by a hidden number that could make any other one a total', () => {
+	const list = source('Group,People\nA,1\nB,6\nC,x', 'list');
+	const all = source('Measure,Number\nPeople supported,8\nSessions,777', 'all');
+	const figures = [
+		breakdown('Groups', 'B2:B4', 'people', 'list'),
+		total('All', 'B2', 'people', 'all')
+	];
+	// 8 less 6 leaves 2 for two groups that are not zero, so both would be 1.
+	expect(hidden([list, all], figures).length).toBeGreaterThan(2);
+});
+
 describe('any small group, found by trying every possibility', () => {
 	it('is never the only one that fits what the reports show', () => {
 		let seed = 11;

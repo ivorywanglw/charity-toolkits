@@ -1,5 +1,15 @@
 import { isTotalName, readTables } from '../data/check';
-import { add, columnCount, heading, range, readAt, type CellRef, type Source } from './table';
+import {
+	add,
+	columnCount,
+	heading,
+	range,
+	cellAt,
+	mostHidden,
+	readAt,
+	type CellRef,
+	type Source
+} from './table';
 
 /**
  * Finds the same cells in two versions of a file. Figures move by name only, because a person has
@@ -56,32 +66,65 @@ function matchLines(from: Source, to: Source, compare: Compare, last = false) {
 	return { rows, cols };
 }
 
-type Pairs = [number | null, number | null][];
+/** The numbers that a cell can stand for. Most stand for one, but “<5” is anything from 1 to 4. */
+interface Span {
+	from: number;
+	to: number;
+	isHidden?: boolean;
+}
+
+type Pairs = [Span | null, Span | null][];
 /** How different two lines of numbers are, or null if they cannot be the same line. */
 type Compare = (pairs: Pairs) => number | null;
 
+/** “*” or “x” may hide a number up to ten, the highest limit in common use. */
+export const MOST_HIDDEN = 10;
+
+function spanAt(source: Source, ref: CellRef): Span | null {
+	const reading = readAt(source, ref);
+	if (reading.kind === 'number') return { from: reading.value, to: reading.value };
+	if (reading.kind !== 'withheld') return null;
+	return { from: 1, to: mostHidden(cellAt(source, ref)!.value) ?? MOST_HIDDEN, isHidden: true };
+}
+
+/** How far apart two numbers are at least. One version of a file can hide what another one gives. */
+const gapOf = (x: Span, y: Span) => Math.max(0, x.from - y.to, y.from - x.to);
+
+const isSame = (x: Span | null, y: Span | null) =>
+	x === null || y === null ? x === y : gapOf(x, y) === 0;
+
+/** Whether two cells can hold the same number. */
+export const isSameCell = (a: Source, x: CellRef, b: Source, y: CellRef) => {
+	const [here, there] = [spanAt(a, x), spanAt(b, y)];
+	return here !== null && isSame(here, there);
+};
+
+/** Two hidden numbers are easily alike, so they do not show that two lines are the same. */
+const isEvidence = ([x, y]: Pairs[number]) => x !== null && !x.isHidden && !y?.isHidden;
+
 /** For a line that only has a new name. */
 export const isEqual: Compare = (pairs) =>
-	pairs.some(([x]) => x !== null) && pairs.every(([x, y]) => x === y) ? 0 : null;
+	pairs.some(isEvidence) && pairs.every(([x, y]) => isSame(x, y)) ? 0 : null;
 
 /** For a line that was corrected too: each number has to be within a quarter, or a few people. */
 const howFar: Compare = (pairs) => {
-	const both = pairs.map(([x, y]) => [x ?? 0, y ?? 0] as const);
-	const apart = both.map(([x, y]) => Math.abs(x - y));
-	const isNear = both.every(([x, y], i) => apart[i]! <= Math.max(4, Math.max(x, y) / 4));
+	const none: Span = { from: 0, to: 0 };
+	const both = pairs.map(([x, y]) => [x ?? none, y ?? none] as const);
+	const apart = both.map(([x, y]) => gapOf(x, y));
+	const isNear = both.every(([x, y], i) => apart[i]! <= Math.max(4, Math.max(x.from, y.from) / 4));
 	return isNear && pairs.some(([x]) => x !== null) ? apart.reduce((n, d) => n + d, 0) : null;
 };
 
 /** Pairs each number of the shorter list with the closest one that is left in the longer. */
-function closest(a: number[], b: number[]): Pairs {
+function closest(a: Span[], b: Span[]): Pairs {
 	const [few, many] = a.length <= b.length ? [a, [...b]] : [b, [...a]];
+	const width = ({ from, to }: Span) => to - from;
 	return few
-		.sort((x, y) => y - x)
+		.toSorted((x, y) => width(x) - width(y) || y.from - x.from)
 		.map((x) => {
-			const near = many.reduce(
-				(best, y, i) => (Math.abs(y - x) < Math.abs(many[best]! - x) ? i : best),
-				0
-			);
+			const isCloser = (y: Span, best: Span) =>
+				gapOf(x, y) - gapOf(x, best) || width(y) - width(best);
+			const near = many.reduce((best, y, i) => (isCloser(y, many[best]!) < 0 ? i : best), 0);
 			return [x, many.splice(near, 1)[0]!];
 		});
 }
@@ -110,7 +153,7 @@ export function areVersions(a: Source, b: Source, bothInUse: boolean): boolean {
 			const to = cell({ row, col });
 			if (value === null || !to) continue;
 			all += 1;
-			if (others.at(to.row, to.col) === value) equal += 1;
+			if (isSame(others.at(to.row, to.col), value)) equal += 1;
 		}
 	}
 	return equal > 1 && equal * (bothInUse ? 2 : 3) >= all;
@@ -136,27 +179,28 @@ const OTHERS = -1;
 interface Grid {
 	rows: number[];
 	cols: number[];
-	at(row: number, col: number): number | null;
+	at(row: number, col: number): Span | null;
 }
 
 /** The rows and columns that hold numbers. */
 function gridOf(source: Source): Grid {
 	const { tables } = readTables(source);
-	const at = (row: number, col: number) => {
-		const reading = readAt(source, { row, col });
-		return reading.kind === 'number' ? reading.value : null;
-	};
-	const others = new Map<number, number>();
+	const at = (row: number, col: number) => spanAt(source, { row, col });
+	const others = new Map<number, Span>();
 	for (const { rows, numbers, totalCols } of tables) {
 		const total = numbers.findLast((col) => isTotalName(heading(source, col)));
 		if (total === undefined) continue;
 		const covered = totalCols.get(total) ?? numbers.filter((col) => col < total);
 		for (const row of rows) {
-			const parts = covered.map((col) => at(row, col) ?? 0);
-			others.set(row, add([at(row, total) ?? 0, ...parts.map((part) => -part)]));
+			const all = at(row, total) ?? { from: 0, to: 0 };
+			const parts = covered.map((col) => at(row, col)).filter((part) => part !== null);
+			others.set(row, {
+				from: add([all.from, ...parts.map(({ to }) => -to)]),
+				to: add([all.to, ...parts.map(({ from }) => -from)])
+			});
 		}
 	}
-	const hasOthers = [...others.values()].some((number) => number > 0);
+	const hasOthers = [...others.values()].some(({ to }) => to > 0);
 	return {
 		rows: tables.flatMap((table) => table.rows),
 		cols: [...new Set(tables.flatMap((table) => table.numbers)), ...(hasOthers ? [OTHERS] : [])],
