@@ -2,7 +2,8 @@ import { isDate } from '../reviews/dates.js';
 
 /**
  * What we remember of the records that the charity exported, so that a later file can point back
- * to them. It never holds a document's words: a deleted document must not live on in here.
+ * to them. It holds nothing that comes from a document's words, not even a hash: a title is short
+ * enough to guess, and a deleted document must not live on in here.
  */
 export interface ExportLog {
 	/** The id of the "register" source, the same in every export. */
@@ -21,8 +22,8 @@ export interface ExportLogEntry {
 	/** A role. */
 	confirmedBy: string | null;
 	confirmedAt: string | null;
-	/** Of the content, to tell whether it has changed. Empty once withdrawn. */
-	hash: string;
+	/** Whether the charity's data has changed since, so that the next file needs a new version. */
+	changed: boolean;
 	outline: Outline;
 }
 
@@ -63,7 +64,7 @@ function parseOutline(value: unknown): Outline | null {
 
 function parseEntry(value: unknown): ExportLogEntry | null {
 	if (!isObject(value)) return null;
-	const { key, itemId, id, supersedes, state, confirmedBy, confirmedAt, hash } = value;
+	const { key, itemId, id, supersedes, state, confirmedBy, confirmedAt } = value;
 	const outline = parseOutline(value.outline);
 	const confirmed = isShort(confirmedBy) && isTime(confirmedAt);
 	if (
@@ -72,9 +73,7 @@ function parseEntry(value: unknown): ExportLogEntry | null {
 		!isShort(itemId) ||
 		!isId(id) ||
 		!(supersedes === null || isId(supersedes)) ||
-		!(state === 'confirmed' ? confirmed : state === 'proposed' || state === 'withdrawn') ||
-		typeof hash !== 'string' ||
-		hash.length > 20
+		!(state === 'confirmed' ? confirmed : state === 'proposed' || state === 'withdrawn')
 	)
 		return null;
 	return {
@@ -85,7 +84,7 @@ function parseEntry(value: unknown): ExportLogEntry | null {
 		state: state as ExportLogEntry['state'],
 		confirmedBy: confirmed ? confirmedBy : null,
 		confirmedAt: confirmed ? confirmedAt : null,
-		hash,
+		changed: value.changed !== false,
 		outline
 	};
 }

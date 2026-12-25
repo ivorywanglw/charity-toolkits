@@ -3,7 +3,7 @@
 	import { parseOrgId } from 'identifiers';
 	import { version } from '../../../package.json';
 	import { exampleCharity } from '#lib/charity/example.js';
-	import { buildExchange, canExport } from '#lib/charity/exchange.js';
+	import { buildExchange, canExport, factsIn, noteChanges } from '#lib/charity/exchange.js';
 	import { cleanItem } from '#lib/charity/clean.js';
 	import { parseCharityJson, toJson } from '#lib/charity/parse.js';
 	import { personalDataIn } from '#lib/charity/personal-data.js';
@@ -66,7 +66,9 @@
 			...cleaned.flatMap(({ item, notes }) => notes.map((note) => `“${item.title}”: ${note}`))
 		];
 		replaceAfterAsking('Replace what is here with the file?', 'Replace it', () => {
-			charity.replace({ ...result.data, items: cleaned.map(({ item }) => item) });
+			const data = { ...result.data, items: cleaned.map(({ item }) => item) };
+			const exportLog = noteChanges(data.exportLog, factsIn(result.data), factsIn(data));
+			charity.replace({ ...data, exportLog });
 			message = { text: 'The file has been restored.', bad: false, notes };
 		});
 	}

@@ -173,6 +173,11 @@ test('keeps no words of a removed document, and can still withdraw its records',
 	await page.getByRole('button', { name: 'Remove from the list' }).click();
 	await page.getByRole('button', { name: 'Yes, remove it and its history' }).click();
 	expect(await stored()).not.toContain('Grievance');
+	const log = await page.evaluate(
+		() => JSON.parse(localStorage.getItem('board-toolkit/1')!).exportLog.entries
+	);
+	expect(log.map((entry: { changed: boolean }) => entry.changed)).toEqual([true, true]);
+	expect(JSON.stringify(log)).not.toMatch(/hash|2026-06-01/);
 
 	await page.goto('/charity/');
 	const second = page.waitForEvent('download');
@@ -187,14 +192,34 @@ test('keeps no words of a removed document, and can still withdraw its records',
 	await expect(page.getByText('the next file withdraws its records')).toBeVisible();
 });
 
+test('removes the hashes that an earlier version stored, as soon as it opens', async ({ page }) => {
+	await loadExample(page);
+	await page.goto('/charity/');
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download the records' }).click();
+	await download;
+	const old = await page.evaluate(() => {
+		const data = JSON.parse(localStorage.getItem('board-toolkit/1')!);
+		for (const entry of data.exportLog.entries) entry.hash = '0123456789abcdef';
+		return JSON.stringify(data);
+	});
+	await saveCopy(page, old);
+	await page.goto('/about/');
+	const stored = () => page.evaluate(() => localStorage.getItem('board-toolkit/1'));
+	await expect.poll(stored).not.toContain('0123456789abcdef');
+	expect(JSON.parse((await stored())!).exportLog.entries).toHaveLength(
+		JSON.parse(old).exportLog.entries.length
+	);
+});
+
 /** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */
-async function saveBroken(page: Page, text: string) {
+async function saveCopy(page: Page, text: string) {
 	await page.goto('/licences.txt');
 	await page.evaluate((copy) => localStorage.setItem('board-toolkit/1', copy), text);
 }
 
 test('deletes everything, a copy that it could not read included', async ({ page }) => {
-	await saveBroken(page, '{"half a file');
+	await saveCopy(page, '{"half a file');
 	await page.goto('/charity/');
 	await page.getByRole('button', { name: 'Delete everything' }).click();
 	await page.getByRole('button', { name: 'Delete it' }).click();
@@ -205,7 +230,7 @@ test('deletes everything, a copy that it could not read included', async ({ page
 });
 
 test('keeps a saved copy that it cannot read', async ({ page }) => {
-	await saveBroken(page, '{"half a file');
+	await saveCopy(page, '{"half a file');
 	await page.goto('/charity/');
 	await expect(page.getByRole('alert')).toContainText('cannot be read');
 	await page.getByLabel('Name').fill('New name');
@@ -219,7 +244,7 @@ test('keeps a saved copy that it cannot read', async ({ page }) => {
 
 test('keeps both when a second copy cannot be read', async ({ page }) => {
 	for (const broken of ['{"first', '{"second']) {
-		await saveBroken(page, broken);
+		await saveCopy(page, broken);
 		await page.goto('/about/');
 		await expect(page.getByRole('alert')).toContainText('cannot be read');
 	}
