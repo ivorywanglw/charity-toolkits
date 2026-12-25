@@ -109,7 +109,7 @@
 	{/if}
 	{#if rows.length > 0}
 		<p class="notice warn no-print">
-			This list is only in this browser. Some browsers delete saved work after about a week without
+			This list is kept in this browser. Some browsers delete saved work after about a week without
 			a visit, so <a href="{resolve('/charity')}#your-copy">save a copy</a> before you leave.
 		</p>
 	{/if}

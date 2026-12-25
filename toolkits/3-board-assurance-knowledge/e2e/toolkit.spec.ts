@@ -110,6 +110,13 @@ test('says, as soon as a document is added, that the browser may delete it', asy
 	await expect(warning).toHaveCount(1);
 });
 
+test('says the same where the About page describes what happens to entries', async ({ page }) => {
+	await page.goto('/about/');
+	await expect(page.getByText('Some browsers delete saved work after about a week')).toBeVisible();
+	await page.getByRole('link', { name: 'save a copy' }).click();
+	await expect(page.getByRole('button', { name: 'Save a copy' })).toBeInViewport();
+});
+
 test('imports a spreadsheet and says what it changed', async ({ page }) => {
 	await page.goto('/reviews/');
 	const input = page.getByLabel('Import a spreadsheet (CSV)');
