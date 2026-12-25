@@ -573,19 +573,10 @@ for (const [colours, easier] of [
 			'/sources',
 			'/settings'
 		]) {
-			await page.setViewportSize({ width: 1440, height: 960 });
+			// The phone comes first: WebKit can keep the old page width after a window gets narrower.
+			await page.setViewportSize({ width: 375, height: 740 });
 			await page.goto(path, { waitUntil: 'networkidle' });
 			await expect(page.locator('html')).toHaveAttribute('data-theme', colours);
-			const { violations } = await new AxeBuilder({ page })
-				.options({ rules: { 'color-contrast-enhanced': { enabled: easier } } })
-				.analyze();
-			expect
-				.soft(
-					violations.map(({ id, nodes }) => [id, ...nodes.slice(0, 3).map((n) => n.html)]),
-					path
-				)
-				.toEqual([]);
-			await page.setViewportSize({ width: 375, height: 740 });
 			await expect(page.getByRole('link', { name: 'Place, Partnerships & Funding' })).toBeVisible();
 			// If the page scrolls sideways, this hides one part after another to name the one that causes it.
 			const wide = await page.evaluate(() => {
@@ -607,6 +598,17 @@ for (const [colours, easier] of [
 				return cause.outerHTML.slice(0, 300);
 			});
 			expect.soft(wide, path).toBeNull();
+
+			await page.setViewportSize({ width: 1440, height: 960 });
+			const { violations } = await new AxeBuilder({ page })
+				.options({ rules: { 'color-contrast-enhanced': { enabled: easier } } })
+				.analyze();
+			expect
+				.soft(
+					violations.map(({ id, nodes }) => [id, ...nodes.slice(0, 3).map((n) => n.html)]),
+					path
+				)
+				.toEqual([]);
 		}
 	});
 }
