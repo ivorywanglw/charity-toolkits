@@ -203,10 +203,24 @@ describe('cleanItem', () => {
 });
 
 describe('personalDataIn', () => {
-	it.each(['jo@example.org', '020 7946 0018', '+44 20 7946 0018', 'Mrs Example', 'Dr. Example'])(
-		'notices %s',
-		(text) => expect(personalDataIn(text)).not.toBeNull()
-	);
+	it.each([
+		'jo@example.org',
+		'020 7946 0018',
+		'+44 20 7946 0018',
+		'Mrs Example',
+		'Dr. Example',
+		'Prof Example',
+		'Mr Lead',
+		'CLLR Khan',
+		'REV Smith',
+		'MISS Jones',
+		'SIR John',
+		'MR EXAMPLE',
+		'DR JANE EXAMPLE',
+		'mr example',
+		'0044 7700 900123',
+		'07700.900.123'
+	])('notices %s', (text) => expect(personalDataIn(text)).not.toBeNull());
 
 	it.each([
 		'Treasurer',
@@ -214,7 +228,14 @@ describe('personalDataIn', () => {
 		'Agreed on 2026-12-01, over £1,000',
 		'Chair and MD',
 		'Trustees who miss three meetings are removed.',
-		'Risk register 2025-04-01 - 2026-03-31'
+		'Risk register 2025-04-01 - 2026-03-31',
+		'DR Plan',
+		'DR PLAN',
+		'DR policy',
+		'DR and backup policy',
+		'MS Teams policy',
+		'MS Office licences',
+		'MX Records'
 	])('accepts %s', (text) => expect(personalDataIn(text)).toBeNull());
 });
 
