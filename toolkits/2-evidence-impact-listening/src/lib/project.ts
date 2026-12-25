@@ -1,0 +1,169 @@
+import { FileProblem, decode, readCsv } from './csv';
+import { findInRows, type FileFinding } from './identifiers';
+import type { Figure } from './figures';
+import { guessHeadingRow, guessLabelCol, type Source } from './table';
+import { TEMPLATES, type Template } from './templates';
+
+export interface Answer {
+	/** Figures are written into the text as {label}. */
+	text: string;
+	/** Ids of figures shown under the text. */
+	figures: string[];
+}
+
+export interface Approval {
+	/** A role such as “Programme manager”. Never a name. */
+	role: string;
+	at: string;
+	/** Fingerprint of the report that was checked. A later change makes it out of date. */
+	digest: string;
+}
+
+export interface Project {
+	organisation: string;
+	name: string;
+	period: string;
+	/** Counts of people below this are withheld. Never lower than 5. */
+	minimum: number;
+	sources: Source[];
+	figures: Figure[];
+	/** Ids of the built-in or custom templates in use. */
+	reports: string[];
+	custom: Template[];
+	/** Shared answers, by topic, so the same point is written once. */
+	answers: Record<string, Answer>;
+	/** Answers for one funder only, by “template/question”. */
+	overrides: Record<string, Answer>;
+	approvals: Record<string, Approval>;
+}
+
+export const LOWEST_MINIMUM = 5;
+
+export function emptyProject(): Project {
+	return {
+		organisation: '',
+		name: '',
+		period: '',
+		minimum: LOWEST_MINIMUM,
+		sources: [],
+		figures: [],
+		reports: [],
+		custom: [],
+		answers: {},
+		overrides: {},
+		approvals: {}
+	};
+}
+
+export function templatesInUse(project: Pick<Project, 'reports' | 'custom'>): Template[] {
+	return [...TEMPLATES, ...project.custom].filter((t) => project.reports.includes(t.id));
+}
+
+export async function sha256(data: Uint8Array | string): Promise<string> {
+	const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+	const hash = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
+	return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export interface OpenedFile {
+	source: Source;
+	findings: FileFinding[];
+}
+
+export async function openCsv(name: string, bytes: Uint8Array): Promise<OpenedFile> {
+	const text = decode(bytes);
+	const rows = readCsv(text);
+	const headingRow = guessHeadingRow(rows);
+	const source: Source = {
+		id: crypto.randomUUID(),
+		name,
+		sha256: await sha256(bytes),
+		text,
+		rows,
+		headingRow,
+		labelCol: guessLabelCol(rows, headingRow)
+	};
+	return { source, findings: findInRows(rows, headingRow) };
+}
+
+const FORMAT = 'evidence-and-impact/1';
+
+/** The working file keeps the whole project, including withheld numbers, on the person's computer. */
+export function saveProject(project: Project): string {
+	const sources = project.sources.map(({ rows: _, ...source }) => source);
+	return JSON.stringify({ format: FORMAT, ...project, sources }, null, '\t');
+}
+
+export function loadProject(json: string): Project {
+	const wrong = new FileProblem('This is not a working file saved from this tool.');
+	let data: Record<string, unknown>;
+	try {
+		data = JSON.parse(json);
+	} catch {
+		throw wrong;
+	}
+	if (!isRecord(data) || data.format !== FORMAT) throw wrong;
+	const { format: _, ...rest } = data;
+	const project = { ...emptyProject(), ...rest } as Project;
+	try {
+		const sources = project.sources.map((source) => ({ ...source, rows: readCsv(source.text) }));
+		const loaded = {
+			...project,
+			sources,
+			minimum: Math.max(LOWEST_MINIMUM, Number(project.minimum) || 0)
+		};
+		assertComplete(loaded);
+		return loaded;
+	} catch {
+		throw new FileProblem('This working file is damaged, so it cannot be opened.');
+	}
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Checks the links between parts, because everything after this relies on them. */
+function assertComplete(project: Project) {
+	const ok = (condition: boolean) => {
+		if (!condition) throw new Error('damaged');
+	};
+	const isAnswer = (a: unknown) =>
+		isRecord(a) &&
+		typeof a.text === 'string' &&
+		Array.isArray(a.figures) &&
+		a.figures.every((id) => ids.has(id));
+	const ids = new Map(project.figures.map((figure) => [figure.id, figure]));
+	const sources = new Map(project.sources.map((source) => [source.id, source]));
+
+	for (const text of [project.organisation, project.name, project.period])
+		ok(typeof text === 'string');
+	for (const source of project.sources) {
+		ok([source.id, source.name, source.sha256].every((v) => typeof v === 'string'));
+		ok([source.headingRow, source.labelCol].every((n) => Number.isInteger(n) && n >= 0));
+	}
+	for (const figure of project.figures) {
+		ok(typeof figure.label === 'string');
+		if (figure.kind === 'share') {
+			ok(ids.get(figure.partId)?.kind === 'total' && ids.get(figure.wholeId)?.kind === 'total');
+		} else {
+			const source = sources.get(figure.sourceId);
+			ok((figure.kind === 'total' || figure.kind === 'breakdown') && source !== undefined);
+			ok(
+				figure.cells.length > 0 &&
+					figure.cells.every((c) => source!.rows[c.row]?.[c.col] !== undefined)
+			);
+		}
+	}
+	const templates = new Set([...TEMPLATES, ...project.custom].map((t) => t.id));
+	ok(project.reports.every((id) => templates.has(id)));
+	for (const template of project.custom) {
+		ok(typeof template.name === 'string');
+		ok(
+			template.questions.every((q) => typeof q.prompt === 'string' && typeof q.topic === 'string')
+		);
+	}
+	ok(isRecord(project.answers) && Object.values(project.answers).every(isAnswer));
+	ok(isRecord(project.overrides) && Object.values(project.overrides).every(isAnswer));
+	ok(isRecord(project.approvals));
+}
