@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] The number is optional. Without it, the export works as before and gives no number.
 - [x] A charity in England and Wales, Scotland or Northern Ireland can enter its number, and the page asks which register if the number does not say.
@@ -16,3 +16,4 @@
 
 - Split from shared/12. The coordinator chose an optional number on 25 December 2026, and the maintainer can change that.
 - The shared identifiers package checks and tidies the number. Do not copy the register code in Toolkit 1, which is AGPL. The checks on GitHub should also run when that package changes, as they do for Toolkit 3.
+- Delivered by [Pull request 42](https://github.com/ivorywanglw/charity-toolkits/pull/42).
