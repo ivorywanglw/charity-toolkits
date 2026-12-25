@@ -1,4 +1,5 @@
 <script lang="ts">
+	import art from 'toolkit-style/art/board.svg';
 	import { resolve } from '$app/paths';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import {
@@ -79,21 +80,26 @@
 </svelte:head>
 
 <div class="intro stack">
-	<h1>What must we do, and what can we decide?</h1>
-	<p class="lede">
-		Each topic sets the law beside good practice and your charity’s own rules, with the regulator’s
-		words behind every line.
-	</p>
-	<div class="field search">
-		<label for="search">What are you dealing with?</label>
-		<input
-			id="search"
-			type="search"
-			placeholder="pay a trustee"
-			autocomplete="off"
-			bind:value={query}
-			onfocus={loadSections}
-		/>
+	<div class="hero">
+		<div class="stack">
+			<h1>What must we do, and what can we decide?</h1>
+			<p class="lead">
+				Each topic sets the law beside good practice and your charity’s own rules, with the
+				regulator’s words behind every line.
+			</p>
+			<div class="field search">
+				<label for="search">What are you dealing with?</label>
+				<input
+					id="search"
+					type="search"
+					placeholder="pay a trustee"
+					autocomplete="off"
+					bind:value={query}
+					onfocus={loadSections}
+				/>
+			</div>
+		</div>
+		<img class="hero-art" src={art} alt="" width="360" height="260" />
 	</div>
 	{#if attention > 0}
 		<p class="notice warn">
@@ -224,9 +230,9 @@
 	}
 
 	.matrix {
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background: var(--surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.row {
@@ -245,7 +251,7 @@
 		z-index: 1;
 		border-top: 0;
 		border-bottom: 1px solid var(--line-strong);
-		border-radius: var(--radius) var(--radius) 0 0;
+		border-radius: var(--radius-card) var(--radius-card) 0 0;
 		background: var(--surface);
 		font-size: 0.9375rem;
 		line-height: 1.35;
@@ -287,7 +293,7 @@
 	}
 
 	.cell.charity {
-		border-radius: 0 0 var(--radius) 0;
+		border-radius: 0 0 var(--radius-card) 0;
 		background: color-mix(in srgb, var(--own-soft) 45%, var(--surface));
 	}
 
@@ -308,7 +314,7 @@
 	}
 
 	.hit-list a {
-		font-weight: 650;
+		font-weight: 600;
 	}
 
 	@media (max-width: 56rem) {

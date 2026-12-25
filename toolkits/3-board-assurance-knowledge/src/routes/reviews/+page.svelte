@@ -91,7 +91,7 @@
 
 <div class="stack intro">
 	<h1>Which of our own rules need a look?</h1>
-	<p class="lede">
+	<p class="lead">
 		Keep one list of the charity’s documents and decisions, and when each was last reviewed.
 	</p>
 	{#if rows.length > 0}
@@ -162,7 +162,7 @@
 {#if !charity.ready}
 	<p>Loading your list…</p>
 {:else if rows.length === 0}
-	<div class="panel stack empty">
+	<div class="card stack empty">
 		<h2>Nothing on the list yet</h2>
 		<p>
 			Start with the governing document, then the policy you are least sure about. Four or five
@@ -231,7 +231,7 @@
 	}
 
 	.file:focus-within {
-		outline: 3px solid #e8a100;
+		outline: 3px solid var(--accent);
 		outline-offset: 2px;
 	}
 
@@ -240,9 +240,9 @@
 	}
 
 	.register {
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
+		border-radius: var(--radius-card);
 		background: var(--surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.row {
@@ -270,7 +270,7 @@
 
 	.title {
 		font-size: 1.125rem;
-		font-weight: 650;
+		font-weight: 600;
 		line-height: 1.3;
 	}
 

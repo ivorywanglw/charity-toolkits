@@ -30,6 +30,6 @@ The [Charity Governance Code](https://charitygovernancecode.org/) is "All rights
 
 ## Packages
 
-The built site includes Svelte, SvelteKit and Papa Parse (MIT) and Atkinson Hyperlegible Next, the typeface (SIL Open Font License 1.1).
+The built site includes Svelte, SvelteKit, Papa Parse and Tabler Icons (MIT) and the typefaces Outfit and Libre Baskerville (SIL Open Font License 1.1, with the licence texts in `packages/toolkit-style/fonts/`).
 
 The tools used to build and test it are not part of the site. They are under the MIT, Apache-2.0, BSD-3-Clause, ISC and MPL-2.0 licences. `pnpm licenses list` shows each one.
