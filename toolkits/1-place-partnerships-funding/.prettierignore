@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+playwright-report/
+
+# Written by scripts, or copied from their output
+static/place/
+static/funding/**/*.json
+tests/fixtures/
