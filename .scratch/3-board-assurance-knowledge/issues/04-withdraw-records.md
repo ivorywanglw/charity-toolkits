@@ -12,4 +12,4 @@
 
 ## Comments
 
-- Pull request 4 may ship its own neutral wording first. This ticket then brings it into line with Toolkit 4.
+- [Pull request 4](https://github.com/ivorywanglw/charity-toolkits/pull/4) sends a withdrawn record with the neutral quotation "Removed from the register". This ticket drops that quotation and leaves the evidence empty.

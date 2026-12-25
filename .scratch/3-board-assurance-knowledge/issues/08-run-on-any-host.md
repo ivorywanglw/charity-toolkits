@@ -12,4 +12,4 @@
 
 ## Comments
 
-- Findings 5 and 12 of the code quality review.
+- Findings 5 and 12 of the code quality review. The licence notices are in [Pull request 4](https://github.com/ivorywanglw/charity-toolkits/pull/4), which also makes record ids work without HTTPS. Still open: a run of the built site over plain HTTP, and the security rules.
