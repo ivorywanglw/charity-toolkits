@@ -1,0 +1,2 @@
+# These files test encodings and line endings, so Git must not change them.
+*.csv -text
