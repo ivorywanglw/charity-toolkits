@@ -23,7 +23,7 @@
 
 	$effect(() => {
 		const chosen = feed;
-		const search = place.params.service ?? '';
+		const search = chosen?.searchParam ? (place.params.service ?? '') : '';
 		const page = wanted;
 		if (!chosen) return;
 		const controller = new AbortController();
@@ -107,7 +107,7 @@
 				{/each}
 			</select>
 		</label>
-		{#if feed}
+		{#if feed?.searchParam}
 			<label class="field">
 				Words to look for
 				<input bind:value={typed} maxlength="100" placeholder="e.g. lunch club" />
@@ -115,6 +115,9 @@
 			<button type="submit" class="secondary">Find</button>
 		{/if}
 	</form>
+	{#if feed && !feed.searchParam}
+		<p class="muted">This directory has no word search, so you can only page through it.</p>
+	{/if}
 	<p class="muted">
 		These {SERVICE_FEEDS.length} directories met the national standard on {day(FEEDS_CHECKED_ON)}. If your
 		area is not covered, there is no feed here. It does not mean there are no services.
@@ -129,8 +132,8 @@
 		{#if error}<p class="error">{error}</p>{/if}
 		{#if result && source}
 			<p>
-				{plural(result.totalItems, 'service')} in {source.name}{place.params.service && feed ? ` for “${place.params.service}”` : ''}.
-				Page {result.page} of {Math.max(1, result.totalPages)}.
+				{result.totalItems === null ? 'Services' : plural(result.totalItems, 'service')} in {source.name}{place.params.service && feed?.searchParam ? ` for “${place.params.service}”` : ''}.
+				Page {result.page}{result.totalPages === null ? '' : ` of ${Math.max(1, result.totalPages)}`}.
 				{#if leftOut.length}Left out of this page: {leftOut.join(', ')}.{/if}
 			</p>
 		{/if}
@@ -168,10 +171,10 @@
 				</li>
 			{/each}
 		</ul>
-		{#if feed && result.totalPages > 1}
+		{#if feed && (result.totalPages === null || result.totalPages > 1)}
 			<nav aria-label="Pages of services">
 				<button type="button" class="secondary" disabled={wanted <= 1} onclick={() => wanted--}>Previous</button>
-				<button type="button" class="secondary" disabled={wanted >= result.totalPages} onclick={() => wanted++}>Next</button>
+				<button type="button" class="secondary" disabled={result.totalPages !== null && wanted >= result.totalPages} onclick={() => wanted++}>Next</button>
 			</nav>
 		{/if}
 	{/if}

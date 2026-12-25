@@ -41,7 +41,7 @@ export async function loadServicePage(
 	const url = new URL(`${feed.baseUrl}/services`);
 	url.searchParams.set('page', String(query.page));
 	url.searchParams.set('per_page', String(PER_PAGE));
-	if (query.search) url.searchParams.set('search', query.search);
+	if (query.search && feed.searchParam) url.searchParams.set(feed.searchParam, query.search);
 	const list = await getJson(url, fetchFn);
 	if (!list || typeof list !== 'object' || !('contents' in list) || !Array.isArray(list.contents))
 		return readServicePage(list);

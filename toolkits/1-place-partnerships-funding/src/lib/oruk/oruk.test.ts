@@ -95,7 +95,7 @@ describe('readServicePage', () => {
 });
 
 describe('loadServicePage', () => {
-	const feed = { id: 'f', name: 'Feed', covers: '', baseUrl: 'https://feed.example/v3' };
+	const feed = { id: 'f', name: 'Feed', covers: '', baseUrl: 'https://feed.example/v3', searchParam: 'text' as const };
 	const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 	it('reads each service on its own when the list is short, and survives one failing', async () => {
@@ -108,8 +108,22 @@ describe('loadServicePage', () => {
 			if (url.endsWith('/services/s2')) return reply({}, 500);
 			return reply({ contents: [short, { ...short, id: 's2' }], total_pages: 1, total_items: 2 });
 		});
-		expect(asked[0]).toBe('https://feed.example/v3/services?page=1&per_page=20&search=lunch');
+		expect(asked[0]).toBe('https://feed.example/v3/services?page=1&per_page=20&text=lunch');
 		expect(page.services.map((s) => s.locations.length)).toEqual([1, 0]);
+	});
+	it('does not send a search to a feed that would ignore it', async () => {
+		let asked = '';
+		await loadServicePage({ ...feed, searchParam: null }, { search: 'lunch', page: 2 }, async (input) => {
+			asked = String(input);
+			return reply({ contents: [] });
+		});
+		expect(asked).toBe('https://feed.example/v3/services?page=2&per_page=20');
+	});
+	it('gives no total when the feed only links to the next page', async () => {
+		const page = await loadServicePage(feed, { search: '', page: 1 }, async () =>
+			reply({ contents: [full], total_items: 1, total_pages: 1, nextUrl: 'https://feed.example/next' })
+		);
+		expect([page.totalItems, page.totalPages]).toEqual([null, null]);
 	});
 	it('reports a feed that is down', async () => {
 		await expect(

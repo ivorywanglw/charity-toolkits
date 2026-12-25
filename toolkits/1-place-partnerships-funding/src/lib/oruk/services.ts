@@ -34,8 +34,9 @@ export type ServiceRecord = {
 export type ServicePage = {
 	services: ServiceRecord[];
 	page: number;
-	totalPages: number;
-	totalItems: number;
+	/** Null when the feed gives only a link to the next page. */
+	totalPages: number | null;
+	totalItems: number | null;
 	/** Records left out, and why. */
 	skipped: { noContact: number; closed: number; unreadable: number };
 };
@@ -192,11 +193,13 @@ export function readServicePage(raw: unknown): ServicePage {
 		const n = Number(value);
 		return value != null && Number.isInteger(n) && n >= 0 ? n : fallback;
 	};
+	// A feed with a next link counts this page as the whole list, so its totals mean nothing.
+	const linked = typeof envelope.nextUrl === 'string' && entries.length > 0;
 	return {
 		services,
 		page: whole(envelope.page_number, 1),
-		totalPages: whole(envelope.total_pages, 1),
-		totalItems: whole(envelope.total_items, entries.length),
+		totalPages: linked ? null : whole(envelope.total_pages, 1),
+		totalItems: linked ? null : whole(envelope.total_items, entries.length),
 		skipped
 	};
 }
