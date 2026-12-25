@@ -3,12 +3,14 @@
  * nothing is sent anywhere.
  *
  * The format says an exported record is never edited: a changed record gets a new id and names the
- * one it replaces. So each export remembers what it wrote, and reuses it when nothing changed.
+ * one it replaces. So each export remembers the id and a hash of what it wrote, and never the words.
+ *
+ * Known limit: a fact that has been removed is left out of the next file, with no withdrawn record.
+ * The format wants a quote on those too, and we do not keep the words of something deleted.
  */
 import { version } from '../../package.json';
 import { questions } from './questions';
-import { jobOf } from './software';
-import type { State } from './state';
+import type { ExportedRecord, State } from './state';
 import { functionLabel } from './tech-library';
 
 interface Party {
@@ -85,13 +87,16 @@ function party(name: string): Party {
 	return { name: name.trim() || 'Not named', org_id: null, post: null };
 }
 
-/** Subjects are labels such as tool:mailchimp, so they need to be short and plain. */
-function label(prefix: string, name: string): string {
+/**
+ * A short, plain subject such as tool:mailchimp-2f1c09ab. The end comes from the entry's id, so two
+ * entries with one name stay apart, and so do names with no Latin letters.
+ */
+function label(prefix: string, { id, name }: { id: string; name: string }): string {
 	const slug = name
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '');
-	return `${prefix}:${slug || 'unnamed'}`;
+	return `${prefix}:${slug || 'unnamed'}-${id.slice(0, 8)}`;
 }
 
 function drafts(state: State): { sources: Source[]; drafts: Draft[] } {
@@ -115,7 +120,7 @@ function drafts(state: State): { sources: Source[]; drafts: Draft[] } {
 					slot: `${supplier.id}/${key}/verdict`,
 					content: {
 						kind: 'statement',
-						subject: label('supplier', supplier.name),
+						subject: label('supplier', supplier),
 						attribute: `control.${key.replaceAll('-', '_')}`,
 						value: answer.verdict,
 						unit: null,
@@ -147,7 +152,8 @@ function drafts(state: State): { sources: Source[]; drafts: Draft[] } {
 	}
 
 	for (const tool of state.tools) {
-		const job = jobOf(tool);
+		// Only a job the charity chose. The library's guess is ours, not theirs.
+		const { job } = tool;
 		const facts: [attribute: string, value: string | number | null, unit: string | null][] = [
 			['tool.used_for', job && functionLabel(job), null],
 			['tool.annual_cost', tool.annualCost, 'GBP'],
@@ -163,7 +169,7 @@ function drafts(state: State): { sources: Source[]; drafts: Draft[] } {
 				slot: `${tool.id}/${attribute}`,
 				content: {
 					kind: 'statement',
-					subject: label('tool', tool.name),
+					subject: label('tool', tool),
 					attribute,
 					value: value!,
 					unit,
@@ -176,44 +182,54 @@ function drafts(state: State): { sources: Source[]; drafts: Draft[] } {
 	return { sources, drafts: result };
 }
 
-/** Compares two records on what they say, leaving out ids and when they were confirmed. */
-function sameRecord(a: ExchangeRecord, b: ExchangeRecord): boolean {
-	const said = (record: ExchangeRecord) =>
-		JSON.stringify({ ...record, id: null, supersedes: null, confirmed_at: null });
-	return said(a) === said(b);
+async function hash(value: unknown): Promise<string> {
+	const bytes = new TextEncoder().encode(JSON.stringify(value));
+	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 export interface Export {
 	file: ExchangeFile;
 	/** Store this as `state.exported` once the file has been handed to the person. */
-	exported: Record<string, ExchangeRecord>;
+	exported: Record<string, ExportedRecord>;
 }
 
 /**
- * @param role The role of the person who checked the records, or '' when nobody has. Records are
- * marked confirmed only when there is one.
+ * @param role The role of the person who checked the records, or '' when nobody has. New records
+ * are marked confirmed only when there is one. Unchanged records stay confirmed without it.
  */
-export function buildExchange(state: State, role: string, now: Date): Export {
+export async function buildExchange(state: State, role: string, now: Date): Promise<Export> {
 	const at = now.toISOString();
 	const checkedBy = role.trim() || null;
-	// parseState has checked the ids. Anything else that is odd will not match and is superseded.
-	const previous = state.exported as Record<string, ExchangeRecord | undefined>;
-	const exported: Record<string, ExchangeRecord> = {};
 	const { sources, drafts: found } = drafts(state);
+	// Start from the old list, so that a fact which goes and comes back still supersedes itself.
+	const exported = { ...state.exported };
+	const records: ExchangeRecord[] = [];
 
 	for (const { slot, content, evidence } of found) {
-		const old = previous[slot];
-		const record = {
-			id: crypto.randomUUID(),
-			state: checkedBy ? 'confirmed' : 'proposed',
-			confirmed_by: checkedBy,
-			confirmed_at: checkedBy && at,
+		const old = exported[slot];
+		const says = await hash({ content, evidence });
+		const reusable = old?.hash === says && (old.confirmedBy || !checkedBy);
+		const entry: ExportedRecord = reusable
+			? old
+			: {
+					id: crypto.randomUUID(),
+					hash: says,
+					supersedes: old?.id ?? null,
+					confirmedBy: checkedBy,
+					confirmedAt: checkedBy && at,
+				};
+		exported[slot] = entry;
+		records.push({
+			id: entry.id,
+			state: entry.confirmedBy ? 'confirmed' : 'proposed',
+			confirmed_by: entry.confirmedBy,
+			confirmed_at: entry.confirmedAt,
 			visibility: 'owner',
-			supersedes: old?.id ?? null,
+			supersedes: entry.supersedes,
 			evidence,
 			...content,
-		} as ExchangeRecord;
-		exported[slot] = old && sameRecord(old, record) ? old : record;
+		} as ExchangeRecord);
 	}
 
 	return {
@@ -223,7 +239,7 @@ export function buildExchange(state: State, role: string, now: Date): Export {
 			tool: { name: 'it-check-up', version },
 			owner: party(state.charity),
 			sources,
-			records: Object.values(exported),
+			records,
 		},
 		exported,
 	};

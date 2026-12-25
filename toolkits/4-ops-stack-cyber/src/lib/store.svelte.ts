@@ -12,8 +12,16 @@ class Store {
 
 	/** Reads saved data. Data we cannot read is left where it is and never overwritten. */
 	load(): void {
+		let saved: string | null;
 		try {
-			const saved = localStorage.getItem(KEY);
+			saved = localStorage.getItem(KEY);
+		} catch {
+			// The browser blocks storage altogether, so there is nothing to rescue.
+			this.problem = 'not-saving';
+			this.ready = true;
+			return;
+		}
+		try {
 			this.data = saved ? parseState(JSON.parse(saved)) : emptyState();
 			this.problem = null;
 		} catch {
@@ -50,7 +58,11 @@ class Store {
 	}
 
 	clear(): void {
-		localStorage.removeItem(KEY);
+		try {
+			localStorage.removeItem(KEY);
+		} catch {
+			// Nothing was saved. Saving the empty state below reports the problem again.
+		}
 		this.replace(emptyState());
 	}
 }

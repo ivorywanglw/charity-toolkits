@@ -3,7 +3,7 @@
 	import { download } from '#lib/download.ts';
 	import { buildExchange } from '#lib/exchange.ts';
 	import { plural } from '#lib/format.ts';
-	import { LIMITS, parseState, StateError } from '#lib/state.ts';
+	import { isEmpty, LIMITS, parseState, StateError } from '#lib/state.ts';
 	import { store } from '#lib/store.svelte.ts';
 
 	let message = $state('');
@@ -13,7 +13,13 @@
 	const counts = $derived(
 		`${plural(store.data.suppliers.length, 'supplier')} and ${plural(store.data.tools.length, 'tool')}`,
 	);
-	const empty = $derived(!store.data.suppliers.length && !store.data.tools.length);
+	const nothing = $derived(isEmpty(store.data) && store.problem !== 'unreadable');
+	const noRecords = $derived(!store.data.suppliers.length && !store.data.tools.length);
+	const replaceQuestion = $derived(
+		store.problem === 'unreadable'
+			? 'This browser has saved data that we could not read. Delete it and use this backup? To keep it, cancel and download it first.'
+			: `Replace what is here now (${counts}) with this backup?`,
+	);
 
 	function backUp() {
 		download(
@@ -30,7 +36,7 @@
 		if (!file) return;
 		try {
 			const state = parseState(JSON.parse(await file.text()));
-			if (empty || window.confirm(`Replace what is here now (${counts}) with this backup?`)) {
+			if (nothing || window.confirm(replaceQuestion)) {
 				store.replace(state);
 				message = `Restored. You now have ${counts}.`;
 			}
@@ -44,13 +50,16 @@
 	}
 
 	function clear() {
-		if (!window.confirm(`Delete ${counts} from this browser? You can’t undo this.`)) return;
+		if (
+			!window.confirm(`Delete everything saved in this browser (${counts})? You can’t undo this.`)
+		)
+			return;
 		store.clear();
 		message = 'Everything has been deleted from this browser.';
 	}
 
-	function exportRecords() {
-		const { file, exported } = buildExchange($state.snapshot(store.data), role, new Date());
+	async function exportRecords() {
+		const { file, exported } = await buildExchange($state.snapshot(store.data), role, new Date());
 		download(
 			`it-check-up-records-${today()}.json`,
 			JSON.stringify(file, null, 2),
@@ -79,7 +88,7 @@
 
 	<h2>Back up</h2>
 	<p>You have {counts} saved here.</p>
-	<button class="btn" onclick={backUp} disabled={empty}>Download a backup</button>
+	<button class="btn" onclick={backUp} disabled={isEmpty(store.data)}>Download a backup</button>
 
 	<h2>Restore a backup</h2>
 	<label for="restore">Backup file</label>
@@ -98,6 +107,10 @@
 		also use. It holds your verdicts, what suppliers agreed to do and your software list. It quotes the
 		replies you typed, so read them first and take out any names of people.
 	</p>
+	<p>
+		If you delete or clear something after an export, the next file leaves it out but does not say
+		it was withdrawn. Tell anyone who has the earlier file.
+	</p>
 	<label for="role">Your role, if you have checked these records (optional)</label>
 	<span class="hint" id="role-hint">
 		For example, Treasurer. Don’t enter your name. Without a role, records are marked as unchecked.
@@ -110,11 +123,11 @@
 		aria-describedby="role-hint"
 	/>
 	<p class="export">
-		<button class="btn quiet" onclick={exportRecords} disabled={empty}>Export records</button>
+		<button class="btn quiet" onclick={exportRecords} disabled={noRecords}>Export records</button>
 	</p>
 
 	<h2>Delete everything</h2>
-	<button class="btn danger" onclick={clear} disabled={empty}>
+	<button class="btn danger" onclick={clear} disabled={nothing}>
 		Delete my data from this browser
 	</button>
 {/if}

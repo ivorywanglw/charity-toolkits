@@ -7,7 +7,7 @@
 	import QuestionCard from '#lib/components/QuestionCard.svelte';
 	import { plural } from '#lib/format.ts';
 	import { firstQuestions, furtherQuestions } from '#lib/questions.ts';
-	import { isStarted } from '#lib/state.ts';
+	import { forget, isStarted } from '#lib/state.ts';
 	import { store } from '#lib/store.svelte.ts';
 	import { questionsEmail, summariseSupplier } from '#lib/summary.ts';
 
@@ -30,7 +30,7 @@
 	function remove() {
 		if (!supplier) return;
 		if (!window.confirm(`Delete ${supplier.name} and everything you recorded about them?`)) return;
-		store.data.suppliers = store.data.suppliers.filter((s) => s.id !== id);
+		forget(store.data, supplier.id);
 		goto(resolve('/check'));
 	}
 </script>

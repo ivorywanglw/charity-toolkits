@@ -48,14 +48,38 @@ export interface State {
 	charity: string;
 	suppliers: Supplier[];
 	tools: Tool[];
-	/** Records already written to an exchange file, so a later export can supersede them. */
-	exported: Record<string, { id: string }>;
+	/** What earlier exports wrote, by fact. See exchange.ts. */
+	exported: Record<string, ExportedRecord>;
 }
 
-export const LIMITS = { suppliers: 50, tools: 500, text: 5000, name: 200 };
+/** Enough to recognise a record again, without keeping a second copy of anyone's words. */
+export interface ExportedRecord {
+	id: string;
+	/** SHA-256 of what the record says. */
+	hash: string;
+	supersedes: string | null;
+	confirmedBy: string | null;
+	confirmedAt: string | null;
+}
+
+export const LIMITS = { suppliers: 50, tools: 500, text: 5000, name: 200, amount: 999_999_999 };
 
 export function emptyState(): State {
 	return { version: 1, charity: '', suppliers: [], tools: [], exported: {} };
+}
+
+/** True when there is nothing at all to back up or delete. */
+export function isEmpty(state: State): boolean {
+	return JSON.stringify(state) === JSON.stringify(emptyState());
+}
+
+/** Takes a supplier or tool off the list, with everything an earlier export noted about it. */
+export function forget(state: State, id: string): void {
+	state.suppliers = state.suppliers.filter((supplier) => supplier.id !== id);
+	state.tools = state.tools.filter((tool) => tool.id !== id);
+	state.exported = Object.fromEntries(
+		Object.entries(state.exported).filter(([slot]) => !slot.startsWith(`${id}/`)),
+	);
 }
 
 export function emptyAnswer(): Answer {
@@ -89,7 +113,7 @@ function text(value: unknown, max: number = LIMITS.text): string {
 }
 
 function amount(value: unknown): number | null {
-	return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+	return typeof value === 'number' && value >= 0 && value <= LIMITS.amount ? value : null;
 }
 
 function count(value: unknown): number | null {
@@ -103,8 +127,12 @@ function date(value: unknown): string {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function isUuid(value: unknown): value is string {
+	return typeof value === 'string' && UUID.test(value);
+}
+
 function id(value: unknown, seen: Set<string>): string {
-	const usable = typeof value === 'string' && UUID.test(value) && !seen.has(value);
+	const usable = isUuid(value) && !seen.has(value);
 	const result = usable ? value : crypto.randomUUID();
 	seen.add(result);
 	return result;
@@ -161,9 +189,21 @@ export function parseState(value: unknown): State {
 		exported: Object.fromEntries(
 			Object.entries(fields(raw.exported ?? {}, 'The export history')).flatMap(([slot, value]) => {
 				const record = fields(value, 'An exported record');
-				return typeof record.id === 'string' && UUID.test(record.id)
-					? [[slot, { ...record, id: record.id }]]
-					: [];
+				if (!isUuid(record.id)) return [];
+				const at = text(record.confirmedAt, 30);
+				const by = Number.isNaN(Date.parse(at)) ? '' : text(record.confirmedBy, LIMITS.name).trim();
+				return [
+					[
+						slot,
+						{
+							id: record.id,
+							hash: text(record.hash, 64),
+							supersedes: isUuid(record.supersedes) ? record.supersedes : null,
+							confirmedBy: by || null,
+							confirmedAt: by ? at : null,
+						},
+					],
+				];
 			}),
 		),
 	};
