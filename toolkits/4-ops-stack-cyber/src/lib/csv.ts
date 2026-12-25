@@ -85,7 +85,7 @@ const HEADINGS: Record<Field, string[]> = {
 };
 
 /** Wording about VAT, which says nothing about what a column holds. */
-const VAT = /\(?\b(ex|exc|excl|excluding|inc|incl|including|plus|\+)\.?\s*vat\b\)?/i;
+const VAT = /\(?(\b(ex|exc|excl|excluding|inc|incl|including|plus)\.?|\+)\s*vat\b\)?/i;
 const WITHOUT_VAT = /\b(ex|exc|excl|excluding|plus)\.?\s*vat\b|\+\s*vat\b/i;
 /** "Total", "Grand total:" or "Total cost", but not a product such as Total AV. */
 const TOTAL_ROW =
@@ -148,6 +148,8 @@ function parseCount(value: string): number | null {
 
 /** How many payments make a year. Null for wording we do not know, such as "every 3 years". */
 function paymentsPerYear(period: string): number | null {
+	// "12 month" is one payment a year and "3 year" is a third of one. Leave numbers to the person.
+	if (/\d/.test(period)) return null;
 	const word = lettersOnly(period);
 	if (/^(per|every|each)?(year|yr|annum)$|^(year|annual)ly$|^annual$|^pa$/.test(word)) return 1;
 	if (/^(per|every|each)?(month|mth)$|^monthly$|^pm$/.test(word)) return 12;
@@ -228,9 +230,16 @@ export function decodeCsv(bytes: ArrayBuffer): string {
 /** @param existing Names already on the charity's list, to warn about adding them twice. */
 export function readSoftwareCsv(content: string, existing: string[] = []): CsvResult {
 	// A line break at the end can make Papa Parse guess the wrong separator in a short file.
-	const { data } = Papa.parse<string[]>(content.replace(/^\uFEFF/, '').trimEnd(), {
+	const { data, errors } = Papa.parse<string[]>(content.replace(/^\uFEFF/, '').trimEnd(), {
 		skipEmptyLines: false,
 	});
+	// Papa Parse also reports guessing the separator, which is normal for a file with one column.
+	const badQuote = errors.find(({ type }) => type === 'Quotes');
+	if (badQuote) {
+		throw new CsvError(
+			`A quotation mark near row ${(badQuote.row ?? 0) + 1} is missing or out of place, so we cannot tell where the rows end. Fix it and try again.`,
+		);
+	}
 	if (!data.some((row) => row.some((value) => value.trim()))) {
 		throw new CsvError('That file is empty.');
 	}

@@ -49,6 +49,13 @@
 		return job ? functionLabel(job) : 'No job chosen';
 	}
 
+	const tooMany = `That would take your list over ${LIMITS.tools} tools.`;
+
+	/** A longer list could not be read back, so nothing may add to it past the limit. */
+	function fits(extra: number): boolean {
+		return store.data.tools.length + extra <= LIMITS.tools;
+	}
+
 	async function readFile(event: Event & { currentTarget: HTMLInputElement }) {
 		const input = event.currentTarget;
 		const file = input.files?.[0];
@@ -62,9 +69,9 @@
 				decodeCsv(await file.arrayBuffer()),
 				tools.map((tool) => tool.name),
 			);
-			if (tools.length + pending.tools.length > LIMITS.tools) {
+			if (!fits(pending.tools.length)) {
 				pending = null;
-				throw new CsvError(`That would take your list over ${LIMITS.tools} tools.`);
+				throw new CsvError(tooMany);
 			}
 		} catch (error) {
 			fileError =
@@ -77,7 +84,9 @@
 
 	function addPending() {
 		if (!pending) return;
-		store.data.tools.push(...pending.tools);
+		// The list may have grown since the file was read.
+		if (fits(pending.tools.length)) store.data.tools.push(...pending.tools);
+		else fileError = tooMany;
 		pending = null;
 	}
 
@@ -107,7 +116,7 @@
 		{#if odd.length}
 			<h2>Check these entries</h2>
 			<ul>
-				{#each odd as problem (problem)}<li>{problem}</li>{/each}
+				{#each odd as problem, index (index)}<li>{problem}</li>{/each}
 			</ul>
 		{/if}
 
@@ -243,11 +252,17 @@
 	{/if}
 
 	<h2>{tools.length ? 'Add another tool' : 'Add your first tool'}</h2>
-	<div class="card">
-		{#key tools.length}
-			<ToolForm onsave={(tool) => store.data.tools.push(tool)} />
-		{/key}
-	</div>
+	{#if fits(1)}
+		<div class="card">
+			{#key tools.length}
+				<ToolForm onsave={(tool) => store.data.tools.push(tool)} />
+			{/key}
+		</div>
+	{:else}
+		<p>
+			Your list has {LIMITS.tools} tools, which is the most it can hold. Delete one to add another.
+		</p>
+	{/if}
 
 	<h2>Or bring a spreadsheet</h2>
 	<p>

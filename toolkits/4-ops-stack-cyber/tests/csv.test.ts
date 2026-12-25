@@ -70,10 +70,12 @@ describe('readSoftwareCsv', () => {
 		expect(read('Software,Price\nZoom,10\n').warnings).toEqual([
 			'We read “Price” as the cost per year. If it is per month or per person, correct the costs.',
 		]);
-		expect(read('Software,Annual cost (ex VAT)\nZoom,10\n')).toEqual({
-			rows: [['Zoom', 10]],
-			warnings: ['These costs leave out VAT, so what you pay may be higher.'],
-		});
+		for (const heading of ['Annual cost (ex VAT)', 'Annual cost + VAT', 'Annual cost plus VAT']) {
+			expect(read(`Software,${heading}\nZoom,10\n`), heading).toEqual({
+				rows: [['Zoom', 10]],
+				warnings: ['These costs leave out VAT, so what you pay may be higher.'],
+			});
+		}
 	});
 
 	it('names the columns it did not use', () => {
@@ -107,10 +109,34 @@ describe('readSoftwareCsv', () => {
 		]);
 	});
 
+	it('tells apart names with no Latin letters', () => {
+		expect(read('Tool\n工具\n软件\n').warnings).toEqual([]);
+	});
+
 	it('points out a tool that is already on the list', () => {
 		const { warnings } = readSoftwareCsv('Tool\nZoom\nXero\n', ['ZOOM', 'Slack']);
 		expect(warnings).toEqual([
 			'Already on your list: Zoom. Adding them again counts their cost twice.',
+		]);
+	});
+
+	it('never multiplies a period that has a number in it', () => {
+		const periods = ['12 month', '3-month', '3 year', '1'];
+		const { rows, warnings } = read(
+			`Tool,Cost,Billing\n${periods.map((period, i) => `Tool ${i},240,${period}`).join('\n')}\n`,
+		);
+		expect(rows.map(([, cost]) => cost)).toEqual([null, null, null, null]);
+		expect(warnings).toHaveLength(4);
+	});
+
+	it('refuses a file with a quotation mark out of place', () => {
+		const file = 'Tool,Annual cost\nZoom,100\n"Xero,300\nSlack,200\n';
+		expect(() => readSoftwareCsv(file)).toThrow(/quotation mark near row 3/);
+		expect(() => readSoftwareCsv('Tool,Annual cost\n"Xero,300\nSlack,"£1,000"\n')).toThrow(
+			CsvError,
+		);
+		expect(read('Tool,Annual cost\n"Zoom, the ""old"" one",100\n').rows).toEqual([
+			['Zoom, the "old" one', 100],
 		]);
 	});
 

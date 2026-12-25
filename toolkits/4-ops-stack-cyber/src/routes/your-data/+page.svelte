@@ -58,14 +58,23 @@
 		message = 'Everything has been deleted from this browser.';
 	}
 
+	let exporting = $state(false);
+
 	async function exportRecords() {
-		const { file, exported } = await buildExchange($state.snapshot(store.data), role, new Date());
-		download(
-			`it-check-up-records-${today()}.json`,
-			JSON.stringify(file, null, 2),
-			'application/json',
-		);
-		store.data.exported = exported;
+		// A second click before the first file is ready would give the same facts two ids.
+		if (exporting) return;
+		exporting = true;
+		try {
+			const { file, exported } = await buildExchange($state.snapshot(store.data), role, new Date());
+			download(
+				`it-check-up-records-${today()}.json`,
+				JSON.stringify(file, null, 2),
+				'application/json',
+			);
+			store.data.exported = exported;
+		} finally {
+			exporting = false;
+		}
 	}
 </script>
 
@@ -123,7 +132,9 @@
 		aria-describedby="role-hint"
 	/>
 	<p class="export">
-		<button class="btn quiet" onclick={exportRecords} disabled={noRecords}>Export records</button>
+		<button class="btn quiet" onclick={exportRecords} disabled={noRecords || exporting}>
+			Export records
+		</button>
 	</p>
 
 	<h2>Delete everything</h2>

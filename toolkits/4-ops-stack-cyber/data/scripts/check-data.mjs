@@ -50,7 +50,7 @@ const isLink = (value) =>
 	/^https:\/\/[^\s?#]+/.test(value ?? '') && !/[?&](utm_|gclid|aff)/i.test(value);
 const figuresIn = (text) => text.replace(/,(?=\d{3})/g, '').match(/\d+(\.\d+)?/g) ?? [];
 /** The same rule as findTool in the app. */
-const normalise = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+const normalise = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 if (!isDay(today)) throw new Error(`--today must look like 2027-04-01, not ${today}`);
 

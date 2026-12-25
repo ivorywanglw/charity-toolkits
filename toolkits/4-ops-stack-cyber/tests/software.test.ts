@@ -53,6 +53,16 @@ describe('findOverlaps', () => {
 		expect(findOverlaps([tool('Zoom Pro'), tool('Zoom Workplace')])).toEqual([]);
 	});
 
+	it('remembers what a tool is normally for when the charity uses it for something else', () => {
+		const overlaps = findOverlaps([tool('Mailchimp', { job: 'crm' }), tool('Brevo')]);
+		expect(overlaps.find(({ job }) => job === 'newsletter')?.included[0]?.name).toBe('Mailchimp');
+	});
+
+	it('does not treat file storage as email', () => {
+		const jobs = findOverlaps([tool('Google Drive'), tool('Outlook')]).map(({ job }) => job);
+		expect(jobs).not.toContain('email');
+	});
+
 	it('names a product once when only another tool overlaps with it', () => {
 		const [overlap] = findOverlaps([tool('Zoom'), tool('Zoom'), tool('Microsoft 365')]);
 		expect(describeOverlap(overlap!)).toBe(
@@ -193,7 +203,20 @@ it('recognises old Windows and Office however they are typed', () => {
 				'Office 2010',
 				'Windows 11 - 10 licences',
 				'Windows Server 2022 (7 users)',
+				'Windows 11/10',
+				'Windows 7 (old laptops)',
+				'Laptops with Windows 7',
+				'Server 2012 R2',
+				'Microsoft Office (2010)',
 				'Winter 10 appeal',
+				'Affinity Publisher',
+				'Publisher licence for songs',
+				'WPS Office 2019',
+				'Office chairs 2021',
+				'SQL Server 2012',
+				'Norton 360 for Windows 10 users',
+				'Windows Pro, 10 licences',
+				'Windows, 7 PCs',
 				'Office 365',
 			].map((name) => [name, ended(name)]),
 		),
@@ -212,7 +235,20 @@ it('recognises old Windows and Office however they are typed', () => {
 		'Office 2010': 'office-2010',
 		'Windows 11 - 10 licences': undefined,
 		'Windows Server 2022 (7 users)': undefined,
+		'Windows 11/10': 'windows-10',
+		'Windows 7 (old laptops)': 'windows-7',
+		'Laptops with Windows 7': 'windows-7',
+		'Server 2012 R2': 'windows-server-2012',
+		'Microsoft Office (2010)': 'office-2010',
 		'Winter 10 appeal': undefined,
+		'Affinity Publisher': undefined,
+		'Publisher licence for songs': undefined,
+		'WPS Office 2019': undefined,
+		'Office chairs 2021': undefined,
+		'SQL Server 2012': undefined,
+		'Norton 360 for Windows 10 users': undefined,
+		'Windows Pro, 10 licences': undefined,
+		'Windows, 7 PCs': undefined,
 		'Office 365': undefined,
 	});
 });

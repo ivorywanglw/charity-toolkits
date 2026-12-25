@@ -87,9 +87,7 @@
 				"Microsoft 365 Business Standard",
 				"Microsoft 365 Business Premium",
 				"Outlook",
-				"Exchange Online",
-				"OneDrive",
-				"SharePoint Online"
+				"Exchange Online"
 			],
 			"job": "email",
 			"alsoIncludes": ["documents", "files", "video", "chat", "forms", "tasks", "ai"],
@@ -105,18 +103,62 @@
 			}
 		},
 		{
+			"id": "onedrive",
+			"name": "OneDrive",
+			"aliases": ["Microsoft OneDrive", "OneDrive for Business", "SharePoint", "SharePoint Online"],
+			"job": "files",
+			"alsoIncludes": ["documents"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for free Business Basic for up to 300 people, with Business Standard at £2.70 and Business Premium at £4.20 a person a month, paid yearly, before VAT. The free licences are for paid staff and unpaid leaders, not other volunteers.",
+				"url": "https://www.microsoft.com/en-gb/microsoft-365/business/nonprofit-plans-and-pricing",
+				"checked": "2026-10-13",
+				"uk": "named",
+				"notFor": ["government", "school", "health", "political", "member-body"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
 			"id": "google-workspace",
 			"name": "Google Workspace",
-			"aliases": [
-				"G Suite",
-				"Gmail",
-				"Google Workspace for Nonprofits",
-				"Google Drive",
-				"Google Docs",
-				"Google Meet"
-			],
+			"aliases": ["G Suite", "Gmail", "Google Workspace for Nonprofits"],
 			"job": "email",
 			"alsoIncludes": ["documents", "files", "video", "chat", "forms", "ai"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for Google Workspace for Nonprofits free of charge. New accounts start with room for 300 people. Paid editions are discounted.",
+				"url": "https://support.google.com/nonprofits/answer/2858465",
+				"checked": "2026-12-04",
+				"uk": "named",
+				"notFor": ["government", "health", "school"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "google-drive",
+			"name": "Google Drive",
+			"aliases": ["Google Docs", "Google Sheets"],
+			"job": "files",
+			"alsoIncludes": ["documents"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for Google Workspace for Nonprofits free of charge. New accounts start with room for 300 people. Paid editions are discounted.",
+				"url": "https://support.google.com/nonprofits/answer/2858465",
+				"checked": "2026-12-04",
+				"uk": "named",
+				"notFor": ["government", "health", "school"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "google-meet",
+			"name": "Google Meet",
+			"aliases": [],
+			"job": "video",
+			"alsoIncludes": [],
 			"charityOffer": {
 				"status": "confirmed",
 				"summary": "You may qualify for Google Workspace for Nonprofits free of charge. New accounts start with room for 300 people. Paid editions are discounted.",

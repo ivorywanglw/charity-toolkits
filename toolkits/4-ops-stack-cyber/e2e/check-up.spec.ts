@@ -1,14 +1,17 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import type { State } from '../src/lib/state';
 import { exampleState } from '../tests/example';
 
-async function withExampleData(page: Page) {
-	const saved = JSON.stringify(exampleState());
+async function withData(page: Page, state: State) {
+	const saved = JSON.stringify(state);
 	await page.addInitScript((value) => {
 		if (!localStorage.getItem('it-check-up')) localStorage.setItem('it-check-up', value);
 	}, saved);
 }
+
+const withExampleData = (page: Page) => withData(page, exampleState());
 
 test('checks a supplier from first visit to trustee summary', async ({ page }) => {
 	await page.goto('/');
@@ -210,6 +213,58 @@ test('refuses a mistyped year and says so', async ({ page }) => {
 	await page.getByRole('button', { name: 'Add tool' }).click();
 	await expect(page.getByText('with a year from 2000 to 2099')).toBeVisible();
 	await expect(page.getByLabel('Renews on')).toBeFocused();
+});
+
+test('shows two tools with the same mistake', async ({ page }) => {
+	const state = exampleState();
+	const zoom = { ...state.tools[0]!, name: 'Zoom', seatsPaid: 3, seatsUsed: 40 };
+	state.tools = [zoom, { ...zoom, id: '44444444-4444-4444-8444-444444444444' }];
+	await withData(page, state);
+	await page.goto('/software/');
+	await expect(page.getByText('Zoom: 40 seats in use but only 3 paid for.')).toHaveCount(2);
+});
+
+test('never saves more tools than it can read back', async ({ page }) => {
+	const state = exampleState();
+	const id = (n: number) => `55555555-5555-4555-8555-${String(n).padStart(12, '0')}`;
+	const list = (length: number) =>
+		Array.from({ length }, (_, n) => ({ ...state.tools[1]!, id: id(n), name: `Tool ${n}` }));
+	await withData(page, { ...state, tools: list(499) });
+	await page.goto('/software/');
+	await page.getByLabel('Software list (CSV)').setInputFiles({
+		name: 'software.csv',
+		mimeType: 'text/csv',
+		buffer: Buffer.from('Software\nOne more\n'),
+	});
+	await expect(page.getByRole('button', { name: 'Add 1 tool' })).toBeVisible();
+	await page.getByLabel('Tool', { exact: true }).fill('The last one');
+	await page.getByRole('button', { name: 'Add tool' }).click();
+	await expect(page.getByText('which is the most it can hold')).toBeVisible();
+	await page.getByRole('button', { name: 'Add 1 tool' }).click();
+	await expect(page.getByText('That would take your list over 500 tools.')).toBeVisible();
+
+	await page.reload();
+	await expect(page.getByText('500 tools, £0 a year.')).toBeVisible();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('can still email the further questions once the first six are answered', async ({ page }) => {
+	const state = exampleState();
+	const [supplier] = state.suppliers;
+	const answer = supplier!.answers.mfa!;
+	const first = [
+		'backups-restore',
+		'mfa',
+		'updates',
+		'supplier-access',
+		'incident-response',
+		'exit',
+	];
+	supplier!.answers = Object.fromEntries(first.map((key) => [key, answer]));
+	await withData(page, state);
+	await page.goto(`/check/supplier/?id=${supplier!.id}`);
+	await page.getByText('Email further questions to them').click();
+	await expect(page.getByLabel('Email to Larkspur IT (invented)')).toHaveValue(/14\. /);
 });
 
 test('ships the licence notices with the site', async ({ page, request }) => {

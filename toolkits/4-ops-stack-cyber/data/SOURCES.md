@@ -4,7 +4,7 @@ This folder holds two small lists that make a charity's own software list more u
 
 | File                  | What it holds                                                                     | What a charity gets from it                                              |
 | --------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `tech-library.json`   | 63 tools, the job each does, and what the seller's page says about charity prices | Two tools bought for one job, and discounts to ask for                   |
+| `tech-library.json`   | 66 tools, the job each does, and what the seller's page says about charity prices | Two tools bought for one job, and discounts to ask for                   |
 | `support-dates.json`  | 25 products and the day their maker stops security updates                        | Software that has to be replaced, which Cyber Essentials also asks about |
 | `offer-evidence.json` | The words read on each seller's page                                              | A way for a maintainer to recheck an offer. The app does not need it     |
 | `test-files/`         | 12 invented spending lists and the right answer for each                          | Nothing directly. They test the import                                   |
@@ -60,7 +60,7 @@ Every confirmed offer starts "You may qualify for", because only the seller deci
 
 ## Matching a product to a support date
 
-All of a product's `words` must appear in what the charity typed, and none of its `unlessWords`. A short version number must come straight after the name, so "Windows 11, 10 licences" is not Windows 10. "Win10" and "MSOffice2010" are understood. If several products match, the one with the most words wins. `src/lib/support-match.ts` does this for the app and for `scripts/check-data.mjs`.
+A product matches when its `words` are in what the charity typed, in order, with only edition words such as "Home and Business" between them, and none of its `unlessWords`. The name must also start the entry or follow a word such as "Microsoft" or "laptop", so "WPS Office 2019" and "Norton for Windows 10" do not match. A short version number after a comma counts as a quantity: "Windows Pro, 10 licences". "Win10", "MSOffice2010" and "Server 2012" are understood. If several products match, the one with the most words wins. `src/lib/support-match.ts` does this for the app and for `scripts/check-data.mjs`.
 
 The list covers few products, so the app says that no warning does not mean a tool is supported.
 

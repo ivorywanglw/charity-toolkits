@@ -25,7 +25,8 @@
 		furtherQuestions.filter((q) => !isStarted(supplier?.answers[q.key])),
 	);
 	const furtherStarted = $derived(furtherQuestions.length - furtherToAsk.length);
-	const inEmail = $derived([...toAsk, ...(includeFurther ? furtherToAsk : [])]);
+	const onlyFurther = $derived(!toAsk.length);
+	const inEmail = $derived([...toAsk, ...(includeFurther || onlyFurther ? furtherToAsk : [])]);
 
 	function remove() {
 		if (!supplier) return;
@@ -51,7 +52,7 @@
 
 	{#if inEmail.length}
 		<details class="card" open={toAsk.length === firstQuestions.length}>
-			<summary>Email the questions to them</summary>
+			<summary>Email {onlyFurther ? 'further' : 'the'} questions to them</summary>
 			<p>Copy this into an email from your own mailbox. Ask for a reply in writing.</p>
 			<CopyText
 				label="Email to {supplier.name}"
@@ -61,10 +62,12 @@
 					inEmail.map((q) => q.key),
 				)}
 			/>
-			<label class="check">
-				<input type="checkbox" bind:checked={includeFurther} />
-				Add the {furtherToAsk.length} further questions
-			</label>
+			{#if !onlyFurther && furtherToAsk.length}
+				<label class="check">
+					<input type="checkbox" bind:checked={includeFurther} />
+					Add {plural(furtherToAsk.length, 'further question')}
+				</label>
+			{/if}
 		</details>
 	{/if}
 

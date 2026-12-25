@@ -86,7 +86,7 @@ export function functionLabel(id: FunctionId): string {
 
 /** Ignores case, spaces and punctuation, so "Mail Chimp" and "mailchimp" match. */
 function normalise(name: string): string {
-	return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+	return name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 const byName = new Map(
