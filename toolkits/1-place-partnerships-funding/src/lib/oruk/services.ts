@@ -12,7 +12,7 @@ export type ServiceRecord = {
 	name: string;
 	organisation: string | null;
 	description: string;
-	status: 'active' | 'temporarily closed';
+	status: 'active' | 'temporarily closed' | 'closed';
 	/** A notice from the publisher, such as a pause in referrals. */
 	alert: string | null;
 	phone: string | null;
@@ -38,7 +38,7 @@ export type ServicePage = {
 	totalPages: number | null;
 	totalItems: number | null;
 	/** Records left out, and why. */
-	skipped: { noContact: number; closed: number; unreadable: number };
+	skipped: { noContact: number; unreadable: number };
 };
 
 type Json = Record<string, unknown>;
@@ -123,7 +123,7 @@ function locationOf(entry: Json): ServiceLocation | null {
 	return { lat, lng, label: label || 'Service location' };
 }
 
-type Read = ServiceRecord | 'no-contact' | 'closed' | 'unreadable';
+type Read = ServiceRecord | 'no-contact' | 'unreadable';
 
 export function readService(raw: unknown): Read {
 	if (!isObject(raw)) return 'unreadable';
@@ -131,13 +131,13 @@ export function readService(raw: unknown): Read {
 	const name = text(raw.name, 200);
 	if (!id || !name) return 'unreadable';
 	const status = text(raw.status, 40)?.toLowerCase() ?? 'active';
-	if (status === 'inactive' || status === 'defunct') return 'closed';
+	const closed = status === 'inactive' || status === 'defunct';
 	const organisation = isObject(raw.organization) ? raw.organization : {};
 	const places = objects(raw.service_at_locations);
 	const phone = phoneOf(raw.phones, ...places.map((p) => p.phones), organisation.phones);
 	const contactEmail = email(raw.email) ?? email(organisation.email);
 	const url = webUrl(raw.url) ?? webUrl(organisation.website);
-	if (!phone && !contactEmail && !url) return 'no-contact';
+	if (!closed && !phone && !contactEmail && !url) return 'no-contact';
 
 	const schedules = [...objects(raw.schedules), ...places.flatMap((p) => objects(p.schedules))];
 	const record: ServiceRecord = {
@@ -145,7 +145,7 @@ export function readService(raw: unknown): Read {
 		name,
 		organisation: text(organisation.name, 200),
 		description: text(raw.description, 900) ?? '',
-		status: status === 'temporarily closed' ? status : 'active',
+		status: closed ? 'closed' : status === 'temporarily closed' ? status : 'active',
 		alert: text(raw.alert, 300),
 		phone,
 		email: contactEmail,
@@ -182,11 +182,10 @@ export function readServicePage(raw: unknown): ServicePage {
 
 	const services: ServiceRecord[] = [];
 	const seen = new Set<string>();
-	const skipped = { noContact: 0, closed: 0, unreadable: 0 };
+	const skipped = { noContact: 0, unreadable: 0 };
 	for (const entry of entries) {
 		const read = readService(entry);
 		if (read === 'no-contact') skipped.noContact++;
-		else if (read === 'closed') skipped.closed++;
 		else if (read === 'unreadable') skipped.unreadable++;
 		// Some feeds list a service twice. The first one stands.
 		else if (!seen.has(read.id)) {

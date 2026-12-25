@@ -2,13 +2,12 @@
 	/** Reads Open Referral UK v3 directories, or a file someone already has. */
 	import { untrack } from 'svelte';
 	import { day, plural } from '#lib/format.js';
-	import { FEEDS_CHECKED_ON, SERVICE_FEEDS } from '#lib/oruk/feeds.js';
+	import { FEEDS_CHECKED_ON, reportLink, SERVICE_FEEDS } from '#lib/oruk/feeds.js';
 	import { freshness } from '#lib/oruk/freshness.js';
 	import { readServicePage, type ServicePage } from '#lib/oruk/services.js';
 	import { place } from '#lib/place/state.svelte.js';
 	import { serviceLayer, SERVICES_OWNER, sourceOfFeed, type ServiceSource } from './layer.js';
 
-	const PROBLEM = 'https://github.com/ivorywanglw/charity-toolkits/issues/new';
 	const MAX_FILE = 5_000_000;
 	const now = new Date();
 	const today = now.toISOString().slice(0, 10);
@@ -90,13 +89,10 @@
 		result
 			? [
 					result.skipped.noContact && `${result.skipped.noContact} with no phone, email or website`,
-					result.skipped.closed && `${result.skipped.closed} marked as closed`,
 					result.skipped.unreadable && `${result.skipped.unreadable} we could not read`
 				].filter(Boolean)
 			: []
 	);
-	const problemLink = (name: string) =>
-		`${PROBLEM}?${new URLSearchParams({ title: `Service record: ${name}`, body: `Directory: ${source?.name ?? ''}\nWhat is wrong with this record?\n` })}`;
 </script>
 
 <div class="services">
@@ -153,7 +149,7 @@
 						<span class="tag" class:accent={checked.level === 'recent'} class:warn={checked.level === 'old' || checked.level === 'unknown'}>
 							{checked.label}
 						</span>
-						{#if service.status !== 'active'}<span class="tag warn">Temporarily closed</span>{/if}
+						{#if service.status !== 'active'}<span class="tag warn">{service.status === 'closed' ? 'Closed' : 'Temporarily closed'}</span>{/if}
 					</p>
 					{#if service.alert}<p class="notice">{service.alert}</p>{/if}
 					{#if service.description}<p class="description">{service.description}</p>{/if}
@@ -163,13 +159,28 @@
 						{/each}
 					</dl>
 					{#if service.missing.length}<p class="muted">The directory does not say: {service.missing.join(', ')}.</p>{/if}
-					<p class="contact">
-						{#if service.phone}<a class="btn secondary" href="tel:{service.phone.replace(/[^\d+]/g, '')}">Call {service.phone}</a>{/if}
-						{#if service.email}<a class="btn secondary" href="mailto:{service.email}">Email</a>{/if}
-						{#if service.url}<a class="btn secondary" href={service.url} target="_blank" rel="noreferrer">Website</a>{/if}
-						<a class="problem" href={problemLink(service.name)} target="_blank" rel="noreferrer">
-							Report a problem<span class="sr-only"> with {service.name}</span>
-						</a>
+					{#if service.status === 'closed'}
+						<p>The directory marks this service as closed, so we show no way to contact it.</p>
+					{:else}
+						<p class="contact">
+							{#if service.phone}<a class="btn secondary" href="tel:{service.phone.replace(/[^\d+]/g, '')}">Call {service.phone}</a>{/if}
+							{#if service.email}<a class="btn secondary" href="mailto:{service.email}">Email</a>{/if}
+							{#if service.url}<a class="btn secondary" href={service.url} target="_blank" rel="noreferrer">Website</a>{/if}
+						</p>
+					{/if}
+					<p class="muted">
+						{#if feed}
+							{@const report = reportLink(feed, service)}
+							Listing published by {feed.publisher}.
+							{#if report}
+								<a href={report}>Report a problem<span class="sr-only"> with {service.name}</span></a>
+								in an email from you to them.
+							{:else}
+								It gives no address for reporting a problem. Tell the organisation that runs the service.
+							{/if}
+						{:else}
+							Listing from {source?.name}. The file does not say where to report a problem.
+						{/if}
 					</p>
 				</li>
 			{/each}
@@ -254,10 +265,6 @@
 		text-decoration: none;
 		font-size: var(--text-sm);
 		padding: 0.35rem 0.65rem;
-	}
-	.problem {
-		margin-left: auto;
-		font-size: var(--text-sm);
 	}
 	nav {
 		display: flex;

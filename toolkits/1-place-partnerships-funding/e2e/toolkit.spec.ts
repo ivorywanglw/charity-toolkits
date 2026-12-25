@@ -121,6 +121,13 @@ test('Services come from a public directory, say how old they are and leave out 
 	await expect(page.getByRole('heading', { name: 'Tuesday lunch club' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Call 01234 567890' })).toBeVisible();
 	await expect(page.getByText(/1 with no phone, email or website/)).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Report a problem with Tuesday lunch club' })).toHaveAttribute(
+		'href',
+		/^mailto:directory@shropshire\.gov\.uk\?/
+	);
+	const choir = page.getByRole('listitem').filter({ hasText: 'Friday choir' });
+	await expect(choir.getByText('Closed', { exact: true })).toBeVisible();
+	await expect(choir).toContainText('Listing published by Shropshire Council');
 	await page.reload();
 	await expect(page.getByRole('heading', { name: 'Tuesday lunch club' })).toBeVisible();
 });

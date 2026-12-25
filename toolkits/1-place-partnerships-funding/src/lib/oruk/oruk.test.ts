@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadServicePage } from '../server/service-feed.ts';
+import { reportLink, SERVICE_FEEDS } from './feeds.ts';
 import { freshness } from './freshness.ts';
 import { readService, readServicePage, type ServiceRecord } from './services.ts';
 
@@ -58,10 +59,11 @@ describe('readService', () => {
 		});
 	});
 
-	it('leaves out services nobody can contact and closed ones', () => {
+	it('leaves out services nobody can contact, and says which are closed', () => {
 		expect(readService({ id: 'a', name: 'Advice' })).toBe('no-contact');
 		expect(readService({ id: 'a', name: 'Advice', url: 'javascript:alert(1)' })).toBe('no-contact');
-		expect(readService({ ...full, status: 'defunct' })).toBe('closed');
+		for (const status of ['inactive', 'Defunct'])
+			expect(readService({ ...full, status })).toMatchObject({ name: 'Lunch club', status: 'closed' });
 	});
 
 	it('does not put an unknown location at 0,0', () => {
@@ -85,7 +87,7 @@ describe('readServicePage', () => {
 			page: 2,
 			totalPages: 3,
 			totalItems: 41,
-			skipped: { noContact: 1, closed: 0, unreadable: 1 }
+			skipped: { noContact: 1, unreadable: 1 }
 		});
 		expect(page.services).toHaveLength(1);
 	});
@@ -95,6 +97,20 @@ describe('readServicePage', () => {
 	});
 	it('refuses something that is not a service list', () => {
 		expect(() => readServicePage({ hello: 'world' })).toThrow(/Open Referral UK v3/);
+	});
+});
+
+describe('reportLink', () => {
+	const feed = SERVICE_FEEDS.find((f) => f.id === 'shropshire')!;
+	it('writes to the publisher of the data, with only what is wrong already named', () => {
+		const link = new URL(reportLink(feed, readService(full) as ServiceRecord)!);
+		expect(link.protocol + link.pathname).toBe('mailto:directory@shropshire.gov.uk');
+		expect(link.searchParams.get('subject')).toBe('Problem with a listing: Lunch club');
+		expect(link.searchParams.get('body')).toContain('Record: s1');
+		expect(link.href).not.toContain('+');
+	});
+	it('gives no link when the publisher names no contact', () => {
+		expect(reportLink({ ...feed, reportTo: null }, readService(full) as ServiceRecord)).toBeNull();
 	});
 });
 

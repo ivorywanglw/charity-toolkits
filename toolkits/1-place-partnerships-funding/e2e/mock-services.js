@@ -70,7 +70,7 @@ function answer(url, init) {
 	}
 	if (url.hostname === 'shropshire.openplace.directory')
 		return reply({
-			total_items: 2,
+			total_items: 3,
 			total_pages: 1,
 			page_number: 1,
 			contents: [
@@ -84,6 +84,7 @@ function answer(url, init) {
 					phones: [{ number: '01234 567890' }],
 					service_at_locations: [{ location: { name: 'Elm Hall', latitude: 52.7, longitude: -2.75 } }]
 				},
+				{ id: 'gone', name: 'Friday choir', status: 'inactive', organization: { name: 'Elm Street Centre' } },
 				{ id: 'silent', name: 'No contact details', status: 'active', service_at_locations: [] }
 			]
 		});
