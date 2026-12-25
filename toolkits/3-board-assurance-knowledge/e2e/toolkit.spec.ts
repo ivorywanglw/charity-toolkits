@@ -289,6 +289,7 @@ test('says whether the accounts need an examination or an audit', async ({ page 
 	await income.selectOption('£40,000 or less');
 	await expect(answer).toContainText('does not ask for an examination or an audit');
 	await expect(answer).toContainText('income over £25,000, and every CIO');
+	await expect(answer).toContainText('The guide still shows the old limits. Not for exempt');
 
 	await income.selectOption('Over £500,000, up to £1,500,000');
 	await expect(answer).toBeEmpty();
