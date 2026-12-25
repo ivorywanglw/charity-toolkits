@@ -140,7 +140,10 @@ describe('style helpers', () => {
 
 	it('keeps the plain colour of a line in a browser that cannot mix colours', () => {
 		expect(lineColor('#0f766e')).toContain('color-mix');
-		vi.stubGlobal('CSS', { supports: () => false });
+		vi.stubGlobal('CSS', {
+			// A browser says yes to any value with var(), because it cannot judge it yet.
+			supports: (_: string, value: string) => value.includes('var(')
+		});
 		expect(lineColor('#0f766e')).toBe('#0f766e');
 		vi.unstubAllGlobals();
 	});

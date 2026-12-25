@@ -33,9 +33,11 @@ export function categoryColors(
  * own white edge.
  */
 export function lineColor(color: string): string {
-	const mixed = `color-mix(in oklab, ${color}, white var(--line-lift, 0%))`;
-	// An older browser would drop the whole line. The server has no `CSS`.
-	return typeof CSS === 'undefined' || CSS.supports('color', mixed) ? mixed : color;
+	// An older browser would drop the whole line. The server has no `CSS`. The question leaves out
+	// var(), because a browser says yes to any value that contains it.
+	const canMix =
+		typeof CSS === 'undefined' || CSS.supports('color', 'color-mix(in oklab, red, white)');
+	return canMix ? `color-mix(in oklab, ${color}, white var(--line-lift, 0%))` : color;
 }
 
 /** Line thickness in pixels for a relationship weight (e.g. shared-trustee count). */
