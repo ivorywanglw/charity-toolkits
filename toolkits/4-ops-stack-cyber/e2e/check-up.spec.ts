@@ -88,12 +88,24 @@ test('walks through a suspicious message with the keyboard and saves nothing', a
 	await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 	await expect(page.getByLabel('Note for your manager')).toHaveValue(/sent a scam message/);
 
-	await page.getByRole('button', { name: 'Back to the last question' }).click();
-	await page.getByRole('button', { name: /they confirmed they sent it/ }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toContainText('No warning signs found');
+	await page.getByRole('button', { name: /^Change: Have you asked/ }).press('Enter');
+	await page.getByRole('button', { name: /they confirmed it$/ }).press('Enter');
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('The sender confirmed it');
+	await expect(page.getByText('You were not expecting it.')).toBeVisible();
+	await expect(page.getByLabel('Note for your manager')).toHaveValue(/needs a second person/);
 	expect(await page.evaluate(() => localStorage.getItem('it-check-up') ?? '')).not.toContain(
 		'money',
 	);
+});
+
+test('a double-click does not answer the next question', async ({ page }) => {
+	await page.goto('/scam/');
+	const option = page.getByRole('button', { name: 'Open a link, attachment or QR code' });
+	await option.dblclick({ delay: 20 });
+	await expect(page.getByText('Question 2 of 6')).toBeVisible();
+	await page.waitForTimeout(800);
+	await page.getByRole('button', { name: 'Yes', exact: true }).click();
+	await expect(page.getByText('Question 3 of 6')).toBeVisible();
 });
 
 test('backs up, deletes and restores', async ({ page }) => {

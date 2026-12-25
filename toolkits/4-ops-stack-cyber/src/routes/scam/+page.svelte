@@ -1,32 +1,42 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import CopyText from '#lib/components/CopyText.svelte';
-	import { decide, handover, steps, type Answers, type StepId } from '#lib/scam.ts';
+	import { chosenLabel, decide, handover, steps, type Answers, type StepId } from '#lib/scam.ts';
 
 	// Kept in memory only: closing or reloading the page forgets the answers.
 	let answers = $state<Partial<Answers>>({});
 	let position = $state(0);
+	let shownAt = -Infinity;
 	let heading = $state<HTMLHeadingElement>();
 
 	const step = $derived(steps[position]);
-	const complete = $derived(step ? null : (answers as Answers));
+	const allAnswered = $derived(steps.every(({ id }) => answers[id]));
+	const complete = $derived(!step && allAnswered ? (answers as Answers) : null);
 	const advice = $derived(complete && decide(complete));
 
 	const verdicts = {
 		stop: { title: 'Stop. Treat this as a scam.', tone: 'concern' },
 		check: { title: 'Don’t act on it yet. Check first.', tone: 'unsure' },
-		clear: { title: 'No warning signs found, but stay careful.', tone: 'good' },
+		confirmed: { title: 'The sender confirmed it. Take care before you act.', tone: 'unsure' },
+		clear: { title: 'No warning signs found, but stay careful.', tone: '' },
 	} as const;
 
 	async function go(to: number) {
 		position = to;
+		shownAt = performance.now();
 		await tick();
 		heading?.focus();
 	}
 
-	function choose(id: StepId, value: string) {
+	/** Long enough to swallow a double-click, which would otherwise answer the next question too. */
+	const IGNORE_CLICKS_MS = 700;
+
+	function choose(event: MouseEvent, id: StepId, value: string) {
+		// Keyboards and screen readers send clicks with a detail of 0, and focus has moved by then.
+		if (event.detail > 0 && performance.now() - shownAt < IGNORE_CLICKS_MS) return;
 		answers = { ...answers, [id]: value };
-		go(position + 1);
+		// Someone changing one answer goes straight back to the result.
+		go(allAnswered ? steps.length : position + 1);
 	}
 
 	function restart() {
@@ -58,7 +68,7 @@
 		<p class="muted">{step.hint}</p>
 		<div class="options">
 			{#each step.options as { value, label } (value)}
-				<button class="option" onclick={() => choose(step.id, value)}>{label}</button>
+				<button class="option" onclick={(event) => choose(event, step.id, value)}>{label}</button>
 			{/each}
 		</div>
 	</section>
@@ -76,7 +86,7 @@
 	<h2>What to do now</h2>
 	{#if advice.outcome === 'stop'}
 		<ol>
-			<li>Don’t reply, click, open or pay.</li>
+			<li>Don’t reply, click, open, install or pay. If it is a call, hang up.</li>
 			<li>Tell your manager or treasurer. Others may have had the same message.</li>
 			<li>
 				Report it. Forward emails to <a href="mailto:report@phishing.gov.uk">
@@ -95,17 +105,59 @@
 			<li>Before money or personal details go anywhere, ask a second person to agree.</li>
 			<li>If you can’t reach them, wait. A genuine sender will understand.</li>
 		</ol>
+	{:else if advice.outcome === 'confirmed'}
+		<ol>
+			<li>
+				Make sure the number you called came from your own records or their official website. If it
+				came from the message, treat this as not checked.
+			</li>
+			{#if complete.asks === 'money'}
+				<li>On that call, have them read out the bank details and the amount. Both must match.</li>
+			{:else if complete.asks === 'people'}
+				<li>Send only the details they need, in the way your charity normally shares them.</li>
+			{:else if complete.asks === 'remote'}
+				<li>Give access only during a call that you made, and watch what they do.</li>
+			{/if}
+			<li>Show a second person the points above, and act only if they agree.</li>
+		</ol>
 	{:else}
-		<p>
-			These questions can’t prove a message is genuine. If something still feels wrong, call the
-			sender.
-		</p>
-		{#if complete.asks === 'money'}
-			<p>Follow your charity’s usual payment approval, with a second person agreeing.</p>
-		{:else if complete.asks === 'people'}
-			<p>Send only the details they need, in the way your charity normally shares them.</p>
-		{/if}
+		<ul>
+			{#if complete.asks === 'open'}
+				<li>
+					Don’t sign in from the link. If it leads to a sign-in page, close it and go to the site
+					the way you normally do.
+				</li>
+			{:else if complete.asks === 'ring'}
+				<li>Don’t ring the number in the message. Use one from your own records.</li>
+			{:else if complete.asks === 'reply'}
+				<li>Don’t reply with passwords, bank details or anything about other people.</li>
+			{/if}
+			<li>
+				These questions can’t prove a message is genuine. Sender names and numbers can be faked, and
+				real mailboxes get broken into. If something still feels wrong, call the sender.
+			</li>
+			<li>If it later asks for money, a password or personal details, check it again.</li>
+		</ul>
 	{/if}
+
+	<h2>Your answers</h2>
+	<dl class="answers">
+		{#each steps as answered, index (answered.id)}
+			<div>
+				<dt>{answered.question}</dt>
+				<dd>
+					{chosenLabel(answered, complete)}
+					<button
+						class="link-button"
+						aria-label="Change: {answered.question}"
+						onclick={() => go(index)}
+					>
+						Change
+					</button>
+				</dd>
+			</div>
+		{/each}
+	</dl>
 
 	{#if advice.outcome !== 'clear'}
 		<h2>Pass it on</h2>
@@ -114,9 +166,6 @@
 	{/if}
 	<div class="row again">
 		<button class="btn quiet" onclick={restart}>Check another message</button>
-		<button class="link-button" onclick={() => go(steps.length - 1)}>
-			Back to the last question
-		</button>
 	</div>
 {/if}
 
@@ -130,6 +179,10 @@
 		</li>
 		<li>
 			<strong>Gave a password:</strong> change it everywhere you use it, and turn on two-step verification.
+		</li>
+		<li>
+			<strong>Let someone control your computer:</strong> disconnect it from the internet and turn it
+			off. Then tell whoever looks after your IT, and your bank if you use it for banking.
 		</li>
 		<li>
 			<strong>Clicked a link or opened a file:</strong> tell whoever looks after your IT, and run a full
@@ -212,13 +265,24 @@
 		border-color: var(--unsure);
 		background: var(--unsure-bg);
 	}
-	.verdict.good {
-		border-color: var(--good);
-		background: var(--good-bg);
-	}
 	li {
 		margin-bottom: 8px;
 		max-width: 68ch;
+	}
+	.answers div {
+		padding: 10px 0;
+		border-top: 1px solid var(--line);
+	}
+	.answers dt {
+		color: var(--muted);
+	}
+	.answers dd {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 16px;
+		align-items: baseline;
+		justify-content: space-between;
+		margin: 0;
 	}
 	.again {
 		margin-top: 28px;
