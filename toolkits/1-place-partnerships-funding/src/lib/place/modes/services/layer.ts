@@ -15,7 +15,7 @@ export const sourceOfFeed = (feed: ServiceFeed, readOn: string): ServiceSource =
 });
 
 export function serviceLayer(services: ServiceRecord[], source: ServiceSource): PointLayer | null {
-	const points = services.flatMap((service) =>
+	const points = services.filter((s) => s.status !== 'closed').flatMap((service) =>
 		service.locations.map((location, i) => ({
 			id: `${service.id}:${i}`,
 			lat: location.lat,

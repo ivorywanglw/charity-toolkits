@@ -183,6 +183,8 @@ test('keeps no words of a removed document, and can still withdraw its records',
 		'withdrawn'
 	]);
 	expect(JSON.stringify(file)).not.toContain('Grievance');
+	expect(file.records.every((record: { evidence: [] }) => record.evidence.length === 0)).toBe(true);
+	await expect(page.getByText('the next file withdraws its records')).toBeVisible();
 });
 
 /** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */
@@ -289,6 +291,7 @@ test('says whether the accounts need an examination or an audit', async ({ page 
 	await income.selectOption('£40,000 or less');
 	await expect(answer).toContainText('does not ask for an examination or an audit');
 	await expect(answer).toContainText('income over £25,000, and every CIO');
+	await expect(answer).toContainText('The guide still shows the old limits. Not for exempt');
 
 	await income.selectOption('Over £500,000, up to £1,500,000');
 	await expect(answer).toBeEmpty();

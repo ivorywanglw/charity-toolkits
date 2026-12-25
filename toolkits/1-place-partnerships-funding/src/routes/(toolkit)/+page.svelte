@@ -3,7 +3,7 @@
 	import FundingTogether from '#lib/collaborate/FundingTogether.svelte';
 	import AwardSearch from '#lib/funding/AwardSearch.svelte';
 	import Board from '#lib/funding/Board.svelte';
-	import { matchProgrammes, type MatchCategory, type ProgrammeMatch } from '#lib/funding/matching.js';
+	import { matchProgrammes, strictestAnswer, type MatchCategory, type ProgrammeMatch } from '#lib/funding/matching.js';
 	import { funderFacts, type FunderFacts } from '#lib/place/real/funders.js';
 	import { peerAwards, type PeerAwards } from '#lib/funding/peer-awards.js';
 	import PeerFunders from '#lib/funding/PeerFunders.svelte';
@@ -81,6 +81,7 @@
 	const groups = $derived(
 		GROUPS.map((g) => ({ ...g, matches: outcome.matches.filter((m) => m.category === g.id) }))
 	);
+	const strictest = $derived(strictestAnswer(outcome.matches));
 	const stale = $derived(outcome.matches.filter((m) => m.currentStatus === 'needs-review'));
 	const lastRead = $derived(
 		stale.map((m) => m.programme.reviewedAt).sort().at(-1) ?? ''
@@ -127,6 +128,12 @@
 					{plural(outcome.matches.length, 'programme')} in our list:
 					{#each groups as group, i (group.id)}
 						{i ? ', ' : ''}<strong>{group.matches.length}</strong> {group.title.toLowerCase()}{/each}.
+					{#if strictest}
+						The answer that removes the most is “{strictest.answer}”: {strictest.removed}.
+						{strictest.alone
+							? `Nothing else rules out ${strictest.alone} of them.`
+							: 'Something else rules out each of them too.'}
+					{/if}
 				</p>
 				{#if stale.length}
 					<p class="notice">
