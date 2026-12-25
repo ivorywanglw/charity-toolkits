@@ -1,6 +1,6 @@
 # Toolkit 2: Evidence, Impact & Listening
 
-> **Do not use this with real data yet.** We are still finding ways to work out small numbers that a report withholds. This notice stays until two independent reviewers find none. See [ticket 11](../../.scratch/2-evidence-impact-listening/issues/11-same-people-in-two-files.md).
+> **A person has to read each report before it is sent.** This page hides and rounds small numbers of people. That lowers the risk of identifying someone and does not remove it. [Small numbers](#small-numbers) lists the cases we know of in which a reader can still work out a small group. No charity has tried the page with its own data yet.
 
 A web page that turns the totals a charity already keeps into reports for several funders. Write an answer once, use it in every report that asks the same thing, and trace every figure back to the spreadsheet cell it came from.
 

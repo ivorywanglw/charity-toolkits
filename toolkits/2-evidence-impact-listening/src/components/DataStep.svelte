@@ -103,9 +103,10 @@
 	{/if}
 </div>
 
-<p class="notice bad">
-	<strong>Do not use this with real data yet.</strong> We are still testing how well it hides small numbers
-	of people. You can try it with the example or with invented totals.
+<p class="notice">
+	<strong>Hiding small numbers has limits.</strong> This page hides and rounds small numbers of people,
+	but a reader can sometimes still work one out. Step 4 lists the cases we know of. Read them before you
+	send a report.
 </p>
 
 <label

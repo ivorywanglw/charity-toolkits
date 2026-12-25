@@ -4,7 +4,7 @@
 
 **Blocked by:** 15
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] When the page chooses what else to withhold, it treats none like 1 to 4. A number that the file hides counts the same way.
 - [x] One constant, `HIDE_BESIDE_NONE`, turns it off.
@@ -14,6 +14,7 @@
 - [x] The same holds for a second report that splits up one row of the first, when its heading names that row.
 - [x] Which number is chosen as the second one does not give away a small group in any table of three rows up to 40 with its total.
 - [ ] Both reviewers find no way to work out a small group. Then the notice against real data can come down, with ticket 11.
+- [x] In place of that, the maintainer accepts the limits that the README describes, and the notice comes down (25 December 2026).
 
 ## Comments
 
