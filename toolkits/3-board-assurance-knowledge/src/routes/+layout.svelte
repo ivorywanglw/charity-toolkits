@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import mark from 'toolkit-style/icons/scale.svg';
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { charity } from '#lib/charity/store.svelte.js';
@@ -20,7 +20,8 @@
 			? page.route.id === '/' || page.route.id?.startsWith('/rules')
 			: page.route.id === route;
 
-	$effect(() => charity.start());
+	// Not an effect: the store reads what it writes, so an effect would start it again.
+	onMount(() => charity.start());
 </script>
 
 <a class="skip-link no-print" href="#main">Skip to the page</a>
