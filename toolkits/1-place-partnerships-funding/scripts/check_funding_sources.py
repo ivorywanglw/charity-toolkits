@@ -24,6 +24,9 @@ import urllib.request
 MAX_BYTES = 8 * 1024 * 1024
 DUE_SOON_DAYS = 7  # the check runs weekly, so this is the last warning before a review runs out
 
+APPLYING = re.compile(r'\b(clos(ed?|es|ing)|re-?open\w*|open (to|for)|now open|paus\w+|suspend\w*|deadline|'
+                      r'at any time|all year|rolling|accept\w*|invit\w+|unsolicited|between £|up to £)', re.I)
+
 REASONS = {
     'words_gone': 'The quoted words are no longer on the page.',
     'deadline_passed': 'The deadline has passed.',
@@ -86,11 +89,20 @@ def missing_parts(quote, text):
     return [p.strip() for p in parts if plain(p) not in plain(text)]
 
 
+def sentences(text):
+    found = (' '.join(s.split()) for s in re.split(r'(?<=[.!?])\s+|\n', text))
+    return list(dict.fromkeys(s for s in found if 15 < len(s) < 400))
+
+
 def closest(words, text):
     """The sentence on the page that is most like the missing words, or None."""
-    sentences = {' '.join(s.split()) for s in re.split(r'(?<=[.!?])\s+|\n', text) if 15 < len(s) < 400}
-    found = difflib.get_close_matches(words, sorted(sentences), n=1, cutoff=0.45)
+    found = difflib.get_close_matches(words, sentences(text), n=1, cutoff=0.6)
     return found[0] if found else None
+
+
+def about_applying(text):
+    """What the page says now about applying, to help whoever reads it again."""
+    return [s for s in sentences(text) if ' ' in s and APPLYING.search(s)][:15]
 
 
 def check_programmes(programmes, now, fetch=fetch_text):
@@ -107,13 +119,16 @@ def check_programmes(programmes, now, fetch=fetch_text):
         pages = dict(zip(urls, pool.map(read, urls)))
     rows = []
     for p in programmes:
-        gone, errors = [], {}
+        gone, errors, says_now = [], {}, {}
         for quote, url in quoted[p['id']]:
             text, error = pages[url]
             if error:
                 errors[url] = error
             else:
-                gone += [{'text': part, 'url': url, 'closest': closest(part, text)} for part in missing_parts(quote, text)]
+                missing = missing_parts(quote, text)
+                gone += [{'text': part, 'url': url, 'closest': closest(part, text)} for part in missing]
+                if missing:
+                    says_now[url] = about_applying(text)
         runs_out = dt.date.fromisoformat(p['reviewedAt']) + dt.timedelta(days=p['reviewWithinDays'])
         deadline = p.get('deadlineAt')
         reasons = [
@@ -127,7 +142,7 @@ def check_programmes(programmes, now, fetch=fetch_text):
         rows.append({'id': p['id'], 'title': p['title'], 'funder': p.get('funderName', p['funderId']),
                      'status': p['status'], 'sourceUrl': p['sourceUrl'], 'reviewedAt': p['reviewedAt'],
                      'runsOut': runs_out.isoformat(), 'reasons': [r for r in reasons if r],
-                     'wordsGone': gone, 'errors': errors})
+                     'wordsGone': gone, 'saysNow': says_now, 'errors': errors})
     return {'checkedAt': now.isoformat(timespec='seconds'), 'programmes': rows}
 
 
@@ -148,6 +163,8 @@ def summary(report):
             for g in r['wordsGone']:
                 now = f"The closest words there now: “{g['closest']}”" if g['closest'] else 'Nothing similar is there now.'
                 lines.append(f"  - Not found on <{g['url']}>: “{g['text']}” {now}")
+            for url, now in r['saysNow'].items():
+                lines += [f'  - <{url}> now says:'] + [f'    - {sentence}' for sentence in now]
             lines += [f'  - <{url}>: {error}' for url, error in r['errors'].items()]
         lines.append('')
     return '\n'.join(lines)
