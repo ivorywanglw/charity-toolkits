@@ -210,6 +210,8 @@
 	td {
 		border-right: 1px solid var(--line);
 		border-bottom: 1px solid var(--line);
+		/* The sheet scrolls in its own box, so its words stay whole. */
+		overflow-wrap: break-word;
 	}
 
 	th {
