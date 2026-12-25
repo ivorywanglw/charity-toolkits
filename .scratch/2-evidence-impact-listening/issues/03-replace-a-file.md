@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] Replacing a file keeps every figure whose cells still exist.
 - [x] Figures that no longer fit are listed for the person to repair.
