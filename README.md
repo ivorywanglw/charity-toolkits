@@ -9,7 +9,7 @@ Four open-source toolkits for UK charities, in one repository. Each toolkit has 
 | 3 | Board, Assurance & Knowledge: what trustees must do, what is expected and what the board decides, with review dates and an induction page | [`toolkits/3-board-assurance-knowledge`](toolkits/3-board-assurance-knowledge) | Apache-2.0 (provisional) | Working app |
 | 4 | Ops, Stack & Cyber Readiness: software, IT suppliers and cyber checks | [`toolkits/4-ops-stack-cyber`](toolkits/4-ops-stack-cyber) | Apache-2.0 (provisional) | In development |
 
-Shared code lives in [`packages/`](packages). The [exchange format](packages/exchange-format) lets one toolkit read another's records. [Identifiers](packages/identifiers) gives every toolkit the same way to name an organisation and a place.
+Shared code lives in [`packages/`](packages). The [exchange format](packages/exchange-format) lets one toolkit read another's records. [Identifiers](packages/identifiers) gives every toolkit the same way to name an organisation and a place. [Toolkit style](packages/toolkit-style) gives them one look: colours, type, spacing and common components.
 
 ## Licences
 

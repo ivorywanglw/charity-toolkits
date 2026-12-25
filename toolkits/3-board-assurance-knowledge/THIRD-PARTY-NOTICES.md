@@ -4,7 +4,7 @@ The code and our own wording in this folder are under the Apache License 2.0 (se
 
 ## Charity Commission guidance
 
-`data/guidance.json` and `data/raw/` hold text from 18 GOV.UK pages by the Charity Commission for England and Wales. It is Crown copyright, used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Anyone who reuses it must keep this line:
+`data/guidance.json` and `data/raw/` hold text from 19 GOV.UK pages by the Charity Commission for England and Wales. It is Crown copyright, used under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Anyone who reuses it must keep this line:
 
 > Contains public sector information licensed under the Open Government Licence v3.0.
 

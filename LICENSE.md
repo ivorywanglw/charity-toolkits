@@ -21,4 +21,4 @@ This repository holds several works under different licences. The `LICENSE` file
 
 `scripts/check-licences.mjs` checks the folder licences and looks for imports that cross this line. It cannot detect copied code, so reviewers still need to look for that.
 
-Third-party data and content keep their own licences. Each toolkit's README lists them.
+Third-party data and content keep their own licences. The fonts in `packages/toolkit-style/fonts/` are under the SIL Open Font License 1.1. Each toolkit's README lists them.

@@ -1,0 +1,19 @@
+name: Toolkit style
+on:
+  pull_request:
+    paths: ['packages/toolkit-style/**', '.github/workflows/toolkit-style.yml']
+  push:
+    branches: [main]
+    paths: ['packages/toolkit-style/**', '.github/workflows/toolkit-style.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+        working-directory: packages/toolkit-style
