@@ -70,4 +70,4 @@ The original plan named [Evidence](https://github.com/evidence-dev/evidence) for
 
 ## Licence
 
-Apache-2.0 (provisional). See [LICENSE](LICENSE). The page uses Source Sans 3 under the SIL Open Font License. The build writes the licences of its npm packages to `dist/licences.md`. The PDF compiler is covered by [`typst-licence.txt`](public/typst-licence.txt). That file does not include the notices of the Rust libraries inside the compiler, which still need to be collected.
+Apache-2.0. See [LICENSE](LICENSE). The page uses Source Sans 3 under the SIL Open Font License. The build writes the licences of its npm packages to `dist/licences.md`. The PDF compiler is covered by [`typst-licence.txt`](public/typst-licence.txt). That file does not include the notices of the Rust libraries inside the compiler, which still need to be collected.
