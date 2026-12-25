@@ -83,8 +83,9 @@
 
 	async function tryExample() {
 		const lose = 'The example replaces what is on the page. Save your work first if you need it.';
+		const example = await exampleProject();
 		if (app.hasWork() && !confirm(lose)) return;
-		app.replace(await exampleProject());
+		app.replace(example);
 		onexample();
 	}
 </script>

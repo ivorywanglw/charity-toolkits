@@ -37,6 +37,8 @@ export interface Equation {
 	value: number;
 	/** The table itself says so. Otherwise it is a guess, because two sums can match by chance. */
 	certain?: boolean;
+	/** The names agree too, so of two guesses that cannot both be right, this is the likelier one. */
+	sameName?: boolean;
 }
 
 export interface Withheld {
@@ -170,6 +172,13 @@ function decideOnce(
 		new Map(items.map((item) => [item.key, { why: 'linked' }]))
 	);
 	const reader = readerOf(assumptions);
+	const partsOf = new Map(
+		assumptions
+			.filter(({ certain }) => certain)
+			.flatMap(({ sum }) =>
+				[...sum].filter(([, times]) => times < 0).map(([cell]) => [cell, sum.size - 1] as const)
+			)
+	);
 	/** The quick check settles nearly everything, and the exact one looks for what it missed. */
 	let exact = false;
 	const linked = findLinked();
@@ -280,11 +289,20 @@ function decideOnce(
 		}
 	}
 
+	/** The total of a table counts as all its rows, so that “everyone” stays on show if it can. */
+	function rowsIn(item: Item): number {
+		const cells = item.reveals.flatMap(({ sum }) => [...sum.keys()]);
+		return add(cells.map((cell) => partsOf.get(cell) ?? 1));
+	}
+
 	function chooseNext(target: Target): { item: Item; reader: Reader } | undefined {
 		// Withholding a zero cannot help, because the reader is taken to know it.
 		const candidates = items
 			.filter((item) => !withheld.has(item.key) && !out.shown.has(item.key) && largest(item) > 0)
-			.sort((a, b) => a.rank - b.rank || smallest(a) - smallest(b));
+			.sort(
+				(a, b) =>
+					a.rank - b.rank || sizeClass(a, minimum) - sizeClass(b, minimum) || rowsIn(a) - rowsIn(b)
+			);
 		const cellsOf = (item: Item) => item.reveals.flatMap(({ sum }) => [...sum.keys()]);
 		// Those in the same sum are tried first, and a short sum first of all, because they are nearly
 		// always enough.
@@ -382,9 +400,10 @@ function decideOnce(
 
 /**
  * “40 is the total of 35 and 5” can be a guess that holds only because a third number is zero. Together
- * with the real total it would prove that zero, so the guess is left out. Elimination takes out the
- * cells that are not zero first. A row with nothing but zeros left, all counted the same way, is such a
- * proof.
+ * with the real total it would prove that zero, so the guess is left out. With 36 women and no men, a
+ * table of 36 women by area fits the women and the total, and there the names say which guess to keep.
+ * Elimination takes out the cells that are not zero first. A row with nothing but zeros left, all
+ * counted the same way, is such a proof.
  */
 function withoutProofOfNone(
 	assumptions: Equation[],
@@ -407,7 +426,9 @@ function withoutProofOfNone(
 	};
 	const certain = assumptions.filter((equation) => equation.certain);
 	const guesses = assumptions.filter((equation) => !equation.certain);
-	return [...certain, ...guesses].filter((equation) => {
+	const named = guesses.filter(({ sameName }) => sameName);
+	const unnamed = guesses.filter(({ sameName }) => !sameName);
+	return [...certain, ...named, ...unnamed].filter((equation) => {
 		const row = reduce(equation);
 		if (row.length === 0) return true;
 		const [column, first] = row[0]!;
@@ -502,6 +523,16 @@ function replaceIn(sum: Map<string, number>, cell: string, parts: Sum) {
 	const times = sum.get(cell)!;
 	sum.delete(cell);
 	for (const [part, n] of parts) sum.set(part, (sum.get(part) ?? 0) + n * times);
+}
+
+/**
+ * 0 for 5 to 9, 1 for 10 to 19, 2 for 20 to 39 and so on. If the very smallest number were always
+ * chosen, the choice itself would say something. Of 7, 7 and 4 with a total of 18, the first 7 would be
+ * withheld beside the second, so it would be at most 7, and that gives away the 4. Within a class, the
+ * one that covers the fewest rows is chosen, and then the first, whatever their size.
+ */
+function sizeClass(item: Item, minimum: number): number {
+	return Math.floor(Math.log2(Math.max(smallest(item), minimum) / minimum));
 }
 
 function smallest(item: Item): number {

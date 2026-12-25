@@ -34,8 +34,10 @@
 		if (!file) return;
 		problem = '';
 		try {
+			// Read it first, because someone can add a file in the meantime.
+			const saved = await file.text();
 			if (app.hasWork() && !confirmReplace()) return;
-			app.open(await file.text());
+			app.open(saved);
 			go('answers');
 		} catch (error) {
 			if (!(error instanceof FileProblem)) throw error;
