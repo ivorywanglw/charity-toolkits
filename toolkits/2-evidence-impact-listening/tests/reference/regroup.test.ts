@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ETHNIC_HEADINGS, regroupAges, regroupEthnicity } from '../../src/data/reference/regroup';
+import {
+	agesToCount,
+	ETHNIC_HEADINGS,
+	regroupAges,
+	regroupEthnicity
+} from '../../src/data/reference/regroup';
 import groups from '../../src/data/reference/ethnic-groups.json';
 
 /** “Under 16: 0-4 + 5-9”, so that a test reads like the table it makes. */
@@ -95,6 +100,13 @@ describe('regroupAges', () => {
 		]);
 	});
 
+	it('reads single ages, but not a number that cannot be one', () => {
+		const names = ['14', 'Age 15', '16 years', '2026'];
+		const result = regroupAges(names, ['Under 16', '16-24']);
+		expect(shown(names, result)).toEqual(['Under 16: 14 + Age 15', '16-24: 16 years']);
+		expect(result.unplaced.map(({ part }) => part)).toEqual([3]);
+	});
+
 	it('asks about ages given as a word, and puts them where the person says', () => {
 		const names = ['Children', '18+'];
 		const asked = regroupAges(names, ['Under 18', '18+']);
@@ -149,6 +161,59 @@ describe('regroupAges', () => {
 			expect(rows.length + unfilled.length).toBe(form.length);
 		}
 		expect(filled).toBeGreaterThan(500);
+	});
+});
+
+/** The age groups on four real forms. The links are in src/data/README.md. */
+const FORMS = {
+	newham: ['0-15', '16-24', '25-34', '35-44', '45-54', '55-64', '65-74', '75+'],
+	gla: ['Under 16', '16-24', '25 to 34', '35 to 49', '50 to 64', '65+'],
+	cripplegate: ['0-5', '6-11', '12-16', '17-24', '25-59', '60 plus'],
+	childrenInNeed: ['0-4', '5-9', '10-15', '16-18', '19 and over']
+};
+
+describe('real forms', () => {
+	const forms = Object.values(FORMS);
+
+	it('can seldom turn one funder’s ages into another’s', () => {
+		const pairs = forms.flatMap((file) =>
+			forms.filter((form) => form !== file).map((form) => [file, form] as const)
+		);
+		const filled = pairs.reduce((n, [file, form]) => n + regroupAges(file, form).rows.length, 0);
+		const asked = pairs.reduce((n, [, form]) => n + form.length, 0);
+		expect([filled, asked]).toEqual([9, 75]);
+	});
+
+	it('fills all four forms, with no gaps, from the ages it says to count in', () => {
+		const ages = agesToCount(...forms);
+		expect(ages).toEqual([
+			'0-4',
+			'5',
+			'6-9',
+			'10-11',
+			'12-15',
+			'16',
+			'17-18',
+			'19-24',
+			'25-34',
+			'35-44',
+			'45-49',
+			'50-54',
+			'55-59',
+			'60-64',
+			'65-74',
+			'75+'
+		]);
+		for (const form of forms) {
+			const { rows, unplaced } = regroupAges(ages, form);
+			expect(rows.map(({ label, note }) => [label, note])).toEqual(form.map((l) => [l, undefined]));
+			expect(unplaced).toEqual([]);
+		}
+	});
+
+	it('says to count in the funder’s own groups when there is one funder', () => {
+		expect(agesToCount(['Under 16', '16-24', '25+'])).toEqual(['0-15', '16-24', '25+']);
+		expect(agesToCount(['11-18'])).toEqual(['0-10', '11-18', '19+']);
 	});
 });
 

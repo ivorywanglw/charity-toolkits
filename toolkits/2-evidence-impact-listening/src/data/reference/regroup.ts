@@ -236,13 +236,32 @@ function quoted(labels: readonly string[]): string {
 	);
 }
 
-/** “Children (0-5 years)” and “Adults: 18 to 64” give the ages after a word. */
+/**
+ * The widest age groups that would fill every one of these lists. Few files can be regrouped from one
+ * funder’s ages to another’s, so this is what to count in next time.
+ */
+export function agesToCount(...lists: (readonly string[])[]): string[] {
+	const bands = lists.flat().flatMap((label) => ageIn(label) ?? []);
+	const starts = new Set([0, ...bands.flatMap(({ from, to }) => [from, to + 1])]);
+	const edges = [...starts].filter(Number.isFinite).sort((a, b) => a - b);
+	return edges.map((from, i) => {
+		const next = edges[i + 1];
+		return next === undefined ? `${from}+` : next === from + 1 ? `${from}` : `${from}-${next - 1}`;
+	});
+}
+
+/**
+ * “Children (0-5 years)” and “Adults: 18 to 64” give the ages after a word. One age, such as “16”,
+ * is read here because the names are known to be ages.
+ */
 function ageIn(name: string): AgeBand | null {
-	const inside = /\(([^)]+)\)\s*$|:\s*(.+)$/.exec(name);
-	return (
-		readAgeBand(name.replace(/\s+/g, ' ')) ??
-		readAgeBand((inside?.[1] ?? inside?.[2] ?? '').replace(/\s+/g, ' '))
-	);
+	const text = name.replace(/\s+/g, ' ').trim();
+	const inside = /\(([^)]+)\)$|: ?(.+)$/.exec(text);
+	const read = (value: string) => {
+		const one = /^(?:aged? )?(\d{1,3})(?: ?(?:years?|yrs?)(?: old)?)?$/i.exec(value);
+		return one && +one[1]! <= 120 ? { from: +one[1]!, to: +one[1]! } : readAgeBand(value);
+	};
+	return read(text) ?? read(inside?.[1] ?? inside?.[2] ?? '');
 }
 
 function sharedAges(a: AgeBand, b: AgeBand): number {
