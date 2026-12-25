@@ -33,9 +33,10 @@ SCOTLAND = {
 }
 NORTH = {
     'Reg charity number': '100123', 'Charity name': 'Lough Café', 'Date registered': '02/05/2014', 'Status': 'Received',
-    'Date for financial year ending': '31/12/2025', 'Total income': '', 'Public address': '3 Lough Lane, Belfast, BT1 1AA',
+    'Date for financial year ending': '31/12/2025', 'Total income': '0', 'Public address': '3 Lough Lane, Belfast, Co. Antrim, bt11aa, Northern Ireland',
     'Website': 'info@lough.example', 'Email': 'info@lough.example', 'Telephone': '028 0000 0000',
-    'What the charity does': 'The relief of poverty,The advancement of education', 'Who the charity helps': 'Older people',
+    'What the charity does': 'The relief of poverty,The advancement of the arts, culture, heritage or science',
+    'Who the charity helps': 'Older people,Other (please specify)',
     'How the charity works': 'Advice/advocacy', 'Charitable purposes': 'Relief of poverty in Belfast.',
 }
 
@@ -70,7 +71,8 @@ class Loader(unittest.TestCase):
         ], **tabs)
         write(cls.raw / 'sc/registered.csv', [SCOTLAND], encoding='utf-8-sig')
         write(cls.raw / 'sc/removed.csv', [SCOTLAND | {'Charity Number': 'SC054321', 'Known As': '', 'Ceased Date': '05/06/2019'}])
-        write(cls.raw / 'ni/register.csv', [NORTH, NORTH | {'Reg charity number': '100124', 'Status': 'Removed'}], encoding='cp1252')
+        write(cls.raw / 'ni/register.csv', [NORTH, NORTH | {'Reg charity number': '100124', 'Status': 'Removed'},
+                                             NORTH | {'Reg charity number': '100125', 'Date for financial year ending': ''}], encoding='cp1252')
         cls.rows = [r for name in l.OFFSET for r in l.read_register(name, cls.raw / name, fewest=1)]
         cls.asked = []
 
@@ -98,12 +100,14 @@ class Loader(unittest.TestCase):
                          ('Glen Trust (known as The Glen)', 12000, '2026-03-31', '2010-04-01'))
         self.assertEqual(glen['what'], 'the advancement of the arts, heritage, culture or science|the prevention or relief of poverty')
         self.assertEqual((lough['name'], lough['postcode'], lough['what']),
-                         ('Lough Café', 'BT1 1AA', 'The advancement of education|The relief of poverty'))
+                         ('Lough Café', 'BT1 1AA', 'The advancement of the arts, culture, heritage or science|The relief of poverty'))
+        self.assertEqual((lough['who'], lough['income']), ('Older people', 0))
 
     def test_missing_income_is_not_zero(self):
         self.assertEqual(self.by_id[1_000_001]['income'], 0)
         self.assertIsNone(self.by_id[1_000_002]['income'])
-        self.assertIsNone(self.by_id[2_000_100_123]['income'])
+        # Northern Ireland publishes 0 for a charity that has filed no accounts.
+        self.assertIsNone(self.by_id[2_000_100_125]['income'])
 
     def test_removed_and_insolvent_charities_are_marked(self):
         gone = self.by_id[1_000_003]

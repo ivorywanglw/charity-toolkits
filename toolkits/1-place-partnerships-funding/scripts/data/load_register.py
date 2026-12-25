@@ -92,8 +92,8 @@ def web_address(value: str | None) -> str | None:
 
 
 def last_postcode(address: str | None) -> str | None:
-    """Northern Ireland publishes one address line, which ends with the postcode."""
-    return parse_postcode((address or '').rsplit(',', 1)[-1])
+    """Northern Ireland publishes one address line, with the postcode somewhere near its end."""
+    return parse_postcode(next(reversed(re.findall(r'\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b', (address or '').upper())), None))
 
 
 def both_names(legal: str | None, known_as: str | None) -> str | None:
@@ -103,9 +103,11 @@ def both_names(legal: str | None, known_as: str | None) -> str | None:
 
 
 def choices(value: str | None) -> list[str]:
-    """Ticked options in one cell. Scotland puts quotes round each, because some hold commas."""
+    """Ticked options in one cell. Some hold commas, so Scotland puts quotes round each option. In
+    Northern Ireland a new option starts with a capital letter."""
     quoted = re.findall(r"'([^']+)'(?=,|$)", (value or '').strip())
-    return [t for t in map(text, quoted or (value or '').split(',')) if t]
+    options = map(text, quoted or re.split(r',\s*(?=[A-Z])', value or ''))
+    return [option for option in options if option and 'please specify' not in option]
 
 
 def joined(options) -> str | None:
@@ -164,7 +166,9 @@ def northern_ireland(folder: Path):
             'id': OFFSET['ni'] + int(row['Reg charity number']), 'name': text(row['Charity name']),
             'status': 'removed' if removed else 'registered', 'registered_on': day(row['Date registered']),
             **({} if removed else {
-                'income': pounds(row['Total income']), 'accounts_to': day(row['Date for financial year ending']),
+                # A charity that has not filed accounts is published with an income of 0. That is not known.
+                'income': pounds(row['Total income']) if day(row['Date for financial year ending']) else None,
+                'accounts_to': day(row['Date for financial year ending']),
                 'purpose': description(row['Charitable purposes']),
                 'who': joined(choices(row['Who the charity helps'])), 'what': joined(choices(row['What the charity does'])),
                 'how': joined(choices(row['How the charity works'])), 'website': web_address(row['Website']),
@@ -314,6 +318,7 @@ def summary(rows: list[dict]) -> str:
     lines = [f'{len(live):,} registered, {len(rows) - len(live):,} removed ({dated:,} with a date)']
     for field in ('registered_on', 'income', 'accounts_to', 'purpose', 'website', 'postcode', 'area'):
         lines.append(f'{field}: {sum(r[field] is not None for r in live) / len(live):.1%}')
+    lines.append(f"income of zero: {sum(r['income'] == 0 for r in live) / len(live):.1%}")
     for field in ('who', 'what', 'how'):
         ticked = collections.Counter(o for r in live for o in (r[field] or '').split('|') if o)
         lines.append(f'{field}: {len(ticked)} options: ' + '; '.join(f'{o} {n:,}' for o, n in ticked.most_common(20)))
@@ -367,7 +372,9 @@ def main() -> None:
         found = read_register(register, raw / register)
         rows += found
         if options.check:
-            print(f'{register}, {dates[register]}: {summary(found)}\n')
+            some = sorted({r['postcode'] for r in found if r['postcode']})[:100]
+            placed = sum(place is not None for place in ask_postcodes(some).values())
+            print(f'{register}, {dates[register]}: {summary(found)}\n{placed} of {len(some)} postcodes placed\n')
     if options.check:
         return
     print(f'Placing {len(rows):,} charities on the map')
