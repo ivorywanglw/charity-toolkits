@@ -1,0 +1,332 @@
+import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import type { State } from '../src/lib/state';
+import { exampleState } from '../tests/example';
+
+async function withData(page: Page, state: State) {
+	const saved = JSON.stringify(state);
+	await page.addInitScript((value) => {
+		if (!localStorage.getItem('it-check-up')) localStorage.setItem('it-check-up', value);
+	}, saved);
+}
+
+const withExampleData = (page: Page) => withData(page, exampleState());
+
+test('checks a supplier from first visit to trustee summary', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Check your IT supplier' }).click();
+	await page.getByRole('button', { name: 'Add supplier' }).click();
+	await expect(page.getByText('Enter the supplier’s name.')).toBeVisible();
+
+	await page.getByLabel('Supplier’s name').fill('Larkspur IT');
+	await page.getByRole('button', { name: 'Add supplier' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Larkspur IT');
+	await expect(page.getByLabel('Email to Larkspur IT')).toHaveValue(/6\. If we leave you/);
+
+	const backups = page.getByRole('region', { name: /test restoring our data/ });
+	await backups.getByLabel('What did they say?').fill('We back up every night.');
+	await backups.getByLabel('Concern').check();
+	await backups.getByLabel('What have they agreed to do?').fill('Run a restore test');
+	await expect(page.getByText('1 of 6 first questions answered.')).toBeVisible();
+
+	// The answers must survive a reload, because nothing else holds them.
+	await page.reload();
+	await expect(backups.getByLabel('What did they say?')).toHaveValue('We back up every night.');
+	await expect(backups.getByLabel('Concern')).toBeChecked();
+
+	await page.getByRole('link', { name: 'See the trustee summary' }).click();
+	await expect(page.getByText('Agreed, with no date yet: Run a restore test')).toBeVisible();
+	await expect(page.getByText('Larkspur IT still has 5 of the 6 first questions')).toBeVisible();
+});
+
+test('lists software by hand and from a spreadsheet', async ({ page }) => {
+	await page.goto('/software/');
+	await page.getByLabel('Tool', { exact: true }).fill('Zoom');
+	await page.getByLabel('Cost per year (£)').fill('a lot');
+	await page.getByRole('button', { name: 'Add tool' }).click();
+	await expect(page.getByText('Enter an amount in pounds')).toBeVisible();
+	await expect(page.getByLabel('Cost per year (£)')).toBeFocused();
+	await page.getByLabel('Cost per year (£)').fill('£130');
+	await page.getByRole('button', { name: 'Add tool' }).click();
+	await expect(page.getByText('1 tool, £130 a year.')).toBeVisible();
+
+	await page.getByLabel('Software list (CSV)').setInputFiles({
+		name: 'software.csv',
+		mimeType: 'text/csv',
+		buffer: Buffer.from('Software,Annual cost\nMicrosoft 365,"£1,000"\nMystery app,unsure\n'),
+	});
+	await expect(
+		page.getByText('Row 3 (Mystery app): we could not read the cost “unsure”.'),
+	).toBeVisible();
+	await page.getByRole('button', { name: 'Add 2 tools' }).click();
+	await expect(page.getByText('3 tools, £1,130 a year.')).toBeVisible();
+	await expect(page.getByText('Do you still need Zoom as well?')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Change Zoom' }).click();
+	await page.getByLabel('Cost per year (£)').first().fill('99.50');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('3 tools, £1,099.50 a year.')).toBeVisible();
+
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.getByRole('button', { name: 'Delete Zoom' }).click();
+	await expect(page.getByText('2 tools, £1,000 a year.')).toBeVisible();
+});
+
+test('walks through a suspicious message with the keyboard and saves nothing', async ({ page }) => {
+	await page.goto('/scam/');
+	const answers = [
+		/^Pay money/,
+		/^No, it came/,
+		/^No, something is different/,
+		/^Yes$/,
+		/^Yes, something/,
+		/^Not yet/,
+	];
+	for (const name of answers) {
+		await page.getByRole('button', { name }).focus();
+		await page.keyboard.press('Enter');
+	}
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stop. Treat this as a scam.');
+	await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+	await expect(page.getByLabel('Note for your manager')).toHaveValue(/sent a scam message/);
+
+	await page.getByRole('button', { name: /^Change: Have you asked/ }).press('Enter');
+	await page.getByRole('button', { name: /they confirmed it$/ }).press('Enter');
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('The sender confirmed it');
+	await expect(page.getByText('You were not expecting it.')).toBeVisible();
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	await expect(page.getByLabel('Note for your manager')).toHaveValue(/needs a second person/);
+	expect(await page.evaluate(() => localStorage.getItem('it-check-up') ?? '')).not.toContain(
+		'money',
+	);
+});
+
+test('a double-click does not answer the next question', async ({ page }) => {
+	await page.goto('/scam/');
+	const option = page.getByRole('button', { name: 'Open a link, attachment or QR code' });
+	await option.dblclick({ delay: 20 });
+	await expect(page.getByText('Question 2 of 6')).toBeVisible();
+	await page.waitForTimeout(800);
+	await page.getByRole('button', { name: 'Yes', exact: true }).click();
+	await expect(page.getByText('Question 3 of 6')).toBeVisible();
+});
+
+test('backs up, deletes and restores', async ({ page }) => {
+	await withExampleData(page);
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.goto('/your-data/');
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download a backup' }).click();
+	const backup = await readFile(await (await downloading).path());
+
+	await page.getByRole('button', { name: 'Delete my data' }).click();
+	await expect(page.getByText('You have 0 suppliers and 0 tools saved here.')).toBeVisible();
+	await page.getByLabel('Backup file').setInputFiles({
+		name: 'wrong.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from('{"version":9}'),
+	});
+	await expect(page.getByText(/does not look like a backup/)).toBeVisible();
+	await page.getByLabel('Backup file').setInputFiles({
+		name: 'backup.json',
+		mimeType: 'application/json',
+		buffer: backup,
+	});
+	await expect(page.getByText('Restored. You now have 1 supplier and 2 tools.')).toBeVisible();
+});
+
+test('never overwrites saved data it cannot read', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('it-check-up', '{broken'));
+	await page.goto('/check/');
+	await expect(page.getByRole('alert')).toContainText('could not read');
+	await page.getByLabel('Supplier’s name').fill('New supplier');
+	await page.getByRole('button', { name: 'Add supplier' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('New supplier');
+	expect(await page.evaluate(() => localStorage.getItem('it-check-up'))).toBe('{broken');
+});
+
+test('asks before a backup replaces saved data it cannot read', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('it-check-up', '{broken'));
+	await page.goto('/your-data/');
+	const questions: string[] = [];
+	page.on('dialog', (dialog) => {
+		questions.push(dialog.message());
+		return dialog.dismiss();
+	});
+	await page.getByLabel('Backup file').setInputFiles({
+		name: 'backup.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(exampleState())),
+	});
+	await expect.poll(() => questions).toEqual([expect.stringContaining('could not read')]);
+	expect(await page.evaluate(() => localStorage.getItem('it-check-up'))).toBe('{broken');
+});
+
+test('says so when the browser blocks storage', async ({ page }) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(window, 'localStorage', {
+			get: () => {
+				throw new DOMException('Blocked', 'SecurityError');
+			},
+		});
+	});
+	await page.goto('/check/');
+	await expect(page.getByRole('alert')).toContainText('not letting us save');
+	await page.getByLabel('Supplier’s name').fill('New supplier');
+	await page.getByRole('button', { name: 'Add supplier' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('New supplier');
+});
+
+test('deleting a supplier removes their words, even after an export', async ({ page }) => {
+	await withExampleData(page);
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.goto('/your-data/');
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export records' }).click();
+	const file = JSON.parse(String(await readFile(await (await downloading).path())));
+	expect(JSON.stringify(file)).toContain('We back up every night.');
+
+	await page.goto('/check/supplier/?id=11111111-1111-4111-8111-111111111111');
+	await page.getByRole('button', { name: 'Delete this supplier' }).click();
+	await expect(page).toHaveURL(/\/check\/?$/);
+	const saved = () => page.evaluate(() => localStorage.getItem('it-check-up'));
+	await expect.poll(saved).not.toContain('11111111');
+	expect(await saved()).not.toContain('every night');
+});
+
+test('refuses a mistyped year and says so', async ({ page }) => {
+	await withExampleData(page);
+	await page.goto('/check/supplier/?id=11111111-1111-4111-8111-111111111111');
+	const backups = page.getByRole('region', { name: /test restoring our data/ });
+	const due = backups.getByLabel('By when?');
+	await due.fill('0027-03-31');
+	await due.blur();
+	await expect(backups.getByText('with a year from 2000 to 2099')).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('it-check-up'))).toContain('2027-01-31');
+	await due.fill('2027-03-31');
+	await expect(backups.getByText('with a year from 2000 to 2099')).toBeHidden();
+
+	await page.goto('/software/');
+	await page.getByLabel('Tool', { exact: true }).fill('Zoom');
+	await page.getByLabel('Renews on').fill('0027-03-31');
+	await page.getByRole('button', { name: 'Add tool' }).click();
+	await expect(page.getByText('with a year from 2000 to 2099')).toBeVisible();
+	await expect(page.getByLabel('Renews on')).toBeFocused();
+});
+
+test('shows two tools with the same mistake', async ({ page }) => {
+	const state = exampleState();
+	const zoom = { ...state.tools[0]!, name: 'Zoom', seatsPaid: 3, seatsUsed: 40 };
+	state.tools = [zoom, { ...zoom, id: '44444444-4444-4444-8444-444444444444' }];
+	await withData(page, state);
+	await page.goto('/software/');
+	await expect(page.getByText('Zoom: 40 seats in use but only 3 paid for.')).toHaveCount(2);
+});
+
+test('never saves more tools than it can read back', async ({ page }) => {
+	const state = exampleState();
+	const id = (n: number) => `55555555-5555-4555-8555-${String(n).padStart(12, '0')}`;
+	const list = (length: number) =>
+		Array.from({ length }, (_, n) => ({ ...state.tools[1]!, id: id(n), name: `Tool ${n}` }));
+	await withData(page, { ...state, tools: list(499) });
+	await page.goto('/software/');
+	await page.getByLabel('Software list (CSV)').setInputFiles({
+		name: 'software.csv',
+		mimeType: 'text/csv',
+		buffer: Buffer.from('Software\nOne more\n'),
+	});
+	await expect(page.getByRole('button', { name: 'Add 1 tool' })).toBeVisible();
+	await page.getByLabel('Tool', { exact: true }).fill('The last one');
+	await page.getByRole('button', { name: 'Add tool' }).click();
+	await expect(page.getByText('which is the most it can hold')).toBeVisible();
+	await page.getByRole('button', { name: 'Add 1 tool' }).click();
+	await expect(page.getByText('That would take your list over 500 tools.')).toBeVisible();
+
+	await page.reload();
+	await expect(page.getByText('500 tools, £0 a year.')).toBeVisible();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('can still email the further questions once the first six are answered', async ({ page }) => {
+	const state = exampleState();
+	const [supplier] = state.suppliers;
+	const answer = supplier!.answers.mfa!;
+	const first = [
+		'backups-restore',
+		'mfa',
+		'updates',
+		'supplier-access',
+		'incident-response',
+		'exit',
+	];
+	supplier!.answers = Object.fromEntries(first.map((key) => [key, answer]));
+	await withData(page, state);
+	await page.goto(`/check/supplier/?id=${supplier!.id}`);
+	await page.getByText('Email further questions to them').click();
+	await expect(page.getByLabel('Email to Larkspur IT (invented)')).toHaveValue(/14\. /);
+});
+
+test('ships the licence notices with the site', async ({ page, request }) => {
+	await page.goto('/about/');
+	const href = await page.getByRole('link', { name: 'licence notices' }).getAttribute('href');
+	const notices = await (await request.get(new URL(href!, page.url()).href)).text();
+	for (const words of ['Mark Simpkins', 'SIL OPEN FONT LICENSE', 'Papa Parse', 'SvelteKit']) {
+		expect(notices).toContain(words);
+	}
+});
+
+test('shows a change made in another tab', async ({ context }) => {
+	const [first, second] = [await context.newPage(), await context.newPage()];
+	await first.goto('/check/');
+	await second.goto('/check/');
+	await first.getByLabel('Supplier’s name').fill('Larkspur IT');
+	await first.getByRole('button', { name: 'Add supplier' }).click();
+	await expect(second.getByRole('link', { name: 'Larkspur IT' })).toBeVisible();
+});
+
+const pages = [
+	'/',
+	'/check/',
+	'/check/supplier/?id=11111111-1111-4111-8111-111111111111',
+	'/software/',
+	'/summary/',
+	'/scam/',
+	'/library/',
+	'/your-data/',
+	'/about/',
+];
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	test.describe(`${colorScheme} colours on a phone`, () => {
+		test.use({ colorScheme, viewport: { width: 360, height: 740 } });
+		for (const path of pages) {
+			test(`${path} is accessible, fits, and talks to no other site`, async ({ page, baseURL }) => {
+				const elsewhere: string[] = [];
+				const errors: string[] = [];
+				page.on('request', (request) => {
+					if (/^https?:/.test(request.url()) && !request.url().startsWith(baseURL!)) {
+						elsewhere.push(request.url());
+					}
+				});
+				page.on('console', (message) => {
+					if (message.type() === 'error') errors.push(message.text());
+				});
+				page.on('pageerror', (error) => errors.push(error.message));
+
+				await withExampleData(page);
+				await page.goto(path, { waitUntil: 'networkidle' });
+				await page.evaluate(() => {
+					for (const details of document.querySelectorAll('details')) details.open = true;
+				});
+				const { violations } = await new AxeBuilder({ page }).analyze();
+				expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+				expect(
+					await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+				).toBeLessThanOrEqual(0);
+				expect(elsewhere).toEqual([]);
+				expect(errors).toEqual([]);
+			});
+		}
+	});
+}
