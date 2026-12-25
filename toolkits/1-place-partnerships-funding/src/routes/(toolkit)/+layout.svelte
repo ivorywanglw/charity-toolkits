@@ -86,7 +86,13 @@
 			{/if}
 			<div>{@render children()}</div>
 		</fieldset>
-		{#if !ready}<p class="notice waiting">This page is still loading. You can fill it in as soon as this note goes.</p>{/if}
+		{#if !ready}
+			<p class="notice waiting">
+				This page is still loading. If this note stays,
+				<a href="{page.url.pathname}{page.url.search}" data-sveltekit-reload>load it again</a>.
+				<noscript>It needs JavaScript, which is off in this browser.</noscript>
+			</p>
+		{/if}
 	</main>
 	<footer class="muted">
 		<span>Built on public charity data. Your shortlist and funding board stay in this browser.</span>
@@ -129,6 +135,10 @@
 	}
 	.until-ready {
 		display: contents;
+	}
+	/* Browsers fade a disabled list, which would flicker each time a page opens. */
+	.until-ready:disabled :global(select) {
+		opacity: 1;
 	}
 	/* Most pages are ready before this note would show. */
 	.waiting {

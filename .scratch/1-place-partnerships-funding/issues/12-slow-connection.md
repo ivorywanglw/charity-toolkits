@@ -7,8 +7,8 @@
 **Status:** resolved
 
 - [x] The search, the project form and the map's choices accept nothing until the page can keep it. Before, they took it and then lost it.
-- [x] A page that takes more than a second to be ready says so.
-- [x] A browser test holds the scripts back and covers all three.
+- [x] A page that takes more than a second to be ready says so. If its scripts never arrive, it offers to load again, and it says when JavaScript is off.
+- [x] A browser test holds the scripts back and covers all three. Two more cover scripts that never arrive and JavaScript that is off.
 
 ## Comments
 

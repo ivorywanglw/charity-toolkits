@@ -50,6 +50,27 @@ test('works when the scripts arrive late', async ({ page }) => {
 	await expect(services).toBeChecked();
 });
 
+test('a page whose scripts never arrive says so and offers to load again', async ({ page }) => {
+	await page.route('**/*.js', (route) => route.abort());
+	await page.goto(`/?${SEARCH}`);
+	await expect(page.getByText('This page is still loading')).toBeVisible();
+	await page.unroute('**/*.js');
+	await page.getByRole('link', { name: 'load it again' }).click();
+	await expect(page.getByLabel('Issue or purpose')).toBeEnabled();
+	await expect(page.getByLabel('Issue or purpose')).toHaveValue('youth football');
+});
+
+test('a browser without JavaScript is told that the page needs it', async ({ browser }) => {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await page.goto('/');
+	// Playwright's own text checks skip this element.
+	const note = page.locator('main noscript');
+	await expect(note).toBeVisible();
+	expect(await note.innerText()).toBe('It needs JavaScript, which is off in this browser.');
+	await context.close();
+});
+
 test('a programme can be put on the verification board and is still there after a reload', async ({ page }) => {
 	await page.goto(`/?${SEARCH}`);
 	await page.getByRole('button', { name: /^Add to board/ }).first().click();
