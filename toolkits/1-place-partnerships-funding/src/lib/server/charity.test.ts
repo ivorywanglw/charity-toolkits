@@ -64,10 +64,24 @@ describe('findPeers', () => {
 		expect((await find({ number: '1000006' })).searchError).toContain('says that Quiet Garden Trust is insolvent.');
 	});
 
-	it.each(['99999999', 'abc', '1999999'])('says that no charity has the number %s', async (number) => {
-		const result = await find({ q: 'food', number });
+	it('says that no charity has a number', async () => {
+		const result = await find({ q: 'food', number: '1999999' });
 		expect(result.focus).toBeNull();
-		expect(result.searchError).toContain(`no charity with the number ${number}`);
+		expect(result.searchError).toContain('The register for England and Wales has no charity with the number 1999999');
+	});
+
+	it.each(['99999999', 'abc', 'NIC999999'])('blames no register for %s, which is not a charity number', async (number) => {
+		const { focus, searchError } = await find({ q: 'food', number });
+		expect(focus).toBeNull();
+		expect(searchError).toBe(`${number} is not a charity number in any part of the UK, so nothing here uses it. Check the number.`);
+	});
+
+	it.each(['sc', 'ni', 'ew'] as const)('reads an English number whichever register is chosen (%s)', async (country) => {
+		expect((await find({ number: '1000001', country })).focus?.name).toBe('Marsh Lane Youth Club');
+	});
+
+	it.each(['sc', 'ni', 'ew'] as const)('knows a Northern Irish number whichever register is chosen (%s)', async (country) => {
+		expect((await find({ number: 'NIC100123', country })).searchError).toContain('does not hold the register for Northern Ireland');
 	});
 
 	it.each(['SC012345', 'sc 012345'])('reads %s as Scottish whichever register is chosen', async (number) => {
@@ -75,7 +89,7 @@ describe('findPeers', () => {
 	});
 
 	it('says so when the charity is on another register than the one searched', async () => {
-		const other = 'Glen Football Trust is on the Scottish Charity Register, but this search covers the register for England and Wales.';
+		const other = 'The number SC012345 belongs to the Scottish Charity Register, but this search covers the register for England and Wales.';
 		expect((await find({ number: 'SC012345' })).searchError).toContain(other);
 		expect((await find({ number: 'SC012345', country: 'sc' })).searchError).toBeNull();
 		// One notice is enough when the postcode already gives the reason.

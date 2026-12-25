@@ -143,11 +143,15 @@ export type PeerSearch = {
 
 const SCHEMES = { ew: 'GB-CHC', sc: 'GB-SC', ni: 'GB-NIC' } as const;
 
-/** A Scottish number typed while another register is chosen still means the Scottish charity. */
+/** A number that cannot belong to the chosen register is looked up in the one whose numbers look like it. */
 function readNumber(typed: string, chosen: Register): { register: Register; number: string } | null {
-	const { id, scheme, part_of } = parseOrgId(`${SCHEMES[chosen]}-${typed}`);
-	const register = (Object.keys(SCHEMES) as Register[]).find((r) => SCHEMES[r] === scheme);
-	return id && register ? { register, number: (part_of ?? id).slice(SCHEMES[register].length + 1) } : null;
+	// Scotland comes last, because any six digits could be a Scottish number typed without its SC.
+	for (const assumed of [chosen, 'ew', 'ni', 'sc'] as const) {
+		const { id, scheme, part_of } = parseOrgId(`${SCHEMES[assumed]}-${typed}`);
+		const register = (Object.keys(SCHEMES) as Register[]).find((r) => SCHEMES[r] === scheme);
+		if (id && register) return { register, number: (part_of ?? id).slice(SCHEMES[register].length + 1) };
+	}
+	return null;
 }
 
 const describe = (charity: RegisterCharity) =>
@@ -315,15 +319,17 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 		!active &&
 			'This copy of the app has no charity register yet, so it cannot look charities up. The README says how to load the registers.',
 		missing && `This copy of the app does not hold ${REGISTERS[missing].name}. Its README says how to load it.`,
-		active && input.number && !found && !missing &&
-			`${upper(REGISTERS[asked?.register ?? country].name)} has no charity with the number ${input.number}, so nothing here uses it. Check the number, or choose another register under More filters.`,
+		active && input.number && !asked &&
+			`${input.number} is not a charity number in any part of the UK, so nothing here uses it. Check the number.`,
+		active && asked && !found && !missing &&
+			`${upper(REGISTERS[asked.register].name)} has no charity with the number ${input.number}, so nothing here uses it. Check the number, or choose another register under More filters.`,
 		found?.status === 'removed' &&
 			`${found.name} was removed from ${REGISTERS[found.register].name}${found.removedOn ? ` on ${day(found.removedOn)}` : ''}. If it changed its legal form, it may have a new number.`,
 		found?.warning && `${upper(REGISTERS[found.register].name)} says that ${found.name} is ${found.warning}.`,
 		elsewhere &&
 			`${origin?.postcode ?? postcode} is in ${elsewhere}, but this search covers ${register.name}. You can change the register under More filters.`,
 		found && found.register !== country && !elsewhere &&
-			`${found.name} is on ${REGISTERS[found.register].name}, but this search covers ${register.name}. You can change the register under More filters.`,
+			`The number ${found.number} belongs to ${REGISTERS[found.register].name}, but this search covers ${register.name}. You can change the register under More filters.`,
 		held && input.postcode && !origin &&
 			`We could not find the postcode ${input.postcode}${words.length ? ', so these charities come from the whole register' : ''}. Check it and search again.`,
 		held && country === 'ni' && origin?.country === 'Northern Ireland' &&
