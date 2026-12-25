@@ -21,11 +21,20 @@ import {
 
 export const FILE_FORMAT = 'board-toolkit/1';
 
+const TEXTS = {
+	title: 'Title',
+	says: 'What it says',
+	ownerRole: 'Owner role',
+	location: 'Where it is kept'
+};
+
 export interface SavedCharity extends CharityData {
 	exportLog: ExportLog;
 }
 
-export type ParseResult = { ok: true; data: SavedCharity } | { ok: false; error: string };
+export type ParseResult =
+	/** `notes` has a line for each text that was cut to the length that the forms accept. */
+	{ ok: true; data: SavedCharity; notes: string[] } | { ok: false; error: string };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -102,6 +111,7 @@ export function parseCharity(value: unknown): ParseResult {
 		return { ok: false, error: `The file has more than ${LIMITS.items} documents.` };
 	}
 	const items: Item[] = [];
+	const notes: string[] = [];
 	for (const [index, entry] of value.items.entries()) {
 		const item = parseItem(entry);
 		if (!item) return { ok: false, error: `Document ${index + 1} in the file cannot be read.` };
@@ -112,6 +122,11 @@ export function parseCharity(value: unknown): ParseResult {
 			};
 		}
 		items.push(item);
+		for (const [key, label] of Object.entries(TEXTS) as [keyof typeof TEXTS, string][]) {
+			const full = (entry as Record<string, unknown>)[key];
+			if (typeof full === 'string' && full.trim().length > LIMITS[key])
+				notes.push(`“${item.title}”: “${label}” was cut to ${LIMITS[key]} characters.`);
+		}
 	}
 	return {
 		ok: true,
@@ -122,7 +137,8 @@ export function parseCharity(value: unknown): ParseResult {
 				wholeNumber(value.monthlyCapacity, 1, LIMITS.monthlyCapacity) ??
 				EMPTY_CHARITY.monthlyCapacity,
 			exportLog: parseExportLog(value.exportLog)
-		}
+		},
+		notes
 	};
 }
 

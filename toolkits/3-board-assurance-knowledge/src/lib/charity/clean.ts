@@ -1,5 +1,10 @@
 import { personalDataIn } from './personal-data.js';
+import { isWebAddress } from '../ui/text.js';
 import type { Item } from './types.js';
+
+/** A web address can hold an @ or a long number without being anybody's contact details. */
+export const contactIn = (location: string) =>
+	isWebAddress(location) ? null : personalDataIn(location);
 
 /**
  * Holds what comes from a file to the rules of the forms. Returns the entry without what they
@@ -24,5 +29,7 @@ export function cleanItem(item: Item, today: string): { item: Item; notes: strin
 	}
 	const inTitle = personalDataIn(item.title);
 	if (inTitle) notes.push(`the title holds ${inTitle}. Please change it.`);
+	const inLocation = contactIn(item.location);
+	if (inLocation) notes.push(`where it is kept holds ${inLocation}. Please change it.`);
 	return { item: clean, notes };
 }

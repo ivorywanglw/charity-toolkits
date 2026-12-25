@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cleanItem } from '#lib/charity/clean.js';
 import { decodeCsv, readCsv, writeCsv } from '#lib/charity/csv.js';
 import { exampleCharity } from '#lib/charity/example.js';
 import { parseCharityJson, toJson } from '#lib/charity/parse.js';
@@ -12,7 +13,11 @@ const example = exampleCharity(TODAY);
 
 describe('a saved copy', () => {
 	it('opens again unchanged', () => {
-		expect(parseCharityJson(toJson(example))).toEqual({ ok: true, data: example });
+		expect(parseCharityJson(toJson(example))).toEqual({
+			ok: true,
+			data: example,
+			notes: []
+		});
 	});
 
 	const broken = (change: (data: Record<string, any>) => void) => {
@@ -39,6 +44,9 @@ describe('a saved copy', () => {
 	it('cuts text that is longer than the forms accept', () => {
 		const result = broken((data) => (data.items[0].says = 'x'.repeat(LIMITS.says + 50)));
 		expect(result.ok && result.data.items[0]!.says).toHaveLength(LIMITS.says);
+		expect(result.ok && result.notes).toEqual([
+			'“Constitution”: “What it says” was cut to 120 characters.'
+		]);
 	});
 
 	it('drops values of the wrong kind', () => {
@@ -136,6 +144,18 @@ describe('readCsv', () => {
 		expect(csv).toContain(`'=HYPERLINK`);
 		expect(readCsv(csv, [], TODAY).items[0]!.title).toBe(formula.title);
 		expect(readCsv(csv, [formula], TODAY).items).toEqual([]);
+	});
+});
+
+describe('cleanItem', () => {
+	const notesOn = (location: string) => cleanItem(item({ location }), TODAY).notes;
+
+	it('flags contact details in where a document is kept, but not a web address', () => {
+		expect(notesOn('Ask jo@example.org')).toEqual([
+			'where it is kept holds an email address. Please change it.'
+		]);
+		expect(notesOn('https://example.org/u/jo@example.org/02079460018')).toEqual([]);
+		expect(notesOn('Shared drive, Policies folder')).toEqual([]);
 	});
 });
 

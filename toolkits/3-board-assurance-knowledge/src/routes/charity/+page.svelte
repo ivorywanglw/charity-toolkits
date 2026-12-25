@@ -61,9 +61,10 @@
 			return;
 		}
 		const cleaned = result.data.items.map((item) => cleanItem(item, charity.today));
-		const notes = cleaned.flatMap(({ item, notes }) =>
-			notes.map((note) => `“${item.title}”: ${note}`)
-		);
+		const notes = [
+			...result.notes,
+			...cleaned.flatMap(({ item, notes }) => notes.map((note) => `“${item.title}”: ${note}`))
+		];
 		replaceAfterAsking('Replace what is here with the file?', 'Replace it', () => {
 			charity.replace({ ...result.data, items: cleaned.map(({ item }) => item) });
 			message = { text: 'The file has been restored.', bad: false, notes };

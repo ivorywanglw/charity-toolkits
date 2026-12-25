@@ -267,11 +267,12 @@ test('says whether the accounts need an examination or an audit', async ({ page 
 	await expect(answer).toBeEmpty();
 	await income.selectOption('£40,000 or less');
 	await expect(answer).toContainText('does not ask for an examination or an audit');
+	await expect(answer).toContainText('income over £25,000, and every CIO');
 
 	await income.selectOption('Over £500,000, up to £1,500,000');
 	await expect(answer).toBeEmpty();
 	await check.getByLabel(/Were total assets, before debts, over £5,000,000/).selectOption('No');
-	await expect(answer).toContainText('one of the professional bodies');
+	await expect(answer).toContainText('Fellow of the Association of Charity Independent Examiners');
 	await check.getByLabel(/Were total assets/).selectOption('Yes');
 	await expect(answer).toContainText('You must have the accounts audited.');
 

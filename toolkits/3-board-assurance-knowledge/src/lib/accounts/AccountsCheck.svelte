@@ -6,21 +6,25 @@
 	const { guidanceHref }: { guidanceHref: string } = $props();
 
 	const EXAMINATION = 'https://www.legislation.gov.uk/ukpga/2011/25/section/145';
+	const CC31 =
+		'https://www.gov.uk/government/publications/independent-examination-of-charity-accounts-trustees-cc31';
 	const AUDIT = 'https://www.legislation.gov.uk/ukpga/2011/25/section/144';
+	const INDEPENDENT =
+		'The examiner must be independent. That rules out a trustee, an employee, your book-keeper and anyone close to a trustee.';
 	const ANSWERS: Record<Outcome, { heading: string; text: string; law: string }> = {
 		none: {
 			heading: 'Charity law does not ask for an examination or an audit.',
-			text: 'You still have to prepare accounts and give a copy to anyone who asks.',
+			text: 'You still have to prepare accounts and give a copy to anyone who asks. Registered charities with income over £25,000, and every CIO, must also send them to the Commission.',
 			law: EXAMINATION
 		},
 		examination: {
 			heading: 'You must have the accounts independently examined.',
-			text: 'The examiner must be independent of the charity and have the ability and experience to do it. The law does not ask for a qualification at this income. You may choose an audit instead.',
+			text: `${INDEPENDENT} You must have good reason to think that they have the ability and experience. The law does not ask for a qualification at this income. You may choose an audit instead.`,
 			law: EXAMINATION
 		},
 		'listed-examiner': {
 			heading: 'You must have the accounts independently examined, by a qualified examiner.',
-			text: 'The examiner must be independent of the charity and belong to one of the professional bodies that the law lists. Ask which one before you appoint them. You may choose an audit instead.',
+			text: `${INDEPENDENT} They must also be a member of a body that the law lists, or a Fellow of the Association of Charity Independent Examiners, and that body’s rules must allow them to do this work. You may choose an audit instead.`,
 			law: EXAMINATION
 		},
 		audit: {
@@ -116,9 +120,16 @@
 					funders agreed with you. Some charitable companies need an audit under company law. A charity
 					with subsidiaries may have to prepare group accounts, which have limits of their own.
 				</p>
+				{#if outcome !== 'audit'}
+					<p>
+						If your governing document is from before March 1992 and says “audit”, an independent
+						examination may be enough, unless it names a qualified auditor or accountant.
+					</p>
+				{/if}
 				<p class="hint">
 					From the <a href={answer.law}>Charities Act 2011</a> and the Commission’s
-					<a href={guidanceHref}>table of limits</a>{#if yearEnd >= '2026-09-30'}, as
+					<a href={guidanceHref}>table of limits</a> and
+					<a href={CC31}>guide to independent examination</a>{#if yearEnd >= '2026-09-30'}, as
 						<a href="https://www.legislation.gov.uk/uksi/2026/427/made">
 							changed for years ending on or after 30 September 2026
 						</a>{:else}, as they stood for years ending before 30 September 2026{/if}. Not for
