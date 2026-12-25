@@ -81,6 +81,50 @@ describe('reports', () => {
 		);
 	});
 
+	it.each(['£3m', '20k', '£3 million', 'twenty people', 'twenty-five sessions', 'a hundred homes'])(
+		'asks for the source of “%s”',
+		(words) => {
+			const result = report({
+				sources: [table],
+				answers: { story: answer(`We reached ${words}.`) }
+			});
+			expect(result.problems.map((p) => p.text).join()).toMatch(/typed/i);
+		}
+	);
+
+	it('asks about two counts that differ by a few people', () => {
+		const text = 'Question,Number\nJoined,60\nFinished,57\nTold a friend,31';
+		const figures = [total('Joined', 'B2'), total('Finished', 'B3'), total('Told', 'B4')];
+		const result = report({
+			sources: [source(text)],
+			figures,
+			answers: { story: answer('{Joined}, {Finished} and {Told}') }
+		});
+		const asked = result.problems.filter((p) => p.text.includes('part of the other'));
+		expect(asked).toHaveLength(1);
+		expect(asked[0]!.text).toContain('a group of 3');
+	});
+
+	it('names both the row and the column of a two-way breakdown', () => {
+		const text = 'Area,Women,Men\nNorth,20,30\nSouth,40,50';
+		const result = report({
+			sources: [source(text)],
+			figures: [breakdown('Areas', 'B2:C3')],
+			answers: { story: answer('See the table.', ['Areas']) }
+		});
+		expect(JSON.stringify(result.answers)).toContain('South, Men');
+	});
+
+	it('asks about a percentage that gives a small count away', () => {
+		const text = 'Group,People,Percentage\nWomen,47,94%\nMen,3,6%\nTotal,50,100%';
+		const result = report({
+			sources: [source(text)],
+			figures: [total('Men share', 'C3', 'other'), total('All', 'B4')],
+			answers: { story: answer('{Men share} of {All}') }
+		});
+		expect(result.problems.some((p) => p.text.includes('Men share'))).toBe(true);
+	});
+
 	it('warns when a typed number is one it withholds, or would help find it', () => {
 		const result = report({
 			sources: [table],

@@ -2,6 +2,9 @@
 	import { app } from '../lib/app.svelte';
 	import ReportCheck from './ReportCheck.svelte';
 
+	const when = (at: string) =>
+		new Date(at).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' });
+
 	let { onedit }: { onedit: () => void } = $props();
 </script>
 
@@ -21,7 +24,35 @@
 	</p>
 {/each}
 
+{#if app.project.published.length > 0}
+	<section class="sheet stack sent" aria-labelledby="sent-title">
+		<h3 id="sent-title">Reports that count as sent</h3>
+		<p>
+			You downloaded or copied from these, so their numbers may be public. Later reports withhold
+			anything that would combine with them to give a small number away.
+		</p>
+		<ul>
+			{#each app.project.published as report (report.id)}
+				<li class="row">
+					<span>{report.title}, {when(report.at)}</span>
+					<button
+						class="link"
+						onclick={() =>
+							(app.project.published = app.project.published.filter((r) => r.id !== report.id))}
+					>
+						Nobody else has it, so ignore it<span class="sr-only">: {report.title}</span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
 <style>
+	.sent {
+		margin-top: 1.5rem;
+	}
+
 	.intro {
 		max-width: 42rem;
 		margin-bottom: 1.5rem;

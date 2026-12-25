@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isTotalCol, isTotalRow } from '../data/check';
+	import { isTotalCol, readTables } from '../data/check';
 	import {
 		columnCount,
 		columnLetter,
@@ -33,6 +33,7 @@
 	let active = $state<CellRef>({ row: 0, col: 0 });
 	let anchor: CellRef | null = null;
 	let dragging = false;
+	let byTouch = false;
 
 	function choose(from: CellRef, to: CellRef) {
 		const cells: CellRef[] = [];
@@ -45,11 +46,20 @@
 	}
 
 	function press(event: PointerEvent, ref: CellRef) {
-		if (!onchoose || event.button !== 0) return;
+		byTouch = event.pointerType === 'touch';
+		if (!onchoose || event.button !== 0 || byTouch) return;
 		active = ref;
+		if (event.ctrlKey || event.metaKey) return toggle(ref);
 		if (!event.shiftKey || !anchor) anchor = ref;
 		dragging = true;
 		choose(anchor, ref);
+	}
+
+	/** Adds one cell to the choice, or takes it out. */
+	function toggle(ref: CellRef) {
+		if (ref.row === source.headingRow) return;
+		const others = marked.filter((c) => c.row !== ref.row || c.col !== ref.col);
+		onchoose?.(others.length < marked.length ? others : [...marked, ref]);
 	}
 
 	const steps: Record<string, [number, number]> = {
@@ -81,22 +91,24 @@
 		}
 	}
 
-	/** Numbers, and those the file hides, such as “<5”, so that a report can say they are left out. */
-	const counts = (ref: CellRef) =>
-		ref.row !== source.headingRow && ['number', 'withheld'].includes(readAt(source, ref).kind);
+	/** The rows of data, without headings, totals and blank lines. */
+	const dataRows = $derived(
+		readTables(source).tables.flatMap(({ rows, totals, numbers }) =>
+			rows.filter((row) => !totals.has(row) && numbers.some((col) => filled({ row, col })))
+		)
+	);
+	const filled = ({ row, col }: CellRef) => (source.rows[row]?.[col]?.value.trim() ?? '') !== '';
 
-	/** Whole rows and columns leave out totals, which would count everything twice. */
-	const chooseColumn = (col: number) =>
-		onchoose?.(
-			range(source.headingRow + 1, source.rows.length)
-				.map((row) => ({ row, col }))
-				.filter((ref) => counts(ref) && !isTotalRow(source, ref.row))
-		);
+	/**
+	 * A whole row or column leaves out totals, which would count everything twice. It keeps cells
+	 * that cannot be read as numbers, such as “1 022”, so that the person is told about them.
+	 */
+	const chooseColumn = (col: number) => onchoose?.(dataRows.map((row) => ({ row, col })));
 	const chooseRow = (row: number) =>
 		onchoose?.(
 			columns
 				.map((col) => ({ row, col }))
-				.filter((ref) => counts(ref) && !isTotalCol(source, ref.col))
+				.filter((ref) => filled(ref) && !isTotalCol(source, ref.col))
 		);
 </script>
 
@@ -155,6 +167,10 @@
 							tabindex={onchoose ? (active.row === row && active.col === col ? 0 : -1) : undefined}
 							aria-selected={onchoose ? chosen : undefined}
 							onpointerdown={(event) => press(event, ref)}
+							onclick={() => {
+								// Dragging scrolls on a touch screen, so each tap adds a cell instead.
+								if (byTouch && onchoose) toggle(ref);
+							}}
 							onpointerenter={() => {
 								if (dragging && anchor) choose(anchor, ref);
 							}}

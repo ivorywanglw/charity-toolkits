@@ -45,6 +45,8 @@
 			? checkAdding(source, cells, measure)
 			: null
 	);
+	/** Problems that repeat the question above the answer. */
+	const IS_THE_QUESTION = ['people_counted_twice', 'maybe_different_things'];
 	const canAdd = $derived(
 		adding === null || adding.verdict === 'yes' || (adding.verdict === 'ask' && overlap === 'no')
 	);
@@ -162,8 +164,8 @@
 <div class="intro">
 	<h2>Choose the figures your funders ask for</h2>
 	<p>
-		Click a cell, drag over several, or click a column letter to take the whole column. Each figure
-		keeps its link to these cells.
+		Click a cell, drag over several, or click a column letter to take the whole column. On a touch
+		screen, tap each cell you want. Each figure keeps its link to these cells.
 	</p>
 </div>
 
@@ -271,10 +273,12 @@
 						</label>
 					</fieldset>
 				{/if}
-				{#if adding && (adding.verdict !== 'ask' || overlap === 'yes')}
-					{#each adding.problems as { code, message } (code)}
+				{#if adding}
+					{#each adding.problems.filter(({ code }) => overlap === 'yes' || !IS_THE_QUESTION.includes(code)) as { code, message } (code)}
 						<p class="notice">{message}</p>
 					{/each}
+				{/if}
+				{#if adding && (adding.verdict !== 'ask' || overlap === 'yes')}
 					{#if adding.verdict !== 'yes'}
 						<button class="link" onclick={() => (kind = 'breakdown')}>
 							Show them as a breakdown instead

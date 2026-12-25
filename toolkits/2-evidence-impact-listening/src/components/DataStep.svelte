@@ -11,12 +11,19 @@
 	let { onnext, onexample }: { onnext: () => void; onexample: () => void } = $props();
 
 	let problems = $state<{ file: string; text: string; findings?: FileFinding[] }[]>([]);
+	interface Waiting {
+		opened: OpenedFile;
+		/** The file it is a newer version of, if any. */
+		replaces?: string;
+	}
 	/** Files with something to look at before they are used. */
-	let waiting = $state.raw<OpenedFile[]>([]);
+	let waiting = $state.raw<Waiting[]>([]);
+	let done = $state('');
 	let over = $state(false);
 
-	async function add(files: Iterable<File>) {
+	async function add(files: Iterable<File>, replaces?: string) {
 		problems = [];
+		done = '';
 		for (const file of files) {
 			try {
 				const opened = await openCsv(file.name, new Uint8Array(await file.arrayBuffer()));
@@ -26,8 +33,11 @@
 						text: 'This file seems to hold details about individual people, so it was not added. Make a version with totals only, then add that.',
 						findings: opened.findings
 					});
-				} else if (opened.findings.length > 0) {
-					waiting = [...waiting, opened];
+					continue;
+				}
+				const older = replaces ?? app.project.sources.find((s) => s.name === file.name)?.id;
+				if (opened.findings.length > 0 || older) {
+					waiting = [...waiting, { opened, ...(older ? { replaces: older } : {}) }];
 				} else {
 					app.project.sources.push(opened.source);
 				}
@@ -38,10 +48,23 @@
 		}
 	}
 
-	function accept(opened: OpenedFile) {
-		app.project.sources.push(opened.source);
-		waiting = waiting.filter((file) => file !== opened);
+	const leave = (file: Waiting) => (waiting = waiting.filter((other) => other !== file));
+
+	function accept(file: Waiting) {
+		app.project.sources.push(file.opened.source);
+		leave(file);
 	}
+
+	function replace(file: Waiting, sourceId: string) {
+		const { lost, added } = app.planReplacement(sourceId, file.opened.source);
+		app.replaceSource(sourceId, file.opened.source);
+		leave(file);
+		done = `Replaced ${file.opened.source.name}.`;
+		if (lost.length > 0) done += ` Removed ${names(lost.map((f) => f.label))}.`;
+		if (added.length > 0) done += ` New rows that no figure uses yet: ${names(added)}.`;
+	}
+
+	const names = (all: string[]) => all.map((name) => `“${name}”`).join(', ');
 
 	const list = (findings: FileFinding[]) =>
 		findings
@@ -106,17 +129,39 @@
 			{#if problem.findings}<p>Found: {list(problem.findings)}.</p>{/if}
 		</div>
 	{/each}
-	{#each waiting as opened (opened.source.id)}
+	{#if done}<p>{done}</p>{/if}
+	{#each waiting as file (file.opened.source.id)}
+		{const opened = $derived(file.opened)}
+		{const older = $derived(app.project.sources.find((s) => s.id === file.replaces))}
+		{const lost = $derived(older ? app.planReplacement(older.id, opened.source).lost : [])}
 		<div class="notice">
-			<p>
-				<strong>{opened.source.name}</strong> has {list(opened.findings)}. A venue’s postcode is
-				fine. Somebody’s home is not.
-			</p>
+			{#if opened.findings.length > 0}
+				<p>
+					<strong>{opened.source.name}</strong> has {list(opened.findings)}. Add it only if that is
+					not about a person. The postcode of a venue is fine. The postcode of a home is not.
+				</p>
+			{/if}
+			{#if older}
+				<p>
+					{#if older.name === opened.source.name}
+						You already have a file called <strong>{older.name}</strong>. This one can replace it.
+					{:else}
+						<strong>{opened.source.name}</strong> can replace {older.name}.
+					{/if} Your figures move to the same row and column names in the new file.
+					{#if lost.length > 0}
+						{lost.length === 1 ? 'This figure is' : 'These figures are'} not in it, and would be removed:
+						{names(lost.map((f) => f.label))}.
+					{/if}
+				</p>
+			{/if}
 			<p class="row">
-				<button onclick={() => accept(opened)}>It is not about a person, so add the file</button>
-				<button class="quiet" onclick={() => (waiting = waiting.filter((f) => f !== opened))}>
-					Leave it out
-				</button>
+				{#if older}
+					<button onclick={() => replace(file, older.id)}>Replace the older file</button>
+					<button class="quiet" onclick={() => accept(file)}>Keep both</button>
+				{:else}
+					<button onclick={() => accept(file)}>It is not about a person, so add the file</button>
+				{/if}
+				<button class="quiet" onclick={() => leave(file)}>Leave it out</button>
 			</p>
 		</div>
 	{/each}
@@ -129,6 +174,19 @@
 	<section class="sheet stack file" aria-label={source.name}>
 		<div class="row between">
 			<h3>{source.name}</h3>
+			<label class="replace">
+				Replace with a newer version
+				<input
+					class="sr-only"
+					type="file"
+					accept=".csv,text/csv,.tsv,.txt"
+					onchange={(event) => {
+						const input = event.currentTarget;
+						add([...(input.files ?? [])], source.id);
+						input.value = '';
+					}}
+				/>
+			</label>
 			<button class="link" onclick={() => app.removeSource(source.id)}>
 				Remove file{used ? ` and its ${used} ${used === 1 ? 'figure' : 'figures'}` : ''}
 			</button>
@@ -173,6 +231,17 @@
 {/if}
 
 <style>
+	.replace {
+		color: var(--link);
+		text-decoration: underline;
+		cursor: pointer;
+	}
+
+	.replace:focus-within {
+		outline: 3px solid var(--link);
+		outline-offset: 2px;
+	}
+
 	.intro {
 		max-width: 42rem;
 		margin-bottom: 1.5rem;

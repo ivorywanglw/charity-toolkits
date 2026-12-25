@@ -39,17 +39,19 @@ export function planReplacement(project: Project, old: Source, next: Source): Re
 	const figures = moveAll(project.figures);
 	const kept = new Set(figures.map((figure) => figure.id));
 	const published = project.published.map((report) => {
+		// Rows can swap places, so take every old key out before any new one goes in.
 		const items = { ...report.items };
+		const moved: Published['items'] = {};
 		for (const figure of report.figures) {
 			if (figure.kind !== 'breakdown' || figure.sourceId !== old.id) continue;
 			for (const cell of figure.cells) {
 				const [from, to] = [rowKey(figure, cell), moveCell(cell)];
 				if (!(from in report.items)) continue;
 				delete items[from];
-				if (to) items[rowKey(figure, to)] = report.items[from]!;
+				if (to) moved[rowKey(figure, to)] = report.items[from]!;
 			}
 		}
-		return { ...report, figures: moveAll(report.figures), items };
+		return { ...report, figures: moveAll(report.figures), items: { ...items, ...moved } };
 	});
 
 	const known = new Set(rowNames(old).map(([, name]) => name));

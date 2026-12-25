@@ -112,11 +112,15 @@ export function checkAdding(source: Source, cells: CellRef[], measure: Measure):
 	const missing = parts
 		.filter(({ reading: r }) => r.kind === 'blank' || r.kind === 'text')
 		.map(({ ref }) => ref);
+	const nameWithText = (ref: CellRef) => {
+		const text = textAt(source, ref.row, ref.col).trim();
+		return text ? `${cellName(ref)} (“${text}”)` : cellName(ref);
+	};
 	if (missing.length > 0) {
 		problems.push({
 			code: 'gap_in_total',
 			level: 'check',
-			message: `${list(missing.map(cellName))} ${missing.length === 1 ? 'has' : 'have'} no number, so this total covers ${cells.length - missing.length} of ${cells.length} cells. Say so in the report, or fill the gap.`,
+			message: `${list(missing.map(nameWithText))} ${missing.length === 1 ? 'has' : 'have'} no number that this page can read, so this total covers ${cells.length - missing.length} of ${cells.length} cells. Say so in the report, or fill the gap.`,
 			cells: missing
 		});
 	}

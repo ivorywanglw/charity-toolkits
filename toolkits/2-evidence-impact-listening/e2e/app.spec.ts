@@ -205,6 +205,69 @@ test('chooses cells with the keyboard alone', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: /B2.*B3/ })).toBeVisible();
 });
 
+test('names each cell it cannot read when a whole column is chosen', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'areas.csv', 'Area,Visits\nEast,40\nWest,1 022\nNorth,57\nSouth,12*\n');
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
+	await panel.getByLabel('What does it count?').selectOption('activity');
+	await expect(panel).toContainText('B3 (“1 022”) and B5 (“12*”) have no number');
+});
+
+test('chooses separate cells with taps @phone', async ({ page }, { project }) => {
+	await page.goto('/');
+	test.skip(!project.use.hasTouch, 'needs a touch screen');
+	await addFile(page, 'areas.csv', 'Area,Visits\nEast,40\nWest,22\nNorth,57\n');
+	await step(page, 'Choose figures').click();
+	const cell = (text: string) => page.getByRole('gridcell', { name: text, exact: true });
+	await cell('40').tap();
+	await cell('57').tap();
+	await expect(page.locator('[aria-selected="true"]')).toHaveText(['40', '57']);
+	await cell('40').tap();
+	await expect(page.locator('[aria-selected="true"]')).toHaveText(['57']);
+});
+
+test('swaps in a corrected file and keeps the figures', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'areas.csv', 'Area,Visits\nEast,40\nWest,22\n');
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	for (const [value, name] of [
+		['40', 'East visits'],
+		['22', 'West visits']
+	] as const) {
+		await page.getByRole('gridcell', { name: value, exact: true }).click();
+		await panel.getByLabel('What does it count?').selectOption('activity');
+		await panel.getByLabel('Name', { exact: true }).fill(name);
+		await panel.getByRole('button', { name: 'Add figure' }).click();
+	}
+	await step(page, 'Add your data').click();
+	await addFile(page, 'areas.csv', 'Area,Visits\nNorth,9\nEast,44\n');
+	await expect(page.getByText(/would be removed/)).toContainText('West visits');
+	await page.getByRole('button', { name: 'Replace the older file' }).click();
+	await expect(page.getByText(/^Replaced areas\.csv/)).toContainText('“North”');
+	await step(page, 'Choose figures').click();
+	await expect(page.getByLabel('Name of East visits')).toBeVisible();
+	await expect(page.getByLabel('Name of West visits')).toHaveCount(0);
+	await expect(page.getByRole('gridcell', { name: '44', exact: true })).toBeVisible();
+});
+
+test('remembers which reports were downloaded', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	const report = await approve(page);
+	const sent = page.getByRole('region', { name: 'Reports that count as sent' });
+	await expect(sent).toHaveCount(0);
+	for (const name of ['Download Word', 'Download the figures as data']) {
+		await downloaded(page, () => report.getByRole('button', { name }).click());
+	}
+	await expect(sent.getByRole('listitem')).toHaveCount(1);
+	await expect(report.getByText('Checked by Programme manager')).toBeVisible();
+	await sent.getByRole('button', { name: /ignore it/ }).click();
+	await expect(sent).toHaveCount(0);
+});
+
 test('fits a phone screen at every step @phone', async ({ page }) => {
 	await openExample(page);
 	for (const name of ['Add your data', 'Choose figures', 'Write answers', 'Check and download']) {

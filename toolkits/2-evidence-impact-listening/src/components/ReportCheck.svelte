@@ -61,9 +61,11 @@
 			if (kind === 'Word') {
 				const { makeWord } = await import('../lib/word');
 				download(`${name}.docx`, await makeWord(document));
+				app.markPublished(report);
 			} else {
 				const { makePdf } = await import('../lib/pdf');
 				download(`${name}.pdf`, await makePdf(document));
+				app.markPublished(report);
 			}
 		} catch (error) {
 			console.error(error);
@@ -77,10 +79,12 @@
 		if (!approval) return;
 		const file = buildExchange(app.project, [{ report, approval }], app.withheld, version);
 		download(`${name}.exchange.json`, JSON.stringify(file, null, '\t'));
+		app.markPublished(report);
 	}
 
 	async function copy(key: string, text: string) {
 		await navigator.clipboard.writeText(text);
+		app.markPublished(report);
 		copied = key;
 	}
 </script>
