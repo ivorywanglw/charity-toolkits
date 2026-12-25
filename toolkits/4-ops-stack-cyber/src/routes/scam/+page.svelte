@@ -270,6 +270,7 @@
 	.loading {
 		position: fixed;
 		inset: auto 0 0;
+		max-width: none;
 		margin: 0;
 		padding: 16px;
 		border-top: 2px solid var(--line-strong);
