@@ -12,7 +12,7 @@ import {
 	type BoardItem,
 	type WithdrawnItem
 } from './board.ts';
-import { grantOrganisationId } from './identifiers.ts';
+import { grantOrganisationId, ownNumber } from './identifiers.ts';
 
 const ATTRIBUTE: Record<BoardCheckKey, string> = {
 	open: 'funding.open_to_applications',
@@ -44,15 +44,15 @@ export function exchangeOwner(
 	focus: { id: string; name: string } | null,
 	typedName?: string
 ): ExchangeOwner {
-	const { orgName, orgNumber, defaultCountry } = settings;
-	const settingsId = orgNumber ? grantOrganisationId(`${defaultCountry}/${orgNumber}`) : null;
-	const focusId = focus && grantOrganisationId(focus.id);
-	const useSearch = !orgName && focus !== null && (!settingsId || settingsId === focusId);
+	const { orgName, orgNumber } = settings;
+	const settingsId = ownNumber(settings).id;
+	const focusId = focus && awardId(grantOrganisationId(focus.id));
+	const useSearch = !orgName && focus !== null && (!orgNumber || settingsId === focusId);
 	const name = useSearch ? focus.name : orgName;
 	const id = useSearch ? focusId : settingsId;
 	if (!name || (typedName !== undefined && typedName.trim() !== name.trim()))
 		return { name: typedName?.trim() ?? '', orgId: null };
-	return { name: name.trim(), orgId: id && awardId(id) };
+	return { name: name.trim(), orgId: id };
 }
 
 type Exportable<T> = { item: T; key: BoardCheckKey };

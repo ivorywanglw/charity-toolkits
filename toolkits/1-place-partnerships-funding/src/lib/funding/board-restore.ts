@@ -14,8 +14,9 @@ import {
 	type BoardItem,
 	type WithdrawnItem
 } from './board.ts';
+import { ownNumber } from './identifiers.ts';
 
-type Owned = Board & { settings: Pick<AppSettings, 'orgName' | 'orgNumber'> };
+type Owned = Board & { settings: Pick<AppSettings, 'orgName' | 'orgNumber' | 'defaultCountry'> };
 
 const recordIds = ({ board, withdrawn }: Board) =>
 	[...board, ...withdrawn].flatMap(({ checks }) =>
@@ -28,8 +29,8 @@ const recordIds = ({ board, withdrawn }: Board) =>
  * that a name was only corrected.
  */
 export function sameWork(copy: Owned, here: Owned): boolean {
-	if (copy.settings.orgNumber && here.settings.orgNumber)
-		return copy.settings.orgNumber === here.settings.orgNumber;
+	const [number, numberHere] = [copy, here].map((work) => ownNumber(work.settings).id);
+	if (number && numberHere) return number === numberHere;
 	const [name, nameHere] = [copy, here].map((w) => w.settings.orgName.trim().toLowerCase());
 	const known = new Set(recordIds(here));
 	return !name || name === nameHere || recordIds(copy).some((id) => id !== null && known.has(id));

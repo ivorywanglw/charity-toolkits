@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A number that starts with 0, such as `01234567`, puts no number in the file, because it is probably a company number. Today it gives `GB-CHC-1234567`, which would be a different charity.
-- [ ] `1 069 833` and `SC 038144` give `GB-CHC-1069833` and `GB-SC-SC038144`, and `219432-49` gives `GB-CHC-219432-49`. Today none of them puts a number in the file.
-- [ ] Settings says so when the number cannot be right. Today it says nothing, and the file has no number.
-- [ ] The search still finds every charity that it finds today.
+- [x] A number that starts with 0, such as `01234567`, puts no number in the file, because it is probably a company number. Today it gives `GB-CHC-1234567`, which would be a different charity.
+- [x] `1 069 833` and `SC 038144` give `GB-CHC-1069833` and `GB-SC-SC038144`, and `219432-49` gives `GB-CHC-219432-49`. Today none of them puts a number in the file.
+- [x] Settings says so when the number cannot be right. Today it says nothing, and the file has no number.
+- [x] The search still finds every charity that it finds today.
 
 ## Comments
 
