@@ -1,0 +1,390 @@
+{
+	"about": "What each seller's page said, so an offer can be checked again. basis: quote = the page's words; paraphrase = a summary; mixed = both. Pages were read through a web reader, not a browser.",
+	"offers": [
+		{
+			"tool": "microsoft-365",
+			"url": "https://www.microsoft.com/en-gb/microsoft-365/business/nonprofit-plans-and-pricing",
+			"pageCopyDated": "2026-10-13",
+			"basis": "quote",
+			"words": "\"Free up to 300 users\" / \"£2.70\" \"user/month, paid yearly\" / \"£4.20\" \"user/month, paid yearly\" / \"Price does not include VAT.\" / \"Nonprofit grants are permitted only for paid nonprofit employees and unpaid executive staff who act as nonprofit leadership.\""
+		},
+		{
+			"tool": "google-workspace",
+			"url": "https://support.google.com/nonprofits/answer/2858465",
+			"pageCopyDated": "2026-12-04",
+			"basis": "quote",
+			"words": "\"you can get Google Workspace for Nonprofits at no charge\" / \"Add up to 2,000 users to your account.\" \"New accounts can add up to 300 users.\" / \"you can upgrade to a paid Business or Enterprise edition at a discounted price for nonprofits.\" UK rules, read from a copy dated 2026-11-15: support.google.com/nonprofits/answer/3215869"
+		},
+		{
+			"tool": "microsoft-teams",
+			"url": "https://www.microsoft.com/en-us/nonprofits/offers-for-nonprofits",
+			"pageCopyDated": "2026-10-27",
+			"basis": "quote",
+			"words": "Microsoft 365 Business Basic (includes Teams): \"support for free up to 300 users\""
+		},
+		{
+			"tool": "dropbox",
+			"url": "https://help.dropbox.com/billing/discounts?fallback=true",
+			"pageCopyDated": "2026-12-24",
+			"basis": "quote",
+			"words": "\"Contact the admin of your Dropbox team account to learn more about discounts.\" / \"Admins can contact us directly, using contact information found in the admin console.\""
+		},
+		{
+			"tool": "box",
+			"url": "https://www.box.org/use-box",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"We donate up to 10 perpetual licenses for Box Starter edition\" / \"All Box plans are at a minimum 50% discount for eligible nonprofit organizations.\" Business, Business Plus, Enterprise and Enterprise Plus are labelled 50% off. \"20% off Box Consulting services\" is separate. Hospitals and schools are not eligible."
+		},
+		{
+			"tool": "zoom",
+			"url": "https://www.zoom.com/en/zoom-cares/",
+			"pageCopyDated": "2026-12-23",
+			"basis": "mixed",
+			"words": "\"Nonprofits with operating budgets of $10 million or less are able to purchase select Zoom products at 50% off.\" / \"Zoom Workplace Pro, Zoom Workplace Business, Zoom Webinars or Large Meetings\" / \"annual plans only\". Eligible: \"international equivalent officially recognized by the applicable regulator\". Accounts bought through a sales quote are not eligible."
+		},
+		{
+			"tool": "slack",
+			"url": "https://slack.com/intl/en-gb/help/articles/204368833-Apply-for-the-Slack-for-Charities-discount",
+			"pageCopyDated": "2026-12-24",
+			"basis": "mixed",
+			"words": "\"We offer workspaces with 250 or fewer members a free upgrade\" / \"an 85% discount for workspaces above that size.\" / Business+: \"We offer workspaces of any size an 85% discount.\" Not eligible: \"An organisation that attempts to influence public opinion\". Charity commission status accepted."
+		},
+		{
+			"tool": "mailchimp",
+			"url": "https://mailchimp.com/help/about-nonprofit-discount/",
+			"pageCopyDated": "2026-12-24",
+			"basis": "quote",
+			"words": "\"Mailchimp offers a 15% discount to verified nonprofit organizations and charities.\" / \"We can't provide retroactive discounts or refunds on past purchases.\""
+		},
+		{
+			"tool": "mailerlite",
+			"url": "https://www.mailerlite.com/mailerlite-for-nonprofits",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Nonprofits get 30% off any MailerLite plan\" / \"The only discount applied to your account will be the 30% off for nonprofits.\""
+		},
+		{
+			"tool": "brevo",
+			"url": "https://www.brevo.com/company/ngos/",
+			"pageCopyDated": "2026-12-23",
+			"basis": "quote",
+			"words": "\"Eligible organizations benefit from 20% off paid plans.\" / \"Apply the coupon directly in the app to get 20% off any monthly or yearly paid plan.\""
+		},
+		{
+			"tool": "campaign-monitor",
+			"url": "https://www.campaignmonitor.com/non-profits/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Nonprofits save 15% on every campaign they send with Campaign Monitor.\""
+		},
+		{
+			"tool": "constant-contact",
+			"url": "https://www.constantcontact.com/industry-email-marketing/nonprofit",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Ask about Constant Contact's nonprofit discounts.\""
+		},
+		{
+			"tool": "salesforce",
+			"url": "https://www.salesforce.com/uk/company/power-of-us/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Each nonprofit receives 10 Salesforce Nonprofit Cloud Core licences, at no cost.\" / \"If you need additional licences, Salesforce offers discounts to eligible nonprofits.\""
+		},
+		{
+			"tool": "beacon",
+			"url": "https://www.beaconcrm.org/pricing",
+			"pageCopyDated": "2026-12-24",
+			"basis": "quote",
+			"words": "STARTER: £37/mo monthly. \"Paying annually comes with a 10% discount.\""
+		},
+		{
+			"tool": "donorfy",
+			"url": "https://donorfy.com/donorfy-essentials",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"very small charities with up to 250 constituents\""
+		},
+		{
+			"tool": "civicrm",
+			"url": "https://docs.civicrm.org/user/en/latest/appendices/free-software/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"The software can be used and customised free of charge.\""
+		},
+		{
+			"tool": "access-charity-crm",
+			"url": "https://www.theaccessgroup.com/en-gb/crm/sectors/not-for-profit/access-charity-crm/access-charity-crm-pricing/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"From £250 per month\" / \"Up to 3 users and unlimited constituents / contacts\""
+		},
+		{
+			"tool": "dynamics-365",
+			"url": "https://www.microsoft.com/en-us/nonprofits/offers-for-nonprofits",
+			"pageCopyDated": "2026-10-27",
+			"basis": "quote",
+			"words": "Dynamics 365 Sales: \"starting at $16.25 per user/month, paid yearly.\""
+		},
+		{
+			"tool": "hubspot",
+			"url": "https://www.hubspot.com/nonprofits",
+			"pageCopyDated": "2026-12-24",
+			"basis": "quote",
+			"words": "\"In order to qualify for the 40% discount off our current list prices\" / \"Be located and registered as a nonprofit in North America, Australia, or New Zealand\""
+		},
+		{
+			"tool": "lamplight",
+			"url": "https://www.lamplightdb.co.uk/pricing/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Ongoing Hosting fees are calculated at 0.25% of Annual Income.\" / \"There is a minimum fee of £15 per month and a maximum fee of £1000 per month (excluding VAT).\""
+		},
+		{
+			"tool": "charitylog",
+			"url": "https://www.charitylog.co.uk/plans-and-pricing/income-based-pricing/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Price based on the income of your charity or service\""
+		},
+		{
+			"tool": "xero",
+			"url": "https://www.xero.com/uk/small-businesses/non-profit/",
+			"pageCopyDated": "2026-12-22",
+			"basis": "quote",
+			"words": "\"get 25% off your Xero business plan once your status is confirmed\" / \"during your trial or within 31 days of subscribing\""
+		},
+		{
+			"tool": "quickbooks",
+			"url": "https://quickbooks.intuit.com/uk/industry/nonprofit-accounting/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "paraphrase",
+			"words": "The only offer shown is 90% off for six months for new customers. No charity price is listed."
+		},
+		{
+			"tool": "sage",
+			"url": "https://www.sage.com/en-gb/industry/non-profit/product-discounts/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"50% discount on Sage Accounting subscriptions*.\" / \"*not including Sage 50.\" / \"50% discount on Sage Payroll subscriptions.\" / \"50% discount on Sage HR subscriptions.\""
+		},
+		{
+			"tool": "sage-50",
+			"url": "https://www.sage.com/en-gb/industry/non-profit/product-discounts/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"50% discount on Sage Accounting subscriptions*.\" / \"*not including Sage 50.\""
+		},
+		{
+			"tool": "jotform",
+			"url": "https://www.jotform.com/nonprofit/nonprofit-discount/",
+			"pageCopyDated": "2026-12-20",
+			"basis": "quote",
+			"words": "\"exclusive offer of 50% off our paid plans!\""
+		},
+		{
+			"tool": "surveymonkey",
+			"url": "https://help.surveymonkey.com/en/billing/discounts/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"at SurveyMonkey's sole discretion for one-year periods\" / \"can't be applied to existing paid accounts\""
+		},
+		{
+			"tool": "typeform",
+			"url": "https://help.typeform.com/hc/en-us/articles/360039728951-Non-profit-NGO-and-student-discounts-at-Typeform",
+			"pageCopyDated": "2026-12-24",
+			"basis": "quote",
+			"words": "\"Educator/NGO monthly: 25% discount forever on a monthly plan\" / \"Educator/NGO yearly: 40% discount forever on a yearly plan\""
+		},
+		{
+			"tool": "smartsurvey",
+			"url": "https://www.smartsurvey.co.uk/non-profit-surveys/plan",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"A member of the SmartSurvey team will be in touch with you soon about your discount request.\""
+		},
+		{
+			"tool": "canva",
+			"url": "https://www.canva.com/nonprofits/",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"free access to all Canva Pro features – plus collaboration tools for up to 50 users.\" / \"one team of up to 50 users for free.\""
+		},
+		{
+			"tool": "adobe-express",
+			"url": "https://www.adobe.com/express/nonprofits",
+			"pageCopyDated": "2026-12-20",
+			"basis": "quote",
+			"words": "\"your nonprofit status gives you access to a one-year subscription... for up to 50 people in your organization for free.\""
+		},
+		{
+			"tool": "adobe-creative-cloud",
+			"url": "https://www.adobe.com/nonprofits.html",
+			"pageCopyDated": "2026-12-20",
+			"basis": "quote",
+			"words": "\"Nonprofits can get Adobe Creative Cloud individual one-year memberships at a discount.\" / \"Access to Creative Cloud is administered through our program partner TechSoup.\""
+		},
+		{
+			"tool": "adobe-acrobat",
+			"url": "https://www.adobe.com/uk/nonprofits/acrobat.html",
+			"pageCopyDated": "2026-12-08",
+			"basis": "quote",
+			"words": "\"£14.98/yr\" including VAT / \"Up to 10 Acrobat Pro licences.\" / \"Reapply annually to keep your discount.\""
+		},
+		{
+			"tool": "asana",
+			"url": "https://asana.com/industry/nonprofit",
+			"pageCopyDated": "2026-12-24",
+			"basis": "mixed",
+			"words": "50% off Starter or Advanced when you upgrade from the free trial. Hospitals are not eligible. Accepts \"equivalent international designations\"."
+		},
+		{
+			"tool": "trello",
+			"url": "https://www.atlassian.com/teams/nonprofits",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Maximize your nonprofit Social Impact License and get a discount on multiple apps.\" Trello is listed under this heading."
+		},
+		{
+			"tool": "jira",
+			"url": "https://www.atlassian.com/teams/nonprofits",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Now available: 100% off Loom, Jira, and Confluence for up to 25 users.\""
+		},
+		{
+			"tool": "monday",
+			"url": "https://support.monday.com/hc/en-us/articles/115005321269-monday-com-for-nonprofits",
+			"pageCopyDated": "2026-12-25",
+			"basis": "mixed",
+			"words": "\"10 free seats on AI Work Platform, CRM, Service, and Dev on the Pro plan\" / \"70% off\". The list of ineligible organisations includes UK Community Interest Companies."
+		},
+		{
+			"tool": "airtable",
+			"url": "https://support.airtable.com/docs/nonprofit-and-educational-plans-faqs",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Airtable offers qualifying non-profits and educational institution employees a 50% monthly discount per user on Team plans.\""
+		},
+		{
+			"tool": "clickup",
+			"url": "https://help.clickup.com/hc/en-us/articles/7250693443607-Is-there-a-discount-for-non-profit-or-educational-companies",
+			"pageCopyDated": "2026-12-24",
+			"basis": "quote",
+			"words": "\"We sometimes offer discounts to certain non-profit organizations and educators.\""
+		},
+		{
+			"tool": "notion",
+			"url": "https://www.notion.com/nonprofits",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"50% off our Business Plan\" / \"Currently, this program is only eligible for the Business Plan.\""
+		},
+		{
+			"tool": "miro",
+			"url": "https://help.miro.com/hc/en-us/articles/360026839633-Miro-for-non-profits",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"Eligible NPOs will receive a 30% discount on any Miro plan.\""
+		},
+		{
+			"tool": "eventbrite",
+			"url": "https://support.eventbrite.com/hc/it/articles/34868001610258-Nonprofit-pricing-for-Eventbrite-Pro",
+			"pageCopyDated": "2026-12-24",
+			"basis": "quote",
+			"words": "\"you can apply for a 50% discount off standard pricing.\" / \"There are no discounted rates for Ticketing Fees for nonprofit organizations.\" The United Kingdom is listed."
+		},
+		{
+			"tool": "ticket-tailor",
+			"url": "https://help.tickettailor.com/en/articles/8687492-what-discounts-do-we-offer",
+			"pageCopyDated": "2026-12-25",
+			"basis": "mixed",
+			"words": "\"We offer a 50% discount on our fees for registered charities.\" A 20% discount covers CICs, B Corps, PTAs and non-profits."
+		},
+		{
+			"tool": "ticketsource",
+			"url": "https://www.ticketsource.com/us/pricing/charities",
+			"pageCopyDated": "2026-12-25",
+			"basis": "mixed",
+			"words": "\"Are you a registered charity?\" The page links to charity pricing for the United Kingdom."
+		},
+		{
+			"tool": "wordpress",
+			"url": "https://wordpress.com/support/sales-faq/",
+			"pageCopyDated": "2026-12-19",
+			"basis": "quote",
+			"words": "\"WordPress.com does not have any special discounts for non-profit or charity organizations.\""
+		},
+		{
+			"tool": "squarespace",
+			"url": "https://support.squarespace.com/hc/en-us/articles/115015429248-Building-a-nonprofit-site",
+			"pageCopyDated": "2026-11-28",
+			"basis": "quote",
+			"words": "\"Enter NONPROFIT at checkout to receive a 10% discount off your first payment.\""
+		},
+		{
+			"tool": "wix",
+			"url": "https://www.wix.com/blog/wix-for-nonprofits",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"to offer a 70% discount on Wix Premium plans for eligible nonprofit organizations\" / \"The discount applies to two-year subscriptions that cover one site.\" / \"the offer doesn't apply to sites that have already upgraded to a Premium plan\" / \"the plan renews at the standard rate.\" The United Kingdom is listed on support.wix.com."
+		},
+		{
+			"tool": "1password",
+			"url": "https://1password.com/for-non-profits",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"you may be eligible for a one-time credit, discounted accounts, or a similar type of support.\""
+		},
+		{
+			"tool": "bitwarden",
+			"url": "https://bitwarden.com/pricing/business/",
+			"pageCopyDated": "2026-12-24",
+			"basis": "paraphrase",
+			"words": "No nonprofit, charity or education discount is mentioned."
+		},
+		{
+			"tool": "dashlane",
+			"url": "https://www.dashlane.com/business-password-manager/password-manager-for-nonprofits",
+			"pageCopyDated": "2026-12-25",
+			"basis": "paraphrase",
+			"words": "No nonprofit discount is mentioned."
+		},
+		{
+			"tool": "bitdefender",
+			"url": "https://support.techsoup.org/hc/en-001/articles/47599083918875-My-organization-isn-t-eligible-for-Norton-offers-what-other-security-offers-does-TechSoup-have",
+			"pageCopyDated": "2026-12-25",
+			"basis": "quote",
+			"words": "\"annual operating budgets of $1.4 million USD or less are eligible\" / \"Bitdefender availability varies by country\""
+		},
+		{
+			"tool": "chatgpt",
+			"url": "https://openai.com/business/pricing/",
+			"pageCopyDated": "2026-12-23",
+			"basis": "quote",
+			"words": "\"Through OpenAI for Nonprofits, nonprofits can now access up to a 75% discount on ChatGPT Business or\" Enterprise. Exclusions come from help.openai.com/en/articles/9359041, an undated copy that still says 20%."
+		},
+		{
+			"tool": "claude",
+			"url": "https://claude.com/solutions/nonprofits",
+			"pageCopyDated": "2026-11-15",
+			"basis": "quote",
+			"words": "\"Nonprofit standard\": \"$8/user\" \"Per month\". Team plan, 2-150 seats."
+		},
+		{
+			"tool": "microsoft-copilot",
+			"url": "https://www.microsoft.com/en-us/nonprofits/offers-for-nonprofits",
+			"pageCopyDated": "2026-10-27",
+			"basis": "quote",
+			"words": "\"Available as an add-on at a discounted price of $25.50 (USD) per user/month, paid yearly.\" / \"included in your Microsoft 365 subscription at no extra charge\""
+		},
+		{
+			"tool": "google-gemini",
+			"url": "https://support.google.com/nonprofits/answer/16345471?hl=en",
+			"pageCopyDated": "2026-12-20",
+			"basis": "quote",
+			"words": "\"Basic AI features (like Gemini app and Gemini Notebook) now included in Google Workspace for Nonprofits plans at no cost.\""
+		}
+	]
+}
