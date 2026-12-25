@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import PeerMap from '#lib/components/PeerMap.svelte';
 	import { money } from '#lib/format.js';
 	import AreaDossier from '#lib/place/dossier/AreaDossier.svelte';
@@ -15,12 +14,6 @@
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
 	let { data } = $props();
-
-	/** Until the page can act on a tick, the browser would show it and then lose it. */
-	let ready = $state(false);
-	onMount(() => {
-		ready = true;
-	});
 
 	const result = $derived(workspace.result);
 	mountPlaceShell(() =>
@@ -86,7 +79,7 @@
 			onSelect={(id) => (selectedId = id)}
 			placeLayers={place.visibleLayers}
 		/></div>
-		<fieldset class="levels" disabled={!ready}>
+		<fieldset class="levels">
 			<legend>Areas to click</legend>
 			{#each BOUNDARY_LEVELS as level (level.id)}
 				<label>
@@ -107,7 +100,7 @@
 	</div>
 
 	<div class="panel">
-		<fieldset class="card switches" disabled={!ready}>
+		<fieldset class="card switches">
 			<legend>Show on the map</legend>
 			{#each LAYERS as layer (layer.id)}
 				<label>
