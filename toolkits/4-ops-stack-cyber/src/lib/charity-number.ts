@@ -37,8 +37,12 @@ export interface CharityNumber {
 }
 
 export function readCharityNumber(typed: string, chosen: Register | ''): CharityNumber {
-	// Text copied from a web page can hold characters that nobody sees.
-	const number = typed.replace(/[\p{Cf},]/gu, '').trim();
+	// People add commas and dashes, and text from a web page can hold characters that nobody sees.
+	const number = typed
+		.replace(/[\p{Cf},]/gu, '')
+		.replace(/\p{Pd}/gu, '-')
+		.trim()
+		.replace(/^(SC|NIC)\s*-/i, '$1');
 	if (!number) return { id: null, askRegister: false, problem: null };
 
 	const askRegister = /^\d/.test(number);

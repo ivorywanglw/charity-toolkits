@@ -7,6 +7,9 @@ it.each([
 	['1234567-1', 'GB-CHC', 'GB-CHC-1234567-1'],
 	['\u200B1234567\u200B', 'GB-CHC', 'GB-CHC-1234567'],
 	['1,234,567', 'GB-CHC', 'GB-CHC-1234567'],
+	['1234567–1', 'GB-CHC', 'GB-CHC-1234567-1'],
+	['SC-012345', '', 'GB-SC-SC012345'],
+	['nic – 123456', '', 'GB-NIC-123456'],
 	// The one charity whose number has eight digits.
 	['19262026', 'GB-CHC', 'GB-CHC-19262026'],
 	['012345', 'GB-SC', 'GB-SC-SC012345'],
