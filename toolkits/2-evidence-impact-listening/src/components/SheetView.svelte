@@ -81,18 +81,22 @@
 		}
 	}
 
+	/** Numbers, and those the file hides, such as “<5”, so that a report can say they are left out. */
+	const counts = (ref: CellRef) =>
+		ref.row !== source.headingRow && ['number', 'withheld'].includes(readAt(source, ref).kind);
+
 	/** Whole rows and columns leave out totals, which would count everything twice. */
 	const chooseColumn = (col: number) =>
 		onchoose?.(
 			range(source.headingRow + 1, source.rows.length)
 				.map((row) => ({ row, col }))
-				.filter((ref) => isNumber(ref) && !isTotalRow(source, ref.row))
+				.filter((ref) => counts(ref) && !isTotalRow(source, ref.row))
 		);
 	const chooseRow = (row: number) =>
 		onchoose?.(
 			columns
 				.map((col) => ({ row, col }))
-				.filter((ref) => isNumber(ref) && !isTotalCol(source, ref.col))
+				.filter((ref) => counts(ref) && !isTotalCol(source, ref.col))
 		);
 </script>
 

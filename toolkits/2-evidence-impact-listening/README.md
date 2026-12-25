@@ -39,7 +39,7 @@ pnpm dev
 
 ### Small numbers
 
-Counts of people and attendances from 1 to 4 are shown as `[c]`. So are any other figures that would let a reader work one out by adding or subtracting. This is decided across all the chosen reports together. The minimum can be raised to 10 and cannot be lowered. Zeros are shown. Volunteers are protected in breakdowns, not as a single total.
+Counts of people and attendances from 1 to 4 are shown as `[c]`. So are any other figures that would let a reader work one out by adding or subtracting. This is decided across all the chosen reports together. It includes numbers your file already hides, such as `<5`, when its total would give them away. The minimum can be raised to 10 and cannot be lowered. Zeros are shown. Volunteers are protected in breakdowns, not as a single total.
 
 This lowers the risk of identifying someone. It does not remove it, and these gaps remain:
 

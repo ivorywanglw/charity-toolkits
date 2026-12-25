@@ -64,26 +64,23 @@ export function rowKey(figure: BreakdownFigure, ref: CellRef): string {
 }
 
 /**
- * A file can hide a number itself, as “<5”, and still print the total. Subtracting the other rows
- * then gives the number back, so it needs the same protection as a small number in plain sight.
+ * A file can hide a number itself, as “<5” or “*”, and still print the total. Subtracting the other
+ * rows then gives the number back. The file's owner chose to hide it, so whatever its size it gets
+ * the protection of the smallest count, 1.
  */
 function numbersHiddenInFiles(project: Project) {
 	const values = new Map<string, number>();
 	const equations: Equation[] = [];
 	for (const source of project.sources) {
 		for (const { total, parts, without, stated, added } of checkTotals(source)) {
-			const left = add([stated, -added]);
 			const hidden = without.filter((ref) => readAt(source, ref).kind === 'withheld');
 			// With a gap as well, the difference does not say what the hidden number is.
-			if (hidden.length === 0 || hidden.length < without.length || left <= 0) continue;
+			if (hidden.length === 0 || hidden.length < without.length || stated <= added) continue;
 			const sum = new Map([...parts, ...hidden].map((ref) => [cellKey(source, ref), 1]));
 			sum.set(cellKey(source, total), -1);
 			equations.push({ sum, value: 0 });
-			// Several hidden numbers cannot be told apart, so any split that adds up will do.
-			hidden.forEach((ref, i) => {
-				const share = Math.floor(left / hidden.length) + (i < left % hidden.length ? 1 : 0);
-				values.set(cellKey(source, ref), share);
-			});
+			for (const ref of [...parts, total]) values.set(cellKey(source, ref), numberAt(source, ref));
+			for (const ref of hidden) values.set(cellKey(source, ref), 1);
 		}
 	}
 	return { values, equations };
@@ -93,9 +90,8 @@ function numbersHiddenInFiles(project: Project) {
 export function decideWithheld(project: Project, published: Figure[]): Map<string, Withheld> {
 	const sources = new Map(project.sources.map((source) => [source.id, source]));
 	const figures = new Map(project.figures.map((figure) => [figure.id, figure]));
-	const values = new Map<string, number>();
+	const { values, equations } = numbersHiddenInFiles(project);
 	const items: Item[] = [];
-	const equations: Equation[] = [];
 	const whole: { sum: Sum; value: number; breakdown: boolean }[] = [];
 
 	const sumOf = (figure: TotalFigure | BreakdownFigure) => {
@@ -108,8 +104,6 @@ export function decideWithheld(project: Project, published: Figure[]): Map<strin
 		}
 		return { sum, value: add([...sum.keys()].map((key) => values.get(key)!)) };
 	};
-	const hiddenInFile = numbersHiddenInFiles(project);
-	equations.push(...hiddenInFile.equations);
 	const countsPeople = (figure: TotalFigure | BreakdownFigure) =>
 		isProtected(figure) || figure.measure === 'volunteers';
 
@@ -142,7 +136,7 @@ export function decideWithheld(project: Project, published: Figure[]): Map<strin
 			whole.push({ ...sumOf(figure), breakdown: true });
 			for (const { label, cell, reading } of breakdownRows(figure, source)) {
 				const key = cellKey(source, cell);
-				const value = reading.kind === 'number' ? reading.value : hiddenInFile.values.get(key);
+				const value = reading.kind === 'number' ? reading.value : values.get(key);
 				if (value === undefined) continue;
 				values.set(key, value);
 				items.push({

@@ -58,7 +58,7 @@ export function decide(
 	}
 
 	assumptions = worthKeeping(assumptions, items);
-	const targets = findTargets(items, values, isSmall, nameCell);
+	const targets = findTargets(items, assumptions, values, isSmall, nameCell);
 	for (const target of targets) {
 		while (isKnown(target, shown(items, withheld), assumptions, hidden(items, withheld))) {
 			const next = chooseNext(target, items, withheld, assumptions);
@@ -109,6 +109,7 @@ function hidden(items: Item[], withheld: ReadonlyMap<string, Withheld>): Set<str
 
 function findTargets(
 	items: Item[],
+	assumptions: Equation[],
 	values: ReadonlyMap<string, number>,
 	isSmall: (value: number) => boolean,
 	nameCell: (key: string) => string
@@ -130,6 +131,16 @@ function findTargets(
 			for (const cell of sum.keys()) {
 				addTarget(new Map([[cell, 1]]), values.get(cell) ?? 0, nameCell(cell));
 			}
+		}
+	}
+	// A row that no figure shows can still be found by subtraction, from a total that covers it.
+	const cells = new Set(
+		protectedItems.flatMap((item) => item.reveals.flatMap(({ sum }) => [...sum.keys()]))
+	);
+	for (const { sum } of assumptions) {
+		if (![...sum.keys()].some((cell) => cells.has(cell))) continue;
+		for (const cell of sum.keys()) {
+			addTarget(new Map([[cell, 1]]), values.get(cell) ?? 0, nameCell(cell));
 		}
 	}
 	// Two groups, one inside the other: the people in between can be a small group too.

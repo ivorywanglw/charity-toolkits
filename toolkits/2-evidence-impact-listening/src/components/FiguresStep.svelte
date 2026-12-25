@@ -13,7 +13,7 @@
 		type TotalFigure
 	} from '../lib/figures';
 	import { basisText, valueText } from '../lib/report';
-	import { isTotalRow } from '../data/check';
+	import { checkAdding, isTotalRow } from '../data/check';
 	import { heading, rangeName, readAt, rowLabel, type CellRef } from '../lib/table';
 	import SheetView from './SheetView.svelte';
 
@@ -39,29 +39,33 @@
 		cells
 	});
 	const problem = $derived(source && cells.length > 0 ? problemWith(draft, source) : null);
-	/** Adding up people is only right when nobody is in two of the cells. */
-	const askOverlap = $derived(measure === 'people' && several && kind === 'total');
+	/** Whether these cells can be added, such as people who might be in two of them. */
+	const adding = $derived(
+		source && several && kind === 'total' && measure && !problem
+			? checkAdding(source, cells, measure)
+			: null
+	);
+	const canAdd = $derived(
+		adding === null || adding.verdict === 'yes' || (adding.verdict === 'ask' && overlap === 'no')
+	);
 	const mixesTotal = $derived(
 		source !== undefined &&
+			kind === 'breakdown' &&
 			several &&
 			numbers.some((ref) => isTotalRow(source, ref.row)) &&
 			numbers.some((ref) => !isTotalRow(source, ref.row))
 	);
 	const labelProblem = $derived(app.labelProblem(label));
 	const ready = $derived(
-		numbers.length > 0 &&
-			!problem &&
-			!labelProblem &&
-			measure !== '' &&
-			!mixesTotal &&
-			(!askOverlap || overlap === 'no')
+		numbers.length > 0 && !problem && !labelProblem && measure !== '' && !mixesTotal && canAdd
 	);
 
 	function choose(next: CellRef[]) {
-		cells = next;
+		// Dragging across a table often catches the names beside the numbers.
+		cells = next.filter((ref) => ref.col !== source?.labelCol);
 		overlap = '';
 		added = '';
-		if (!labelEdited) label = suggestLabel(next);
+		if (!labelEdited) label = suggestLabel(cells);
 	}
 
 	function suggestLabel(chosen: CellRef[]): string {
@@ -207,7 +211,7 @@
 					<h3 class="soft">{rangeName(numbers)}</h3>
 					{#if problem}
 						<p class="notice stop">{problem}</p>
-					{:else if draft.kind === 'total' && !(askOverlap && overlap !== 'no') && !mixesTotal}
+					{:else if draft.kind === 'total' && canAdd}
 						<p class="value number">
 							<mark>
 								{format(
@@ -256,26 +260,25 @@
 							</option>{/each}
 					</select>
 				</label>
-				{#if askOverlap}
+				{#if adding?.verdict === 'ask'}
 					<fieldset>
-						<legend class="label">Could one person be in more than one of these cells?</legend>
+						<legend class="label">{adding.question}</legend>
 						<label class="choice">
-							<input type="radio" bind:group={overlap} value="no" /> No, everyone is in one cell only
+							<input type="radio" bind:group={overlap} value="no" /> No
 						</label>
 						<label class="choice">
 							<input type="radio" bind:group={overlap} value="yes" /> Yes, or I am not sure
 						</label>
 					</fieldset>
-					{#if overlap === 'yes'}
-						<div class="notice">
-							<p>
-								Then these cells cannot be added up as people, because some would be counted twice.
-								Use a cell where your records already count each person once, or report attendances.
-							</p>
-							<button class="link" onclick={() => (measure = 'attendances')}>
-								Report attendances
-							</button>
-						</div>
+				{/if}
+				{#if adding && (adding.verdict !== 'ask' || overlap === 'yes')}
+					{#each adding.problems as { code, message } (code)}
+						<p class="notice">{message}</p>
+					{/each}
+					{#if adding.verdict !== 'yes'}
+						<button class="link" onclick={() => (kind = 'breakdown')}>
+							Show them as a breakdown instead
+						</button>
 					{/if}
 				{/if}
 				{#if small}

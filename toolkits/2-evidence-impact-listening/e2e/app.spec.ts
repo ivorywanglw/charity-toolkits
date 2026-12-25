@@ -89,6 +89,39 @@ test('makes a report from a new file', async ({ page }) => {
 	await expect(first.getByText('We helped 100').first()).toBeVisible();
 });
 
+test('does not add up people who could be counted twice', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'clubs.csv', 'Activity,People\nLunch club,40\nChoir,22\nTotal,51\n');
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
+	await panel.getByLabel('What does it count?').selectOption('people');
+	await panel.getByRole('radio', { name: /not sure/ }).check();
+	await expect(panel.getByText('at least 40 and at most 62')).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeDisabled();
+	await panel.getByRole('button', { name: 'Show them as a breakdown instead' }).click();
+	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeEnabled();
+
+	// The file's own total cannot be added to the rows it covers either.
+	await page.getByRole('gridcell', { name: '40', exact: true }).click();
+	await page.getByRole('gridcell', { name: '51', exact: true }).click({ modifiers: ['Shift'] });
+	await panel.getByRole('radio', { name: 'One total' }).check();
+	await expect(panel.getByText('would count them twice')).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeDisabled();
+});
+
+test('stays quick with a large file', async ({ page }) => {
+	const rows = Array.from({ length: 480 }, (_, r) =>
+		[`Activity number ${r}`, ...Array.from({ length: 30 }, (_, c) => ((r * c) % 50) + 5)].join(',')
+	);
+	const headings = ['Activity', ...Array.from({ length: 30 }, (_, c) => `People ${c}`)].join(',');
+	await page.goto('/');
+	const start = Date.now();
+	await addFile(page, 'large.csv', [headings, ...rows].join('\n'));
+	await expect(page.getByRole('region', { name: 'large.csv', exact: true })).toBeVisible();
+	expect(Date.now() - start).toBeLessThan(4000);
+});
+
 test('refuses a file with details about people @phone', async ({ page }) => {
 	await page.goto('/');
 	await addFile(page, 'list.csv', 'Client,Email\nA,sam@example.org\nB,jo@example.org\n');
