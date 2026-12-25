@@ -85,7 +85,7 @@ test('lists software by hand and from a spreadsheet', async ({ page }) => {
 });
 
 test('walks through a suspicious message with the keyboard and saves nothing', async ({ page }) => {
-	await page.goto('/scam/');
+	await page.goto('/scam/', { waitUntil: 'networkidle' });
 	const answers = [
 		/^Pay money/,
 		/^No, it came/,
@@ -114,7 +114,7 @@ test('walks through a suspicious message with the keyboard and saves nothing', a
 });
 
 test('a double-click does not answer the next question', async ({ page }) => {
-	await page.goto('/scam/');
+	await page.goto('/scam/', { waitUntil: 'networkidle' });
 	const option = page.getByRole('button', { name: 'Open a link, attachment or QR code' });
 	await option.dblclick({ delay: 20 });
 	await expect(page.getByText('Question 2 of 6')).toBeVisible();
