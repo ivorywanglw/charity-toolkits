@@ -2,7 +2,7 @@
 	import { charity } from '#lib/charity/store.svelte.js';
 	import { LIMITS } from '#lib/charity/types.js';
 	import { formatMonth } from '#lib/reviews/dates.js';
-	import { planReviews, type Placement } from '#lib/reviews/schedule.js';
+	import { planReviews, type Placement, type ReviewPlan } from '#lib/reviews/schedule.js';
 
 	const uid = $props.id();
 
@@ -21,6 +21,10 @@
 		placed.length > 0 &&
 			placed.every(({ itemId, month }) => byId.get(itemId)?.plannedMonth === month)
 	);
+	/** Lowering the limit can leave a chosen plan with more work than fits. */
+	const overfull = $derived(
+		plan.months.some((month) => month.plannedEffort > capacity && month.reviews.length > 1)
+	);
 	const anyChosen = $derived(items.some((item) => item.plannedMonth !== null));
 	const tallest = $derived(Math.max(capacity, ...plan.months.map((month) => month.plannedEffort)));
 	const crowded = $derived(plan.months.filter((month) => month.dueEffort > capacity));
@@ -34,8 +38,21 @@
 		else event.currentTarget.value = String(capacity);
 	}
 
-	const accept = () =>
-		charity.setPlannedMonths(new Map(placed.map(({ itemId, month }) => [itemId, month])));
+	function use({ months }: ReviewPlan) {
+		const chosen = new Map<string, string | null>(items.map(({ id }) => [id, null]));
+		for (const { itemId, month } of months.flatMap((month) => month.reviews))
+			chosen.set(itemId, month);
+		charity.setPlannedMonths(chosen);
+	}
+
+	const spreadAgain = () =>
+		use(
+			planReviews(
+				items.map((item) => ({ ...item, plannedMonth: null })),
+				charity.today,
+				capacity
+			)
+		);
 	const clear = () => charity.setPlannedMonths(new Map(items.map(({ id }) => [id, null])));
 </script>
 
@@ -69,8 +86,10 @@
 				</p>
 			</div>
 			<div class="actions">
-				{#if !accepted && placed.length > 0}
-					<button class="button primary" onclick={accept}>Use this plan</button>
+				{#if overfull}
+					<button class="button primary" onclick={spreadAgain}>Spread them again</button>
+				{:else if !accepted && placed.length > 0}
+					<button class="button primary" onclick={() => use(plan)}>Use this plan</button>
 				{/if}
 				{#if anyChosen}
 					<button class="button" onclick={clear}>Clear the planned months</button>
@@ -78,7 +97,9 @@
 			</div>
 		</div>
 		<p role="status" class="hint">
-			{#if accepted}
+			{#if overfull}
+				The months you have chosen hold more work than the limit.
+			{:else if accepted}
 				You are using this plan. The months stay fixed, and the calendar reminders follow them.
 			{:else if anyChosen}
 				Months you have already chosen stay fixed.

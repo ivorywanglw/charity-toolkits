@@ -14,7 +14,8 @@ const COLUMNS = [
 	'Where it is kept',
 	'Last reviewed',
 	'Review every (months)',
-	'Effort (1 to 3)'
+	'Effort (1 to 3)',
+	'On the induction page'
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -23,6 +24,9 @@ export interface CsvResult {
 	/** One line for each row that was left out or changed, for the person to read. */
 	notes: string[];
 }
+
+/** What the review column says for a document that needs no regular review. */
+const NO_REVIEW = 'none';
 
 const normalise = (text: string) => text.trim().toLowerCase();
 
@@ -39,9 +43,19 @@ function byLabel<K extends string>(labels: Record<K, string>, text: string): K |
 	return keys.find((key) => normalise(labels[key]) === wanted || key === wanted) ?? null;
 }
 
+/** Excel's plain "CSV" is saved as Windows-1252, where “£” and “’” are not valid UTF-8. */
+export function decodeCsv(bytes: ArrayBuffer): string {
+	try {
+		return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+	} catch {
+		return new TextDecoder('windows-1252').decode(bytes);
+	}
+}
+
 export function readCsv(
 	csv: string,
 	existing: Item[],
+	today: string,
 	newId: () => string = () => crypto.randomUUID()
 ): CsvResult {
 	const parsed = Papa.parse<Record<string, string>>(csv.replace(/^\uFEFF/, ''), {
@@ -63,7 +77,12 @@ export function readCsv(
 		const cell = (column: Column) => (row[normalise(column)] ?? '').trim();
 		// Row 1 is the header.
 		const where = `Row ${index + 2}`;
-		const title = cell('Title').slice(0, LIMITS.title);
+		const cut = (column: Column, limit: number) => {
+			const text = cell(column);
+			if (text.length > limit) notes.push(`${where}: “${column}” was cut to ${limit} characters.`);
+			return text.slice(0, limit).trim();
+		};
+		const title = cut('Title', LIMITS.title);
 		if (!title) {
 			notes.push(`${where}: left out, because it has no title.`);
 			continue;
@@ -87,22 +106,34 @@ export function readCsv(
 		if (cell('Topic') && !topicId)
 			notes.push(`${where}: topic “${cell('Topic')}” is not known, so none was set.`);
 
-		const lastReviewedOn = parseCsvDate(cell('Last reviewed'));
+		let lastReviewedOn = parseCsvDate(cell('Last reviewed'));
 		if (cell('Last reviewed') && !lastReviewedOn)
 			notes.push(`${where}: the date “${cell('Last reviewed')}” was not read. Use 31/03/2027.`);
 
+		if (lastReviewedOn && lastReviewedOn > today) {
+			notes.push(`${where}: the last review is in the future, so its date was left blank.`);
+			lastReviewedOn = null;
+		}
+
 		const months = cell('Review every (months)');
+		const noReview = normalise(months) === NO_REVIEW;
 		const validMonths = /^\d{1,3}$/.test(months) && Number(months) >= 1 && Number(months) <= 120;
-		if (months && !validMonths)
+		if (months && !validMonths && !noReview)
 			notes.push(`${where}: “${months}” is not a number of months from 1 to 120.`);
-		if (!validMonths) guessedIntervals += 1;
+		if (!validMonths && !noReview) guessedIntervals += 1;
 		const suggested = (topicId && topicById.get(topicId)?.reviewEveryMonths) || 24;
 
-		let ownerRole = cell('Owner role').slice(0, LIMITS.ownerRole);
+		let ownerRole = cut('Owner role', LIMITS.ownerRole);
 		const personal = personalDataIn(ownerRole);
 		if (personal) {
 			notes.push(`${where}: the owner looks like ${personal}, so it was left blank. Use a role.`);
 			ownerRole = '';
+		}
+		let says = cut('What it says', LIMITS.says);
+		const personalSays = personalDataIn(says);
+		if (personalSays) {
+			notes.push(`${where}: what it says holds ${personalSays}, so it was left blank.`);
+			says = '';
 		}
 
 		const effort = Number(cell('Effort (1 to 3)'));
@@ -112,14 +143,14 @@ export function readCsv(
 			kind,
 			title,
 			topicId,
-			says: cell('What it says').slice(0, LIMITS.says),
+			says,
 			ownerRole,
-			location: cell('Where it is kept').slice(0, LIMITS.location),
+			location: cut('Where it is kept', LIMITS.location),
 			lastReviewedOn,
-			reviewEveryMonths: validMonths ? Number(months) : suggested,
+			reviewEveryMonths: noReview ? null : validMonths ? Number(months) : suggested,
 			effort: (effort === 2 || effort === 3 ? effort : 1) as Effort,
 			plannedMonth: null,
-			onInductionPage: kind !== 'resource',
+			onInductionPage: kind !== 'resource' && normalise(cell('On the induction page')) !== 'no',
 			history: []
 		});
 	}
@@ -143,8 +174,9 @@ export function writeCsv(items: Item[]): string {
 				item.ownerRole,
 				item.location,
 				item.lastReviewedOn ?? '',
-				item.reviewEveryMonths ?? '',
-				item.effort
+				item.reviewEveryMonths ?? NO_REVIEW,
+				item.effort,
+				item.onInductionPage ? 'yes' : 'no'
 			])
 		},
 		// A cell that starts with = or + could run as a formula in a spreadsheet.

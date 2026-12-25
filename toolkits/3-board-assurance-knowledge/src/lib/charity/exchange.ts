@@ -176,7 +176,7 @@ export function buildExchange(
 	const { profile, items } = data;
 	const orgId = profile.registered === false ? null : parseOrgId(`GB-CHC-${profile.number}`).id;
 	const party = (post: string | null): Party => ({
-		name: profile.name,
+		name: profile.name.trim(),
 		org_id: orgId,
 		post
 	});

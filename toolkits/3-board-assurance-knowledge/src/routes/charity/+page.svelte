@@ -117,7 +117,7 @@
 						value={profile.name}
 						maxlength={LIMITS.name}
 						autocomplete="organization"
-						onchange={(event) => set('name', event.currentTarget.value.trim())}
+						oninput={(event) => set('name', event.currentTarget.value)}
 					/>
 				</div>
 				<div class="field">
@@ -157,7 +157,7 @@
 						inputmode="numeric"
 						maxlength="8"
 						value={profile.number}
-						onchange={(event) => set('number', event.currentTarget.value.replace(/\D/g, ''))}
+						oninput={(event) => set('number', event.currentTarget.value.replace(/\D/g, ''))}
 						aria-invalid={numberError !== null}
 						aria-describedby={numberError ? `${uid}-number-error` : undefined}
 					/>
@@ -185,7 +185,7 @@
 					rows="2"
 					maxlength={LIMITS.purposes}
 					value={profile.purposes}
-					onchange={(event) => set('purposes', event.currentTarget.value.trim())}
+					oninput={(event) => set('purposes', event.currentTarget.value)}
 					aria-describedby="{uid}-purposes-hint"></textarea>
 				<p class="hint" id="{uid}-purposes-hint">It appears at the top of the induction page.</p>
 			</div>

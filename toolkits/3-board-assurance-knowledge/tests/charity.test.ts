@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readCsv, writeCsv } from '#lib/charity/csv.js';
+import { decodeCsv, readCsv, writeCsv } from '#lib/charity/csv.js';
 import { exampleCharity } from '#lib/charity/example.js';
 import { parseCharityJson, toJson } from '#lib/charity/parse.js';
 import { personalDataIn } from '#lib/charity/personal-data.js';
@@ -50,14 +50,18 @@ describe('a saved copy', () => {
 describe('readCsv', () => {
 	it('reads back what writeCsv wrote', () => {
 		let next = 0;
-		const { items, notes } = readCsv(writeCsv(example.items), [], () => `new-${next++}`);
+		const written = [
+			...example.items,
+			item({ title: 'Old rules', reviewEveryMonths: null, onInductionPage: false })
+		];
+		const { items, notes } = readCsv(writeCsv(written), [], TODAY, () => `new-${next++}`);
 		expect(notes).toEqual([]);
 		const same = (list: typeof items) => list.map(({ id: _id, plannedMonth: _p, ...rest }) => rest);
-		expect(same(items)).toEqual(same(example.items));
+		expect(same(items)).toEqual(same(written));
 	});
 
 	it('takes a list with titles and UK dates only', () => {
-		const { items } = readCsv('title,LAST REVIEWED\nRisk register,3/4/2026\n', []);
+		const { items } = readCsv('title,LAST REVIEWED\nRisk register,3/4/2026\n', [], TODAY);
 		expect(items).toMatchObject([
 			{ title: 'Risk register', lastReviewedOn: '2026-04-03', reviewEveryMonths: 24 }
 		]);
@@ -70,14 +74,30 @@ describe('readCsv', () => {
 			'Safeguarding policy,,,,',
 			'Reserves,Rulebook,Gardening,Mrs Jones,sometime'
 		].join('\n');
-		const { items, notes } = readCsv(csv, [item()]);
+		const { items, notes } = readCsv(csv, [item()], TODAY);
 		expect(items).toHaveLength(1);
 		expect(items[0]).toMatchObject({ kind: 'policy', topicId: null, ownerRole: '' });
 		expect(notes).toHaveLength(7);
 	});
 
+	it('leaves out a future review, contact details and what is too long', () => {
+		const { items, notes } = readCsv(
+			`Title,Last reviewed,What it says\n${'x'.repeat(90)},01/03/2030,Ring 020 7946 0018`,
+			[],
+			TODAY
+		);
+		expect(items[0]).toMatchObject({ title: 'x'.repeat(80), lastReviewedOn: null, says: '' });
+		expect(notes).toHaveLength(4);
+	});
+
+	it('reads what Excel saves as plain CSV', () => {
+		const windows = Uint8Array.from([0xa3, 0x35, 0x92]).buffer;
+		expect(decodeCsv(windows)).toBe('£5’');
+		expect(decodeCsv(new TextEncoder().encode('£5’').buffer as ArrayBuffer)).toBe('£5’');
+	});
+
 	it('needs a title column', () => {
-		expect(readCsv('Name\nRisk register', [])).toMatchObject({ items: [] });
+		expect(readCsv('Name\nRisk register', [], TODAY)).toMatchObject({ items: [] });
 	});
 
 	it('stops a cell from running as a formula', () => {

@@ -26,8 +26,14 @@
 		...new Set(charity.data.items.map((item) => item.ownerRole).filter(Boolean))
 	]);
 	const errors = $derived.by(() => {
-		const found: Partial<Record<'title' | 'ownerRole' | 'lastReviewedOn' | 'months', string>> = {};
+		const found: Partial<
+			Record<'title' | 'says' | 'ownerRole' | 'lastReviewedOn' | 'months', string>
+		> = {};
 		if (!form.title.trim()) found.title = 'Give the document a title.';
+		const inTitle = personalDataIn(form.title);
+		if (inTitle) found.title = `Take out what looks like ${inTitle}.`;
+		const inSays = personalDataIn(form.says);
+		if (inSays) found.says = `Take out what looks like ${inSays}. Name a role instead.`;
 		const personal = personalDataIn(form.ownerRole);
 		if (personal) found.ownerRole = `This looks like ${personal}. Use a role, such as Treasurer.`;
 		if (form.lastReviewedOn && form.lastReviewedOn > charity.today)
@@ -172,7 +178,9 @@
 				rows="2"
 				bind:value={form.says}
 				maxlength={LIMITS.says}
-				aria-describedby="{uid}-says-hint"></textarea>
+				aria-invalid={Boolean(shown('says'))}
+				aria-describedby="{uid}-says-hint {shown('says') ? `${uid}-says-error` : ''}"></textarea>
+			{@render problem('says')}
 		</div>
 
 		<div class="pair">

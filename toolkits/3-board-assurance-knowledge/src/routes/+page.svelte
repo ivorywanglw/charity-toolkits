@@ -7,11 +7,12 @@
 		searchTerms,
 		type SearchEntry
 	} from '#lib/guidance/search.js';
-	import { reach } from '#lib/rules/applies.js';
+	import { CONDITION_TEXT, reach } from '#lib/rules/applies.js';
 	import { TOPICS } from '#lib/rules/topics.js';
 	import type { Layer, Topic } from '#lib/rules/types.js';
 	import { reviewStatus } from '#lib/reviews/status.js';
 	import LayerTag from '#lib/ui/LayerTag.svelte';
+	import { lowerFirst } from '#lib/ui/text.js';
 	import { LAYERS } from '#lib/ui/layers.js';
 
 	const LAYER_ORDER: Layer[] = ['law', 'good-practice', 'charity'];
@@ -136,7 +137,12 @@
 						<span class="in-cell"><LayerTag {layer} /></span>
 						<ul>
 							{#each visibleRules(topic, layer) as rule (rule.id)}
-								<li>{rule.plain}</li>
+								<li>
+									{rule.plain}
+									{#if rule.condition && reach(rule.condition, charity.data.profile) === 'depends'}
+										<span class="hint">{CONDITION_TEXT[rule.condition]}.</span>
+									{/if}
+								</li>
 							{/each}
 						</ul>
 					</div>
@@ -152,7 +158,7 @@
 							{/each}
 						</ul>
 					{:else}
-						<p class="hint">Up to the board: {topic.boardDecides[0]?.toLowerCase()}.</p>
+						<p class="hint">Up to the board: {lowerFirst(topic.boardDecides[0]!)}.</p>
 					{/if}
 				</div>
 			</div>

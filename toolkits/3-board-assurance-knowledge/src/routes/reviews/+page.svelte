@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { readCsv, writeCsv } from '#lib/charity/csv.js';
+	import { decodeCsv, readCsv, writeCsv } from '#lib/charity/csv.js';
 	import { exampleCharity } from '#lib/charity/example.js';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import { KIND_LABELS } from '#lib/charity/types.js';
@@ -8,6 +8,7 @@
 	import { formatDate, formatMonth } from '#lib/reviews/dates.js';
 	import { reviewBy, reviewStatus, type ReviewStatus } from '#lib/reviews/status.js';
 	import { topicById } from '#lib/rules/topics.js';
+	import { lowerFirst } from '#lib/ui/text.js';
 	import { download } from '#lib/ui/download.js';
 	import ItemDialog from '#lib/ui/ItemDialog.svelte';
 	import Location from '#lib/ui/Location.svelte';
@@ -42,7 +43,7 @@
 	const undated = $derived(rows.filter((row) => row.status === 'never-reviewed').length);
 	const soon = $derived(rows.filter((row) => row.status === 'due-soon').length);
 
-	/** Documents last reviewed before the Commission changed guidance on their topic. */
+	/** Documents last reviewed before the Commission updated a page quoted on their topic. */
 	const outpaced = $derived(
 		charity.data.items.filter(({ topicId, lastReviewedOn }) => {
 			const changed = topicId ? data.guidanceDates[topicId] : undefined;
@@ -59,7 +60,11 @@
 	async function importCsv() {
 		const file = csvInput.files?.[0];
 		if (!file) return;
-		const { items, notes } = readCsv(await file.text(), charity.data.items);
+		const { items, notes } = readCsv(
+			decodeCsv(await file.arrayBuffer()),
+			charity.data.items,
+			charity.today
+		);
 		charity.addItems(items);
 		importReport = { added: items.length, notes };
 		// The same file can then be chosen again after a correction.
@@ -82,9 +87,9 @@
 	{/if}
 	{#if lastChange}
 		<p class="hint">
-			The Charity Commission has changed guidance behind {outpaced.length} of these since you last reviewed
-			{outpaced.length === 1 ? 'it' : 'them'}, most recently on {formatDate(lastChange)}. Each topic
-			page shows what the guidance says now.
+			The Charity Commission has updated pages that we quote on {outpaced.length} of these since you last
+			reviewed {outpaced.length === 1 ? 'it' : 'them'}, most recently on {formatDate(lastChange)}.
+			The change may not affect your document. Its topic page shows what the guidance says.
 		</p>
 	{/if}
 	<div class="actions no-print">
@@ -172,7 +177,7 @@
 						{KIND_LABELS[item.kind]}{#if topic}, <a
 								href={resolve('/rules/[topic]', { topic: topic.id })}
 							>
-								{topic.title.toLowerCase()}
+								{lowerFirst(topic.title)}
 							</a>{/if}
 					</p>
 				</div>

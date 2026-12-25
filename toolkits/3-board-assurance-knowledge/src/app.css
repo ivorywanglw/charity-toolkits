@@ -267,7 +267,15 @@ fieldset {
 	white-space: nowrap;
 }
 
+.print-only {
+	display: none;
+}
+
 @media print {
+	.print-only {
+		display: block;
+	}
+
 	:root {
 		background: #fff;
 		font-size: 10.5pt;

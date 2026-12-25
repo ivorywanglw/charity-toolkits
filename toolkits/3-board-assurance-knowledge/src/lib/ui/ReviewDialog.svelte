@@ -14,7 +14,9 @@
 			? 'Enter the day of the review.'
 			: on > charity.today
 				? 'The review cannot be in the future.'
-				: null
+				: item?.lastReviewedOn && on < item.lastReviewedOn
+					? `The last review recorded is ${formatDate(item.lastReviewedOn)}. Enter that day or a later one.`
+					: null
 	);
 
 	export function open(reviewed: Item) {

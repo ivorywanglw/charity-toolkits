@@ -33,7 +33,9 @@ class CharityStore {
 
 	get hasContent(): boolean {
 		const { items, profile } = this.#data;
-		return items.length > 0 || profile.name !== '' || profile.purposes !== '';
+		return (
+			items.length > 0 || Object.values(profile).some((value) => value !== '' && value !== null)
+		);
 	}
 
 	/** Reads the browser's copy and follows changes made in other tabs. Returns a clean-up function. */

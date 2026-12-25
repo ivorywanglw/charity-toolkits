@@ -9,6 +9,7 @@
 	import { reviewBy, reviewStatus } from '#lib/reviews/status.js';
 	import ItemDialog from '#lib/ui/ItemDialog.svelte';
 	import { LAYERS } from '#lib/ui/layers.js';
+	import { lowerFirst } from '#lib/ui/text.js';
 	import Location from '#lib/ui/Location.svelte';
 	import StatusTag from '#lib/ui/StatusTag.svelte';
 
@@ -89,7 +90,7 @@
 <div class="head stack">
 	<p class="no-print"><a href={resolve('/')}>All topics</a></p>
 	<h1>{topic.title}</h1>
-	<p class="hint">Part of duty {duty.number}: {duty.title.toLowerCase()}.</p>
+	<p class="hint">Part of duty {duty.number}: {lowerFirst(duty.title)}.</p>
 </div>
 
 <div class="columns">
@@ -124,7 +125,7 @@
 					</p>
 					{#if item.lastReviewedOn && item.lastReviewedOn < data.guidanceUpdatedOn}
 						<p class="hint">
-							The Commission updated guidance used here on {formatDate(data.guidanceUpdatedOn)},
+							The Commission updated a page quoted here on {formatDate(data.guidanceUpdatedOn)},
 							after your last review.
 						</p>
 					{/if}
@@ -136,7 +137,7 @@
 				{#if charity.ready}
 					<p>
 						Nothing recorded yet. Charities often have: {topic.usualDocuments
-							.map((title) => title.toLowerCase())
+							.map(lowerFirst)
 							.join(', ')}.
 					</p>
 				{/if}
@@ -157,6 +158,11 @@
 <div class="no-print foot">
 	<button class="button" onclick={() => window.print()}>Print this for a meeting</button>
 </div>
+
+<p class="print-only hint">
+	Printed {formatDate(charity.today)}. For charities in England and Wales. This is guidance, not
+	legal advice. Contains public sector information licensed under the Open Government Licence v3.0.
+</p>
 
 <ItemDialog bind:this={dialog} />
 
