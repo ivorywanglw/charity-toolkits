@@ -21,13 +21,17 @@ const recordIds = ({ board, withdrawn }: Board) =>
 		Object.values(checks).flatMap((check) => [check.recordId, check.supersedes])
 	);
 
-/** Whether both are one charity's work. Records in common prove it when the name was corrected. */
-export function sameWork(a: Owned, b: Owned): boolean {
-	if (a.settings.orgNumber && b.settings.orgNumber)
-		return a.settings.orgNumber === b.settings.orgNumber;
-	const [one, other] = [a, b].map(({ settings }) => settings.orgName.trim().toLowerCase());
-	const known = new Set(recordIds(a));
-	return one === other || recordIds(b).some((id) => id !== null && known.has(id));
+/**
+ * Whether the copy holds the same charity's work as this browser. Without two numbers to compare,
+ * a copy with no name was probably saved before someone filled it in, and records in common show
+ * that a name was only corrected.
+ */
+export function sameWork(copy: Owned, here: Owned): boolean {
+	if (copy.settings.orgNumber && here.settings.orgNumber)
+		return copy.settings.orgNumber === here.settings.orgNumber;
+	const [name, nameHere] = [copy, here].map((w) => w.settings.orgName.trim().toLowerCase());
+	const known = new Set(recordIds(here));
+	return !name || name === nameHere || recordIds(copy).some((id) => id !== null && known.has(id));
 }
 
 export function carryOn(copy: Board, here: Board, now: Date): Board {

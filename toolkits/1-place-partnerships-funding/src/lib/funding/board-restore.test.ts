@@ -163,7 +163,11 @@ describe('sameWork', () => {
 		expect(sameWork(named('Elm Trust', '1'), named('elm trust '))).toBe(true);
 		expect(sameWork(named(''), named(''))).toBe(true);
 		expect(sameWork(named('Elm Trust'), named('Oak Trust'))).toBe(false);
-		expect(sameWork(named(''), named('Oak Trust'))).toBe(false);
+	});
+
+	it('takes a copy without a name as saved before someone filled it in', () => {
+		expect(sameWork(named(''), named('Elm Trust'))).toBe(true);
+		expect(sameWork(named('Oak Trust'), named(''))).toBe(false);
 	});
 
 	it('knows its own records after the charity corrected its name', () => {
