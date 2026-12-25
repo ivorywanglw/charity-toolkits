@@ -14,3 +14,4 @@
 ## Comments
 
 - Both reviewers looked at the maps for [pull request 68](https://github.com/ivorywanglw/charity-toolkits/pull/68). These faults were there before it.
+- [Pull request 70](https://github.com/ivorywanglw/charity-toolkits/pull/70). In light, a name on the darkest shade is harder to read than before, because the shade is now as dark as its key says.
