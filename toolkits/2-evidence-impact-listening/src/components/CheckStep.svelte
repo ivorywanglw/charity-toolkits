@@ -34,6 +34,22 @@
 			<li>Money or hours beside a withheld count, which can hint at its size.</li>
 			<li>Numbers sent another way, or in a report made without this saved work.</li>
 			<li>Old and new numbers compared after you replace a file.</li>
+			<li>
+				A table where only some rows split up a row of another. If one table shows “Boys 10” and
+				another shows “Boys north” and “Boys south” as [c], a reader can tell that both are 4.
+			</li>
+			<li>
+				People who are in a total and in no row. Add a row such as “Not recorded”, with 0 when there
+				is nobody.
+			</li>
+			<li>
+				A table of women headed only “People”. Head the column “Women”, so that the page knows whom
+				it covers.
+			</li>
+			<li>
+				Someone who knows in detail how this page chooses what to withhold. In very small tables
+				they can sometimes work out a group of 1 or 4.
+			</li>
 			<li>An empty cell beside its total. Mark a number you left out as “&lt;5” or “*”.</li>
 			<li>A group in which everyone gave the same answer.</li>
 			<li>People counted under another name, such as “sessions”.</li>
@@ -63,6 +79,11 @@
 {/if}
 
 <style>
+	details ul {
+		padding-left: 1.25rem;
+		list-style: disc;
+	}
+
 	details,
 	.sent {
 		margin-top: 1.5rem;

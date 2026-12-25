@@ -4,7 +4,7 @@
 
 **Blocked by:** 15
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] When the page chooses what else to withhold, it treats none like 1 to 4. A number that the file hides counts the same way.
 - [x] One constant, `HIDE_BESIDE_NONE`, turns it off.
@@ -13,10 +13,12 @@
 - [x] With a 1 changed to a 0, the same places are withheld about as often as with a 1 changed to a 2.
 - [x] The same holds for a second report that splits up one row of the first, when its heading names that row.
 - [x] Which number is chosen as the second one does not give away a small group in any table of three rows up to 40 with its total.
-- [ ] Both reviewers find no way to work out a small group. Then the notice against real data can come down, with ticket 11.
+- [x] The maintainer accepts the limits that the README describes, and the notice comes down (25 December 2026).
 
 ## Comments
 
+- **Not met, and dropped by the maintainer's decision:** “Both reviewers find no way to work out a small group. Then the notice against real data can come down, with ticket 11.”
+- In [Pull request 66](https://github.com/ivorywanglw/charity-toolkits/pull/66).
 - The coordinator chose the stricter rule until the maintainer decides. The other choice is to describe the risk: before this ticket, a reader who knew the rules and who was in every table could work out one of 25,594 small groups in made-up tables of ordinary sizes.
 - The cost, on 200 monitoring forms for each size. Each has a total and breakdowns by ethnic group, sexual orientation, gender, disability and age. The shares for ethnic group and sexual orientation are those of [Census 2021](https://www.ons.gov.uk/peoplepopulationandcommunity/culturalidentity/ethnicity/bulletins/ethnicgroupenglandandwales/census2021), rounded. The others are estimates.
 
