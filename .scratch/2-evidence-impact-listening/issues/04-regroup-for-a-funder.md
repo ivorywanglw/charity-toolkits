@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] Whole rows are merged, and none is ever split.
 - [x] A group that cannot be filled is left empty, with the reason.
@@ -18,6 +18,6 @@
 
 ## Comments
 
-- Held by the Toolkit 2 data thread, in its own pull request after pull request 2 merges. The function, the reference list and the screen are written.
+- Delivered in [pull request 20](https://github.com/ivorywanglw/charity-toolkits/pull/20) by the Toolkit 2 data thread.
 - Changed while building, with the spec thread's agreement: the wording about names that cannot be placed, and the criteria on people left out, a funder's own ethnic groups, replaced files and ages for next time.
 - Trying every possibility on random tables found that three groupings together could give away a small group even when no two did. The search for small groups now uses elimination, which finds any group that follows from adding and subtracting what is on show.
