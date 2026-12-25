@@ -14,4 +14,4 @@
 
 - From the code quality review of [Pull request 2](https://github.com/ivorywanglw/charity-toolkits/pull/2). Figures can hold 1,000 numbers of people, but 245 rows by 4 columns took 29 seconds. 200 rows took 7 seconds and 150 took 3. Lowering the limit to about 600 avoids most of it.
 - Needed before a public release.
-- The limit is now 500 numbers. In a cloud container with four timings running at once, ordinary tables of that size took about a second, also after the file was corrected twice. The slowest found took 4.2 seconds after two corrections: 115 rows by 4 columns of numbers below 5, also merged in three ways. Each correction adds a version to compare, and a slower computer takes longer.
+- The limit is now 500 numbers. In a cloud container with four timings running at once, ordinary tables of that size took about a second, also after the file was corrected twice. The slowest found took 3.7 seconds after two corrections: 115 rows by 4 columns of numbers below 5, also merged in three ways. Each correction adds a version to compare, and a slower computer takes longer.

@@ -50,7 +50,7 @@ Figures can hold up to 500 numbers of people together. More could freeze the pag
 This lowers the risk of identifying someone. It does not remove it, and these gaps remain:
 
 - The record of sent reports is in your saved work file. If you start again without that file, or send numbers another way, the page cannot know.
-- If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. If every row has a new name and the numbers have changed as well, it finds no match, and a new report can give away a small number that the old one withheld. Keep some names the same, and add a new period as a file of its own.
+- If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. A row that has a new name and new numbers as well has no match, and then a new report can give away a small number that the old one withheld. Keep some names the same, and add a new period as a file of its own.
 - A table can split up one row of another, as girls and boys split up "Children 60". The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. Otherwise it does not.
 - When two counts differ by fewer than the minimum, the page asks whether one group is part of the other. It cannot tell by itself unless your file shows it.
 - Numbers and small groups typed by hand are flagged for a person to check, not withheld.

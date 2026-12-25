@@ -16,4 +16,8 @@
 ## Comments
 
 - Held by the Toolkit 2 builder. The renamed row was found by the function reviewer after [pull request 2](https://github.com/ivorywanglw/charity-toolkits/pull/2) merged, and the linked tables by the builder of 04.
-- The random attack covers all of these and still finds about one leak in several thousand sequences when a table splits up a row of another without naming it, and more than one row fits. The toolkit's README lists that gap. The reviewers decide whether it is acceptable before the fourth box is ticked.
+- The random attack covers all of these, and files that hide a number themselves in one version only. The leaks it still finds are of three kinds:
+  - A table splits up a row of another without naming it, and more than one row fits. The toolkit's README lists this gap.
+  - A row has a new name and no number in common with its old version. The README lists this one too.
+  - The attack knows which row is which from a file that no report has used. A reader does not have those names.
+- The reviewers decide whether these are acceptable before the fifth box is ticked.
