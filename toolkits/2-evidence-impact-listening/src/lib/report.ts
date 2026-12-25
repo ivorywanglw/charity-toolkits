@@ -16,7 +16,8 @@ import {
 import { templatesInUse, type Answer, type Project } from './project';
 import { decide, type Equation, type Item, type Sum, type Withheld } from './suppression';
 import { TOPICS, type Question, type Template } from './templates';
-import { add, checkTotals, heading, numberAt, rowLabel, type CellRef, type Source } from './table';
+import { checkTotals } from '../data/check';
+import { add, heading, numberAt, rowLabel, type CellRef, type Source } from './table';
 
 /** The standard government shorthand for a number withheld to protect people. */
 export const WITHHELD = '[c]';

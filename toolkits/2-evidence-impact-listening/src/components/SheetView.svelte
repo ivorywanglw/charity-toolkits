@@ -1,10 +1,9 @@
 <script lang="ts">
+	import { isTotalCol, isTotalRow } from '../data/check';
 	import {
 		columnCount,
 		columnLetter,
 		heading,
-		isTotalCol,
-		isTotalRow,
 		range,
 		readAt,
 		rowLabel,

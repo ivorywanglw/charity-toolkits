@@ -4,7 +4,8 @@
 	import { exampleProject } from '../lib/example';
 	import type { FileFinding } from '../lib/identifiers';
 	import { openCsv, type OpenedFile } from '../lib/project';
-	import { checkTotals, cellName, rangeName, range, rowLabel, heading } from '../lib/table';
+	import { checkTotals } from '../data/check';
+	import { cellName, rangeName, range, rowLabel, heading } from '../lib/table';
 	import SheetView from './SheetView.svelte';
 
 	let { onnext, onexample }: { onnext: () => void; onexample: () => void } = $props();

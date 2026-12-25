@@ -1,7 +1,8 @@
 import { FileProblem, decode, readCsv } from './csv';
 import { findInRows, type FileFinding } from './identifiers';
 import { isPair, type Figure } from './figures';
-import { guessHeadingRow, guessLabelCol, type Source } from './table';
+import { guessHeadingRow, guessLabelCol } from '../data/check/headings';
+import type { Source } from './table';
 import { TEMPLATES, type Template } from './templates';
 
 export interface Answer {

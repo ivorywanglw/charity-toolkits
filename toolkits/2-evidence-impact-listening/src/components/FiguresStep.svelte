@@ -13,7 +13,8 @@
 		type TotalFigure
 	} from '../lib/figures';
 	import { basisText, valueText } from '../lib/report';
-	import { heading, isTotalRow, rangeName, readAt, rowLabel, type CellRef } from '../lib/table';
+	import { isTotalRow } from '../data/check';
+	import { heading, rangeName, readAt, rowLabel, type CellRef } from '../lib/table';
 	import SheetView from './SheetView.svelte';
 
 	let { onback, onnext }: { onback: () => void; onnext: () => void } = $props();

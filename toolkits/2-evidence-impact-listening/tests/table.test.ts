@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkTotals, columnLetter, rangeName, read } from '../src/lib/table';
+import { checkTotals } from '../src/data/check';
+import { columnLetter, rangeName, read } from '../src/lib/table';
 import { cells, source } from './helpers';
 
 describe('reading cells', () => {

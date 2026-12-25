@@ -1,7 +1,8 @@
 import { readCsv } from '../src/lib/csv';
 import type { BreakdownFigure, Measure, PairFigure, TotalFigure } from '../src/lib/figures';
 import { emptyProject, type Project } from '../src/lib/project';
-import { guessHeadingRow, guessLabelCol, type CellRef, type Source } from '../src/lib/table';
+import { guessHeadingRow, guessLabelCol } from '../src/data/check';
+import type { CellRef, Source } from '../src/lib/table';
 
 export function source(text: string, id = 's1'): Source {
 	const rows = readCsv(text);
