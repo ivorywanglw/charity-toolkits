@@ -14,3 +14,4 @@
 ## Comments
 
 - Question for the maintainer: which host and address? Toolkits 2, 3 and 4 are static sites and fit any host. Toolkit 1 was written for Cloudflare Workers.
+- On hold since 25 December 2026, at the maintainer's request. Do not start it.

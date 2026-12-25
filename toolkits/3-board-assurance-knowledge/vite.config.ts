@@ -14,5 +14,6 @@ export default defineConfig({
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` }
 		})
 	],
+	server: { fs: { allow: ['../../packages/toolkit-style'] } },
 	test: { include: ['tests/**/*.test.ts'] }
 });

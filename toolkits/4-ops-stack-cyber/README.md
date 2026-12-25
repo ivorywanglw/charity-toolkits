@@ -41,4 +41,4 @@ pnpm test:e2e       # browser tests, including accessibility
 
 ## Licence
 
-Apache-2.0 (provisional). See [LICENSE](LICENSE), and [NOTICE.md](NOTICE.md) for the parts that come from Supplier Check-Up under MIT.
+Apache-2.0. See [LICENSE](LICENSE), and [NOTICE.md](NOTICE.md) for the parts that come from Supplier Check-Up under MIT.

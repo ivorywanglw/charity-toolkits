@@ -15,7 +15,7 @@
 		<h1>{data.section.heading}</h1>
 	</div>
 
-	<div class="panel text">
+	<div class="card text">
 		{#each blocks as block, index (index)}
 			{#if block.kind === 'heading'}
 				<h2>{block.text}</h2>

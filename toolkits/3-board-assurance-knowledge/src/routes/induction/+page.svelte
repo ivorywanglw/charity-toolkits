@@ -26,7 +26,7 @@
 
 <div class="no-print stack intro">
 	<h1>One page for a new trustee</h1>
-	<p class="lede">
+	<p class="lead">
 		The six duties, your charity’s own rules and the first things to do, on one side of A4. Write
 		names in by hand after you print it.
 	</p>

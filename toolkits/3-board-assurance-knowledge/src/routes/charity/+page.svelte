@@ -100,7 +100,7 @@
 <div class="stack page">
 	<div class="stack">
 		<h1>Your charity</h1>
-		<p class="lede">
+		<p class="lead">
 			Your entries stay in this browser. There is no account and we receive nothing, so save a copy
 			if you want to keep them or pass them on.
 		</p>
@@ -108,7 +108,7 @@
 
 	<!-- A change made before the page has started would be lost. -->
 	<fieldset class="sections" disabled={!charity.ready}>
-		<section class="panel stack" aria-labelledby="{uid}-about">
+		<section class="card stack" aria-labelledby="{uid}-about">
 			<h2 id="{uid}-about">About the charity</h2>
 			<p class="hint">
 				All optional. Structure, registration and income decide which rules apply to you.
@@ -195,7 +195,7 @@
 			</div>
 		</section>
 
-		<section class="panel stack" aria-labelledby="{uid}-copy">
+		<section class="card stack" aria-labelledby="{uid}-copy">
 			<h2 id="{uid}-copy">Your copy</h2>
 			<p>
 				Clearing this browser’s data deletes your entries. The saved file opens here again, on this
@@ -258,7 +258,7 @@
 			{/if}
 		</section>
 
-		<section class="panel stack" aria-labelledby="{uid}-share">
+		<section class="card stack" aria-labelledby="{uid}-share">
 			<h2 id="{uid}-share">Use these records in another tool</h2>
 			<p>
 				This makes a file in <code>pilos.exchange</code>, the format that the toolkits in this set
@@ -331,7 +331,7 @@
 	}
 
 	.file:focus-within {
-		outline: 3px solid #e8a100;
+		outline: 3px solid var(--accent);
 		outline-offset: 2px;
 	}
 
