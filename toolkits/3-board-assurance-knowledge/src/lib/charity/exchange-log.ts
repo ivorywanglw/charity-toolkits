@@ -28,9 +28,9 @@ export interface ExportLogEntry {
 
 /** The parts of a record that hold no words the charity typed. */
 export type Outline =
-	| { kind: 'statement'; attribute: string; value: string; as_of: string | null }
+	| { kind: 'statement'; attribute: string }
 	/** `round` is how many reviews the document had when this one was planned. */
-	| { kind: 'commitment'; due_date: string; round: number }
+	| { kind: 'commitment'; round: number }
 	| { kind: 'chain_event'; event_date: string; commitment_id: string };
 
 export const EMPTY_LOG: ExportLog = { sourceId: null, entries: [] };
@@ -47,18 +47,15 @@ const isTime = (value: unknown): value is string =>
 
 function parseOutline(value: unknown): Outline | null {
 	if (!isObject(value)) return null;
-	const { kind, attribute, value: held, as_of, due_date, round, event_date, commitment_id } = value;
+	const { kind, attribute, round, event_date, commitment_id } = value;
 	if (
 		kind === 'statement' &&
 		typeof attribute === 'string' &&
-		/^governance\.[a-z_]+$/.test(attribute) &&
-		typeof held === 'string' &&
-		/^[\w-]{1,40}$/.test(held) &&
-		(as_of === null || isDate(as_of))
+		/^governance\.[a-z_]+$/.test(attribute)
 	)
-		return { kind, attribute, value: held, as_of };
-	if (kind === 'commitment' && isDate(due_date) && Number.isInteger(round) && Number(round) >= 0)
-		return { kind, due_date, round: Number(round) };
+		return { kind, attribute };
+	if (kind === 'commitment' && Number.isInteger(round) && Number(round) >= 0)
+		return { kind, round: Number(round) };
 	if (kind === 'chain_event' && isDate(event_date) && isId(commitment_id))
 		return { kind, event_date, commitment_id };
 	return null;

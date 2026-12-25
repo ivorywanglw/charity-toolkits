@@ -71,10 +71,12 @@ function answer(url, init) {
 		const found = charities.find(sameCode(decodeURIComponent(url.pathname.split('/').at(-1))));
 		return found ? reply({ result: place(found) }) : reply({}, 404);
 	}
-	if (url.hostname === 'shropshire.openplace.directory')
+	if (url.hostname === 'shropshire.openplace.directory') {
+		// The real directory has pages it cannot serve, with good ones after them.
+		if (url.searchParams.get('page') === '2') return reply({}, 500);
 		return reply({
-			total_items: 2,
-			total_pages: 1,
+			total_items: 3,
+			total_pages: 3,
 			page_number: 1,
 			contents: [
 				{
@@ -87,9 +89,11 @@ function answer(url, init) {
 					phones: [{ number: '01234 567890' }],
 					service_at_locations: [{ location: { name: 'Elm Hall', latitude: 52.7, longitude: -2.75 } }]
 				},
+				{ id: 'gone', name: 'Friday choir', status: 'inactive', organization: { name: 'Elm Street Centre' } },
 				{ id: 'silent', name: 'No contact details', status: 'active', service_at_locations: [] }
 			]
 		});
+	}
 	return null;
 }
 

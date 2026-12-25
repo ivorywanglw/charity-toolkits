@@ -11,7 +11,7 @@ export const MARKS = {
 	focus: { label: 'Your charity', shape: 'star', color: '#b45309' },
 	peer: { label: 'Charity from your search', shape: 'circle', color: '#2337c6' },
 	origin: { label: 'Postcode', shape: 'pin', color: '#15171c' },
-	service: { label: 'Service', shape: 'square', color: '#a21caf' },
+	service: { label: 'Service', shape: 'square', color: '#9d174d' },
 	session: { label: 'Activity session', shape: 'square', color: '#6d28d9' },
 	asset: { label: 'Community asset', shape: 'box', color: '#3f434c' },
 	nearby: { label: 'Other charity nearby', shape: 'ring', color: '#4a5f5a' }

@@ -63,6 +63,19 @@ test('confirmed facts can be saved, corrected and withdrawn', async ({ page }) =
 	]);
 });
 
+test('an amount that cannot be right is left out, and the page says so', async ({ page }) => {
+	await page.goto(`/?${SEARCH}`);
+	await page.getByRole('button', { name: /^Add to board/ }).first().waitFor();
+	const amount = page.getByLabel('Amount (£)');
+	await expect(async () => {
+		await amount.fill('0');
+		await expect(page.getByText(/must be more than £0/)).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await expect(page.getByRole('button', { name: /^Add to board/ }).first()).toBeVisible();
+	await amount.fill('8000');
+	await expect(page.getByText(/must be more than £0/)).toHaveCount(0);
+});
+
 test('a saved start date that has passed does not empty the list', async ({ page }) => {
 	await page.addInitScript(() =>
 		localStorage.setItem('toolkit1_project', JSON.stringify({ startDate: '2020-01-01' }))
@@ -104,6 +117,18 @@ test('your charity stays on top, and the key shows the marks the map uses', asyn
 	expect(key).toHaveLength(4);
 	expect(new Set(key.map((k) => k.split(' ')[0])).size).toBe(4);
 	expect([...new Set(await look('.map-mark'))].sort()).toEqual([...key].sort());
+
+	await own.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.peer-map-popup')).toContainText('Marsh Lane Youth Club');
+	await expect(own).toBeFocused();
+
+	await page.setViewportSize({ width: 390, height: 800 });
+	await page.reload();
+	const folded = page.locator('.map-overlay');
+	await expect(folded.getByText('Your charity')).toBeHidden();
+	await folded.getByText('Key').click();
+	await expect(folded.getByText('Your charity')).toBeVisible();
 });
 
 test('Partners compares any number of charities and counts shared trustees without naming them', async ({ page }) => {
@@ -143,6 +168,18 @@ test('Services come from a public directory, say how old they are and leave out 
 	await expect(page.getByRole('heading', { name: 'Tuesday lunch club' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Call 01234 567890' })).toBeVisible();
 	await expect(page.getByText(/1 with no phone, email or website/)).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Report a problem with Tuesday lunch club' })).toHaveAttribute(
+		'href',
+		/^mailto:directory@shropshire\.gov\.uk\?/
+	);
+	const next = page.getByRole('button', { name: 'Next' });
+	await next.click();
+	await expect(page.getByText(/^Page 2 could not be read/)).toBeVisible();
+	await next.click();
+	await expect(page.getByRole('heading', { name: 'Tuesday lunch club' })).toBeVisible();
+	const choir = page.getByRole('listitem').filter({ hasText: 'Friday choir' });
+	await expect(choir.getByText('Closed', { exact: true })).toBeVisible();
+	await expect(choir).toContainText('Listing published by Shropshire Council');
 	await page.reload();
 	await expect(page.getByRole('heading', { name: 'Tuesday lunch club' })).toBeVisible();
 });
