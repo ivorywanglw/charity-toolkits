@@ -13,7 +13,7 @@
 
 ## Comments
 
-- 15 measures, not the 13 first proposed. New homelessness and crime were added: the partner suggestions need both. Homelessness ranks the boroughs differently from every other measure, and nothing else is about crime. The toolkit's data folder gives the reason for each.
+- 16 measures, not the 13 first proposed. New homelessness, poor health and crime were added, because the partner suggestions need all three. Homelessness ranks the boroughs differently from every other measure. A count of disabled residents hides poor health in places with many young people, such as Lambeth. Nothing else is about crime. The toolkit's data folder gives the reason for each.
 - The overall deprivation index has two entries because its source gives one figure for a borough and another for a neighbourhood. They never appear at the same level.
-- The crime score is one part of that index. The page says not to count both.
+- The health and crime scores are parts of that index. The page says not to count both.
 - The program that cuts the data was run on the published data. The full export, which now runs it last, needs source files that are not in the repository, so it was not run from start to finish.

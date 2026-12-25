@@ -344,7 +344,7 @@ test('Area picture offers one measure for each need, and says when a link opens 
 	await expect(areas(page).first()).toBeAttached();
 	const gone = page.getByText(/^This link opened a measure that is no longer shown/);
 	await expect(gone).toContainText('The map shows “Residents aged 65 and over” instead');
-	await page.getByText('Change the indicator (15 to choose from)').click();
+	await page.getByText('Change the indicator (16 to choose from)').click();
 	const duty = page.getByRole('radio', {
 		name: /^Households assessed as owed a prevention or relief duty/
 	});
@@ -355,9 +355,9 @@ test('Area picture offers one measure for each need, and says when a link opens 
 	await expect(page).toHaveURL(/p\.indicator=mhclg_hl_owed_duty/);
 	await expect(gone).toHaveCount(0);
 
-	await page.goto('/area?layers=expansion&p.expansion.indicator=imd25_health_score');
+	await page.goto('/area?layers=expansion&p.expansion.indicator=imd25_education_score');
 	await expect(gone).toContainText('Disabled under the Equality Act');
-	await expect(page.getByLabel(/^Need indicator/).getByRole('option')).toHaveCount(14);
+	await expect(page.getByLabel(/^Need indicator/).getByRole('option')).toHaveCount(15);
 });
 
 test('Services come from a public directory, say how old they are and leave out ones nobody can contact', async ({

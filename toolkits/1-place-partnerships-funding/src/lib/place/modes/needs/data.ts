@@ -152,6 +152,7 @@ export const OPEN_SESSIONS_CATEGORIES: readonly string[] = ['LE', 'HE'];
 export const ACTIVITY_RULES: readonly { match: RegExp; category: string; why: string }[] = [
 	{ match: /unpaid_care/, category: 'SC', why: 'unpaid carers' },
 	{ match: /no_qualifications/, category: 'ED', why: 'education and skills' },
+	{ match: /^imd25_health_/, category: 'HE', why: 'health' },
 	{ match: /^imd25_crime_/, category: 'CJ', why: 'crime' }
 ];
 

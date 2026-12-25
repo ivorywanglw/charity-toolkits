@@ -72,7 +72,7 @@ Funding fit leads this toolkit, so each file answers one question that a fundrai
 - **Awards and accounts.** `accounts_check` compares a charity funder's published awards with the grants in its accounts. Of 152 that could be compared, 91 are close, 31 partial, 20 mostly missing and 10 unclear. Where awards are partial, do not read a low count as a small funder.
 - **Awards and place.** A national charity's awards sit at its registered address, so London looks better funded than it is.
 - **Awards and today's rules.** A funder that gave last year may be closed now. Only the reviewed programme list says so.
-- **Several area measures.** The sources give 148, and most are versions of one deprivation index. Adding them up counts one fact many times. `area-indicators.json` names the 15 that the area picture shows, one for each need, with a reason for each. `choose_measures.py` cuts the data to them. The crime score is still one part of the overall deprivation index, so those two overlap.
+- **Several area measures.** The sources give 148, and most are versions of one deprivation index. Adding them up counts one fact many times. `area-indicators.json` names the 16 that the area picture shows, one for each need, with a reason for each. `choose_measures.py` cuts the data to them. The health and crime scores are still parts of the overall deprivation index, so they overlap with it.
 
 ## Checks made on 25 December 2026
 

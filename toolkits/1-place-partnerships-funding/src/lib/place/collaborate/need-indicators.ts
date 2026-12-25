@@ -54,8 +54,8 @@ export const NEED_INDICATORS: readonly NeedIndicatorRow[] = [
 	{
 		ukcat: 'HE',
 		category: 'Health',
-		indicators: ['census21_disabled_limited_a_lot'],
-		rationale: 'Health work responds to conditions and disabilities that limit daily life.',
+		indicators: ['imd25_health_score'],
+		rationale: 'Health work responds to early death, illness and poor mental health.',
 		owner: 'TBC'
 	},
 	{

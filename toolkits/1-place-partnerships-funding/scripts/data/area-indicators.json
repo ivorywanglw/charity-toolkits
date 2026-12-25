@@ -21,10 +21,18 @@
 	},
 	{
 		"id": "census21_disabled_limited_a_lot",
-		"need": "Disability and poor health",
+		"need": "Disability",
 		"counts": "Residents whose disability limits their day-to-day activities a lot, as a share of all residents.",
-		"why": "For work with disabled people and people in poor health.",
+		"why": "For work with disabled people, and to see how many people need day-to-day support.",
 		"basis": "Bad or very bad health ranks the boroughs almost the same way (0.88)."
+	},
+	{
+		"id": "imd25_health_score",
+		"label": "Index of Multiple Deprivation 2025: health score",
+		"need": "Poor health",
+		"counts": "A score for early death, illness and disability, emergency hospital stays and mental health. Most of it allows for the ages of residents. A higher score means worse health.",
+		"why": "For health work. Places with many young residents can have poor health that a head count hides. It is one part of the overall deprivation index, so do not count both.",
+		"basis": "It ranks the boroughs differently from the disability count (0.59). With that count alone, the health suggestions changed in 16 of the 33 boroughs, and Lambeth fell from the highest third to the lowest. With this score they change in 5."
 	},
 	{
 		"id": "census21_unpaid_care_20h_plus",
