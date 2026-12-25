@@ -1,0 +1,314 @@
+{
+  "format": "place-partnerships-funding-copy/1",
+  "savedOn": "2026-12-25T10:00:00.000Z",
+  "settings": {
+    "defaultRadius": 10,
+    "defaultCountry": "ew",
+    "defaultSort": "match",
+    "defaultIncomePreset": "any",
+    "defaultRegisteredAfter": "",
+    "excludeSchoolPta": true,
+    "requireWebsite": false,
+    "requireAccounts": false,
+    "draftSummaries": true,
+    "mapBasemap": "modern",
+    "defaultMapRegion": "uk",
+    "peerResultLimit": 20,
+    "orgName": "Elm Trust",
+    "orgNumber": "",
+    "orgPostcode": ""
+  },
+  "project": {
+    "amount": 8000,
+    "startDate": null,
+    "focus": null,
+    "expense": null,
+    "country": null,
+    "annualIncome": null
+  },
+  "shortlist": [
+    {
+      "id": "ew/1000001",
+      "name": "Marsh Lane Youth Club",
+      "number": "1000001",
+      "purpose": "Youth football",
+      "income": 82000,
+      "sizeBand": "",
+      "postcode": null,
+      "lat": null,
+      "lng": null,
+      "area": null,
+      "href": "https://example.org/1000001",
+      "website": null,
+      "whoHelps": [
+        "Children"
+      ],
+      "whatDoes": [],
+      "accountsTo": "2026-03-31",
+      "warning": null,
+      "asOf": "2026-12-25"
+    }
+  ],
+  "board": [
+    {
+      "id": "one",
+      "title": "one",
+      "funder": "A Trust",
+      "url": "https://example.org/",
+      "amount": "",
+      "deadline": null,
+      "addedAt": "2026-12-25T10:00:00.000Z",
+      "hints": {},
+      "checks": {
+        "open": {
+          "answer": "yes",
+          "quote": "We are open.",
+          "url": "",
+          "checkedAt": "2026-12-25T10:00:00.000Z",
+          "recordId": "5354e791-5e15-4996-ab34-67f781ba83a6",
+          "supersedes": null,
+          "sourceId": "67cfb6a5-6cdb-4109-a491-d4e8a32ab090",
+          "exported": true,
+          "confirmedBy": "Trustee"
+        },
+        "applicant": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "income": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "area": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "costs": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "deadline": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        }
+      }
+    },
+    {
+      "id": "two",
+      "title": "two",
+      "funder": "A Trust",
+      "url": "https://example.org/",
+      "amount": "",
+      "deadline": null,
+      "addedAt": "2026-12-25T10:00:00.000Z",
+      "hints": {},
+      "checks": {
+        "open": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "applicant": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "income": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "area": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "costs": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "deadline": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        }
+      }
+    }
+  ],
+  "withdrawn": [
+    {
+      "id": "gone",
+      "checks": {
+        "open": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": "2026-12-25T10:00:00.000Z",
+          "recordId": "6f8963a8-7e6e-46c0-ae7c-958c3af1fcc1",
+          "supersedes": "4784654a-8572-4dc8-9fbf-c0ecc298e572",
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "applicant": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "income": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "area": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "costs": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        },
+        "deadline": {
+          "answer": "unknown",
+          "quote": "",
+          "url": "",
+          "checkedAt": null,
+          "recordId": null,
+          "supersedes": null,
+          "sourceId": null,
+          "exported": false,
+          "confirmedBy": null
+        }
+      }
+    }
+  ],
+  "saved": [
+    {
+      "id": "w",
+      "name": "Youth",
+      "savedAt": "2026-12-25T10:00:00.000Z",
+      "query": "q=youth",
+      "shortlist": [
+        {
+          "id": "ew/1000001",
+          "name": "Marsh Lane Youth Club",
+          "number": "1000001",
+          "purpose": "Youth football",
+          "income": 82000,
+          "sizeBand": "",
+          "postcode": null,
+          "lat": null,
+          "lng": null,
+          "area": null,
+          "href": "https://example.org/1000001",
+          "website": null,
+          "whoHelps": [
+            "Children"
+          ],
+          "whatDoes": [],
+          "accountsTo": "2026-03-31",
+          "warning": null,
+          "asOf": "2026-12-25"
+        }
+      ]
+    }
+  ]
+}

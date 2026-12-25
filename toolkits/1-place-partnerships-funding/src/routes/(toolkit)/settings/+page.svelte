@@ -2,6 +2,8 @@
 	import type { AppSettings } from '#lib/client/settings.js';
 	import { INCOME_PRESETS, MAP_REGIONS, RADIUS_OPTIONS } from '#lib/data/peers.js';
 	import { typedNumber } from '#lib/funding/identifiers.js';
+	import CopyPanel from '#lib/workspace/CopyPanel.svelte';
+	import KeepCopy from '#lib/workspace/KeepCopy.svelte';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
 	let { data } = $props();
@@ -70,7 +72,7 @@
 <svelte:head><title>Settings | Place, Partnerships &amp; Funding</title></svelte:head>
 
 <h1>Settings</h1>
-<p class="muted">Changes save as you make them, in this browser only.</p>
+<p class="muted">Changes save as you make them, in this browser only. <KeepCopy /></p>
 
 <div class="panels">
 	<section class="card">
@@ -130,10 +132,12 @@
 		{@render tick('draftSummaries', 'Offer to draft a summary of a shortlist')}
 		<p class="muted">
 			{data.draftSummariesUseAi
-				? 'This copy uses an AI model for the draft. When you press the button, it receives the issue you typed, your charity’s name and the public register facts about up to six charities on your shortlist.'
-				: 'This copy has no AI model, so the draft is written by fixed rules.'}
+				? 'This app uses an AI model for the draft. When you press the button, it receives the issue you typed, your charity’s name and the public register facts about up to six charities on your shortlist.'
+				: 'This app has no AI model, so the draft is written by fixed rules.'}
 		</p>
 	</section>
+
+	<CopyPanel />
 
 	<section class="card">
 		<h2>What this browser holds</h2>
@@ -142,11 +146,11 @@
 			browser’s site data deletes all of it.
 		</p>
 		<p>
-			Your board and saved workspaces never leave this browser. Our server sees the rest only to
-			answer you: it looks your search up in its own copy of the charity registers and asks
-			Postcodes.io where a postcode is, it summarises your shortlist when you ask, and your amount
-			and country go into a web search when you press that button. The server does not store any of
-			it.
+			Your board and saved workspaces leave this browser only in files that you save. Our server
+			sees the rest only to answer you: it looks your search up in its own copy of the charity
+			registers and asks Postcodes.io where a postcode is, it summarises your shortlist when you
+			ask, and your amount and country go into a web search when you press that button. The server
+			does not store any of it.
 		</p>
 		{#if confirming}
 			<p>This deletes your board and saved workspaces for good.</p>
