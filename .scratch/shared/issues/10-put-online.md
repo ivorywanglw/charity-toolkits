@@ -6,7 +6,7 @@
 
 **Status:** needs-info
 
-- [ ] Each toolkit has its own public address.
+- [ ] Each toolkit has its own host name, not a folder on a shared one. Other apps on the same host could read what it saves in the browser.
 - [ ] Merging to `main` publishes the new version only after the checks pass.
 - [ ] Each toolkit keeps its content security rules on the live site.
 - [ ] No visitor tracking is added.

@@ -4,11 +4,11 @@
 
 **Blocked by:** 01
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] The email for the further questions stays available after the first six are answered.
-- [ ] A second click on "Export records" does not produce a second file for the same facts.
+- [x] The email for the further questions stays available after the first six are answered.
+- [x] A second click on "Export records" does not produce a second file for the same facts.
 
 ## Comments
 
-- Built in [Pull request 1](https://github.com/ivorywanglw/charity-toolkits/pull/1). Points 5 and 10 of the code quality recheck.
+- Delivered by [Pull request 1](https://github.com/ivorywanglw/charity-toolkits/pull/1). Points 5 and 10 of the code quality recheck.
