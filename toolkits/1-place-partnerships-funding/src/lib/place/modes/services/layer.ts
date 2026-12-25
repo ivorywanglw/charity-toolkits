@@ -1,10 +1,10 @@
 /** Services with a published location, as map points. */
 import type { ServiceFeed } from '#lib/oruk/feeds.js';
 import type { ServiceRecord } from '#lib/oruk/services.js';
+import { MARKS } from '#lib/place/shell/marks.js';
 import type { PointLayer } from '#lib/place/types.js';
 
 export const SERVICES_OWNER = 'services';
-const COLOUR = '#a21caf';
 
 export type ServiceSource = { name: string; url: string; readOn: string };
 
@@ -34,8 +34,9 @@ export function serviceLayer(services: ServiceRecord[], source: ServiceSource): 
 		order: 45,
 		points,
 		cluster: true,
-		colorByCategory: { Service: COLOUR },
-		legend: [{ label: 'Service', swatch: 'point', color: COLOUR }],
+		key: [MARKS.service],
+		colorByCategory: { Service: MARKS.service.color },
+		legend: [{ ...MARKS.service, swatch: 'point' }],
 		caveat: 'Check with the provider before you send anyone.',
 		provenance: {
 			source_id: `oruk:${source.name}`,
