@@ -96,22 +96,26 @@ export async function activeRegister(db: D1Database | undefined): Promise<Active
 	return active;
 }
 
+/** `1164883`, `SC012345` or `100123`. */
+const written = (register: Register, digits: string) => (register === 'sc' ? `SC${digits.padStart(6, '0')}` : digits);
+
 const registerOf = (id: number): Register => (id >= REGISTERS.ni.offset ? 'ni' : id >= REGISTERS.sc.offset ? 'sc' : 'ew');
 
+/** The regulator's own page. Its main address needs a page number that only our copy gives, so without one the charity number is used. */
 function official(register: Register, number: string, page: number | null): string {
 	if (register === 'sc')
 		return `https://www.oscr.org.uk/about-charities/search-the-register/charity-details/?number=${number}`;
 	if (register === 'ni')
 		return `https://www.charitycommissionni.org.uk/charity-search/charity-details-page/?regId=${number}&subId=0`;
-	return `https://register-of-charities.charitycommission.gov.uk/en/charity-search/-/charity-details/${page}`;
+	const site = 'https://register-of-charities.charitycommission.gov.uk';
+	return page === null ? `${site}/charity-details/?regid=${number}&subid=0` : `${site}/en/charity-search/-/charity-details/${page}`;
 }
 
 const list = (options: string | null) => options?.split('|') ?? [];
 
 function charity(row: Row, active: ActiveRegister): RegisterCharity {
 	const register = registerOf(row.id);
-	const digits = String(row.id - REGISTERS[register].offset);
-	const number = register === 'sc' ? `SC${digits.padStart(6, '0')}` : digits;
+	const number = written(register, String(row.id - REGISTERS[register].offset));
 	return {
 		id: `${register}/${number}`,
 		register,
@@ -151,6 +155,20 @@ export async function findCharity(
 		.bind(REGISTERS[register].offset + digits)
 		.first<Row>();
 	return row && charity(row, active);
+}
+
+/**
+ * Where a link to a charity leads, or null when there is no such charity. Links on the map must work
+ * before anyone has loaded a register, so without a copy the number is taken as it is.
+ */
+export async function regulatorPage(db: D1Database | undefined, register: string, number: string): Promise<string | null> {
+	if (!Object.hasOwn(REGISTERS, register)) return null;
+	const known = register as Register;
+	const digits = (known === 'sc' ? /^(?:SC)?0*([1-9]\d{0,5})$/i : /^0*([1-9]\d{0,7})$/).exec(number)?.[1];
+	if (!digits) return null;
+	const active = await activeRegister(db);
+	if (!active?.registers[known]) return official(known, written(known, digits), null);
+	return (await findCharity(db!, active, known, digits))?.href ?? null;
 }
 
 export type RegisterSearch = {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test, { after } from 'node:test';
-import { activeRegister, findCharity, searchRegister, type RegisterSearch } from '../src/lib/server/register.ts';
+import { activeRegister, findCharity, regulatorPage, searchRegister, type RegisterSearch } from '../src/lib/server/register.ts';
 import { asD1, inventedRegisters } from './register-database.ts';
 
 const store = inventedRegisters();
@@ -33,6 +33,20 @@ test('a number gives the charity, its register page and the date of the data', a
 	assert.equal(await findCharity(db, active, 'ew', '1999999'), null);
 	assert.equal(await findCharity(db, active, 'ew', '012345'), null, 'a Scottish number is not looked up in England');
 	assert.equal(await findCharity(db, active, 'ni', '100123'), null, 'that register was not loaded');
+});
+
+test('a link to a charity leads to the regulator, also before anyone has loaded a register', async () => {
+	const empty = new DatabaseSync(':memory:');
+	for (const none of [undefined, asD1(empty)]) {
+		assert.match((await regulatorPage(none, 'ew', '1000001'))!, /^https:\/\/register-of-charities\.[^?]+\?regid=1000001&/);
+		assert.match((await regulatorPage(none, 'sc', 'sc12345'))!, /^https:\/\/www\.oscr\.org\.uk\/.*=SC012345$/);
+		for (const [register, number] of [['ew', 'SC012345'], ['ew', '1000001&x=1'], ['ew', '0'], ['constructor', '1']])
+			assert.equal(await regulatorPage(none, register, number), null, `${register}/${number}`);
+	}
+	empty.close();
+	assert.match((await regulatorPage(db, 'ew', '1000001'))!, /\/charity-details\/1000002$/);
+	assert.equal(await regulatorPage(db, 'ew', '1999999'), null, 'the register has no such charity');
+	assert.match((await regulatorPage(db, 'ni', '100123'))!, /charitycommissionni\.org\.uk\/.*regId=100123&/, 'not loaded');
 });
 
 test('a removed charity is found by number, with its date, and never by a search', async () => {

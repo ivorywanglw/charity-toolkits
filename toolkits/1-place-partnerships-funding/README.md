@@ -30,6 +30,8 @@ pnpm test:unit && pnpm test:funding && pnpm test:funding-data
 pnpm test:e2e     # builds the app and tests it in a browser, with invented data and no network
 ```
 
+If Chromium is already installed, set `E2E_CHROMIUM` to its path. Otherwise run `pnpm exec playwright install chromium` once.
+
 ### Load the charity registers
 
 The charity look-up reads the app's own database, which starts empty. One command downloads the three official registers and fills it. It needs Python 3.11 or later.
@@ -40,8 +42,6 @@ pnpm register:load --remote    # your own Cloudflare database
 ```
 
 It takes a few minutes, because it asks Postcodes.io where each of about 140,000 postcodes is. Run it again to bring the facts up to date. The app moves to a new copy only when the copy is complete, and every result shows the date of the copy it came from. `pnpm register:load --check` reads the registers and reports what is in them, without loading anything.
-
-If Chromium is already installed, set `E2E_CHROMIUM` to its path. Otherwise run `pnpm exec playwright install chromium` once.
 
 The development server of SvelteKit 3.4 answers a redirect with an error page. The built app does not, so check old addresses such as `/funders` with `pnpm preview`.
 

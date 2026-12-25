@@ -149,7 +149,7 @@ test('a register link leads to the regulator’s own page', async ({ request }) 
 	const known = await request.get('/charity/ew/1000001', { maxRedirects: 0 });
 	expect(known.status()).toBe(303);
 	expect(known.headers().location).toMatch(/^https:\/\/register-of-charities\.charitycommission\.gov\.uk\/.*\/1000002$/);
-	for (const wrong of ['ew/1999999', 'constructor/1', 'ni/100123'])
+	for (const wrong of ['ew/1999999', 'constructor/1', 'ew/SC012345'])
 		expect((await request.get(`/charity/${wrong}`, { maxRedirects: 0 })).status(), wrong).toBe(404);
 });
 
