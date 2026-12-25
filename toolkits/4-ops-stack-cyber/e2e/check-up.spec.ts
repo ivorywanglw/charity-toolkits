@@ -342,6 +342,37 @@ test('an unchanged fact keeps its id after a reload and after a restore', async 
 	expect(JSON.parse(await read('Export records')).records).toEqual(records);
 });
 
+test('an export after restoring an older backup follows on from the last one', async ({ page }) => {
+	await withExampleData(page);
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.goto('/your-data/');
+	async function read(button: string): Promise<string> {
+		const downloading = page.waitForEvent('download');
+		await page.getByRole('button', { name: button }).click();
+		return String(await readFile(await (await downloading).path()));
+	}
+	const cost = async () =>
+		JSON.parse(await read('Export records')).records.find(
+			(r: { attribute?: string }) => r.attribute === 'tool.annual_cost',
+		);
+	const first = await cost();
+	const backup = Buffer.from(await read('Download a backup'));
+
+	await page.goto('/software/');
+	await page.getByRole('button', { name: 'Change Mailchimp' }).click();
+	await page.getByLabel('Cost per year (£)').first().fill('300');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await page.goto('/your-data/');
+	const second = await cost();
+	expect(second).toMatchObject({ value: 300, supersedes: first.id });
+
+	await page
+		.getByLabel('Backup file')
+		.setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: backup });
+	await expect(page.getByText('Restored.')).toBeVisible();
+	expect(await cost()).toMatchObject({ value: 240, supersedes: second.id });
+});
+
 test('clearing a cost leaves no trace of it, even before the next export', async ({ page }) => {
 	await withExampleData(page);
 	await page.goto('/your-data/');
