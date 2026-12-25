@@ -43,6 +43,8 @@ The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behi
 
 Safari deletes what a site has saved after [seven days of using Safari](https://webkit.org/tracking-prevention/) without a click or a key press on that site. Download a backup after each session.
 
+To remove words from a backup, delete them in the toolkit and download a new one. Do not edit the file by hand. It has a checksum of the whole content, from which the words could be guessed, and after such an edit the next export replaces every record.
+
 ## Not in this version
 
 - NCSC digests, a Cyber Essentials readiness comparison and an online-abuse record.

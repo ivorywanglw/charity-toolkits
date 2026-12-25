@@ -2,7 +2,14 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import schema from 'exchange-format/schema';
 import { describe, expect, it } from 'vitest';
-import { buildExchange, factsIn, followOn, noteChanges } from '../src/lib/exchange';
+import {
+	buildExchange,
+	factsIn,
+	followOn,
+	noteChanges,
+	readBackup,
+	toBackup,
+} from '../src/lib/exchange';
 import { emptyState, forget, parseState, type State } from '../src/lib/state';
 import { exampleState } from './example';
 
@@ -266,6 +273,29 @@ describe('buildExchange', () => {
 			};
 			const browser = saved(other, buildExchange(other, '', later));
 			expect(followOn(backup, browser)).toEqual(backup);
+		});
+	});
+
+	describe('after restoring a backup', () => {
+		const { exported, file } = buildExchange(exampleState(), 'Treasurer', now);
+		const saved: State = { ...exampleState(), exported, exportedAt: file.exported_at };
+		const next = (text: string) => buildExchange(readBackup(text), '', later).file.records;
+
+		it('repeats the records if nobody edited the file', () => {
+			const text = toBackup(saved);
+			expect(readBackup(text)).toEqual(saved);
+			expect(next(text)).toEqual(file.records);
+			expect(next(JSON.stringify(JSON.parse(text)))).toEqual(file.records);
+		});
+
+		it.each([
+			['another cost', '"annualCost": 240', '"annualCost": 999'],
+			['no checksum', /,\s*"checksum": .*/, ''],
+		])('replaces every record after an edit by hand: %s', (_, from, to) => {
+			expect(toBackup(saved)).toMatch(from);
+			const records = next(toBackup(saved).replace(from, to));
+			expect(records.map((r) => r.supersedes)).toEqual(file.records.map((r) => r.id));
+			expect(new Set(records.map((r) => r.state))).toEqual(new Set(['proposed']));
 		});
 	});
 

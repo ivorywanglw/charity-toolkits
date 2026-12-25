@@ -6,11 +6,11 @@
  * one it replaces. So each export remembers the ids of what it wrote, and never the words.
  * A fact that has gone since is written as withdrawn, with nothing in it that anyone typed.
  */
-import { newId, personalDataIn } from 'record-helpers';
+import { isUnedited, newId, personalDataIn, withChecksum } from 'record-helpers';
 import { version } from '../../package.json';
 import { readCharityNumber } from './charity-number';
 import { questions } from './questions';
-import type { ExportedRecord, State } from './state';
+import { parseState, type ExportedRecord, type State } from './state';
 import { functionLabel } from './tech-library';
 
 interface Party {
@@ -235,8 +235,15 @@ export function noteChanges(
 	before: Map<string, string>,
 	after: Map<string, string>,
 ): State['exported'] | null {
+	return markChanged(exported, (slot) => before.get(slot) !== after.get(slot));
+}
+
+function markChanged(
+	exported: State['exported'],
+	hasChanged: (slot: string) => boolean,
+): State['exported'] | null {
 	const changed = Object.entries(exported).filter(
-		([slot, { status }]) => status === 'current' && before.get(slot) !== after.get(slot),
+		([slot, { status }]) => status === 'current' && hasChanged(slot),
 	);
 	if (!changed.length) return null;
 	return {
@@ -248,6 +255,22 @@ export function noteChanges(
 			]),
 		),
 	};
+}
+
+/** The file for "Download a backup". */
+export function toBackup(state: State): string {
+	return JSON.stringify(withChecksum(state), null, 2);
+}
+
+/**
+ * Reads a backup. If somebody has edited the file, any fact in it may differ from what was exported
+ * under its id, so every record counts as changed.
+ */
+export function readBackup(text: string): State {
+	const saved = JSON.parse(text);
+	const state = parseState(saved);
+	if (isUnedited(saved)) return state;
+	return { ...state, exported: markChanged(state.exported, () => true) ?? state.exported };
 }
 
 /**
