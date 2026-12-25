@@ -59,7 +59,6 @@ const FILES: Record<string, unknown> = {
 			{ id: 'housing_homelessness', label: 'Housing and homelessness' },
 			{ id: 'deprivation_index', label: 'Deprivation (IMD 2025, composite index)' }
 		],
-		language_detail: {},
 		indicators: [
 			{
 				id: 'census21_age_65_plus',
@@ -71,13 +70,13 @@ const FILES: Record<string, unknown> = {
 				evidence_type: 'survey_estimate',
 				higher_is_worse: true,
 				theme: 'population_age',
-				featured: true,
+				counts: 'What it counts.',
+				why: 'Why it is here.',
 				period: '2021-03-21',
 				source_id: 'ons-census21-ts007a',
 				denominator_label: 'All usual residents',
 				numerator_label: 'Usual residents aged 65+',
 				caveats: 'Census counts are perturbed.',
-				related: [],
 				levels: [
 					level('lsoa', 'age65.lsoa.json', 'ons-census21-ts007a'),
 					level('borough', 'age65.borough.json', 'ons-census21-ts007a', 'derived', {
@@ -95,11 +94,11 @@ const FILES: Record<string, unknown> = {
 				evidence_type: 'modelled_estimate',
 				higher_is_worse: true,
 				theme: 'income_poverty',
-				featured: true,
+				counts: 'What it counts.',
+				why: 'Why it is here.',
 				period: 'FYE 2025',
 				source_id: 'dwp-cilif',
 				denominator_label: 'Children aged 0-15, ONS mid-2024 estimate (implied: numerator / rate)',
-				related: [],
 				levels: [level('ward', 'cilif.ward.json', 'dwp-cilif')]
 			},
 			{
@@ -112,11 +111,11 @@ const FILES: Record<string, unknown> = {
 				evidence_type: 'administrative_count',
 				higher_is_worse: true,
 				theme: 'housing_homelessness',
-				featured: false,
+				counts: 'What it counts.',
+				why: 'Why it is here.',
 				period: 'Snapshot at 2026-06-30',
 				source_id: 'mhclg-homelessness',
 				denominator_label: 'Households in area (MHCLG estimate)',
-				related: [],
 				levels: [level('borough', 'ta.borough.json', 'mhclg-homelessness')]
 			},
 			{
@@ -129,10 +128,10 @@ const FILES: Record<string, unknown> = {
 				evidence_type: 'composite_index',
 				higher_is_worse: false,
 				theme: 'deprivation_index',
-				featured: false,
+				counts: 'What it counts.',
+				why: 'Why it is here.',
 				period: '2025',
 				source_id: 'mhclg-iod2025-lsoa',
-				related: [],
 				levels: [level('lsoa', 'imd_rank.lsoa.json', 'mhclg-iod2025-lsoa')]
 			}
 		]
@@ -327,7 +326,7 @@ describe('listIndicators', () => {
 			borough_basis: 'derived',
 			source_name: 'Census 2021 TS007A: Age by five-year age bands',
 			description: 'Census counts are perturbed.',
-			featured: true
+			counts: 'What it counts.'
 		});
 		expect(cilif).toMatchObject({
 			levels: ['ward'],

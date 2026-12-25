@@ -337,6 +337,29 @@ test('Area picture opens a dossier for the borough or ward someone clicks', asyn
 	await expect(dossier).toHaveCount(0);
 });
 
+test('Area picture offers one measure for each need, and says when a link opens one that has gone', async ({
+	page
+}) => {
+	await page.goto('/area?layers=needs&p.indicator=census21_bad_health');
+	await expect(areas(page).first()).toBeAttached();
+	const gone = page.getByText(/^This link opened a measure that is no longer shown/);
+	await expect(gone).toContainText('The map shows “Residents aged 65 and over” instead');
+	await page.getByText('Change the indicator (16 to choose from)').click();
+	const duty = page.getByRole('radio', {
+		name: 'Households the council must help with homelessness'
+	});
+	await expect(duty).toHaveAccessibleDescription(
+		/prevent homelessness.*in those three months.*1 April 2026 to 30 June 2026 \(provisional\)\. Boroughs only\. Source: Statutory homelessness/
+	);
+	await duty.check();
+	await expect(page).toHaveURL(/p\.indicator=mhclg_hl_owed_duty/);
+	await expect(gone).toHaveCount(0);
+
+	await page.goto('/area?layers=expansion&p.expansion.indicator=imd25_education_score');
+	await expect(gone).toContainText('Disabled residents whose daily life is limited a lot');
+	await expect(page.getByLabel(/^Need indicator/).getByRole('option')).toHaveCount(15);
+});
+
 test('Services come from a public directory, say how old they are and leave out ones nobody can contact', async ({
 	page
 }) => {

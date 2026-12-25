@@ -217,6 +217,8 @@ No new hosted database. Lookups that depend on user input call public APIs direc
 
 ### Need indicators
 
+The area picture offers only the measures named in [`area-indicators.json`](../../scripts/data/area-indicators.json), one for each need. The rest of this section lists what was considered.
+
 - Population base: **GeoDS Unified UK Census** (harmonised variables, CSV/Parquet), restricted to London output geographies. Where it lacks a needed variable, fall back to the Nomis Census 2021 tables below. ONS Explore Local Statistics adds updated local context.
 - DfE Explore Education Statistics (SEND, attendance, disadvantage), Nomis labour market, and the Community and Engagement Survey (loneliness, belonging, volunteering; survey estimates at their published geography).
 - Local Joint Strategic Needs Assessments for the London boroughs, held as cited documents, not numeric layers.

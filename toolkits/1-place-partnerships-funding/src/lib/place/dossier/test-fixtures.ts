@@ -44,16 +44,15 @@ const indicator = (id: string, extra: Record<string, unknown>) => ({
 	evidence_type: 'survey_estimate',
 	higher_is_worse: true,
 	theme: 'test',
-	featured: true,
+	counts: 'What it counts.',
+	why: 'Why it is here.',
 	period: '2021-03-21',
-	related: [],
 	...extra
 });
 
 const REGISTRY = {
 	version: 1,
 	themes: [],
-	language_detail: {},
 	indicators: [
 		indicator('census21_age_65_plus', {
 			label: 'Residents aged 65 and over',
@@ -71,7 +70,7 @@ const REGISTRY = {
 				)
 			]
 		}),
-		indicator('dwp_cilif_rel_bhc', {
+		indicator('dwp_cilif_rel_ahc', {
 			label: 'Children (under 16) in relative low income families, before housing costs',
 			native_resolution: 'ward',
 			period: 'FYE 2025',
@@ -79,13 +78,13 @@ const REGISTRY = {
 			levels: [
 				level(
 					'ward',
-					'dwp_cilif_rel_bhc.ward.json',
+					'dwp_cilif_rel_ahc.ward.json',
 					'dwp-cilif-fye2025',
 					'Electoral ward May 2024'
 				),
 				level(
 					'borough',
-					'dwp_cilif_rel_bhc.borough.json',
+					'dwp_cilif_rel_ahc.borough.json',
 					'dwp-cilif-fye2025',
 					'Local authority April 2023'
 				)
@@ -145,10 +144,10 @@ const FILES: Record<string, unknown> = {
 		['E01000002']
 	),
 	// City of London has no denominator, so there is no London figure.
-	'/place/data/indicators/dwp_cilif_rel_bhc.borough.json': levelFile(
+	'/place/data/indicators/dwp_cilif_rel_ahc.borough.json': levelFile(
 		byBorough((i) => (i === 0 ? [50, null, 0.2] : [50, 500, 0.1]))
 	),
-	'/place/data/indicators/dwp_cilif_rel_bhc.ward.json': levelFile({ E05000001: [40, 400, 0.1] }),
+	'/place/data/indicators/dwp_cilif_rel_ahc.ward.json': levelFile({ E05000001: [40, 400, 0.1] }),
 	// Borough i: i + 1 of 1,000 households (per 1,000). London: 561 of 33,000.
 	'/place/data/indicators/mhclg_ta_households.borough.json': levelFile(
 		byBorough((i) => [i + 1, 1000, i + 1])

@@ -39,7 +39,8 @@ const indicator: Indicator = {
 	source_name: 'Census 2021 TS007A: Age by five-year age bands',
 	period: '2021-03-21',
 	higher_is_worse: true,
-	featured: true,
+	counts: 'What it counts.',
+	why: 'Why it is here.',
 	suggested_activity: 'SW'
 };
 

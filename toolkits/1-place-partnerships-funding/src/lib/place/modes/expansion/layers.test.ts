@@ -16,7 +16,7 @@ const boundary = boroughManifest as unknown as LayerManifestEntry;
 describe('bivariateLayer', async () => {
 	clearIndicatorCache();
 	clearCharitiesCache();
-	const data = await getExpansionData('census21_bad_health', 'HE', fakeFetch().fetchFn);
+	const data = await getExpansionData('census21_disabled_limited_a_lot', 'HE', fakeFetch().fetchFn);
 	const { rows } = classifyBivariate(
 		data.rows,
 		(r) => r.need.value,

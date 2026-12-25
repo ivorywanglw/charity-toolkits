@@ -14,7 +14,9 @@ Output (deterministic: sorted keys and rows, compact numbers):
 - <id>.<level>.json        area code -> [numerator, denominator, value]; null entries and a
                            `suppressed` list where the source suppressed a value
 - areas.<level>.json       area code -> [name, borough code], for labels and borough filters
-- c21_mainlang_detail.borough.json  Census 2021 TS024 detailed main language by borough
+
+Every staged indicator is exported and checked, and then scripts/data/choose_measures.py keeps only
+the ones named in scripts/data/area-indicators.json.
 
 Rules applied:
 - Each indicator is published at its native resolution only. A borough level is added as a summary:
@@ -39,6 +41,9 @@ from collections import defaultdict
 from pathlib import Path
 
 import duckdb
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'data'))
+import choose_measures  # noqa: E402
 
 STAGED = Path.home() / '.cache' / 'hd1-place-raw' / 'staged'
 LSOA_DIR = STAGED / 'indicators-lsoa'
@@ -101,15 +106,6 @@ THEME_BY_PREFIX = [
     ('mhclg_', 'housing_homelessness'),
 ]
 
-# Shown in a short default picker; everything else stays available. IMD keeps a few headline
-# measures featured; DWP absolute BHC equals relative BHC for FYE 2025, and the MSOA 65+ share
-# repeats the LSOA one, so those are not featured.
-NOT_FEATURED = {'dwp_cilif_abs_bhc', 'c21_age_65plus', 'c21_pop_usual_residents'}
-FEATURED_IMD = {
-    'imd25_imd_score', 'imd25_imd_decile', 'imd25_income_score', 'imd25_employment_score',
-    'imd25_idaci_score', 'imd25_idaopi_score', 'imd25_imd_avg_score', 'imd25_imd_rank_avg_score',
-}
-
 # Indices with an official File 10 local-authority summary.
 IMD_FILE10 = {'imd', 'income', 'employment', 'education', 'health', 'crime', 'barriers', 'living_env', 'idaci', 'idaopi'}
 
@@ -166,12 +162,6 @@ def theme_for(ind_id: str) -> str:
     return ''
 
 
-def featured_for(ind_id: str) -> bool:
-    if ind_id.startswith('imd25_'):
-        return ind_id in FEATURED_IMD
-    return ind_id not in NOT_FEATURED
-
-
 def bool_or_none(s: str | None):
     if s is None:
         return None
@@ -226,8 +216,7 @@ def rows(con, sql: str):
 def main() -> None:
     for p in [LSOA_DIR / 'lsoa_indicators.parquet', LSOA_DIR / 'indicator_registry.csv',
               LSOA_DIR / 'london_lsoa_index.csv', OTHER_DIR / 'indicators_other_london.parquet',
-              OTHER_DIR / 'indicator_registry.csv', OTHER_DIR / 'indicator_registry_detail.csv',
-              OTHER_DIR / 'census21_ts024_main_language_la.parquet']:
+              OTHER_DIR / 'indicator_registry.csv', OTHER_DIR / 'indicator_registry_detail.csv']:
         if not p.exists():
             fail(f'missing staged input {p}')
 
@@ -251,11 +240,6 @@ def main() -> None:
                source_page_url, attribution, CAST(as_of AS VARCHAR) AS as_of
         FROM read_parquet('{OTHER_DIR / 'indicators_other_london.parquet'}')
         ORDER BY indicator_id, area_code""")
-    lang_rows = rows(con, f"""
-        SELECT area_code, category_code, category_label, category_group, is_group_subtotal,
-               numerator, denominator, value
-        FROM read_parquet('{OTHER_DIR / 'census21_ts024_main_language_la.parquet'}')
-        ORDER BY area_code, category_code""")
 
     by_lsoa: dict[str, list[dict]] = defaultdict(list)
     for r in lsoa_rows:
@@ -498,14 +482,12 @@ def main() -> None:
             'evidence_detail': EVIDENCE_DETAIL.get(first['evidence_type']),
             'higher_is_worse': bool_or_none(reg['higher_is_worse']),
             'theme': theme_for(ind_id),
-            'featured': featured_for(ind_id),
             'period': reg['period'],
             'period_note': reg.get('period_note') or None,
             'source_id': source_id,
             'numerator_label': reg['numerator_definition'] or None,
             'denominator_label': reg['denominator_definition'] or None,
             'caveats': reg['caveats'] or None,
-            'related': [],
             'levels': levels,
         }
         registry.append(ind)
@@ -671,7 +653,6 @@ def main() -> None:
             'evidence_detail': EVIDENCE_DETAIL.get(evidence_label),
             'higher_is_worse': bool_or_none(reg['higher_is_worse']),
             'theme': theme_for(base),
-            'featured': featured_for(base),
             'period': first['period'],
             'period_note': None,
             'period_start': first['period_start'],
@@ -680,7 +661,6 @@ def main() -> None:
             'numerator_label': det['numerator_label'] or None,
             'denominator_label': det['denominator_label'] or None,
             'caveats': caveats,
-            'related': [],
             'levels': levels,
         })
 
@@ -707,26 +687,6 @@ def main() -> None:
             'method': 'Official IoD2025 File 10 local-authority average score (population-weighted '
             'average of LSOA scores), as published. Not re-aggregated from LSOAs.',
         })
-
-    # --- related links ----------------------------------------------------------------------------
-    def link(a: str, b: str) -> None:
-        for x, y in ((a, b), (b, a)):
-            if x in by_id and y in by_id and y not in by_id[x]['related']:
-                by_id[x]['related'].append(y)
-
-    link('census21_age_65_plus', 'c21_age_65plus')
-    link('census21_cannot_speak_english_well', 'c21_mainlang_not_english')
-    link('census21_hh_no_english_main_language', 'c21_mainlang_not_english')
-    link('dwp_cilif_rel_bhc', 'dwp_cilif_abs_bhc')
-    link('dwp_cilif_rel_bhc', 'dwp_cilif_rel_ahc')
-    for idx in IMD_FILE10:
-        family = sorted(i for i in by_id if i.startswith(f'imd25_{idx}_') and by_id[i]['native_resolution'] == 'borough')
-        for kind in ('score', 'rank', 'decile'):
-            lsoa_id = f'imd25_{idx}_{kind}'
-            for la_id in family:
-                link(lsoa_id, la_id)
-    for r in registry:
-        r['related'].sort()
 
     # --- checks --------------------------------------------------------------------------------
     for r in registry:
@@ -760,33 +720,6 @@ def main() -> None:
         if diff > 0.01:
             fail(f'{lsoa_id}: derived borough summary differs from published by {diff}')
 
-    # --- language detail -------------------------------------------------------------------------
-    cats: dict[str, list] = {}
-    lang_den: dict[str, int | None] = {}
-    lang_num: dict[str, dict[str, object]] = defaultdict(dict)
-    for r in lang_rows:
-        cats.setdefault(r['category_code'], [r['category_label'], r['category_group'], bool(r['is_group_subtotal'])])
-        d = num(r['denominator'])
-        if r['area_code'] in lang_den and lang_den[r['area_code']] != d:
-            fail(f'language detail: denominator varies within {r["area_code"]}')
-        lang_den[r['area_code']] = d
-        lang_num[r['area_code']][r['category_code']] = num(r['numerator'])
-    cat_codes = sorted(cats)
-    if sorted(lang_den) != boroughs:
-        fail('language detail must cover the 33 boroughs')
-    lang_file = {
-        'id': 'c21_mainlang_detail',
-        'level': 'borough',
-        'basis': 'published',
-        'categories': {'columns': ['code', 'label', 'group', 'is_group_subtotal'],
-                       'rows': [[c, *cats[c]] for c in cat_codes]},
-        'denominators': lang_den,
-        'numerators': {a: [lang_num[a].get(c) for c in cat_codes] for a in boroughs},
-    }
-    files['c21_mainlang_detail.borough.json'] = lang_file
-    lang_reg = other_reg.get('c21_mainlang_detail_la', {})
-    lang_det = other_det.get('c21_mainlang_detail_la', {})
-
     # --- write -----------------------------------------------------------------------------------
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -816,17 +749,6 @@ def main() -> None:
         'value_columns': ['numerator', 'denominator', 'value'],
         'themes': [{'id': t, 'label': l} for t, l in THEMES],
         'indicators': registry,
-        'language_detail': {
-            'id': 'c21_mainlang_detail',
-            'label': lang_reg.get('label', 'Main language, detailed category'),
-            'unit': lang_reg.get('unit', 'proportion (0-1)'),
-            'level': 'borough',
-            'file': 'c21_mainlang_detail.borough.json',
-            'source_id': 'ons-census21-ts024',
-            'period': '2021-03-21',
-            'denominator_label': lang_det.get('denominator_label') or 'All usual residents aged 3+',
-            'note': 'Group subtotals (is_group_subtotal) must not be added to their own sub-categories.',
-        },
     })
     total += dump(OUT / 'provenance.json', [provenance[k] for k in sorted(provenance)])
 
@@ -838,6 +760,7 @@ def main() -> None:
           f'{len(provenance)} sources -> {OUT.relative_to(REPO)}')
     for label, diff in derived_checks:
         print(f'  check: {label}: max abs diff {diff:.5f}')
+    choose_measures.main()
 
 
 if __name__ == '__main__':

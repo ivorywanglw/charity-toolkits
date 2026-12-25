@@ -6,10 +6,10 @@ import {
 	clearIndicatorCache,
 	getIndicator,
 	getIndicatorMeta,
-	getMainLanguageDetail,
 	listAreas,
 	listIndicators,
 	listThemes,
+	periodText,
 	provenance
 } from './indicators.js';
 
@@ -48,10 +48,10 @@ const FIXTURE: Record<string, unknown> = {
 				evidence_type: 'survey_estimate',
 				higher_is_worse: true,
 				theme: 'health_disability_care',
-				featured: true,
+				counts: 'What it counts.',
+				why: 'Why it is here.',
 				period: '2021-03-21',
 				source_id: 'ons-census21-ts037',
-				related: [],
 				levels: [
 					{
 						level: 'lsoa',
@@ -84,10 +84,10 @@ const FIXTURE: Record<string, unknown> = {
 				evidence_type: 'modelled_estimate',
 				higher_is_worse: true,
 				theme: 'income_poverty',
-				featured: true,
+				counts: 'What it counts.',
+				why: 'Why it is here.',
 				period: 'FYE 2025',
 				source_id: 'dwp-cilif-fye2025',
-				related: [],
 				levels: [
 					{
 						level: 'ward',
@@ -118,10 +118,10 @@ const FIXTURE: Record<string, unknown> = {
 				evidence_type: 'composite_index',
 				higher_is_worse: false,
 				theme: 'deprivation_index',
-				featured: false,
+				counts: 'What it counts.',
+				why: 'Why it is here.',
 				period: 'IoD2025',
 				source_id: 'mhclg-iod2025-lsoa',
-				related: [],
 				levels: [
 					{
 						level: 'lsoa',
@@ -133,21 +133,10 @@ const FIXTURE: Record<string, unknown> = {
 					}
 				]
 			}
-		],
-		language_detail: {
-			id: 'c21_mainlang_detail',
-			label: 'Main language, detailed category',
-			unit: 'proportion (0-1)',
-			level: 'borough',
-			file: 'c21_mainlang_detail.borough.json',
-			source_id: 'ons-census21-ts024',
-			period: '2021-03-21',
-			note: 'Do not add subtotals to their children.'
-		}
+		]
 	},
 	'provenance.json': [
 		prov('dwp-cilif-fye2025', 'Electoral ward (May 2024); local authority (April 2023)'),
-		prov('ons-census21-ts024', 'local authority (LTLA 2021)'),
 		prov('ons-census21-ts037', 'LSOA 2021')
 		// mhclg-iod2025-lsoa deliberately missing
 	],
@@ -213,21 +202,6 @@ const FIXTURE: Record<string, unknown> = {
 		level: 'ward',
 		columns: ['name', 'borough_code'],
 		rows: { E05009288: ['Aldersgate', 'E09000001'], E05009291: ['Billingsgate', 'E09000001'] }
-	},
-	'c21_mainlang_detail.borough.json': {
-		id: 'c21_mainlang_detail',
-		level: 'borough',
-		basis: 'published',
-		categories: {
-			columns: ['code', 'label', 'group', 'is_group_subtotal'],
-			rows: [
-				['african_language', 'African language', 'African language', true],
-				['african_language_somali', 'Somali', 'African language', false],
-				['arabic', 'Arabic', 'Arabic', false]
-			]
-		},
-		denominators: { E09000001: 8450, E09000002: null },
-		numerators: { E09000001: [23, 0, null], E09000002: [10, 5, 1] }
 	}
 };
 
@@ -292,6 +266,37 @@ describe('registry', () => {
 		const { fetchFn } = fakeFetch();
 		const p = await provenance(fetchFn);
 		expect(p.map((x) => x.source_id)).toContain('ons-census21-ts037');
+	});
+});
+
+describe('periodText', () => {
+	it('writes the period in plain words', () => {
+		const cases: [Parameters<typeof periodText>[0], string][] = [
+			[{ period: '2021-03-21', period_note: 'Census Day 2021' }, 'Census, 21 March 2021'],
+			[{ period: 'Census Day 2021-03-21' }, 'Census, 21 March 2021'],
+			[
+				{
+					period: 'FYE 2025 (2024-04-01 to 2025-03-31)',
+					period_start: '2024-04-01',
+					period_end: '2025-03-31'
+				},
+				'1 April 2024 to 31 March 2025'
+			],
+			[
+				{
+					period: 'Snapshot at 2026-06-30 (provisional)',
+					period_start: '2026-06-30',
+					period_end: '2026-06-30'
+				},
+				'30 June 2026 (provisional)'
+			],
+			[
+				{ period: 'IoD2025', period_note: 'Input data periods vary (mostly 2021-2024)' },
+				'2025 index, from figures mostly for 2021 to 2024'
+			],
+			[{ period: '2024', period_note: 'Calendar year 2024' }, '2024']
+		];
+		for (const [meta, text] of cases) expect(periodText(meta)).toBe(text);
 	});
 });
 
@@ -389,27 +394,5 @@ describe('areas and language detail', () => {
 		const wards = await listAreas('ward', fetchFn);
 		expect(wards.E05009288).toEqual({ name: 'Aldersgate', borough_code: 'E09000001' });
 		await expect(listAreas('msoa', fetchFn)).rejects.toThrow(/HTTP 404/);
-	});
-
-	it('computes language shares from counts, keeping 0 and null apart', async () => {
-		const { fetchFn } = fakeFetch();
-		const detail = await getMainLanguageDetail(fetchFn);
-		expect(detail.categories[0]).toEqual({
-			code: 'african_language',
-			label: 'African language',
-			group: 'African language',
-			is_group_subtotal: true
-		});
-		const city = detail.values.E09000001;
-		expect(city.african_language.value).toBeCloseTo(23 / 8450, 9);
-		expect(city.african_language_somali).toEqual({ numerator: 0, denominator: 8450, value: 0 });
-		expect(city.arabic).toEqual({ numerator: null, denominator: 8450, value: null });
-		// no denominator -> no share, counts kept
-		expect(detail.values.E09000002.arabic).toEqual({
-			numerator: 1,
-			denominator: null,
-			value: null
-		});
-		expect(detail.provenance.source_id).toBe('ons-census21-ts024');
 	});
 });

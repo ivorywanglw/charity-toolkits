@@ -23,6 +23,7 @@ import {
 	listAreas,
 	listIndicators as listIndicatorMeta,
 	listThemes as listIndicatorThemes,
+	periodText,
 	provenance as indicatorProvenance,
 	type AreaValueStatus,
 	type IndicatorLevelBasis,
@@ -75,8 +76,10 @@ export type Indicator = Measure & {
 	period: string;
 	/** true: a higher value means more people facing the issue. false: lower is worse (ranks, deciles). null: context. */
 	higher_is_worse: boolean | null;
-	/** In the short default picker list. */
-	featured: boolean;
+	/** What it counts, in plain words. */
+	counts: string;
+	/** Why a charity would look at it. */
+	why: string;
 	/** UK-CAT category suggested first for provision (see ACTIVITY_RULES). */
 	suggested_activity: string;
 };
@@ -149,19 +152,9 @@ export const OPEN_SESSIONS_CATEGORIES: readonly string[] = ['LE', 'HE'];
  */
 export const ACTIVITY_RULES: readonly { match: RegExp; category: string; why: string }[] = [
 	{ match: /unpaid_care/, category: 'SC', why: 'unpaid carers' },
-	{
-		match: /qualifications|_education_|adult_skills|children_young_people/,
-		category: 'ED',
-		why: 'education and skills'
-	},
-	{ match: /^imd25_health_/, category: 'HE', why: 'health deprivation' },
-	{ match: /^imd25_employment_/, category: 'EC', why: 'employment deprivation' },
-	{ match: /^imd25_crime_/, category: 'CJ', why: 'crime' },
-	{
-		match: /^imd25_(barriers|sub_geographical|sub_wider|sub_indoors)/,
-		category: 'HO',
-		why: 'housing and access to services'
-	}
+	{ match: /no_qualifications/, category: 'ED', why: 'education and skills' },
+	{ match: /^imd25_health_/, category: 'HE', why: 'health' },
+	{ match: /^imd25_crime_/, category: 'CJ', why: 'crime' }
 ];
 
 /** Theme default for ACTIVITY_RULES. */
@@ -172,7 +165,6 @@ export const THEME_ACTIVITY: Readonly<Record<string, string>> = {
 	housing_homelessness: 'HO',
 	work_skills: 'EC',
 	language: 'ED',
-	transport: 'SW',
 	deprivation_index: 'SW'
 };
 
@@ -247,9 +239,10 @@ function toIndicator(
 		evidence_detail: meta.evidence_detail ?? null,
 		source_id: meta.source_id,
 		source_name: sources.get(meta.source_id) ?? meta.source_id,
-		period: meta.period_note ? `${meta.period} (${meta.period_note})` : meta.period,
+		period: periodText(meta),
 		higher_is_worse: meta.higher_is_worse,
-		featured: meta.featured,
+		counts: meta.counts,
+		why: meta.why,
 		suggested_activity: suggestedActivity(meta.id, meta.theme)
 	};
 }

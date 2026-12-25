@@ -22,6 +22,7 @@ import {
 	getIndicator,
 	listIndicators,
 	listThemes,
+	periodText,
 	type AreaValueStatus,
 	type IndicatorLevelBasis,
 	type IndicatorMeta,
@@ -31,7 +32,7 @@ import type { AreaLevel, Provenance } from '#lib/place/types.js';
 
 /** Census 2021 usual resident population, borough figure: the denominator for provision per 10,000. */
 export const POPULATION_INDICATOR_ID = 'c21_pop_usual_residents';
-export const DEFAULT_INDICATOR_ID = 'census21_bad_health';
+export const DEFAULT_INDICATOR_ID = 'census21_disabled_limited_a_lot';
 export const DEFAULT_ACTIVITY_ID = 'HE';
 
 /** Ordinal positions (ranks, deciles) are not offered: no rankings, and their direction is reversed. */
@@ -49,8 +50,10 @@ export type NeedIndicator = {
 	denominatorLabel: string | null;
 	theme: string;
 	themeLabel: string;
-	/** In the registry's short default picker list. */
-	featured: boolean;
+	/** What it counts, in plain words. */
+	counts: string;
+	/** Why a charity would look at it. */
+	why: string;
 	nativeResolution: AreaLevel;
 	/** How the borough figure was produced. */
 	boroughBasis: IndicatorLevelBasis;
@@ -126,20 +129,19 @@ function toNeedIndicator(meta: IndicatorMeta, themeLabel: string): NeedIndicator
 		denominatorLabel: meta.denominator_label ?? null,
 		theme: meta.theme,
 		themeLabel,
-		featured: meta.featured,
+		counts: meta.counts,
+		why: meta.why,
 		nativeResolution: meta.native_resolution,
 		boroughBasis: borough.basis,
 		higherIsWorse: meta.higher_is_worse,
-		period: meta.period,
+		period: periodText(meta),
 		caveats: meta.caveats ?? null
 	};
 }
 
 /**
  * Indicators with a borough figure that can be read as need: every value type except ranks and
- * deciles, and not where a higher value means less need. When two indicators publish the same borough
- * figure (an LSOA score's official borough summary and the borough average score), only the one
- * published natively at borough level is kept. Sorted by theme (registry order), then label.
+ * deciles, and not where a higher value means less need. Sorted by theme (registry order), then label.
  */
 export function needIndicatorsFrom(
 	metas: readonly IndicatorMeta[],
@@ -147,24 +149,11 @@ export function needIndicatorsFrom(
 ): NeedIndicator[] {
 	const themeOrder = new Map(themes.map((t, i) => [t.id, i]));
 	const themeLabel = new Map(themes.map((t) => [t.id, t.label]));
-	const byFigure = new Map<string, { meta: IndicatorMeta; indicator: NeedIndicator }>();
-	for (const meta of metas) {
-		if (EXCLUDED_VALUE_TYPES.has(meta.value_type) || meta.higher_is_worse === false) continue;
-		const indicator = toNeedIndicator(meta, themeLabel.get(meta.theme) ?? meta.theme);
-		if (!indicator) continue;
-		const borough = meta.levels.find((l) => l.level === 'borough')!;
-		const key = borough.staged_id ?? borough.file;
-		const seen = byFigure.get(key);
-		if (
-			seen &&
-			!(meta.native_resolution === 'borough' && seen.meta.native_resolution !== 'borough')
-		)
-			continue;
-		byFigure.set(key, { meta, indicator });
-	}
 	const order = (t: string) => themeOrder.get(t) ?? Number.MAX_SAFE_INTEGER;
-	return [...byFigure.values()]
-		.map((v) => v.indicator)
+	return metas
+		.filter((m) => !EXCLUDED_VALUE_TYPES.has(m.value_type) && m.higher_is_worse !== false)
+		.map((m) => toNeedIndicator(m, themeLabel.get(m.theme) ?? m.theme))
+		.filter((i) => i !== null)
 		.sort((a, b) => order(a.theme) - order(b.theme) || a.label.localeCompare(b.label, 'en-GB'));
 }
 
