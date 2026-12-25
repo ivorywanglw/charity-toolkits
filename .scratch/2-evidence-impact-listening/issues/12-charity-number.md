@@ -2,7 +2,7 @@
 
 **What to build:** A charity that wants to can add its register number, so that someone holding files from several toolkits knows that they come from the same charity.
 
-**Blocked by:** 11
+**Blocked by:** 11, shared/14
 
 **Status:** ready-for-agent
 
@@ -17,3 +17,4 @@
 - Split from shared/12. The coordinator chose an optional number on 25 December 2026, and the maintainer can change that.
 - It waits for 11, because protecting small groups comes first.
 - The shared identifiers package checks and tidies the number. Do not copy the register code in Toolkit 1, which is AGPL.
+- shared/14 puts the function that reads a typed number into the identifiers package, so this ticket only uses it.
