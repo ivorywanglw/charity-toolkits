@@ -2,16 +2,13 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 /** Browsers trust localhost as if it had HTTPS, so this gives the same server another name. */
-const SITE = 'http://charity.test:4174';
+const SITE = 'http://charity.test';
 
-test.use({
-	launchOptions: {
-		executablePath: process.env.CHROMIUM_PATH,
-		args: ['--host-resolver-rules=MAP charity.test localhost'],
-	},
-});
-
-test('works on a host without HTTPS', async ({ page }) => {
+test('works on a host without HTTPS', async ({ page, baseURL }) => {
+	await page.route(`${SITE}/**`, async (route) => {
+		const url = route.request().url().replace(SITE, baseURL!);
+		await route.fulfill({ response: await route.fetch({ url }) });
+	});
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 

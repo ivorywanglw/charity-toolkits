@@ -220,6 +220,8 @@ test('leaves the spaces that somebody types alone while another tab is open', as
 	await other.goto('/charity/');
 	await expect(other.getByLabel('Name')).toBeEnabled();
 	await page.goto('/charity/');
+	// Typing key by key does not wait for the field to open.
+	await expect(page.getByLabel('Name')).toBeEnabled();
 	await page.getByLabel('Name').pressSequentially('Friends of the Park', { delay: 30 });
 	await expect(other.getByLabel('Name')).toHaveValue('Friends of the Park');
 	await expect(page.getByLabel('Name')).toHaveValue('Friends of the Park');
