@@ -41,14 +41,14 @@ The Charity Governance Code is "All rights reserved". Name its principles and li
 
 ## Update the guidance
 
-`data/guidance.json` is a copy of 11 GOV.UK pages made on 4 December 2026. To refresh it:
+`data/guidance.json` holds parts of 18 GOV.UK pages, copied on 25 December 2026. To refresh it:
 
 ```sh
-python3 data/ingest_guidance.py
+python3 data/ingest_guidance.py refresh
 pnpm test
 ```
 
-A failing test names each quotation that the Commission has changed.
+The first command prints every section that changed. A failing test names each quotation that no longer matches. [data/README.md](data/README.md) says why each page is in or out.
 
 ## Records and privacy
 
@@ -60,7 +60,7 @@ A failing test names each quotation that the Commission has changed.
 
 - England and Wales only, and not legal advice.
 - It does not say whether accounts need an independent examination or an audit. Those limits changed for financial years ending on or after 30 September 2026.
-- Review intervals are our suggestions, except the yearly one for safeguarding.
+- Review intervals are our suggestions, except the yearly ones for conflicts, money, risk and safeguarding.
 - No charity has tested it yet.
 
 ## Licence

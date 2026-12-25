@@ -105,16 +105,22 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'register-of-interests',
 				layer: 'good-practice',
-				plain: 'Keep a register of interests and update it.',
-				section: 'conflicts#declare-conflicts-of-interest-step-1',
-				quote: ['You and the other trustees should:', 'keep and update a register of interests']
+				plain: 'Keep a register of interests. Update it when trustees join, and every year.',
+				section: 'cc29#policy',
+				quote: [
+					'Your policy should:',
+					'include a list of the information you will collect when new trustees join the charity, and annually, to keep your register updated. Ask about potential conflicts of interest before you appoint trustees. In some cases, it will be appropriate not to appoint a person likely to be affected by frequent or serious conflicts'
+				]
 			},
 			{
 				id: 'conflicts-policy',
 				layer: 'good-practice',
-				plain: 'Have a policy that says how to declare a conflict.',
-				section: 'conflicts#follow-a-conflicts-of-interest-policy',
-				quote: ['You should also set a policy to tell trustees:', 'how to declare them']
+				plain: 'Have a policy, so that every conflict of interest is handled the same way.',
+				section: 'cc29#policy',
+				quote: [
+					'You should have a conflict of interest policy to help you:',
+					'be consistent in how you manage conflicts'
+				]
 			}
 		],
 		boardDecides: [
@@ -122,7 +128,8 @@ export const TOPICS: Topic[] = [
 			'How often trustees update the register'
 		],
 		usualDocuments: ['Conflicts of interest policy', 'Register of interests'],
-		reviewEveryMonths: 12
+		reviewEveryMonths: 12,
+		reviewBasis: { section: 'cc29#policy', quote: 'and annually, to keep your register updated' }
 	},
 	{
 		id: 'trustee-payments',
@@ -154,6 +161,30 @@ export const TOPICS: Topic[] = [
 					'CC3 section 6.6 gives three tests: the charity has legal authority to pay, paying is in its best interests, and the conflict is managed. Employing a trustee counts too.'
 			},
 			{
+				id: 'written-agreement',
+				layer: 'law',
+				plain: 'Sign a written agreement before a trustee supplies goods or services for pay.',
+				section: 'cc11-services#there-must-be-a-written-agreement',
+				quote: [
+					'Before you receive the goods or service, you must enter into a written agreement with the trustee or connected person.'
+				],
+				caution:
+					'The guide, CC11, does not define “must”. This is one of its six conditions for paying under section 185 of the Charities Act 2011. Other rules apply if you use a power in your governing document.'
+			},
+			{
+				id: 'jobs-for-trustees',
+				layer: 'law',
+				plain:
+					'Get the Commission’s authority before you employ a trustee who resigns to take the job.',
+				section: 'cc11-employment#formertrustee',
+				quote: [
+					'Unless your governing document contains a clear power, you must get authority from the Charity Commission where:',
+					'the trustee has resigned as a trustee, or has agreed to resign, but after you offered them the job'
+				],
+				caution:
+					'You do not need it if your governing document clearly gives you this power. The guide, CC11, does not define “must”.'
+			},
+			{
 				id: 'property-with-trustees',
 				layer: 'law',
 				plain:
@@ -166,11 +197,11 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'expenses-policy',
 				layer: 'good-practice',
-				plain:
-					'Have a written policy on what counts as an expense, and how to claim and approve it.',
-				section: 'finances#manage-expenses-and-payments-to-trustees',
+				plain: 'Have a policy on what trustees can claim, and how.',
+				section: 'expenses#claiming-expenses',
 				quote: [
-					'Your charity should have a written policy setting out what is classed as an expense and how to claim and approve expenses.'
+					'Your charity should have a policy that sets out:',
+					'what trustees can claim, and how'
 				]
 			}
 		],
@@ -217,6 +248,16 @@ export const TOPICS: Topic[] = [
 				]
 			},
 			{
+				id: 'online-banking',
+				layer: 'good-practice',
+				plain:
+					'Set up the bank account so that one person makes a payment and another approves it.',
+				section: 'cc8#online-banking',
+				quote: [
+					'You should use a dual-authorisation system for your bank or building society accounts.'
+				]
+			},
+			{
 				id: 'budget',
 				layer: 'good-practice',
 				plain: 'Set a budget and check spending against it.',
@@ -236,7 +277,11 @@ export const TOPICS: Topic[] = [
 			'Who can approve what, up to which amount'
 		],
 		usualDocuments: ['Financial controls policy', 'Reserves policy'],
-		reviewEveryMonths: 12
+		reviewEveryMonths: 12,
+		reviewBasis: {
+			section: 'cc8#reviewing-and-monitoring-your-internal-financial-controls',
+			quote: 'Do this at least once a year and always:'
+		}
 	},
 	{
 		id: 'decisions',
@@ -338,6 +383,16 @@ export const TOPICS: Topic[] = [
 					'When charities recruit new trustees, they should think about:',
 					'how to help new trustees to understand their responsibilities and the charity’s work'
 				]
+			},
+			{
+				id: 'papers-for-new-trustees',
+				layer: 'good-practice',
+				plain: 'Give every new trustee a copy of the governing document.',
+				section: 'cc8#preparing-accounts-and-reports',
+				quote: [
+					'You should make sure that when new trustees are appointed, they are given copies of:',
+					'your charity’s governing document'
+				]
 			}
 		],
 		boardDecides: ['How to recruit and induct trustees', 'Which skills the board needs next'],
@@ -415,32 +470,44 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'safeguarding-policies',
 				layer: 'law',
-				plain: 'Have strong safeguarding policies that everyone understands and uses.',
-				section: 'safeguarding#have-suitable-policies-and-practices-in-place',
+				plain: 'Make sure your safeguarding policies and practice are checked and fit for purpose.',
+				section: 'safeguarding-full#checking-your-charitys-policies-procedures-and-practice',
 				quote: [
-					'Your charity must have robust safeguarding policies which everyone understands and uses.'
-				],
-				caution:
-					'This “must” comes from the Commission’s short guide, which does not define the word. The duty in CC3 section 7.1 is to assess and manage safeguarding risks.'
+					'Trustees must be assured that all policies, procedures and practice are checked and challenged to ensure they are fit for purpose.'
+				]
 			},
 			{
 				id: 'suitability-checks',
 				layer: 'law',
 				plain: 'Check that trustees, volunteers and staff are suitable for their roles.',
-				section: 'safeguarding#carry-out-necessary-checks',
+				section: 'safeguarding-full#get-checks-on-trustees-staff-and-volunteers',
 				quote: [
-					'You must make sure trustees, volunteers and staff are suitable to act in their roles through carrying out relevant checks.'
+					'You must make sure that trustees, staff and volunteers are suitable and legally able to act in their positions.'
 				],
 				caution:
-					'This “must” comes from the Commission’s short guide, which does not define the word. It does not mean a DBS check for everyone: the role decides which check is allowed. Since 1 September 2026, supervised work with children can count as regulated activity too.'
+					'This does not mean a DBS check for everyone. The role decides which check is allowed.'
 			},
 			{
-				id: 'know-how-to-report',
+				id: 'review-roles-with-children',
 				layer: 'good-practice',
-				plain: 'Make sure everyone knows how to spot and report a concern.',
-				section: 'safeguarding#have-suitable-policies-and-practices-in-place',
+				plain:
+					'Review the DBS checks for people who work with children often or overnight, even when supervised.',
+				section: 'safeguarding-full#dbs-change-that-came-into-effect-in-2026',
 				quote: [
-					'These should include making sure everyone knows how to identify and report a concern or incident.'
+					'Trustees should ensure their charity reviews affected roles and updates DBS checking arrangements where necessary.'
+				],
+				caution:
+					'Since 1 September 2026, supervised work with children can count as regulated activity too.'
+			},
+			{
+				id: 'report-concerns',
+				layer: 'good-practice',
+				plain:
+					'Report abuse, or an allegation of it, to every agency and regulator that requires it.',
+				section: 'safeguarding-full#handle-and-report-incidents-and-concerns',
+				quote: [
+					'If you have an incident or allegation of abuse you should:',
+					'report it to all relevant agencies and regulators when required'
 				]
 			}
 		],
@@ -448,9 +515,8 @@ export const TOPICS: Topic[] = [
 		usualDocuments: ['Safeguarding policy'],
 		reviewEveryMonths: 12,
 		reviewBasis: {
-			section: 'safeguarding#action-1',
-			quote:
-				'Check when you last reviewed your policies and practices. If it’s been over a year, you need to review them as a priority.'
+			section: 'safeguarding-full#policies-procedures-and-practices-you-need-to-have',
+			quote: 'reviewed as necessary, always following a serious incident and at least once a year'
 		}
 	},
 	{
@@ -622,7 +688,12 @@ export const TOPICS: Topic[] = [
 		],
 		boardDecides: ['How much risk to accept in return for what benefit', 'Who owns each risk'],
 		usualDocuments: ['Risk register', 'Risk policy'],
-		reviewEveryMonths: 12
+		reviewEveryMonths: 12,
+		reviewBasis: {
+			section: 'cc26#stage-5-periodic-monitoring-and-assessment',
+			quote:
+				'Annual monitoring by trustees supplemented by interim reports is likely to be sufficient for most charities where operating conditions are stable.'
+		}
 	},
 	{
 		id: 'data-and-cyber',
@@ -859,12 +930,10 @@ export const TOPICS: Topic[] = [
 				id: 'no-party-support',
 				layer: 'law',
 				plain: 'Stay independent and never support a political party.',
-				section: 'campaigning#the-rules-on-political-activity',
+				section: 'cc9#s1-1',
 				quote: [
-					'Charities must remain independent and must not give their support to a political party.'
-				],
-				caution:
-					'This “must” comes from the Commission’s short guide, which does not define the word. Its full campaigning guidance, CC9, sets out the law.'
+					'A charity must not give support or funding to a political party, nor to a candidate or politician.'
+				]
 			},
 			{
 				id: 'political-decision',

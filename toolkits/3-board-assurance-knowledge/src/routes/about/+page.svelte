@@ -66,7 +66,10 @@
 					check them on GOV.UK
 				</a>.
 			</li>
-			<li>Suggested review intervals are ours, except the yearly one for safeguarding.</li>
+			<li>
+				Suggested review intervals are ours, except the yearly ones for conflicts, money, risk and
+				safeguarding.
+			</li>
 		</ul>
 	</section>
 

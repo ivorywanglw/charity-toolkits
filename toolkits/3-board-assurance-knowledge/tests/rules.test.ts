@@ -51,6 +51,7 @@ describe('validateTopics', () => {
 		...over
 	});
 	const corpus = {
+		sources: [{ key: 'cc3', defines_must_should: true }],
 		sections: [{ id: 'cc3#1', text: 'You must act.\nYou should plan.' }]
 	} as unknown as Guidance;
 	const topic = (rules: PublishedRule[]) => ({ id: 't', rules }) as unknown as Topic;
@@ -69,7 +70,10 @@ describe('validateTopics', () => {
 	});
 
 	it('wants a caution when the source does not define "must"', () => {
-		const short = { sections: [{ id: 'short#1', text: 'You must act.' }, ...corpus.sections] };
+		const short = {
+			...corpus,
+			sections: [{ id: 'short#1', text: 'You must act.' }, ...corpus.sections]
+		};
 		const loose = rule({ section: 'short#1' });
 		const check = (law: PublishedRule) =>
 			validateTopics([topic([law, should])], [], short as unknown as Guidance);

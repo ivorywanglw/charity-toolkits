@@ -1,5 +1,6 @@
 pnpm-lock.yaml
-data/guidance.json
+data/*.json
+data/raw
 build
 .svelte-kit
 test-results/

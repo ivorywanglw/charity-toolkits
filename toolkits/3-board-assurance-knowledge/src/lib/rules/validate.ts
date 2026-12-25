@@ -24,15 +24,14 @@ export function labelFitsQuote(rule: PublishedRule): boolean {
 		: /\bshould\b/i.test(words) && !/\bmust\b/i.test(words);
 }
 
-/**
- * Guidance that says what it means by "must". Elsewhere a "must" may be loose wording: the
- * short safeguarding guide has a "must" on insurance where the full guidance says "need".
- */
-const DEFINES_MUST = ['cc3#'];
-
 /** Returns every problem, so that one run shows all that a guidance refresh has broken. */
 export function validateTopics(topics: Topic[], duties: Duty[], guidance: Guidance): string[] {
 	const sections = new Map(guidance.sections.map((section) => [section.id, section.text]));
+	// Elsewhere a "must" may be loose wording: the Commission's short safeguarding guide has
+	// a "must" on insurance where its full guidance says "need".
+	const definesMust = new Set(
+		guidance.sources.filter((source) => source.defines_must_should).map((source) => source.key)
+	);
 	const problems: string[] = [];
 	const seen = new Set<string>();
 
@@ -59,11 +58,7 @@ export function validateTopics(topics: Topic[], duties: Duty[], guidance: Guidan
 				problems.push(`${rule.id}: the quote is not in ${rule.section}`);
 			if (!labelFitsQuote(rule))
 				problems.push(`${rule.id}: the quote does not support "${rule.layer}"`);
-			if (
-				rule.layer === 'law' &&
-				!rule.caution &&
-				!DEFINES_MUST.some((source) => rule.section.startsWith(source))
-			)
+			if (rule.layer === 'law' && !rule.caution && !definesMust.has(rule.section.split('#')[0]!))
 				problems.push(`${rule.id}: ${rule.section} does not define "must", so add a caution`);
 		}
 		if (topic.reviewBasis) {

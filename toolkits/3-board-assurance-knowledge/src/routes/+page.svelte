@@ -2,10 +2,13 @@
 	import { resolve } from '$app/paths';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import {
-		matchesAll,
+		createIndex,
+		rank,
 		searchGuidance,
 		searchTerms,
-		type SearchEntry
+		unknownWords,
+		type SearchEntry,
+		type SearchIndex
 	} from '#lib/guidance/search.js';
 	import { CONDITION_TEXT, reach } from '#lib/rules/applies.js';
 	import { TOPICS } from '#lib/rules/topics.js';
@@ -17,15 +20,20 @@
 
 	const LAYER_ORDER: Layer[] = ['law', 'good-practice', 'charity'];
 
+	const topicIndex = createIndex(
+		TOPICS.map((topic) => ({ topic, title: topic.title, text: searchText(topic) }))
+	);
+
 	let query = $state('');
-	let sections = $state<SearchEntry[] | null>(null);
+	let sections = $state.raw<SearchIndex<SearchEntry> | null>(null);
 	let searchFailed = $state(false);
 
 	const terms = $derived(searchTerms(query));
 	const topics = $derived(
-		terms.length === 0 ? TOPICS : TOPICS.filter((topic) => matchesAll(searchText(topic), terms))
+		terms.length === 0 ? TOPICS : rank(topicIndex, query, 0.5).map(({ topic }) => topic)
 	);
 	const hits = $derived(sections ? searchGuidance(sections, query) : []);
+	const unknown = $derived(sections ? unknownWords(sections, query) : []);
 	const attention = $derived(
 		charity.data.items.filter((item) =>
 			['overdue', 'never-reviewed'].includes(reviewStatus(item, charity.today))
@@ -39,7 +47,6 @@
 
 	function searchText(topic: Topic): string {
 		return [
-			topic.title,
 			...topic.situations,
 			...topic.boardDecides,
 			...topic.usualDocuments,
@@ -63,7 +70,7 @@
 		try {
 			const response = await fetch(resolve('/guidance/search.json'));
 			if (!response.ok) throw new Error(response.statusText);
-			sections = await response.json();
+			sections = createIndex<SearchEntry>(await response.json());
 			searchFailed = false;
 		} catch {
 			searchFailed = true;
@@ -181,6 +188,12 @@
 				</a>.
 			</p>
 		{:else}
+			{#if unknown.length > 0}
+				<p class="hint">
+					Nothing we hold mentions {unknown.map((word) => `“${word}”`).join(' or ')}, so this may
+					not answer your question.
+				</p>
+			{/if}
 			<ul class="hit-list">
 				{#each hits as hit (hit.id)}
 					<li>

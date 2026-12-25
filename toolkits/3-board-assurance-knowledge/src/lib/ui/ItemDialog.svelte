@@ -247,7 +247,7 @@
 				/>
 				<p class="hint" id="{uid}-months-hint">
 					{#if topic?.reviewBasis}
-						The Commission says to review safeguarding policies as a priority after a year.
+						This interval comes from the Commission’s guidance. Your board can choose another.
 					{:else}
 						The number we fill in is a suggestion, not a rule.
 					{/if}
