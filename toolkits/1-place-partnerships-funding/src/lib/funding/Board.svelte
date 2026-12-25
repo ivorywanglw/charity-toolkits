@@ -10,6 +10,9 @@
 	import BoardCheckRow from './BoardCheckRow.svelte';
 	import { deadlinesCalendar } from './deadlines-ics.ts';
 	import { grantOrganisationId } from './identifiers.ts';
+	import { opportunityStatus, type Opportunity } from './opportunities.ts';
+
+	let { programmes }: { programmes: Opportunity[] } = $props();
 
 	const STAGES: { id: Stage; title: string; hint: string }[] = [
 		{ id: 'verify', title: 'Still to verify', hint: 'At least one answer is missing or more than 30 days old.' },
@@ -22,6 +25,11 @@
 	const stages = $derived(
 		STAGES.map((stage) => ({ ...stage, items: board.filter((i) => itemStage(i, now) === stage.id) }))
 	);
+	/** Our own review of a saved programme, when it is too old to rely on. */
+	const expired = (item: BoardItem) =>
+		programmes.find(
+			(p) => item.id === `programme:${p.id}` && opportunityStatus(p, now) === 'needs-review'
+		);
 	const dated = $derived(board.filter((i) => i.deadline && itemStage(i, now) !== 'ruled-out'));
 	const facts = $derived(exportableChecks(board));
 
@@ -108,11 +116,15 @@
 			<h3>{stage.title} <span class="muted">({stage.items.length})</span></h3>
 			{#if stage.hint}<p class="muted">{stage.hint}</p>{/if}
 			{#each stage.items as item (item.id)}
+				{@const old = expired(item)}
 				<article class="card">
 					<header>
 						<div>
 							<h4><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a></h4>
 							<p class="muted">{[item.funder, item.amount].filter(Boolean).join(' · ')}</p>
+							{#if old}
+								<p><span class="tag warn">Needs a fresh check</span> We last read these rules on {day(old.reviewedAt)}.</p>
+							{/if}
 						</div>
 						<label class="field">
 							Deadline
@@ -133,7 +145,7 @@
 					</details>
 					<footer class="muted">
 						Added {day(item.addedAt)}
-						<button type="button" class="ghost" onclick={() => remove(item)}>
+						<button type="button" onclick={() => remove(item)}>
 							Remove<span class="sr-only"> {item.title}</span>
 						</button>
 					</footer>

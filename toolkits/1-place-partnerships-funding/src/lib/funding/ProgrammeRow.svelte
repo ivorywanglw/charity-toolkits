@@ -90,7 +90,8 @@
 		color: var(--bad);
 	}
 	.fitted {
-		color: var(--accent);
+		color: var(--ink);
+		font-weight: 500;
 	}
 	summary {
 		cursor: pointer;

@@ -1,4 +1,4 @@
-import { opportunityStatus, type Opportunity } from './opportunities.ts';
+import { opportunityStatus, statusAsRead, type Opportunity } from './opportunities.ts';
 import { purposeOverlap } from './purpose.ts';
 import {
 	countries,
@@ -243,7 +243,7 @@ export function assessProgramme(
 				stale: finding.status
 			});
 	};
-	const availability = AVAILABILITY[fresh ? status : programme.status];
+	const availability = AVAILABILITY[statusAsRead(programme, now)];
 	add('availability', 'Open to applications', {
 		...availability,
 		detail: fresh ? `${availability.detail} Checked ${reviewed}.` : availability.detail

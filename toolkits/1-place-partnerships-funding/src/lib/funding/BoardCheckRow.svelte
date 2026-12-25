@@ -62,7 +62,7 @@
 				{/if}
 				<div class="actions">
 					<button type="submit" class="accent">Save</button>
-					<button type="button" class="ghost" onclick={() => (editing = false)}>Cancel</button>
+					<button type="button" onclick={() => (editing = false)}>Cancel</button>
 				</div>
 			</form>
 		{/if}
@@ -98,7 +98,7 @@
 	.yes .mark {
 		background: var(--accent-soft);
 		border-color: var(--accent-line);
-		color: var(--accent);
+		color: var(--ink);
 	}
 	.no .mark {
 		color: var(--bad);

@@ -57,6 +57,10 @@ export function validateOpportunities(raw: unknown): Opportunity[] {
 	return raw as Opportunity[];
 }
 
+/** What the last review says today, however old it is. A passed deadline closes a programme. */
+export const statusAsRead = (p: Opportunity, now: Date): Opportunity['status'] =>
+	p.deadlineAt && now.getTime() >= Date.parse(p.deadlineAt) ? 'closed' : p.status;
+
 export type OpportunityStatus = Opportunity['status'] | 'needs-review';
 
 /** Recompute on read: a successful fetch never renews a reviewed status. */
@@ -65,9 +69,8 @@ export function opportunityStatus(p: Opportunity, now: Date): OpportunityStatus 
 	if (!Number.isFinite(time)) throw new Error('Invalid current time.');
 	const reviewed = Date.parse(`${p.reviewedAt}T00:00:00Z`);
 	if (time < reviewed) return 'needs-review';
-	if (p.deadlineAt && time >= Date.parse(p.deadlineAt)) return 'closed';
 	if (time >= reviewed + p.reviewWithinDays * 86_400_000) return 'needs-review';
-	return p.status;
+	return statusAsRead(p, now);
 }
 
 export const opportunityLabels: Record<OpportunityStatus, string> = {

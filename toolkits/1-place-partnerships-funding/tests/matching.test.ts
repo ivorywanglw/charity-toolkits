@@ -178,6 +178,17 @@ test('funders that are paused or invitation-only are ruled out with the date che
 	}
 });
 
+test('an old check asks a question instead of ruling a funder out, even after its deadline', () => {
+	const later = new Date('2027-02-01T12:00:00Z');
+	for (const change of [{ status: 'closed' as const }, { deadlineAt: '2026-12-20T12:00:00Z' }]) {
+		const result = assessProgramme({ ...p('sport-england-movement'), ...change }, project, later);
+		const open = result.checks.find((c) => c.key === 'availability')!;
+		assert.equal(result.category, 'unlikely');
+		assert.deepEqual([open.status, open.stale], ['unknown', 'fail']);
+		assert.match(open.detail, /check it again/);
+	}
+});
+
 test('programmes can be ruled out before the charity has described a project', () => {
 	const blank = { ...project, amount: null, startDate: null, focus: null, expense: null, description: '' };
 	validateProject(blank, now);

@@ -58,7 +58,7 @@
 	.pass .mark {
 		background: var(--accent-soft);
 		border-color: var(--accent-line);
-		color: var(--accent);
+		color: var(--ink);
 	}
 	.fail .mark {
 		color: var(--bad);

@@ -27,8 +27,10 @@ test('a programme can be put on the verification board and is still there after 
 	await page.getByRole('link', { name: /^Your board/ }).click();
 	const board = page.getByRole('region', { name: 'Your verification board' });
 	await expect(board.getByRole('article')).toHaveCount(1);
+	await page.clock.setFixedTime(new Date('2030-01-01T12:00:00Z'));
 	await page.reload();
 	await expect(board.getByRole('article')).toHaveCount(1);
+	await expect(board.getByText('Needs a fresh check')).toBeVisible();
 });
 
 test('Partners compares any number of charities and counts shared trustees without naming them', async ({ page }) => {

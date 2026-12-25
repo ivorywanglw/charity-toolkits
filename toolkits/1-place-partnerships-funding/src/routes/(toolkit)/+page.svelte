@@ -98,7 +98,7 @@
 </nav>
 
 {#if tab === 'board'}
-	{#if workspace.ready}<Board />{:else}<p class="muted">Opening your board…</p>{/if}
+	{#if workspace.ready}<Board programmes={data.programmes} />{:else}<p class="muted">Opening your board…</p>{/if}
 {:else if tab === 'awards' && data.awards}
 	<AwardSearch {...data.awards} />
 {:else}
