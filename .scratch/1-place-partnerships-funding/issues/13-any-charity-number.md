@@ -12,3 +12,4 @@
 ## Comments
 
 - Found by the functional review of [Pull request 19](https://github.com/ivorywanglw/charity-toolkits/pull/19). Six digits without SC count as Scottish only while Scotland is chosen, because any six digits could be.
+- Delivered in [Pull request 36](https://github.com/ivorywanglw/charity-toolkits/pull/36).
