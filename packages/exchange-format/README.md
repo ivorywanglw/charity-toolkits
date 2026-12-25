@@ -16,7 +16,7 @@ Words follow the Pilos glossary, not the plan's draft: `debtor` for giver, `cred
 
 Rules
 
-1. Every record needs evidence: a source and the exact words or cell value. For something a person typed in, use a `form_entry` source and quote what they typed. A `withdrawn` record may have none, so that withdrawing it does not keep words the charity has deleted.
+1. Every record needs evidence: a source and the exact words or cell value. For something a person typed in, use a `form_entry` source and quote what they typed. A `withdrawn` record may have none. Never quote words that a person deleted, and leave its values null.
 2. `confirmed` means a person at the charity checked the record. It is not permission to share it, and it is not a Pilos Decision. An importer should treat every record as a candidate.
 3. `visibility` is a label, not a permission. Default to `owner`. Exporting a file sends nothing to anyone.
 4. Never edit an exported record. Write a new one with `supersedes` set to the old ID.

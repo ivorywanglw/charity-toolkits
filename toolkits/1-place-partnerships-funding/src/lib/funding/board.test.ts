@@ -1,5 +1,6 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import example from 'exchange-format/example';
 import schema from 'exchange-format/schema';
 import { describe, expect, it } from 'vitest';
 import {
@@ -102,6 +103,14 @@ describe('boardExchange', () => {
 			['funding.deadline', '2027-01-31']
 		]);
 		expect(file.sources).toHaveLength(1);
+	});
+
+	it('accepts the shared example', () => {
+		expect(validate(example), JSON.stringify(validate.errors)).toBe(true);
+		const proposed = structuredClone(example);
+		proposed.records.at(-1)!.state = 'proposed';
+		proposed.records.at(-1)!.evidence = example.records[0].evidence;
+		expect(validate(proposed), 'a live statement needs a value').toBe(false);
 	});
 
 	it('only a withdrawn record may leave out its evidence', () => {

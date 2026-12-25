@@ -72,7 +72,7 @@
         },
         {
           "if": { "properties": { "state": { "enum": ["proposed", "confirmed"] } } },
-          "then": { "properties": { "evidence": { "minItems": 1 } } }
+          "then": { "properties": { "evidence": { "minItems": 1 }, "value": { "not": { "type": "null" } } } }
         }
       ]
     },
@@ -107,7 +107,7 @@
         "kind": { "const": "statement" },
         "subject": { "$ref": "#/$defs/text", "description": "What it is about: an org_id, or a label such as service:lunch-club." },
         "attribute": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$", "description": "Dotted name owned by the toolkit, such as metric.attendees." },
-        "value": { "type": ["string", "number", "boolean"] },
+        "value": { "type": ["string", "number", "boolean", "null"], "description": "Null only on a withdrawn record." },
         "unit": { "$ref": "#/$defs/text_or_null" },
         "as_of": { "$ref": "#/$defs/date_or_null" }
       }
