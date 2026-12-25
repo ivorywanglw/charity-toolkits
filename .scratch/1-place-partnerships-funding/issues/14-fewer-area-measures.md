@@ -17,3 +17,4 @@
 - The overall deprivation index has two entries because its source gives one figure for a borough and another for a neighbourhood. They never appear at the same level.
 - The health and crime scores are parts of that index. The page says not to count both.
 - The program that cuts the data was run on the published data. The full export, which now runs it last, needs source files that are not in the repository, so it was not run from start to finish.
+- Delivered by [pull request 48](https://github.com/ivorywanglw/charity-toolkits/pull/48).
