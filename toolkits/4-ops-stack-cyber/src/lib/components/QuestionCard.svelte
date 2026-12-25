@@ -151,7 +151,7 @@
 		color: var(--good);
 	}
 	h4.concern {
-		color: var(--concern);
+		color: var(--bad);
 	}
 	.guide {
 		display: grid;
@@ -160,7 +160,7 @@
 		margin: 16px 0;
 		padding: 14px 16px;
 		border-radius: 6px;
-		background: var(--bg);
+		background: var(--ground);
 	}
 	.guide p {
 		margin: 0;
@@ -175,7 +175,7 @@
 		min-height: 44px;
 		margin: 0;
 		padding: 8px 14px;
-		border: 1px solid var(--field);
+		border: 1px solid var(--line-strong);
 		border-radius: 6px;
 		cursor: pointer;
 	}
@@ -183,19 +183,18 @@
 		width: 20px;
 		height: 20px;
 		margin: 0;
-		accent-color: var(--brand);
 	}
 	.choice.good:has(:checked) {
 		border-color: var(--good);
-		background: var(--good-bg);
+		background: var(--good-soft);
 	}
 	.choice.unsure:has(:checked) {
-		border-color: var(--unsure);
-		background: var(--unsure-bg);
+		border-color: var(--warn);
+		background: var(--warn-soft);
 	}
 	.choice.concern:has(:checked) {
-		border-color: var(--concern);
-		background: var(--concern-bg);
+		border-color: var(--bad);
+		background: var(--bad-soft);
 	}
 	.promise {
 		margin-top: 16px;

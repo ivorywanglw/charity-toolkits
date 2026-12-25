@@ -23,7 +23,4 @@
 		overflow-x: auto;
 		margin-bottom: 12px;
 	}
-	div:focus-visible {
-		outline: 3px solid var(--sun);
-	}
 </style>

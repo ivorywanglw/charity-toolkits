@@ -168,8 +168,8 @@
 		{#if errors.seats}<p class="error" id="{uid}-seats-error">{errors.seats}</p>{/if}
 	</details>
 	<div class="row">
-		<button class="btn">{start ? 'Save changes' : 'Add tool'}</button>
-		{#if oncancel}<button class="btn quiet" type="button" onclick={oncancel}>Cancel</button>{/if}
+		<button class="button primary">{start ? 'Save changes' : 'Add tool'}</button>
+		{#if oncancel}<button class="button" type="button" onclick={oncancel}>Cancel</button>{/if}
 	</div>
 </form>
 

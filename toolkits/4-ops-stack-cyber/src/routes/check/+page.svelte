@@ -44,10 +44,10 @@
 			<h2><a href="{resolve('/check/supplier')}?id={supplier.id}">{supplier.name}</a></h2>
 			{#if supplier.services}<p class="muted">{supplier.services}</p>{/if}
 			<div class="row">
-				{#if concerns.length}<span class="tag concern">
+				{#if concerns.length}<span class="tag bad">
 						{plural(concerns.length, 'concern')}
 					</span>{/if}
-				{#if unsure.length}<span class="tag unsure">{unsure.length} not sure</span>{/if}
+				{#if unsure.length}<span class="tag warn">{unsure.length} not sure</span>{/if}
 				{#if good.length}<span class="tag good">{plural(good.length, 'good answer')}</span>{/if}
 				<span class="muted">
 					{toAsk.length
@@ -83,7 +83,7 @@
 				aria-describedby="services-hint"
 			/>
 		</p>
-		<button class="btn">Add supplier</button>
+		<button class="button primary">Add supplier</button>
 	</form>
 {/if}
 

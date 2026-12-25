@@ -8,9 +8,6 @@ importers:
 
   .:
     dependencies:
-      '@fontsource/atkinson-hyperlegible':
-        specifier: ^5.2.8
-        version: 5.3.1
       papaparse:
         specifier: ^5.7.2
         version: 5.7.2
@@ -54,6 +51,9 @@ importers:
       svelte-check:
         specifier: ^4.6.0
         version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0)(typescript@6.0.3)
+      toolkit-style:
+        specifier: link:../../packages/toolkit-style
+        version: link:../../packages/toolkit-style
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -71,9 +71,6 @@ packages:
     engines: {node: '>=22.12.0'}
     peerDependencies:
       playwright-core: '>= 1.0.0'
-
-  '@fontsource/atkinson-hyperlegible@5.3.1':
-    resolution: {integrity: sha512-esxZKkqE3WrZbMCaOnuFD4wJQZAfB53M2q9KRgAKrE1lQl6ZOyLwfK7sl6Jw/ZWwRnCOF65SY4NksVCAhRXA9Q==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -710,8 +707,6 @@ snapshots:
     dependencies:
       axe-core: 4.14.1
       playwright-core: 1.66.1
-
-  '@fontsource/atkinson-hyperlegible@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
