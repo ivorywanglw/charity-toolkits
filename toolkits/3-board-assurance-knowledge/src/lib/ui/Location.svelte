@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { isWebAddress } from './text.js';
+
 	const { location }: { location: string } = $props();
 
 	/** Only web links become links. Anything else, such as javascript:, stays as text. */
-	const isWebLink = $derived(/^https?:\/\/\S+$/i.test(location));
+	const isWebLink = $derived(isWebAddress(location));
 </script>
 
 {#if isWebLink}

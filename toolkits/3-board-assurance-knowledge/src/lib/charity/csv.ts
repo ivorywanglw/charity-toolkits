@@ -4,7 +4,7 @@ import { newId as randomId } from '../new-id.js';
 import { isDate } from '../reviews/dates.js';
 import { TOPICS, topicById } from '../rules/topics.js';
 import { lowerFirst } from '../ui/text.js';
-import { personalDataIn } from './personal-data.js';
+import { cleanItem } from './clean.js';
 import { KIND_LABELS, LIMITS, type Effort, type Item, type ItemKind } from './types.js';
 
 const COLUMNS = [
@@ -112,14 +112,9 @@ export function readCsv(
 		if (cell('Topic') && !topicId)
 			notes.push(`${where}: topic “${cell('Topic')}” is not known, so none was set.`);
 
-		let lastReviewedOn = parseCsvDate(cell('Last reviewed'));
+		const lastReviewedOn = parseCsvDate(cell('Last reviewed'));
 		if (cell('Last reviewed') && !lastReviewedOn)
 			notes.push(`${where}: the date “${cell('Last reviewed')}” was not read. Use 31/03/2027.`);
-
-		if (lastReviewedOn && lastReviewedOn > today) {
-			notes.push(`${where}: the last review is in the future, so its date was left blank.`);
-			lastReviewedOn = null;
-		}
 
 		const months = cell('Review every (months)');
 		const noReview = normalise(months) === NO_REVIEW;
@@ -129,36 +124,28 @@ export function readCsv(
 		if (!validMonths && !noReview) guessedIntervals += 1;
 		const suggested = (topicId && topicById.get(topicId)?.reviewEveryMonths) || 24;
 
-		let ownerRole = cut('Owner role', LIMITS.ownerRole);
-		const personal = personalDataIn(ownerRole);
-		if (personal) {
-			notes.push(`${where}: the owner looks like ${personal}, so it was left blank. Use a role.`);
-			ownerRole = '';
-		}
-		let says = cut('What it says', LIMITS.says);
-		const personalSays = personalDataIn(says);
-		if (personalSays) {
-			notes.push(`${where}: what it says holds ${personalSays}, so it was left blank.`);
-			says = '';
-		}
-
 		const effort = Number(cell('Effort (1 to 3)'));
 		taken.add(normalise(title));
-		items.push({
-			id: newId(),
-			kind,
-			title,
-			topicId,
-			says,
-			ownerRole,
-			location: cut('Where it is kept', LIMITS.location),
-			lastReviewedOn,
-			reviewEveryMonths: noReview ? null : validMonths ? Number(months) : suggested,
-			effort: (effort === 2 || effort === 3 ? effort : 1) as Effort,
-			plannedMonth: null,
-			onInductionPage: kind !== 'resource' && normalise(cell('On the induction page')) !== 'no',
-			history: []
-		});
+		const cleaned = cleanItem(
+			{
+				id: newId(),
+				kind,
+				title,
+				topicId,
+				says: cut('What it says', LIMITS.says),
+				ownerRole: cut('Owner role', LIMITS.ownerRole),
+				location: cut('Where it is kept', LIMITS.location),
+				lastReviewedOn,
+				reviewEveryMonths: noReview ? null : validMonths ? Number(months) : suggested,
+				effort: (effort === 2 || effort === 3 ? effort : 1) as Effort,
+				plannedMonth: null,
+				onInductionPage: kind !== 'resource' && normalise(cell('On the induction page')) !== 'no',
+				history: []
+			},
+			today
+		);
+		notes.push(...cleaned.notes.map((note) => `${where}: ${note}`));
+		items.push(cleaned.item);
 	}
 	if (guessedIntervals > 0) {
 		notes.push(

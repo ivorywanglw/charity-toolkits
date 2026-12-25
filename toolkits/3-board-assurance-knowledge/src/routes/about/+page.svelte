@@ -58,13 +58,8 @@
 				companies, land, tax or employment.
 			</li>
 			<li>
-				It does not say whether your accounts need an independent examination or an audit. Those
-				limits changed for financial years ending on or after 30 September 2026, so
-				<a
-					href="https://www.gov.uk/government/publications/charity-accounts/threshold-changes-at-a-glance"
-				>
-					check them on GOV.UK
-				</a>.
+				The accounts check covers the Charities Act. It does not work out what company law, your
+				funders, your governing document or group accounts add.
 			</li>
 			<li>
 				Suggested review intervals are ours, except the yearly ones for conflicts, money, risk and
