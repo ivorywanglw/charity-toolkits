@@ -21,8 +21,8 @@
 
 <div class="bar">
 	<p>
-		Showing <strong>{peers.length}</strong> of {plural(result.totalCount, 'charity', 'charities')}{#if result.source}
-			on {result.source.name}, as it stood on {day(result.source.asOf)}{/if}.
+		Showing <strong>{peers.length}</strong> of {plural(result.totalCount, 'charity', 'charities')}
+		{result.source ? `on ${result.source.name}, as it stood on ${day(result.source.asOf)}` : ''}.
 		{#if noIncome}{noIncome} {noIncome === 1 ? 'has' : 'have'} no published income, so size is left out of their match.{/if}
 	</p>
 	<label class="field">
@@ -46,6 +46,7 @@
 			<h3><a href={peer.href} target="_blank" rel="noreferrer">{peer.name}</a></h3>
 			<p class="muted">
 				{[
+					`Charity ${peer.number}`,
 					peer.area,
 					peer.distanceMiles === null ? null : `${peer.distanceMiles} miles away`,
 					peer.income === null
@@ -53,7 +54,7 @@
 						: `${money(peer.income)}${peer.accountsTo ? ` in the year to ${day(peer.accountsTo)}` : ' a year'}`
 				].filter(Boolean).join(' · ')}
 			</p>
-			{#if peer.insolvent}<p><strong>The register says that this charity is insolvent or in administration.</strong></p>{/if}
+			{#if peer.warning}<p><strong>The register says that this charity is {peer.warning}.</strong></p>{/if}
 			<p class="purpose">{peer.purpose || 'The register does not say what this charity does.'}</p>
 			<p class="muted">
 				{#if peer.sharedTags.length}Themes in common: {peer.sharedTags.join(', ')}.

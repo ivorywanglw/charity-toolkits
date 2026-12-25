@@ -43,7 +43,7 @@ test('a removed charity is found by number, with its date, and never by a search
 
 test('a missing income stays missing, and an income filter leaves it out', async () => {
 	const garden = (await findCharity(db, active, 'ew', '1000006'))!;
-	assert.deepEqual([garden.income, garden.insolvent], [null, true]);
+	assert.deepEqual([garden.income, garden.warning], [null, 'insolvent']);
 	assert.deepEqual(await names({ words: ['garden'] }), ['Quiet Garden Trust']);
 	for (const filter of [{ incomeMin: 0 }, { incomeMax: 100_000 }, { hasWebsite: true }, { hasAccounts: true }])
 		assert.deepEqual(await names({ words: ['garden'], ...filter }), []);

@@ -33,8 +33,8 @@ export type RegisterCharity = {
 	name: string;
 	status: 'registered' | 'removed';
 	removedOn: string | null;
-	/** True when the register says it is insolvent or in administration. Only England and Wales says. */
-	insolvent: boolean;
+	/** "insolvent", "in administration" or both, as the register says. Only England and Wales says. */
+	warning: string | null;
 	/** Null when the charity has published no income. Never zero for "not known". */
 	income: number | null;
 	accountsTo: string | null;
@@ -60,7 +60,7 @@ type Row = {
 	name: string;
 	status: 'registered' | 'removed';
 	removed_on: string | null;
-	insolvent: number | null;
+	warning: string | null;
 	income: number | null;
 	accounts_to: string | null;
 	purpose: string | null;
@@ -119,7 +119,7 @@ function charity(row: Row, active: ActiveRegister): RegisterCharity {
 		name: row.name,
 		status: row.status,
 		removedOn: row.removed_on,
-		insolvent: row.insolvent === 1,
+		warning: row.warning,
 		income: row.income,
 		accountsTo: row.accounts_to,
 		purpose: row.purpose,

@@ -3,6 +3,10 @@ import { error, redirect } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { REGISTERS, activeRegister, findCharity, type Register } from '#lib/server/register.js';
 
+const OFFICIAL = [
+	'https://register-of-charities.charitycommission.gov.uk', 'https://www.oscr.org.uk', 'https://www.charitycommissionni.org.uk'
+];
+
 export async function GET({ params }: { params: { register: string; number: string } }) {
 	const db = env.DB as D1Database | undefined;
 	const active = await activeRegister(db);
@@ -10,5 +14,5 @@ export async function GET({ params }: { params: { register: string; number: stri
 	const known = Object.hasOwn(REGISTERS, params.register);
 	const charity = known ? await findCharity(db!, active, params.register as Register, params.number) : null;
 	if (!charity) error(404, 'No charity register that we hold has this number.');
-	redirect(303, charity.href);
+	redirect(303, charity.href, { external: OFFICIAL });
 }

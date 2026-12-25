@@ -59,7 +59,7 @@ export function inferTags(text: string): Tag[] {
 const weight = (tag: string) => (GENERIC.has(tag) ? GENERIC_WEIGHT : 1);
 
 const STOP_WORDS = new Set(
-	('a an and are as at be by for from in into is it its of on or our that the their them they this to we with who ' +
+	('a an and are as at be by for from in into is it its of on or our that the their them they this to we with who which through have has will can also where when ' +
 		'charity charities registered support supporting service services provide provides providing people work works working help helping').split(' ')
 );
 

@@ -8,7 +8,7 @@ export const MAX_SHORTLIST = 30;
 export type ShortlistPeer = Pick<
 	PeerMatch,
 	| 'id' | 'name' | 'number' | 'purpose' | 'income' | 'sizeBand' | 'postcode' | 'lat' | 'lng'
-	| 'area' | 'href' | 'website' | 'whoHelps' | 'whatDoes' | 'accountsTo' | 'insolvent'
+	| 'area' | 'href' | 'website' | 'whoHelps' | 'whatDoes' | 'accountsTo' | 'warning'
 > & {
 	/** Null on a shortlist saved before the app kept the date of the register. */
 	asOf: string | null;
@@ -40,7 +40,7 @@ export function toShortlistPeer(peer: ShortlistPeer): ShortlistPeer {
 		whoHelps: [...peer.whoHelps],
 		whatDoes: [...peer.whatDoes],
 		accountsTo: peer.accountsTo,
-		insolvent: peer.insolvent,
+		warning: peer.warning,
 		asOf: peer.asOf
 	};
 }
@@ -77,7 +77,7 @@ export function parseShortlist(raw: unknown): ShortlistPeer[] {
 			whoHelps: strings(p.whoHelps),
 			whatDoes: strings(p.whatDoes),
 			accountsTo: isoDay(p.accountsTo),
-			insolvent: p.insolvent === true,
+			warning: string(p.warning) || null,
 			asOf: isoDay(p.asOf)
 		});
 	}

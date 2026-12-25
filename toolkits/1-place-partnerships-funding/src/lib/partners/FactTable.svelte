@@ -46,6 +46,12 @@
 				<th scope="row">Who they help</th>
 				{#each rows as { peer } (peer.id)}<td>{peer.whoHelps?.join(', ') || 'Not known'}</td>{/each}
 			</tr>
+			{#if rows.some((r) => r.peer.warning)}
+				<tr>
+					<th scope="row">Warning on the register</th>
+					{#each rows as { peer } (peer.id)}<td>{peer.warning ? `This charity is ${peer.warning}` : 'None'}</td>{/each}
+				</tr>
+			{/if}
 			<tr>
 				<th scope="row">Yearly income</th>
 				{#each rows as { peer, incomeRatio } (peer.id)}

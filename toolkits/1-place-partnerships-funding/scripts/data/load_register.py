@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import concurrent.futures
 import csv
 import datetime as dt
 import hashlib
@@ -26,6 +27,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 import zipfile
@@ -44,9 +46,10 @@ SCOTLAND = {'registered': 'https://www.oscr.org.uk/download/charity-register',
             'removed': 'https://www.oscr.org.uk/download/charity-former-register'}
 NORTHERN_IRELAND = 'https://www.charitycommissionni.org.uk'
 POSTCODES = 'https://api.postcodes.io/postcodes'
-COLUMNS = ['id', 'name', 'status', 'registered_on', 'removed_on', 'insolvent', 'income', 'accounts_to',
+COLUMNS = ['id', 'name', 'status', 'registered_on', 'removed_on', 'warning', 'income', 'accounts_to',
            'purpose', 'who', 'what', 'how', 'website', 'postcode', 'area', 'lat', 'lng', 'page']
 LONGEST_PURPOSE = 700
+WARNINGS = {'insolvent': 'charity_insolvent', 'in administration': 'charity_in_administration'}
 LONGEST_STATEMENT = 90_000  # Cloudflare D1 refuses a statement over 100 KB
 NOTHING = {'', '-', '.', 'n/a', 'na', 'none', 'nil', 'null', 'not applicable', 'tbc'}
 # Some charities typed an email address or a phone number into their description.
@@ -139,7 +142,7 @@ def england_wales(folder: Path):
             'registered_on': day(row['date_of_registration']), 'removed_on': day(row['date_of_removal']),
             'page': int(row['organisation_number']),  # the register's own page uses this number
             **({} if removed else {
-                'insolvent': int(row['charity_insolvent'] == 'True' or row['charity_in_administration'] == 'True'),
+                'warning': ' and '.join(words for words, flag in WARNINGS.items() if row[flag] == 'True') or None,
                 'income': pounds(row['latest_income']),
                 'accounts_to': day(row['latest_acc_fin_period_end_date']),
                 'purpose': description(row['charity_activities']),
@@ -257,11 +260,22 @@ def locate(rows: list[dict], cache: Path, ask=ask_postcodes) -> None:
     """Put each registered address on the map. An unknown postcode takes the middle of its neighbours."""
     known = json.loads(cache.read_text()) if cache.exists() else {}
     new = sorted({r['postcode'] for r in rows if r['postcode']} - known.keys())
-    for start in range(0, len(new), 100):
-        known.update(ask(new[start:start + 100]))
-        if start % 10_000 == 0:
-            cache.write_text(json.dumps(known))
-    cache.write_text(json.dumps(known))
+    batches = [new[start:start + 100] for start in range(0, len(new), 100)]
+
+    def patiently(batch: list[str]) -> dict:
+        for wait in (2, 10, 30):
+            try:
+                return ask(batch)
+            except OSError:
+                time.sleep(wait)
+        return ask(batch)
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:  # a free public service, so ask it gently
+        for i, answers in enumerate(pool.map(patiently, batches), 1):
+            known.update(answers)
+            if i % 100 == 0 or i == len(batches):
+                cache.write_text(json.dumps(known))  # a load that stops halfway carries on from here
+                print(f'{i * 100:,} of about {len(new):,} postcodes')
     sectors = collections.defaultdict(list)
     for code, place in known.items():
         if place and place[0] is not None:
@@ -290,7 +304,7 @@ def statements(rows: list[dict], meta: dict):
     yield f'DROP TABLE IF EXISTS {table}_text;'
     yield f'DROP TABLE IF EXISTS {table};'
     yield (f'CREATE TABLE {table}(id INTEGER PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL, registered_on TEXT, '
-           'removed_on TEXT, insolvent INTEGER, income INTEGER, accounts_to TEXT, purpose TEXT, who TEXT, what TEXT, '
+           'removed_on TEXT, warning TEXT, income INTEGER, accounts_to TEXT, purpose TEXT, who TEXT, what TEXT, '
            'how TEXT, website TEXT, postcode TEXT, area TEXT, lat REAL, lng REAL, page INTEGER);')
     batch, size = [], 0
     for row in rows:

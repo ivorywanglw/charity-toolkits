@@ -54,14 +54,14 @@ describe('findPeers', () => {
 
 	it('keeps a missing income missing', async () => {
 		const garden = (await find({ q: 'garden' })).peers[0];
-		expect(garden).toMatchObject({ income: null, sizeBand: 'Unknown size', insolvent: true });
+		expect(garden).toMatchObject({ income: null, sizeBand: 'Unknown size', warning: 'insolvent' });
 	});
 
 	it('says when a charity was removed or is insolvent', async () => {
 		const removed = await find({ number: '1000007' });
 		expect(removed.focus?.status).toBe('removed');
 		expect(removed.searchError).toContain('was removed from the register for England and Wales on 29 Feb 2024');
-		expect((await find({ number: '1000006' })).searchError).toContain('insolvent or in administration');
+		expect((await find({ number: '1000006' })).searchError).toContain('says that Quiet Garden Trust is insolvent.');
 	});
 
 	it.each(['99999999', 'abc', '1999999'])('says that no charity has the number %s', async (number) => {
@@ -86,6 +86,7 @@ describe('findPeers', () => {
 
 	it('says which register is not loaded, and blames nobody’s number for it', async () => {
 		expect((await find({ q: 'food', country: 'ni', postcode: 'BT1 1AA' })).searchError).toMatch(/does not hold the register for Northern Ireland/);
+		expect((await find({ number: '100123', country: 'ni' })).searchError).not.toMatch(/no charity with the number/);
 		const none = await findPeers({ q: 'food', number: '1000001' }, undefined);
 		expect(none.searchError).toMatch(/no charity register yet/);
 		expect(none.searchError).not.toMatch(/no charity with the number/);

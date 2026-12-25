@@ -31,3 +31,30 @@ jobs:
         run: |
           cat register.txt >> "$GITHUB_STEP_SUMMARY"
           python3 -c "print('::notice title=${{ matrix.register }}::' + open('register.txt').read().strip().replace('%', '%25').replace('\n', '%0A'))"
+  load:
+    # The whole load, into a database that is thrown away. It asks Postcodes.io about every postcode, so it does not run weekly.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: toolkits/1-place-partnerships-funding
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: toolkits/1-place-partnerships-funding/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: toolkits/1-place-partnerships-funding/pnpm-lock.yaml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          set -o pipefail
+          time python3 scripts/data/load_register.py --local --raw "$RUNNER_TEMP/register" 2>&1 | tee load.txt
+      - if: always()
+        run: python3 -c "print('::notice title=load::' + open('load.txt').read().strip()[-3000:].replace('%', '%25').replace('\n', '%0A'))"

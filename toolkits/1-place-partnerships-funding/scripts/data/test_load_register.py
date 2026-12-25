@@ -47,7 +47,7 @@ FIXTURE = l.TOOLKIT / 'tests' / 'fixtures' / 'register.sql'
 
 def invented(number: int, name: str, income: int | None, postcode: str, lat: float, lng: float, area: str, **values) -> dict:
     return dict.fromkeys(l.COLUMNS) | {
-        'id': number, 'name': name, 'status': 'registered', 'registered_on': '2009-03-01', 'insolvent': 0, 'income': income,
+        'id': number, 'name': name, 'status': 'registered', 'registered_on': '2009-03-01', 'warning': None, 'income': income,
         'accounts_to': '2026-03-31', 'purpose': 'Youth football and evening sessions for young people in east London.',
         'who': 'Children/young People', 'what': 'Amateur Sport', 'how': 'Provides Services',
         'website': f'https://{number}.example.org', 'postcode': postcode, 'lat': lat, 'lng': lng, 'area': area, 'page': number + 1,
@@ -62,7 +62,7 @@ def fixture() -> str:
         invented(1000004, 'Bow Youth Sports Project', 230_000, 'E3 5TU', 51.532, -0.032, 'Tower Hamlets'),
         invented(1000005, 'Shared Office Football Trust', 75_000, 'E8 1DY', 51.545, -0.055, 'Hackney'),
         invented(1000006, 'Quiet Garden Trust', None, 'E2 7DG', 51.529, -0.069, 'Tower Hamlets', accounts_to=None, website=None,
-                 purpose='A garden for older people.', who='Elderly/old People', what=None, insolvent=1, registered_on='2026-01-15'),
+                 purpose='A garden for older people.', who='Elderly/old People', what=None, warning='insolvent', registered_on='2026-01-15'),
         dict.fromkeys(l.COLUMNS) | {'id': 1000007, 'name': 'Old Mill Boxing Club', 'status': 'removed',
                                     'registered_on': '1980-01-01', 'removed_on': '2024-02-29', 'page': 1000008},
         invented(1_000_012_345, 'Glen Football Trust', 12_000, 'EH1 1AA', 55.95, -3.19, 'City of Edinburgh', page=None),
@@ -145,7 +145,7 @@ class Loader(unittest.TestCase):
         self.assertEqual((gone['status'], gone['removed_on'], gone['postcode']), ('removed', '2020-01-02', None))
         self.assertEqual(self.by_id[1_000_054_321]['removed_on'], '2019-06-05')
         self.assertEqual(self.by_id[2_000_100_124]['status'], 'removed')
-        self.assertEqual(self.by_id[1_000_002]['insolvent'], 1)
+        self.assertEqual(self.by_id[1_000_002]['warning'], 'insolvent')
 
     def test_nothing_personal_is_kept(self):
         written = '\n'.join(self.sql)

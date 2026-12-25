@@ -10,7 +10,7 @@ const peer: ShortlistPeer = {
 	id: 'ew/2', name: 'Mind Youth', number: '2', purpose: 'Counselling and mental health support for young people',
 	income: 250_000, sizeBand: '£100k–£500k', postcode: 'E1 1AA', lat: 51.51, lng: -0.1, area: null,
 	href: 'https://example.org/ew/2', website: null, whoHelps: ['Young people'], whatDoes: [],
-	accountsTo: '2026-03-31', insolvent: false, asOf: '2026-12-25'
+	accountsTo: '2026-03-31', warning: null, asOf: '2026-12-25'
 };
 
 describe('partnership fact table', () => {

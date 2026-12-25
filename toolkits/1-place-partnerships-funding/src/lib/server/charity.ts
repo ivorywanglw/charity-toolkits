@@ -22,7 +22,7 @@ export type LiveCharity = Pick<
 
 export type PeerMatch = Pick<
 	RegisterCharity,
-	| 'id' | 'name' | 'number' | 'insolvent' | 'income' | 'accountsTo' | 'website' | 'postcode' | 'area'
+	| 'id' | 'name' | 'number' | 'warning' | 'income' | 'accountsTo' | 'website' | 'postcode' | 'area'
 	| 'lat' | 'lng' | 'href' | 'asOf' | 'whoHelps' | 'whatDoes'
 > & {
 	purpose: string;
@@ -159,13 +159,13 @@ async function search(db: D1Database, active: ActiveRegister, wanted: Omit<Regis
 }
 
 function toPeer(charity: RegisterCharity, you: { text: string; tags: string[]; income: number | null }): PeerMatch {
-	const { id, name, number, insolvent, income, accountsTo, website, postcode, area, lat, lng, href, asOf } = charity;
+	const { id, name, number, warning, income, accountsTo, website, postcode, area, lat, lng, href, asOf } = charity;
 	const purpose = describe(charity);
 	const text = [name, purpose, ...charity.whatDoes, ...charity.whoHelps].join(' ');
 	const tags = inferTags(text);
 	const miles = charity.miles === null ? null : Math.round(charity.miles * 10) / 10;
 	return {
-		id, name, number, insolvent, income, accountsTo, website, postcode, area, lat, lng, href, asOf,
+		id, name, number, warning, income, accountsTo, website, postcode, area, lat, lng, href, asOf,
 		whoHelps: charity.whoHelps,
 		whatDoes: charity.whatDoes,
 		purpose,
@@ -296,15 +296,16 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 	}
 
 	const register = REGISTERS[country];
+	const missing = active && [asked?.register ?? country, country].find((r) => !active.registers[r]);
 	const notices = [
 		!active &&
 			'This copy of the app has no charity register yet, so it cannot look charities up. The README says how to load the registers.',
-		active && !held && `This copy of the app does not hold ${register.name}. Its README says how to load it.`,
-		active && input.number && !found && !(asked && !active.registers[asked.register]) &&
+		missing && `This copy of the app does not hold ${REGISTERS[missing].name}. Its README says how to load it.`,
+		active && input.number && !found && !missing &&
 			`${upper(REGISTERS[asked?.register ?? country].name)} has no charity with the number ${input.number}, so nothing here uses it. Check the number, or choose another register under More filters.`,
 		found?.status === 'removed' &&
 			`${found.name} was removed from ${REGISTERS[found.register].name}${found.removedOn ? ` on ${day(found.removedOn)}` : ''}. If it changed its legal form, it may have a new number.`,
-		found?.insolvent && `${upper(REGISTERS[found.register].name)} says that ${found.name} is insolvent or in administration.`,
+		found?.warning && `${upper(REGISTERS[found.register].name)} says that ${found.name} is ${found.warning}.`,
 		origin?.country &&
 			!register.countries.some((c) => c === origin.country) &&
 			`${origin.postcode ?? postcode} is in ${origin.country}, but this search covers ${register.name}. You can change the register under More filters.`,
