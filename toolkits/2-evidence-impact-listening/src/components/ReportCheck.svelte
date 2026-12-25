@@ -3,8 +3,8 @@
 	import { app, download, fileName } from '../lib/app.svelte';
 	import { printable } from '../lib/document';
 	import { buildExchange } from '../lib/exchange';
-	import { findInText } from '../lib/identifiers';
-	import { sha256 } from '../lib/project';
+	import { personalDetailIn } from '../lib/identifiers';
+	import { sha256, type Project } from '../lib/project';
 	import { withheldNote, type Report } from '../lib/report';
 	import AnswerText from './AnswerText.svelte';
 
@@ -30,12 +30,12 @@
 	let ticked = $state<string[]>([]);
 	let role = $state('');
 	let readIt = $state(false);
-	const roleProblem = $derived(findInText(role).length > 0);
+	const inRole = $derived(personalDetailIn(role));
 	const ready = $derived(
 		stops.length === 0 &&
 			checks.every((text) => ticked.includes(text)) &&
 			role.trim() !== '' &&
-			!roleProblem &&
+			!inRole &&
 			readIt
 	);
 
@@ -50,6 +50,7 @@
 	let working = $state('');
 	let failed = $state('');
 	let copied = $state('');
+	let hasData = $state(false);
 	const name = $derived(fileName(report.project || report.organisation, report.title));
 
 	async function make(kind: 'Word' | 'PDF') {
@@ -82,9 +83,12 @@
 
 	function exportData() {
 		if (!approval) return;
-		const file = buildExchange(app.project, [{ report, approval }], app.withheld, version);
+		const work = $state.snapshot(app.project) as Project;
+		const { file, exported } = buildExchange(work, report, app.withheld, version);
 		download(`${name}.exchange.json`, JSON.stringify(file, null, '\t'));
+		app.project.exported = exported;
 		app.markPublished(report);
+		hasData = true;
 	}
 
 	async function copy(key: string, text: string) {
@@ -94,10 +98,10 @@
 	}
 </script>
 
-<section class="sheet report" aria-labelledby={`${report.templateId}-title`}>
+<section class="card report" aria-labelledby={`${report.templateId}-title`}>
 	<div class="page">
 		<h3 id={`${report.templateId}-title`}>{report.title}</h3>
-		<p class="soft">
+		<p class="muted">
 			{[report.organisation, report.project, report.period].filter(Boolean).join(' · ')}
 		</p>
 		{#each report.answers as answer (answer.key)}
@@ -106,12 +110,12 @@
 				{#if answer.plain}
 					<AnswerText {answer} />
 					{#if approved}
-						<button class="link copy" onclick={() => copy(answer.key, answer.plain)}>
+						<button class="link-button copy" onclick={() => copy(answer.key, answer.plain)}>
 							{copied === answer.key ? 'Copied' : 'Copy this answer'}
 						</button>
 					{/if}
 				{:else}
-					<p class="soft">No answer given.</p>
+					<p class="muted">No answer given.</p>
 				{/if}
 			</div>
 		{/each}
@@ -122,7 +126,7 @@
 		{#if withheld.length > 0}
 			<div>
 				<h4>Withheld to protect people</h4>
-				<p class="soft">Only you see the numbers in this list.</p>
+				<p class="muted">Only you see the numbers in this list.</p>
 				<ul class="withheld">
 					{#each withheld as item, i (i)}
 						<li>
@@ -140,7 +144,7 @@
 		{/if}
 
 		{#if stops.length > 0}
-			<div class="notice stop">
+			<div class="notice bad">
 				<h4>Fix before you download</h4>
 				<ul>
 					{#each stops as problem, i (i)}<li>{problem.text}</li>{/each}
@@ -151,21 +155,27 @@
 		{#if approved && approval}
 			<div class="stack">
 				<p class="done">Checked by {approval.role}</p>
-				<button onclick={() => make('Word')} disabled={working !== ''}>
+				<button class="button primary" onclick={() => make('Word')} disabled={working !== ''}>
 					{working === 'Word' ? 'Making the Word file' : 'Download Word'}
 				</button>
-				<button class="quiet" onclick={() => make('PDF')} disabled={working !== ''}>
+				<button class="button" onclick={() => make('PDF')} disabled={working !== ''}>
 					{working === 'PDF' ? 'Making the PDF' : 'Download PDF'}
 				</button>
-				<p class="soft">
+				<p class="muted">
 					The first PDF loads an 11 MB file, so it can take a minute on a slow connection.
 				</p>
-				<button class="link" onclick={exportData}>Download the figures as data</button>
-				<p class="soft">
+				<button class="link-button" onclick={exportData}>Download the figures as data</button>
+				<p class="muted">
 					For other tools that read the pilos.exchange format. It leaves out everything this report
 					withholds.
 				</p>
-				{#if failed}<p class="notice stop" role="alert">{failed}</p>{/if}
+				{#if hasData && app.hasWork()}
+					<p class="notice" role="status">
+						Now press “Save work” at the top. Your next data file can replace these figures only if
+						you open that saved work first.
+					</p>
+				{/if}
+				{#if failed}<p class="notice bad" role="alert">{failed}</p>{/if}
 			</div>
 		{:else}
 			<form
@@ -200,9 +210,11 @@
 						autocomplete="organization-title"
 					/>
 				</label>
-				<p class="soft">Your role is printed on the report. Do not put your name.</p>
-				{#if roleProblem}<p class="problem">Use a role, not contact details.</p>{/if}
-				<button disabled={!ready}>Mark as checked</button>
+				<p class="muted">Your role is printed on the report. Do not put your name.</p>
+				{#if inRole}<p class="problem">
+						This looks like {inRole}. Enter a role, such as Treasurer.
+					</p>{/if}
+				<button class="button primary" disabled={!ready}>Mark as checked</button>
 			</form>
 		{/if}
 	</div>
@@ -276,7 +288,7 @@
 	}
 
 	.problem {
-		color: var(--stop);
+		color: var(--bad);
 	}
 
 	@media (max-width: 900px) {

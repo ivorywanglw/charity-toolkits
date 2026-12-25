@@ -3,12 +3,12 @@
  * Nothing is sent anywhere: the charity downloads the file.
  */
 import { parseOrgId } from 'identifiers';
+import { newId as randomId } from 'record-helpers';
 import { formatMonth, lastDayOf } from '../reviews/dates.js';
-import { newId as randomId } from '../new-id.js';
 import { reviewBy } from '../reviews/status.js';
 import type { ExportLog, ExportLogEntry, Outline } from './exchange-log.js';
 import type { SavedCharity } from './parse.js';
-import type { CharityData, Item } from './types.js';
+import type { CharityData, Item, Profile } from './types.js';
 
 export const EXCHANGE_FORMAT = 'pilos.exchange/0.1';
 
@@ -123,6 +123,10 @@ function statement(
 	};
 }
 
+/**
+ * If you change what a record says for the same data, change its key too. Otherwise a charity that
+ * exported the old wording would send the new one under the same id.
+ */
 function draftsFor(item: Item, party: (post: string | null) => Party): Draft[] {
 	const title = { locator: 'Title', quote: item.title };
 	const drafts: Draft[] = [];
@@ -199,17 +203,40 @@ function withdrawnContent(itemId: string, outline: Exclude<Outline, { kind: 'cha
 	} satisfies Commitment;
 }
 
-/** Tells two versions apart (FNV-1a, twice). It guards against nothing, so it can be short. */
-function hashOf(value: unknown): string {
-	const text = JSON.stringify(value);
-	return [0x811c9dc5, 0x1000193]
-		.map((seed) => {
-			let hash = seed;
-			for (let i = 0; i < text.length; i += 1)
-				hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
-			return (hash >>> 0).toString(16).padStart(8, '0');
-		})
-		.join('');
+const partyOf =
+	({ name, number, registered }: Profile) =>
+	(post: string | null): Party => ({
+		name: name.trim(),
+		org_id: registered === false ? null : parseOrgId(`GB-CHC-${number}`).id,
+		post
+	});
+
+/** What each record would say now, by key. Keep it in memory only, to notice when one changes. */
+export function factsIn({ profile, items }: CharityData): Map<string, string> {
+	const drafts = items.flatMap((item) => draftsFor(item, partyOf(profile)));
+	return new Map(
+		drafts.map(({ key, content, evidence }) => [key, JSON.stringify([content, evidence])])
+	);
+}
+
+/** For a file from outside: we cannot tell which of its records still say what was exported. */
+export const allChanged = (log: ExportLog): ExportLog => ({
+	...log,
+	entries: log.entries.map((entry) => ({ ...entry, changed: true }))
+});
+
+/** Marks the exported records that an edit has changed or removed. */
+export function noteChanges(
+	log: ExportLog,
+	before: Map<string, string>,
+	after: Map<string, string>
+): ExportLog {
+	return {
+		...log,
+		entries: log.entries.map((entry) =>
+			before.get(entry.key) === after.get(entry.key) ? entry : { ...entry, changed: true }
+		)
+	};
 }
 
 /**
@@ -223,12 +250,7 @@ export function buildExchange(
 	{ now, version, confirmedBy, newId = randomId }: ExportOptions
 ): { file: ExchangeFile; log: ExportLog } {
 	const { profile, items } = data;
-	const orgId = profile.registered === false ? null : parseOrgId(`GB-CHC-${profile.number}`).id;
-	const party = (post: string | null): Party => ({
-		name: profile.name.trim(),
-		org_id: orgId,
-		post
-	});
+	const party = partyOf(profile);
 	const sourceId = log.sourceId ?? newId();
 	const timestamp = now.toISOString();
 	const earlier = new Map(log.entries.map((entry) => [entry.key, entry]));
@@ -253,10 +275,12 @@ export function buildExchange(
 	const add = ({ key, content, evidence, outline }: Draft, itemId: string) => {
 		current.add(key);
 		const before = earlier.get(key);
-		const hash = hashOf([content, evidence]);
 		// A later export without a role does not undo what somebody confirmed.
 		const unchanged =
-			before?.hash === hash && (before.state === 'confirmed' || confirmedBy === null);
+			before &&
+			!before.changed &&
+			before.state !== 'withdrawn' &&
+			(before.state === 'confirmed' || confirmedBy === null);
 		const entry: ExportLogEntry = unchanged
 			? before
 			: {
@@ -267,7 +291,7 @@ export function buildExchange(
 					state: confirmedBy ? 'confirmed' : 'proposed',
 					confirmedBy,
 					confirmedAt: confirmedBy ? timestamp : null,
-					hash,
+					changed: false,
 					outline
 				};
 		write(entry, content, evidence);
@@ -302,7 +326,7 @@ export function buildExchange(
 						state: 'withdrawn',
 						confirmedBy: null,
 						confirmedAt: null,
-						hash: ''
+						changed: false
 					};
 		write(withdrawn, withdrawnContent(itemId, outline), []);
 	}

@@ -78,7 +78,7 @@
 			new Date()
 		);
 		downloadFile('confirmed-funder-facts.json', 'application/json', JSON.stringify(file, null, 2));
-		workspace.boardExported();
+		workspace.boardExported(role);
 		removed = null;
 	}
 </script>
@@ -169,12 +169,13 @@
 
 	{#if board.length || withdrawn.length}
 		<details class="card">
-			<summary>Save confirmed facts for the other toolkits</summary>
+			<summary>Save confirmed facts as a file</summary>
 			<p class="muted">
 				This file holds only answers that you recorded with the funder’s own words:
 				{plural(facts.length, 'fact')} so far.{withdrawn.length
 					? ` It also withdraws ${plural(withdrawn.length, 'answer')} that you saved in an earlier file and have since changed or removed.`
-					: ''} It says which role checked them, never who.
+					: ''} It says which role checked them, never who, and an answer keeps the role that its first file
+				named. The other toolkits cannot open this file yet.
 			</p>
 			<form onsubmit={saveFacts}>
 				<label class="field">Your organisation <input required maxlength="200" bind:value={owner} /></label>

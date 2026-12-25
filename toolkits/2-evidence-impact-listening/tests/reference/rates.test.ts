@@ -3,9 +3,10 @@ import {
 	livingWage,
 	valueOfHours,
 	WAGE_YEARS,
-	countsDays,
+	timeUnit,
 	wageYearFor,
-	wageYearsDuring
+	wageYearsSoFar,
+	type WageYear
 } from '../../src/data/reference/rates';
 import { readRates } from '../../scripts/update-wage-rates';
 
@@ -19,19 +20,8 @@ describe('wage rates', () => {
 		});
 	});
 
-	it('gives both rates for a project that runs across 1 April', () => {
-		const during = wageYearsDuring('2026-01-01', '2026-06-30');
-		expect(during.map(({ hourly }) => hourly)).toEqual([12.71, 12.21]);
-		expect(wageYearsDuring('2026-03-31', '2026-03-31')).toHaveLength(1);
-	});
-
-	it('gives nothing outside the dates it covers', () => {
-		expect(wageYearsDuring('2015-04-01', '2016-03-31')).toEqual([]);
-		expect(wageYearsDuring('2040-04-01', '2041-03-31')).toEqual([]);
-	});
-
 	it('names the rate, its dates and its source, and rounds to whole pounds', () => {
-		const rate = livingWage(wageYearsDuring('2026-05-01', '2026-05-01')[0]!);
+		const rate = livingWage(wageYearFor(['May 2026']) as WageYear);
 		expect(rate).toEqual({
 			pounds: 12.71,
 			basis:
@@ -40,37 +30,56 @@ describe('wage rates', () => {
 		expect(valueOfHours([{ hours: 520, pounds: rate.pounds }])).toBe(6609);
 	});
 
-	it('uses the rate of each month when a project runs across 1 April', () => {
-		const months = [
-			['Feb 2026', 100],
-			['March 2026', 100],
-			['Apr-26', 100]
-		] as const;
-		const rates = months.map(([name, hours]) => ({
-			hours,
-			pounds: wageYearFor(name)!.hourly
-		}));
-		expect(rates.map(({ pounds }) => pounds)).toEqual([12.21, 12.21, 12.71]);
-		expect(valueOfHours(rates)).toBe(3713);
-	});
+	const hourly = (...names: string[]) => {
+		const year = wageYearFor(names);
+		return typeof year === 'string' ? year : year.hourly;
+	};
 
-	it.each(['2026', 'Jan 2030', 'April', 'Lunch club', 'Total'])(
-		'does not guess a rate for “%s”',
-		(name) => expect(wageYearFor(name)).toBeNull()
-	);
+	it('uses the rate of each month when a project runs across 1 April', () => {
+		const names = ['Feb 2026', '31/03/2026', '1 April 2026', 'Apr-26'];
+		expect(names.map((name) => hourly(name))).toEqual([12.21, 12.21, 12.71, 12.71]);
+	});
 
 	it('reads a financial year or quarter as one rate', () => {
-		expect(wageYearFor('2025/26')?.hourly).toBe(12.21);
-		expect(wageYearFor('Q1 2026/27')?.hourly).toBe(12.71);
+		expect(hourly('2025/26')).toBe(12.21);
+		expect(hourly('Q1 2026/27')).toBe(12.71);
 	});
 
-	it('knows a column of days from a column of hours', () => {
-		expect(['Volunteer days', 'Days given'].map(countsDays)).toEqual([true, true]);
-		expect(['Volunteer hours', 'Hours (7 per day)', 'Hours on open days'].map(countsDays)).toEqual([
-			false,
-			false,
-			false
+	it('uses the row and the column together', () => {
+		expect(hourly('Volunteer hours', 'May 2026')).toBe(12.71);
+		expect(hourly('Jan 2026', '2025/26')).toBe(12.21);
+	});
+
+	it.each([['2026'], ['April'], ['Q1 2026'], ['Lunch club'], ['Total'], ['Jan 2026', '2024/25']])(
+		'does not guess a rate for %s',
+		(...names) => expect(hourly(...names)).toBe('no date')
+	);
+
+	it('has no rate for dates outside the list', () => {
+		expect(['2017/18', 'March 2019', 'Jan 2030'].map((name) => hourly(name))).toEqual([
+			'no rate',
+			'no rate',
+			'no rate'
 		]);
+	});
+
+	it('offers only years that have begun', () => {
+		expect(wageYearsSoFar('2026-12-25')[0]?.hourly).toBe(12.71);
+		expect(wageYearsSoFar('2027-04-01')[0]?.hourly).toBe(13.21);
+	});
+
+	it.each([
+		['hours', ['Volunteer hours']],
+		['other', ['Volunteer days', 'Number']],
+		['other', ['Volunteer minutes']],
+		['unknown', ['Time given', '2025/26']],
+		['unknown', ['Volunteer days (7 hours)']],
+		['unknown', ['Volunteer days', 'Hours']]
+	])('knows that time is in “%s” for %j', (unit, names) => expect(timeUnit(names)).toBe(unit));
+
+	it('rounds the exact value, not one that a computer stored slightly low', () => {
+		expect(valueOfHours([{ hours: 4.1, pounds: 15 }])).toBe(62);
+		expect(valueOfHours([{ hours: 8.2, pounds: 12.5 }])).toBe(103);
 	});
 });
 

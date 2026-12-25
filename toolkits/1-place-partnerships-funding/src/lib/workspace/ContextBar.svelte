@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { detectCurrentLocation } from '#lib/client/location.js';
 	import { INCOME_PRESETS, PURPOSE_SUGGESTIONS, RADIUS_OPTIONS } from '#lib/data/peers.js';
-	import { plural } from '#lib/format.js';
+	import { day as registerDay, money, plural } from '#lib/format.js';
 	import type { Filters } from '../../routes/(toolkit)/+layout.server.ts';
 	import { sharedSearch } from './address.js';
 	import type { SavedWorkspace, ShortlistPeer } from './shortlist.js';
@@ -16,7 +16,7 @@
 	/** Parameters this form owns. Everything else in the address belongs to a view and is kept. */
 	const OWN = [
 		'q', 'number', 'postcode', 'radius', 'size', 'country', 'registered', 'website', 'accounts',
-		'schools', 'sort', 'limit'
+		'schools', 'limit'
 	];
 	const settings = $derived(workspace.settings);
 	const kept = $derived([...page.url.searchParams].filter(([key]) => !OWN.includes(key)));
@@ -136,7 +136,7 @@
 				{workspace.searching ? 'Searching…' : 'Search'}
 			</button>
 		</div>
-		<details class="more">
+		<details class="more filters">
 			<summary>More filters</summary>
 			<div class="more-fields">
 				<label class="field">
@@ -182,7 +182,15 @@
 					<button type="button" class="linkish" onclick={restoreShortlist}>Bring them back</button>
 				{/if}
 			{:else if workspace.searching}Searching the charity register…
-			{:else if focus}Searching as {focus.name}{themes.length ? `. Themes: ${themes.join(', ')}` : ''}
+			{:else if focus}
+				Searching as <a href={focus.href} target="_blank" rel="noreferrer">{focus.name}</a>
+				({focus.status === 'removed'
+					? 'removed from the register'
+					: `registered, ${focus.income === null
+							? 'income not published'
+							: `${money(focus.income)}${focus.accountsTo ? ` in the year to ${registerDay(focus.accountsTo)}` : ' a year'}`}`}).
+				From {focus.registerName}, {registerDay(focus.asOf)}.
+				{#if themes.length}Themes: {themes.join(', ')}.{/if}
 			{:else if themes.length}Themes we matched on: {themes.join(', ')}
 			{/if}
 		</p>
@@ -210,6 +218,12 @@
 			{/if}
 		</div>
 	</div>
+	{#if focus?.description}
+		<details class="more">
+			<summary>What the register says {focus.name} does</summary>
+			<p class="says">{focus.description}</p>
+		</details>
+	{/if}
 	{#if workspace.storageFailed}
 		<p class="notice" role="alert">
 			This browser refused to store your changes. They will be lost when you close the page.
@@ -231,10 +245,17 @@
 	.more summary {
 		cursor: pointer;
 		width: fit-content;
-		margin-top: 0.6rem;
 		font-size: var(--text-sm);
 		font-weight: 600;
 		color: var(--ink-2);
+	}
+	.filters {
+		margin-top: 0.6rem;
+	}
+	.says {
+		max-width: 90ch;
+		margin: 0.4rem 0 0;
+		font-size: var(--text-sm);
 	}
 	.more-fields {
 		display: flex;

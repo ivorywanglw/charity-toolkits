@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Browser tests against the built Worker. `e2e/worker.js` answers for the charity register,
- * postcodes and service directories, so no network, key or Cloudflare account is needed.
+ * Browser tests against the built Worker. `e2e/worker.js` answers for postcodes and
+ * service directories, and the charities are the invented ones in `tests/fixtures/register.sql`, so no network, key or Cloudflare account is needed.
  */
 const port = Number(process.env.E2E_PORT ?? 4173);
 
@@ -23,7 +23,7 @@ export default defineConfig({
 	},
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 960 } } }],
 	webServer: {
-		command: `pnpm build && pnpm exec wrangler dev --config e2e/wrangler.jsonc --port ${port}`,
+		command: `pnpm build && pnpm exec wrangler d1 execute tests --local --config e2e/wrangler.jsonc --file tests/fixtures/register.sql && pnpm exec wrangler dev --config e2e/wrangler.jsonc --port ${port}`,
 		url: `http://localhost:${port}`,
 		reuseExistingServer: false,
 		timeout: 180_000,

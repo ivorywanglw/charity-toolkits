@@ -172,6 +172,65 @@ test('asks where a group belongs before it is added to a funder’s', async ({ p
 	await expect(page.getByText('“Other ethnic group” is Latin American')).toBeVisible();
 });
 
+test('puts a value on volunteer hours, at a funder’s rate or the legal minimum @phone', async ({
+	page
+}) => {
+	await page.goto('/');
+	await addFile(
+		page,
+		'hours.csv',
+		'Month,Volunteer hours\nFebruary 2026,100\nMarch 2026,80\nApril 2026,120\n'
+	);
+	await step(page, 'Choose figures').click();
+	const newFigure = page.getByRole('region', { name: 'New figure' });
+	await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
+	await newFigure.getByLabel('What does it count?').selectOption('hours');
+	await newFigure.getByRole('button', { name: 'Add figure' }).click();
+
+	await page.getByText('Show what volunteer time was worth').click();
+	const panel = page.getByRole('group').filter({ hasText: 'Only if a funder asks' });
+	const addValue = panel.getByRole('button', { name: 'Add this value' });
+	await expect(panel.getByRole('radio', { name: 'One the funder gives' })).toBeChecked();
+	await panel.getByLabel('Pounds an hour').fill('15');
+	await expect(addValue).toBeDisabled();
+	await panel.getByLabel('Where the rate comes from').fill('Sir Halley Stewart Trust, 2026');
+	await expect(panel.getByText('£4,500')).toBeVisible();
+	await addValue.click();
+	await expect(panel.getByText('Added “Value of volunteer time”.')).toBeVisible();
+
+	// The rate went up on 1 April, and the file says which hours came after that.
+	await panel.getByRole('radio', { name: /National Living Wage/ }).check();
+	await expect(panel.getByRole('combobox')).toHaveCount(0);
+	await expect(panel.getByText('£3,723')).toBeVisible();
+	await addValue.click();
+
+	await step(page, 'Write answers').click();
+	await page.getByRole('checkbox', { name: /^Council revenue/ }).check();
+	const question = page.getByRole('region', { name: 'What was the volunteers’ time worth?' });
+	const show = question.getByLabel('Show a figure below the text');
+	await show.selectOption('Value of volunteer time 2');
+	await expect(question.getByRole('button', { name: /^an estimated £3,723/ })).toBeVisible();
+	await expect(question).toContainText('is an estimate: 180 hours at £12.21 an hour');
+	// Yellow means that a number is in the spreadsheet.
+	await expect(question.locator('mark')).toHaveCount(0);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('asks when volunteer hours were given if the file does not say', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Choose figures').click();
+	await page.getByText('Show what volunteer time was worth').click();
+	const panel = page.getByRole('group').filter({ hasText: 'Only if a funder asks' });
+	await panel.getByRole('radio', { name: /National Living Wage/ }).check();
+	const addValue = panel.getByRole('button', { name: 'Add this value' });
+	await expect(addValue).toBeDisabled();
+	await panel
+		.getByLabel('When were the hours in “Hours volunteers gave” given?')
+		.selectOption({ label: 'April 2024 to March 2025, £11.44 an hour' });
+	await expect(panel.getByText('£12,813')).toBeVisible();
+	await expect(addValue).toBeEnabled();
+});
+
 test('stays quick with a large file', async ({ page }) => {
 	const rows = Array.from({ length: 480 }, (_, r) =>
 		[`Activity number ${r}`, ...Array.from({ length: 30 }, (_, c) => ((r * c) % 50) + 5)].join(',')
@@ -330,6 +389,37 @@ test('swaps in a corrected file and keeps the figures', async ({ page }) => {
 	await expect(page.getByRole('gridcell', { name: '44', exact: true })).toBeVisible();
 });
 
+test('takes out a figure when a corrected file has no number for it', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'hours.csv', 'Month,Volunteer hours\nMay 2026,52\nJune 2026,5\n');
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	for (const [number, name] of [
+		['52', 'Hours in May'],
+		['5', 'Hours in June']
+	] as const) {
+		await page.getByRole('gridcell', { name: number, exact: true }).click();
+		await panel.getByLabel('What does it count?').selectOption('hours');
+		await panel.getByLabel('Name', { exact: true }).fill(name);
+		await panel.getByRole('button', { name: 'Add figure' }).click();
+	}
+	await page.getByText('Show what volunteer time was worth').click();
+	const value = page.getByRole('group').filter({ hasText: 'Only if a funder asks' });
+	await value.getByLabel('Which hours').selectOption('Hours in June');
+	await value.getByRole('radio', { name: /National Living Wage/ }).check();
+	await value.getByRole('button', { name: 'Add this value' }).click();
+	await step(page, 'Add your data').click();
+	await addFile(page, 'hours.csv', 'Month,Volunteer hours\nMay 2026,TBC\nJune 2026,8\n');
+	await expect(page.getByText(/would be removed/)).toContainText('Hours in May');
+	await page.getByRole('button', { name: 'Replace the older file' }).click();
+	await expect(page.getByText(/^Replaced hours\.csv/)).toContainText(
+		'Check that the rate still fits: “Value of volunteer time” is 8 hours at £12.71 an hour'
+	);
+	await step(page, 'Choose figures').click();
+	await expect(page.getByLabel('Name of Hours in June')).toBeVisible();
+	await expect(page.getByLabel('Name of Hours in May')).toHaveCount(0);
+});
+
 test('asks for a new check when a file behind a report is replaced', async ({ page }) => {
 	await openExample(page);
 	await step(page, 'Check and download').click();
@@ -362,6 +452,53 @@ test('remembers which reports were downloaded', async ({ page }) => {
 	await expect(report.getByText('Checked by Programme manager')).toBeVisible();
 	await sent.getByRole('button', { name: /ignore it/ }).click();
 	await expect(sent).toHaveCount(0);
+});
+
+test('says in the next data file which record a corrected figure replaces', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	const records = async () => {
+		const report = await approve(page);
+		const { path } = await downloaded(page, () =>
+			report.getByRole('button', { name: 'Download the figures as data' }).click()
+		);
+		await expect(report.getByText('Now press “Save work”')).toBeVisible();
+		return JSON.parse(readFileSync(path, 'utf8')).records;
+	};
+	const find = (all: { id: string; attribute: string }[]) =>
+		all.find(({ attribute }) => attribute === 'metric.survey_answers')!;
+	const first = find(await records());
+	const saved = await downloaded(page, () =>
+		page.getByRole('button', { name: 'Save work' }).click()
+	);
+	await expect(page.getByText('Now press “Save work”')).toHaveCount(0);
+
+	await page.reload();
+	await page.getByLabel('Open saved work').setInputFiles(saved.path);
+	await step(page, 'Add your data').click();
+	const { sources } = JSON.parse(readFileSync(saved.path, 'utf8'));
+	const { name, text } = sources.find((s: { text: string }) => s.text.includes('survey'));
+	await addFile(page, name, text.replace('survey,92', 'survey,150'));
+	await page.getByRole('button', { name: 'Replace the older file' }).click();
+	await step(page, 'Check and download').click();
+	expect(find(await records())).toMatchObject({
+		value: 150,
+		supersedes: first.id
+	});
+});
+
+test('refuses a name where a role belongs', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	const report = lottery(page);
+	for (const box of await report.getByRole('checkbox').all()) await box.check();
+	const role = report.getByLabel('Your role');
+	const check = report.getByRole('button', { name: 'Mark as checked' });
+	await role.fill('Dr Jane Smith');
+	await expect(report.getByText('This looks like a person’s name')).toBeVisible();
+	await expect(check).toBeDisabled();
+	await role.fill('Programme manager');
+	await expect(check).toBeEnabled();
 });
 
 test('shows a sheet with two tables that have the same gap', async ({ page }) => {
@@ -433,4 +570,20 @@ test('says when figures hold too many numbers of people', async ({ page }) => {
 	await choose('D');
 	await expect(panel).toContainText('up to 1,000 numbers of people, and they have 800 now');
 	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeDisabled();
+});
+
+test.describe('on a web host without HTTPS', () => {
+	test.use({ baseURL: 'http://charity.test' });
+
+	test('says that it needs HTTPS and takes no files @phone', async ({ page, baseURL }) => {
+		await page.route(`${baseURL}/**`, async (route) => {
+			const url = route.request().url().replace(baseURL!, 'http://localhost:4174');
+			await route.fulfill({ response: await route.fetch({ url }) });
+		});
+		await page.goto('/');
+		await expect(page.getByRole('alert')).toContainText('needs an address that starts with https');
+		await expect(page.getByRole('link')).toHaveAttribute('href', 'https://charity.test/');
+		await expect(page.locator('input, button')).toHaveCount(0);
+		expect(await page.evaluate(() => isSecureContext)).toBe(false);
+	});
 });

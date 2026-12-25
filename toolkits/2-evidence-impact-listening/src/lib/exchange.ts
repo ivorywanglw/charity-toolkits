@@ -1,26 +1,27 @@
-import { codePoints } from './csv';
 import {
 	breakdownRows,
 	format,
 	isPair,
 	numberCells,
-	rowCells,
 	totalOf,
-	type BreakdownFigure,
-	type Figure,
-	type Measure,
-	type TotalFigure
+	valueOf,
+	type Measure
 } from './figures';
-import type { Approval, Project } from './project';
-import { basisText, valueText, type Report } from './report';
+import type { Project } from './project';
+import { basisText, compared, valueText, type Report } from './report';
 import type { Withheld } from './suppression';
 import { cellAt, cellName, read, type CellRef, type Source } from './table';
+import { TEMPLATES } from './templates';
 import { countsPeople, rowKey } from './withholding';
 
 /**
  * Writes the shared pilos.exchange/0.1 file (see packages/exchange-format). It describes only what
- * the checked reports already show. A cell that a report does not print is never quoted: the parts
- * of a published total can include a count that is withheld.
+ * a checked report already shows.
+ *
+ * A record is never edited after it was exported. If a figure still says the same, its record is
+ * repeated. If not, a new record names the one it replaces. A figure that is taken out and one that is
+ * now withheld are both withdrawn in the same words, because a reader who could tell them apart would
+ * know that a number became small.
  */
 
 const UNITS: Record<Measure, string> = {
@@ -33,178 +34,261 @@ const UNITS: Record<Measure, string> = {
 	other: 'count'
 };
 
+/** What the data files have said so far. It is part of the saved work. */
+export interface Exported {
+	/** The id of the source that stands for the reports themselves, the same in every file. */
+	listId: string | null;
+	/** The last record of each fact, by report, by figure or by a row of a figure. */
+	records: Record<string, ExportedRecord>;
+}
+
+export interface ExportedRecord {
+	id: string;
+	supersedes: string | null;
+	/** Null once it is withdrawn. */
+	confirmed: { by: string; at: string } | null;
+	/** Ids of the templates whose files gave it. */
+	reports: string[];
+	/** What it said, to notice a change. Null when that no longer holds. */
+	said: string | null;
+}
+
 interface Evidence {
 	source_id: string;
 	locator: string | null;
 	quote: string;
 }
 
+interface Fact {
+	content: object;
+	evidence: Evidence[];
+}
+
+const LIST = 'Reports made with the impact report helper';
+
+const reportSlot = (templateId: string) => `report:${templateId}`;
+/** Rows keep their order in a figure when its file is replaced, and a position holds no words. */
+const rowSlot = (figureId: string, row: number) => `${figureId}/${row}`;
+
+/**
+ * What the work says now, apart from anything withheld. A fact reads the same in every report that
+ * shows it, so its evidence names no report.
+ */
+function factsIn(
+	project: Project,
+	withheld: ReadonlyMap<string, Withheld>,
+	listId: string
+): Map<string, Fact> {
+	const facts = new Map<string, Fact>();
+	const name = project.name.trim();
+
+	for (const template of [...TEMPLATES, ...project.custom]) {
+		const approval = project.approvals[template.id];
+		if (!approval) continue;
+		const title = [template.name, name, project.period.trim()].filter(Boolean).join(', ');
+		facts.set(reportSlot(template.id), {
+			content: {
+				kind: 'chain_event',
+				event: 'reports_progress',
+				event_date: approval.at.slice(0, 10),
+				commitment_id: null,
+				summary: title
+			},
+			evidence: [{ source_id: listId, locator: 'Title of the report', quote: title }]
+		});
+	}
+
+	const names = new Map<string, number>();
+	/** A label in another script has no letters left, so several could end up with one name. */
+	const attributeFor = (label: string) => {
+		const words = slug(label, '_');
+		const base = /^[a-z]/.test(words) ? words : `figure_${words || 'unnamed'}`;
+		const uses = (names.get(base) ?? 0) + 1;
+		names.set(base, uses);
+		return `metric.${uses === 1 ? base : `${base}_${uses}`}`;
+	};
+
+	for (const figure of project.figures) {
+		const state = (
+			slot: string,
+			attribute: string,
+			value: number | string,
+			unit: string,
+			evidence: Evidence[]
+		) =>
+			facts.set(slot, {
+				content: {
+					kind: 'statement',
+					subject: name ? `project:${slug(name, '-')}` : 'organisation',
+					attribute,
+					value,
+					unit,
+					as_of: null
+				},
+				evidence
+			});
+		const inReport = (quote: string): Evidence[] => [
+			{ source_id: listId, locator: `“${figure.label}”: ${basisText(project, figure)}`, quote }
+		];
+
+		if (isPair(figure)) {
+			const attribute = attributeFor(figure.label);
+			if (withheld.has(figure.id)) continue;
+			const { value, unit, measure, text } = compared(project, figure);
+			state(figure.id, attribute, value, unitOf(measure, unit), inReport(text));
+			continue;
+		}
+		const source = project.sources.find(({ id }) => id === figure.sourceId)!;
+		/** People who were added up are not quoted one by one, because a part may be withheld. */
+		const quote = (cells: CellRef[], sum: string) =>
+			countsPeople(figure) && cells.length > 1
+				? inReport(sum)
+				: numberCells({ cells }, source).map((cell) => evidenceFrom(source, cell));
+
+		if (figure.kind === 'breakdown') {
+			breakdownRows(figure, source).forEach(({ label, cells, reading }, i) => {
+				const attribute = attributeFor(`${figure.label} ${label}`);
+				if (reading.kind !== 'number' || withheld.has(rowKey(figure, cells))) return;
+				const unit = unitOf(figure.measure, reading.unit);
+				const evidence = quote(cells, format(reading, figure.measure));
+				state(rowSlot(figure.id, i), attribute, reading.value, unit, evidence);
+			});
+			continue;
+		}
+		const attribute = attributeFor(figure.label);
+		if (withheld.has(figure.id)) continue;
+		const text = valueText(project, figure, withheld);
+		if (figure.kind === 'value') {
+			// The file holds the hours and not the rate, so only the report can be quoted.
+			state(figure.id, attribute, valueOf(figure, source), 'GBP', inReport(text));
+		} else {
+			const { value, unit } = totalOf(figure, source);
+			state(figure.id, attribute, value, unitOf(figure.measure, unit), quote(figure.cells, text));
+		}
+	}
+	return facts;
+}
+
+/** The same words for every withdrawn record, and none that a person typed. */
+const WITHDRAWN: Fact = {
+	content: {
+		kind: 'statement',
+		subject: 'organisation',
+		attribute: 'metric.withdrawn',
+		value: null,
+		unit: null,
+		as_of: null
+	},
+	evidence: []
+};
+
+const wordsOf = ({ content, evidence }: Fact) => JSON.stringify([content, evidence]);
+
+/** Returns the file for a checked report, and what to keep so that the next file can follow it. */
 export function buildExchange(
 	project: Project,
-	checked: { report: Report; approval: Approval }[],
+	report: Report,
 	withheld: ReadonlyMap<string, Withheld>,
 	version: string
 ) {
-	const figures = new Map(project.figures.map((figure) => [figure.id, figure]));
-	const sourceOf = (id: string) => project.sources.find((source) => source.id === id)!;
-	const printed = printedCells(
-		checked.map(({ report }) => report),
-		figures,
-		withheld
-	);
-	const quoted = new Set<string>();
-	const isSafe = (source: Source) =>
-		withheld.size === 0 && !hasSmallNumber(source, project.minimum);
-	const quote = (source: Source, cell: CellRef) => evidenceFrom(source, cell, isSafe(source));
-	const done = new Set<string>();
-	const sources: object[] = [];
+	const { templateId } = report;
+	const listId = project.exported.listId ?? crypto.randomUUID();
+	const facts = factsIn(project, withheld, listId);
+	const log = { ...project.exported.records };
 	const records: object[] = [];
+	const cited = new Set<string>();
 
-	for (const { report, approval } of checked) {
-		const document = crypto.randomUUID();
-		const title = [report.title, report.project, report.period].filter(Boolean).join(', ');
-		sources.push({ id: document, kind: 'document', title, url: null, sha256: null });
-		const names = new Map<string, number>();
-		/** A label in another script has no letters left, so several could end up with one name. */
-		const uniqueName = (label: string) => {
-			const words = slug(label, '_');
-			const name = /^[a-z]/.test(words) ? words : `figure_${words || 'unnamed'}`;
-			const uses = (names.get(name) ?? 0) + 1;
-			names.set(name, uses);
-			return uses === 1 ? name : `${name}_${uses}`;
-		};
-		const base = () => ({
-			id: crypto.randomUUID(),
-			state: 'confirmed',
-			confirmed_by: approval.role,
-			confirmed_at: approval.at,
-			visibility: 'owner',
-			supersedes: null
-		});
+	const write = (slot: string, record: ExportedRecord, { content, evidence }: Fact) => {
+		log[slot] = record;
+		evidence.forEach(({ source_id }) => cited.add(source_id));
 		records.push({
-			...base(),
-			kind: 'chain_event',
-			event: 'reports_progress',
-			event_date: approval.at.slice(0, 10),
-			commitment_id: null,
-			summary: title,
-			evidence: [{ source_id: document, locator: 'title', quote: title }]
+			id: record.id,
+			state: record.confirmed ? 'confirmed' : 'withdrawn',
+			confirmed_by: record.confirmed?.by ?? null,
+			confirmed_at: record.confirmed?.at ?? null,
+			visibility: 'owner',
+			supersedes: record.supersedes,
+			...content,
+			evidence
 		});
+	};
+	const replaced = (old: ExportedRecord | undefined) => ({
+		id: crypto.randomUUID(),
+		supersedes: old?.id ?? null
+	});
 
-		const statement = (label: string, value: number | string, unit: string, evidence: Evidence[]) =>
-			records.push({
-				...base(),
-				kind: 'statement',
-				subject: report.project ? `project:${slug(report.project, '-')}` : 'organisation',
-				attribute: `metric.${uniqueName(label)}`,
-				value,
-				unit,
-				as_of: null,
-				evidence
-			});
-
-		for (const note of report.notes) {
-			const figure = figures.get(note.figureId)!;
-			if (done.has(figure.id)) continue;
-			done.add(figure.id);
-			const inReport = (text: string): Evidence => ({
-				source_id: document,
-				locator: `Figure ${note.number}. ${basisText(project, figure)}`,
-				quote: text
-			});
-			/** Quotes the cells that were added, or only the report if one of them is not printed. */
-			const quoteAll = (
-				from: TotalFigure | BreakdownFigure,
-				source: Source,
-				all: CellRef[],
-				text: string
-			) => {
-				const cells = numberCells({ ...from, cells: all }, source);
-				if (countsPeople(from) && !cells.every((cell) => printed.has(key(source, cell)))) {
-					return [inReport(text)];
-				}
-				quoted.add(source.id);
-				return cells.map((cell) => quote(source, cell));
-			};
-
-			if (figure.kind === 'breakdown') {
-				const source = sourceOf(figure.sourceId);
-				for (const { label, cells, reading } of breakdownRows(figure, source)) {
-					if (reading.kind !== 'number' || withheld.has(rowKey(figure, cells))) continue;
-					statement(
-						`${figure.label} ${label}`,
-						reading.value,
-						unitOf(figure.measure, reading.unit),
-						quoteAll(figure, source, cells, format(reading, figure.measure))
-					);
-				}
-				continue;
-			}
-			if (withheld.has(figure.id)) continue;
-			if (isPair(figure)) {
-				const fromReport = inReport(valueText(project, figure, withheld));
-				const part = figures.get(figure.partId) as TotalFigure;
-				const unit = figure.kind === 'share' ? 'percent' : UNITS[part.measure];
-				statement(figure.label, fromReport.quote, unit, [fromReport]);
-				continue;
-			}
-			const source = sourceOf(figure.sourceId);
-			const amount = totalOf(figure, source);
-			statement(
-				figure.label,
-				amount.value,
-				unitOf(figure.measure, amount.unit),
-				quoteAll(figure, source, figure.cells, valueText(project, figure, withheld))
-			);
-		}
+	// A file speaks for every figure that its report shows, and for what the report gave before.
+	const shown = new Set(report.notes.map((note) => note.figureId));
+	const isHere = (slot: string) =>
+		slot === reportSlot(templateId) || shown.has(slot.split('/')[0]!);
+	const withThis = (old?: ExportedRecord) => [...new Set([...(old?.reports ?? []), templateId])];
+	const { role: by, at } = project.approvals[templateId]!;
+	for (const [slot, fact] of facts) {
+		if (!isHere(slot)) continue;
+		const old = log[slot];
+		const said = wordsOf(fact);
+		const record =
+			old?.confirmed && old.said === said ? old : { ...replaced(old), confirmed: { by, at }, said };
+		write(slot, { ...record, reports: withThis(old) }, fact);
 	}
 
+	for (const [slot, old] of Object.entries(project.exported.records)) {
+		const isGiven = facts.has(slot);
+		if (isHere(slot) ? isGiven : !old.reports.includes(templateId)) continue;
+		const others = old.reports.filter((id) => id !== templateId);
+		// Taken out of this report only. Another one gave it too, and speaks for it.
+		if (old.confirmed && isGiven && others.length > 0) {
+			log[slot] = { ...old, reports: others };
+			continue;
+		}
+		// Later files repeat a withdrawal, for a reader who missed the first one.
+		const record = old.confirmed ? { ...replaced(old), confirmed: null, said: null } : old;
+		write(slot, { ...record, reports: withThis(old) }, WITHDRAWN);
+	}
+
+	const isSafe =
+		withheld.size === 0 && Object.values(log).every((record) => record.confirmed !== null);
 	return {
-		format: 'pilos.exchange/0.1',
-		exported_at: new Date().toISOString(),
-		tool: { name: 'evidence-and-impact', version },
-		owner: { name: project.organisation.trim(), org_id: null, post: null },
-		sources: [
-			...project.sources
-				.filter((source) => quoted.has(source.id))
-				.map((source) => ({
-					id: source.id,
-					kind: 'spreadsheet',
-					title: source.name,
-					url: null,
-					sha256: isSafe(source) ? source.sha256 : null
-				})),
-			...sources
-		],
-		records
+		file: {
+			format: 'pilos.exchange/0.1',
+			exported_at: new Date().toISOString(),
+			tool: { name: 'evidence-and-impact', version },
+			owner: { name: project.organisation.trim(), org_id: null, post: null },
+			sources: [
+				...project.sources
+					.filter((source) => cited.has(source.id))
+					.map((source) => ({
+						id: source.id,
+						kind: 'spreadsheet',
+						title: source.name,
+						url: null,
+						sha256: isSafe && !hasSmallNumber(source, project.minimum) ? source.sha256 : null
+					})),
+				{ id: listId, kind: 'document', title: LIST, url: null, sha256: null }
+			],
+			records
+		},
+		exported: { listId, records: log } satisfies Exported
 	};
 }
 
-const key = (source: Source, cell: CellRef) => `${source.id}:${cellName(cell)}`;
-
-/** Cells whose own value appears in a checked report. */
-function printedCells(
-	reports: Report[],
-	figures: Map<string, Figure>,
-	withheld: ReadonlyMap<string, Withheld>
-): Set<string> {
-	const printed = new Set<string>();
-	for (const { figureId } of reports.flatMap((report) => report.notes)) {
-		const figure = figures.get(figureId)!;
-		if (isPair(figure)) continue;
-		const rows = figure.kind === 'breakdown' ? rowCells(figure) : [figure.cells];
-		for (const cells of rows) {
-			const itemKey = figure.kind === 'breakdown' ? rowKey(figure, cells) : figure.id;
-			if (cells.length !== 1 || withheld.has(itemKey)) continue;
-			printed.add(`${figure.sourceId}:${cellName(cells[0]!)}`);
-		}
-	}
-	return printed;
+/** For saved work, which must not keep what a data file said about a number that is now withheld. */
+export function forgetChanged(project: Project, withheld: ReadonlyMap<string, Withheld>): Exported {
+	const { listId, records } = project.exported;
+	if (listId === null) return project.exported;
+	const facts = factsIn(project, withheld, listId);
+	const kept = Object.entries(records).map(([slot, record]) => {
+		const fact = facts.get(slot);
+		const isSame = fact !== undefined && wordsOf(fact) === record.said;
+		return [slot, isSame ? record : { ...record, said: null }];
+	});
+	return { listId, records: Object.fromEntries(kept) };
 }
 
 /**
- * A fingerprint lets someone who knows the other cells test guesses at a small one. The positions of
- * the cells either side show how many digits it has. Both are left out if the file has a small number.
+ * A fingerprint lets someone who knows the other cells test guesses at a small one, so it is left out
+ * when the file has a small number. It is also left out once anything is withdrawn. Otherwise it
+ * would go only when a number became small, and stay when a figure was taken out.
  */
 function hasSmallNumber(source: Source, minimum: number): boolean {
 	return source.rows.flat().some((cell) => {
@@ -216,16 +300,10 @@ function hasSmallNumber(source: Source, minimum: number): boolean {
 	});
 }
 
-/** Positions count characters in the decoded file, from 0, with the end not included. */
-function evidenceFrom(source: Source, ref: CellRef, withPosition: boolean): Evidence {
+/** No character position, which would show how many digits the cells before it have. */
+function evidenceFrom(source: Source, ref: CellRef): Evidence {
 	const { start, end } = cellAt(source, ref)!;
-	const from = codePoints(source.text, start);
-	const to = codePoints(source.text, end);
-	return {
-		source_id: source.id,
-		locator: withPosition ? `${cellName(ref)} (characters ${from} to ${to})` : cellName(ref),
-		quote: source.text.slice(start, end)
-	};
+	return { source_id: source.id, locator: cellName(ref), quote: source.text.slice(start, end) };
 }
 
 function unitOf(measure: Measure, unit: string | null): string {

@@ -61,6 +61,17 @@ AWARDS = [
     award('PAIR-1', about='Roof', amount='90'), award('PAIR-2', about='Van', amount='90'),
     # A linked charity counts as its main charity, and an old council code moves to today's.
     award('LINKED', recipient='GB-CHC-200001-3', council_registered='E07000031'),
+    # Five awards, but one is money to be granted on again, so four are too few to call any size usual.
+    *(award(f'FOUR-{i}', funder='GB-CHC-300004', funder_given='GB-CHC-300004', funder_name='Four Gifts',
+            amount=str(1000 * i), about=f'Gift {i}', grant_type='For regrant' if i == 5 else '') for i in range(1, 6)),
+    # Five awards count, and the sixth, for regranting, would change what is usual.
+    *(award(f'SIX-{i}', funder='GB-CHC-300005', funder_given='GB-CHC-300005', funder_name='Broke Trust',
+            amount=str(1000 * i), about=f'Gift {i}', grant_type='For regrant' if i == 6 else '') for i in range(1, 7)),
+    # The first and the last day outside five years.
+    award('EDGE-IN', funder='GB-CHC-300005', funder_given='GB-CHC-300005', funder_name='Broke Trust', amount='3000',
+          award_date='2021-12-26'),
+    award('EDGE-OUT', funder='GB-CHC-300005', funder_given='GB-CHC-300005', funder_name='Broke Trust', amount='3000',
+          award_date='2021-12-25'),
     # A funder with only a private number, paying a group with only a private number.
     award('LOCAL', funder='360G-LocalFund', funder_given='360G-LocalFund', funder_name='Local Fund',
           recipient='360G-LocalFund-org-9', recipient_given='360G-LocalFund-org-9'),
@@ -73,6 +84,8 @@ CHARITIES = [
      'We help York. We do not accept unsolicited applications.'],
     ['300002', '0', 'QUIET GIVERS', 'Registered', '', '900000', 'HTTPS://quiet.example', 'False', 'False',
      'Distributes unsolicited gifts abroad.'],
+    ['300004', '0', 'FOUR GIFTS', 'Removed', '2026-02-01', '', '', 'False', 'True', ''],
+    ['300005', '0', 'BROKE TRUST', 'Registered', '', '900000', '', 'True', 'False', ''],
     ['300003', '0', 'OVERSEAS GIVERS', 'Registered', '', '900000', '', 'False', 'False', ''],
     ['200001', '0', 'YORK YOUTH', 'Registered', '', '600000', '', 'False', 'False', ''],
     ['200001', '3', 'YORK YOUTH FUND', 'Registered', '', '', '', 'False', 'False', ''],
@@ -169,6 +182,25 @@ class Sample(unittest.TestCase):
         self.assertEqual(self.trust['accounts_check'],
                          {'year_to': '2025-12-31', 'accounts_gbp': 4000, 'published_gbp': 2000, 'share': 0.5,
                           'coverage': 'partial'})
+
+    def test_the_usual_award_is_the_middle_half_of_five_or_more(self):
+        self.assertEqual(self.funders['GB-CHC-300005']['typical_award'], {'low': 2250, 'middle': 3000, 'high': 3750})
+        four = self.funders['GB-CHC-300004']
+        self.assertEqual((four['charity_awards_5y'], four['awards_for_regranting'], four['typical_award']), (5, 1, None))
+
+    def test_five_years_start_the_day_after(self):
+        self.assertEqual(self.funders['GB-CHC-300005']['awards_5y'], 7)
+        for end, start in (('2026-12-25', '2021-12-26'), ('2026-12-31', '2022-01-01'), ('2028-02-28', '2023-03-01'),
+                           ('2028-02-29', '2023-03-01')):
+            self.assertEqual(b.day_after(b.dt.date.fromisoformat(end), 5).isoformat(), start)
+
+    def test_trouble_on_the_register_is_kept(self):
+        def trouble(funder):
+            r = self.funders[funder]['register']
+            return r['status'], r['removed_on'], r['insolvent'], r['in_administration']
+        self.assertEqual(trouble('GB-CHC-300001'), ('registered', None, False, False))
+        self.assertEqual(trouble('GB-CHC-300004'), ('removed', '2026-02-01', False, True))
+        self.assertEqual(trouble('GB-CHC-300005'), ('registered', None, True, False))
 
     def test_other_grant_makers_work_in_the_uk(self):
         others = json.loads((self.out / 'other-grant-makers.json').read_text())

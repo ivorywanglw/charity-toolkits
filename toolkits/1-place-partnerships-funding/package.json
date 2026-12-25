@@ -12,8 +12,9 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"format": "prettier --write .",
 		"test:funding": "node --experimental-strip-types --test tests/*.test.ts",
-		"test:funding-data": "python3 -m unittest discover -s tests -p 'test_*.py'",
+		"test:funding-data": "python3 -m unittest discover -s tests -p 'test_*.py' && python3 -m unittest discover -s scripts/data",
 		"funding:check": "python3 scripts/check_funding_sources.py",
+		"register:load": "python3 scripts/data/load_register.py",
 		"funding:refresh": "python3 scripts/refresh_funder_data.py",
 		"test:unit": "vitest run --dir src/lib",
 		"test:e2e": "playwright test"

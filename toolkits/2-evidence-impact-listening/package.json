@@ -33,15 +33,16 @@
 		"prettier-plugin-svelte": "^4.2.0",
 		"svelte": "^5.63.0",
 		"svelte-check": "^4.8.2",
+		"toolkit-style": "link:../../packages/toolkit-style",
 		"typescript": "^6.0.3",
 		"vite": "^8.4.6",
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
 		"@expo-google-fonts/source-sans-3": "^0.4.2",
-		"@fontsource/source-sans-3": "^5.3.2",
 		"@myriaddreamin/typst-ts-web-compiler": "^0.7.0",
 		"@myriaddreamin/typst.ts": "^0.7.0",
-		"docx": "^9.21.0"
+		"docx": "^9.21.0",
+		"record-helpers": "link:../../packages/record-helpers"
 	}
 }

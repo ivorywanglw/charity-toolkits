@@ -1,5 +1,6 @@
 /** Reads a charity's own software spreadsheet. The file is read in the browser and not sent anywhere. */
 import Papa from 'papaparse';
+import { newId } from 'record-helpers';
 import { parseUkDate } from './dates';
 import { listOf } from './format';
 import { findOddities } from './software';
@@ -303,7 +304,7 @@ export function readSoftwareCsv(content: string, existing: string[] = []): CsvRe
 		}
 
 		const tool: Tool = {
-			id: crypto.randomUUID(),
+			id: newId(),
 			name,
 			job: read('job', findJob, 'we do not have a job called'),
 			annualCost: yearlyCost(),

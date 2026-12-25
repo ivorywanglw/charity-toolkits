@@ -1,68 +1,86 @@
 <script lang="ts">
 	/** Charities from the register search, with why each might be worth a look. */
-	import { money, plural } from '#lib/format.js';
-	import { sortPeers, type PeerSort } from '#lib/matching/peer-score.js';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { day, money, plural } from '#lib/format.js';
+	import type { PeerSort } from '#lib/matching/peer-score.js';
 	import type { PeerSearch } from '#lib/server/charity.js';
+	import { SORT_KEY } from '#lib/workspace/address.js';
 	import { MAX_SHORTLIST } from '#lib/workspace/shortlist.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
 	let { result, sort }: { result: PeerSearch; sort: PeerSort } = $props();
 	const near = $derived(result.peers.some((p) => p.distanceMiles !== null));
-	let chosen = $state<PeerSort | null>(null);
-	const order = $derived.by(() => {
-		const wanted = chosen ?? sort;
-		return wanted === 'distance' && !near ? 'match' : wanted;
-	});
-	const peers = $derived(sortPeers(result.peers, order));
+	const order = $derived(sort === 'distance' && !near ? 'match' : sort);
+	const peers = $derived(result.peers);
 	const top = $derived(peers.slice(0, 3).filter((p) => !workspace.isShortlisted(p.id)));
 	const noIncome = $derived(peers.filter((p) => p.income === null).length);
 	const full = $derived(workspace.shortlist.length >= MAX_SHORTLIST);
+
+	/** The register sorts, because it holds every match and this page holds only the first few. */
+	function sortBy(wanted: string) {
+		const query = new URLSearchParams(page.url.search);
+		query.set(SORT_KEY, wanted);
+		return goto(`${page.url.pathname}?${query}`, { replace: true, reset: false });
+	}
 </script>
 
 <div class="bar">
-	<p>
-		Showing <strong>{peers.length}</strong> of {plural(result.totalCount, 'charity', 'charities')} on the register.
-		{#if noIncome}{noIncome} {noIncome === 1 ? 'has' : 'have'} no published income, so size is left out of their match.{/if}
-	</p>
+	{#if workspace.searching}
+		<p class="muted" role="status">Searching the charity register…</p>
+	{:else}
+		<p>
+			Showing <strong>{peers.length}</strong> of {plural(result.totalCount, 'charity', 'charities')}
+			{result.source ? `on ${result.source.name}, as it stood on ${day(result.source.asOf)}` : ''}.
+			{#if noIncome}{noIncome} {noIncome === 1 ? 'has' : 'have'} no published income, so size is left out of their match.{/if}
+			{#if result.orderedAmong}This order covers only the {result.orderedAmong} closest matches.{/if}
+		</p>
+	{/if}
 	<label class="field">
 		Sort by
-		<select value={order} onchange={(e) => (chosen = e.currentTarget.value as PeerSort)}>
+		<select value={order} onchange={(e) => sortBy(e.currentTarget.value)}>
 			<option value="match">Closest match</option>
 			<option value="distance" disabled={!near}>Nearest{near ? '' : ' (add a postcode)'}</option>
 			<option value="income">Largest income</option>
 		</select>
 	</label>
-	{#if top.length}
+	{#if top.length && !workspace.searching}
 		<button type="button" class="secondary" disabled={full} onclick={() => workspace.addToShortlist(top)}>
 			Add the top 3 to compare
 		</button>
 	{/if}
 </div>
-<ul>
-	{#each peers as peer (peer.id)}
-		{@const added = workspace.isShortlisted(peer.id)}
-		<li class="card">
-			<h3><a href={peer.href} target="_blank" rel="noreferrer">{peer.name}</a></h3>
-			<p class="muted">
-				{[
-					peer.area,
-					peer.distanceMiles === null ? null : `${peer.distanceMiles} miles away`,
-					peer.income === null ? 'income not published' : `${money(peer.income)} a year`
-				].filter(Boolean).join(' · ')}
-			</p>
-			<p class="purpose">{peer.purpose || 'The register does not say what this charity does.'}</p>
-			<p class="muted">
-				{#if peer.sharedTags.length}Themes in common: {peer.sharedTags.join(', ')}.
-				{:else if peer.sharedWords.length}Words in common: {peer.sharedWords.slice(0, 6).join(', ')}.
-				{:else}Nothing in common that we recognise.{/if}
-				{peer.score.total === null ? 'Too little is known to score.' : `Match ${peer.score.total} out of 100.`}
-			</p>
-			<button type="button" class="secondary" disabled={!added && full} onclick={() => workspace.toggleShortlist(peer)}>
-				{added ? 'Remove from comparison' : 'Compare'}<span class="sr-only">: {peer.name}</span>
-			</button>
-		</li>
-	{/each}
-</ul>
+{#if !workspace.searching}
+	<ul>
+		{#each peers as peer (peer.id)}
+			{@const added = workspace.isShortlisted(peer.id)}
+			<li class="card">
+				<h3><a href={peer.href} target="_blank" rel="noreferrer">{peer.name}</a></h3>
+				<p class="muted">
+					{[
+						`Charity ${peer.number}`,
+						peer.area,
+						peer.distanceMiles === null ? null : `${peer.distanceMiles} miles away`,
+						peer.income === null
+							? 'income not published'
+							: `${money(peer.income)}${peer.accountsTo ? ` in the year to ${day(peer.accountsTo)}` : ' a year'}`
+					].filter(Boolean).join(' · ')}
+				</p>
+				{#if peer.warning}<p><strong>The register says that this charity is {peer.warning}.</strong></p>{/if}
+				<p class="purpose">{peer.purpose || 'The register does not say what this charity does.'}</p>
+				<p class="muted">
+					{#if peer.sharedTags.length}Themes in common: {peer.sharedTags.join(', ')}.
+					{:else if peer.sharedWords.length}Words in common: {peer.sharedWords.slice(0, 6).join(', ')}.
+					{:else}Nothing in common that we recognise.{/if}
+					{peer.score.total === null ? 'Too little is known to score.' : `Match ${peer.score.total} out of 100.`}
+				</p>
+				<button type="button" class="secondary" disabled={!added && full} onclick={() => workspace.toggleShortlist(peer)}>
+					{added ? 'Remove from comparison' : 'Compare'}<span class="sr-only">: {peer.name}</span>
+				</button>
+			</li>
+		{/each}
+	</ul>
+{/if}
 
 <style>
 	.bar {

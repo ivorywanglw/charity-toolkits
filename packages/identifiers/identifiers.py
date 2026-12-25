@@ -9,7 +9,8 @@ import re
 from pathlib import Path
 
 _CHANGES = {c['old']: c for c in json.loads((Path(__file__).parent / 'area-changes.json').read_text())['changes']}
-_CHARITY_EW = re.compile(r'0*([2-9][0-9]{5}|1[0-9]{6})(?:-([0-9]{1,3}))?')
+# Six or seven digits, and one exception: the Queen Elizabeth Trust was given the number 19262026.
+_CHARITY_EW = re.compile(r'0*([2-9][0-9]{5}|1[0-9]{6}|19262026)(?:-([0-9]{1,3}))?')
 _SCOTTISH = re.compile(r'SC[0-9]{6}')
 # Zero-width characters that spreadsheets and web pages leave inside numbers.
 _INVISIBLE = re.compile('[\u200b-\u200f\u2060\ufeff]')

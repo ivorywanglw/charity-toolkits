@@ -4,15 +4,14 @@
  * pairs come back empty instead of guessed.
  */
 import { commonFunders, communityNeed, sharedBoroughs, sharedTrusteeCount } from '#lib/place/collaborate/inputs.js';
+import { provenance as charitiesProvenance } from '#lib/place/real/charities.js';
 import type { Org } from '../collaborate/match.ts';
-import type { BoardOverlap } from '../trustees.ts';
+import { day, plural } from '../format.ts';
 
 type Charity = { id: string; name: string; number: string };
 
 export type PairEvidence = {
 	need: Org['need'];
-	/** Counts from the register's own trustee IDs or a name match. Null when not in the extract. */
-	trustees: string | null;
 	boroughs: string | null;
 	funders: string | null;
 };
@@ -27,36 +26,66 @@ const settled = async <T>(work: Promise<T>): Promise<T | null> => {
 
 export async function pairEvidence(you: Charity, peer: Charity): Promise<PairEvidence> {
 	const london = you.id.startsWith('ew/') && peer.id.startsWith('ew/');
-	const [need, trustees, boroughs, funders] = await Promise.all([
+	const [need, boroughs, funders] = await Promise.all([
 		london ? settled(communityNeed(you, peer)) : null,
-		london ? settled(sharedTrusteeCount(you, peer)) : null,
 		london ? settled(sharedBoroughs(you, peer)) : null,
 		settled(commonFunders(you, peer))
 	]);
 	return {
 		// The first line of evidence explains the method, which the page says once.
 		need: need && { ...need, evidence: need.evidence.slice(1) },
-		trustees: trustees?.length ? trustees.map((t) => t.evidence).join(' ') : null,
 		boroughs: boroughs?.evidence ?? null,
 		funders: funders?.funders.length ? funders.evidence : null
 	};
 }
 
-export type Governance = { overlaps: BoardOverlap[]; unread: string[] };
+/** Trustees two charities had in common on the date of our copy: by the register's own trustee ID, or by name. */
+export type TrusteeLink = { a: string; b: string; count: number; sameName: number };
 
-/** What the trustee comparison found for one charity, in a sentence. Null when it was not checked. */
-export function trusteeNote(id: string, found: Governance | null, names: Map<string, string>): string | null {
-	if (!found || found.unread.includes(id)) return null;
-	const links = found.overlaps
-		.filter((o) => o.count > 0 && (o.a === id || o.b === id))
-		.map((o) => `${o.count} with ${names.get(o.a === id ? o.b : o.a) ?? 'another charity'}`);
-	return links.join('; ') || 'None found';
+export type TrusteeCheck = {
+	/** The date of the register that the counts were made from. */
+	asOf: string;
+	/** Charities that our counts cover. The rest were not compared, which is not the same as none. */
+	compared: string[];
+	links: TrusteeLink[];
+};
+
+/** Reads counts made in advance from the Charity Commission's data. Nothing here ever holds a name. */
+export async function compareTrustees(charities: Charity[]): Promise<TrusteeCheck> {
+	const covered = charities.filter((c) => c.id.startsWith('ew/'));
+	const pairs = covered.flatMap((a, i) => covered.slice(i + 1).map((b) => [a, b] as const));
+	const [provenance, ...facts] = await Promise.all([
+		charitiesProvenance(),
+		...pairs.map(([a, b]) => sharedTrusteeCount(a, b))
+	]);
+	const compared = new Set<string>();
+	const links: TrusteeLink[] = [];
+	for (const [i, [a, b]] of pairs.entries()) {
+		const found = facts[i];
+		if (!found) continue;
+		compared.add(a.id).add(b.id);
+		const count = found.find((f) => f.method === 'trustee_id')?.count ?? 0;
+		const sameName = found.find((f) => f.method === 'name_match')?.count ?? 0;
+		if (count + sameName) links.push({ a: a.id, b: b.id, count, sameName });
+	}
+	const asOf = provenance.find((p) => p.source_id.startsWith('ccew-shared-trustees'))!.as_of;
+	return { asOf, compared: [...compared], links };
 }
 
-/** Counts of trustees that charities may share, compared on the server so names never arrive here. */
-export async function sharedGovernance(ids: string[], signal: AbortSignal): Promise<Governance> {
-	const query = new URLSearchParams(ids.map((id) => ['id', id]));
-	const reply = await fetch(`/api/governance?${query}`, { signal });
-	if (!reply.ok) throw new Error('The registers could not be compared.');
-	return (await reply.json()) as Governance;
+export function describeLink({ count, sameName }: Pick<TrusteeLink, 'count' | 'sameName'>): string {
+	const names = `${plural(sameName, count ? 'more person' : 'person', count ? 'more people' : 'people')} with the same name, who may not be the same person`;
+	return [count ? plural(count, 'trustee') : '', sameName ? names : ''].filter(Boolean).join(', and ');
 }
+
+/** The comparison for one charity, in a sentence for the spreadsheet. */
+export function trusteeNote(id: string, check: TrusteeCheck | null, names: Map<string, string>): string {
+	if (!check?.compared.includes(id)) return 'Not compared';
+	const links = check.links
+		.filter((l) => l.a === id || l.b === id)
+		.map((l) => `${describeLink(l)}, with ${names.get(l.a === id ? l.b : l.a) ?? 'another charity'}`);
+	return `${links.join('; ') || 'None found'} (${day(check.asOf)})`;
+}
+
+/** Where the regulator lists a charity's trustees. */
+export const trusteePage = (charity: { id: string; href: string }) =>
+	charity.id.startsWith('ew/') ? `${charity.href}/trustees` : charity.href;

@@ -1,8 +1,9 @@
 import { readTables } from '../data/check';
-import { isPair, type Figure } from './figures';
+import { hoursWithoutRate, isPair, problemWith, totalOf, type Figure } from './figures';
 import type { Project } from './project';
 import type { CellRef, Source } from './table';
 import { matchByName, rowNames } from './versions';
+import { problemWithHours } from './volunteering';
 
 /**
  * Replaces and removes files. A report that was already sent still says what the old file said, so
@@ -11,7 +12,7 @@ import { matchByName, rowNames } from './versions';
 
 export interface Replacement {
 	project: Project;
-	/** Figures with a cell that the new file does not have, or has more than once. */
+	/** Figures that the new file cannot give, because a cell or its number is missing or has changed kind. */
 	lost: Figure[];
 	/** Rows that are only in the new file, so no figure uses them yet. */
 	added: string[];
@@ -20,7 +21,9 @@ export interface Replacement {
 export function replaceFile(project: Project, oldId: string, next: Source): Replacement {
 	const old = project.sources.find((source) => source.id === oldId)!;
 	const moveCell = matchByName(old, next).cell;
+	const sources = project.sources.map((source) => (source.id === oldId ? next : source));
 	const figures = keepWhole(
+		sources,
 		project.figures.flatMap((figure): Figure[] => {
 			if (isPair(figure) || figure.sourceId !== old.id) return [figure];
 			const moveCells = (cells: CellRef[]) => cells.flatMap((cell) => moveCell(cell) ?? []);
@@ -30,7 +33,13 @@ export function replaceFile(project: Project, oldId: string, next: Source): Repl
 			if (moved.kind === 'breakdown' && moved.groups) {
 				moved.groups = moved.groups.map((group) => ({ ...group, cells: moveCells(group.cells) }));
 			}
-			return [moved];
+			if (moved.kind === 'value') {
+				moved.rates = moved.rates.map((rate) => ({ ...rate, cells: moveCells(rate.cells) }));
+				// Hours that were missing before have no rate, and only a person can say which one.
+				const isPriced = hoursWithoutRate(moved, next).length === 0;
+				return isPriced && !problemWithHours(moved, next) ? [moved] : [];
+			}
+			return problemWith(moved, next) ? [] : [moved];
 		})
 	);
 	const kept = new Set(figures.map((figure) => figure.id));
@@ -39,7 +48,7 @@ export function replaceFile(project: Project, oldId: string, next: Source): Repl
 	return {
 		project: dropUnused({
 			...project,
-			sources: project.sources.map((source) => (source.id === oldId ? next : source)),
+			sources,
 			earlier: [...project.earlier, old],
 			figures
 		}),
@@ -51,11 +60,15 @@ export function replaceFile(project: Project, oldId: string, next: Source): Repl
 }
 
 export function removeFile(project: Project, id: string): Project {
+	const sources = project.sources.filter((source) => source.id !== id);
 	return dropUnused({
 		...project,
-		sources: project.sources.filter((source) => source.id !== id),
+		sources,
 		earlier: [...project.earlier, ...project.sources.filter((source) => source.id === id)],
-		figures: keepWhole(project.figures.filter((f) => isPair(f) || f.sourceId !== id))
+		figures: keepWhole(
+			sources,
+			project.figures.filter((f) => isPair(f) || f.sourceId !== id)
+		)
 	});
 }
 
@@ -72,8 +85,14 @@ function dropUnused(project: Project): Project {
 	return { ...project, earlier: project.earlier.filter((source) => used.has(source.id)) };
 }
 
-/** A comparison cannot stay without the two figures it compares. */
-function keepWhole(figures: Figure[]): Figure[] {
-	const ids = new Set(figures.map((figure) => figure.id));
-	return figures.filter((f) => !isPair(f) || (ids.has(f.partId) && ids.has(f.wholeId)));
+/** A comparison cannot stay without the two figures it compares, or as a percentage of zero. */
+function keepWhole(sources: Source[], figures: Figure[]): Figure[] {
+	const byId = new Map(figures.map((figure) => [figure.id, figure]));
+	return figures.filter((figure) => {
+		if (!isPair(figure)) return true;
+		const whole = byId.get(figure.wholeId);
+		if (!byId.has(figure.partId) || whole?.kind !== 'total') return false;
+		const source = sources.find(({ id }) => id === whole.sourceId)!;
+		return figure.kind === 'difference' || totalOf(whole, source).value > 0;
+	});
 }

@@ -2,7 +2,7 @@
 
 **What to build:** Someone who looks after IT without a technical background sends the questions to their real supplier and takes the page to their trustees.
 
-**Blocked by:** 01, shared/09
+**Blocked by:** 01, shared/10
 
 **Status:** ready-for-human
 

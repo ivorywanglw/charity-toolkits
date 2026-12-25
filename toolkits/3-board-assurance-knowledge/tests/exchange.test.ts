@@ -3,7 +3,13 @@ import addFormats from 'ajv-formats';
 import schema from 'exchange-format/schema' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
 import { EMPTY_LOG, parseExportLog, type ExportLog } from '#lib/charity/exchange-log.js';
-import { buildExchange, canExport, type ExchangeRecord } from '#lib/charity/exchange.js';
+import {
+	buildExchange,
+	canExport,
+	factsIn,
+	noteChanges,
+	type ExchangeRecord
+} from '#lib/charity/exchange.js';
 import { exampleCharity } from '#lib/charity/example.js';
 import type { CharityData, Item } from '#lib/charity/types.js';
 import { item, TODAY } from './helpers.js';
@@ -17,9 +23,11 @@ const charity = (items: Item[]): CharityData => ({ ...example, items });
 
 function run(
 	data: CharityData,
-	log: ExportLog = EMPTY_LOG,
+	/** The export before this one. The data was edited in between. */
+	last: { data: CharityData; log: ExportLog } = { data, log: EMPTY_LOG },
 	confirmedBy: string | null = 'Secretary'
 ) {
+	let log = noteChanges(last.log, factsIn(last.data), factsIn(data));
 	// As the browser stores it between two exports.
 	log = parseExportLog(JSON.parse(JSON.stringify(log)));
 	const result = buildExchange(data, log, {
@@ -28,7 +36,7 @@ function run(
 		confirmedBy
 	});
 	expect(matchesSchema(result.file), JSON.stringify(matchesSchema.errors, null, 1)).toBe(true);
-	return result;
+	return { ...result, data };
 }
 
 const byAttribute = (records: ExchangeRecord[], attribute: string) =>
@@ -40,7 +48,7 @@ const ofKind = ({ file }: ReturnType<typeof run>, kind: ExchangeRecord['kind']) 
 describe('buildExchange', () => {
 	it('matches the shared schema, as a draft and when confirmed', () => {
 		expect(run(example).file.records.every((record) => record.state === 'confirmed')).toBe(true);
-		const draft = run(example, EMPTY_LOG, null).file.records;
+		const draft = run(example, undefined, null).file.records;
 		expect(draft.every((record) => record.state === 'proposed' && !record.confirmed_by)).toBe(true);
 	});
 
@@ -63,10 +71,10 @@ describe('buildExchange', () => {
 
 	it('repeats an unchanged record and points a changed one back', () => {
 		const first = run(charity([item()]));
-		const second = run(charity([item()]), first.log);
+		const second = run(charity([item()]), first);
 		expect(second.file.records).toEqual(first.file.records);
 
-		const third = run(charity([item({ reviewEveryMonths: 24 })]), second.log);
+		const third = run(charity([item({ reviewEveryMonths: 24 })]), second);
 		const [before] = byAttribute(first.file.records, 'governance.review_due');
 		const [after] = byAttribute(third.file.records, 'governance.review_due');
 		expect(after).toMatchObject({ value: '2028-06-01', supersedes: before!.id });
@@ -82,7 +90,7 @@ describe('buildExchange', () => {
 			lastReviewedOn: '2027-02-10',
 			history: [{ on: '2027-02-10', outcome: 'updated' }]
 		});
-		const done = run(charity([reviewed]), planned.log);
+		const done = run(charity([reviewed]), planned);
 		const completion = {
 			event: 'claims_completion',
 			commitment_id: commitment.id,
@@ -97,12 +105,12 @@ describe('buildExchange', () => {
 			plannedMonth: '2029-02',
 			history: [...reviewed.history, { on: '2028-02-15', outcome: 'no-change' as const }]
 		};
-		const later = run(charity([twice]), planned.log);
+		const later = run(charity([twice]), planned);
 		expect(ofKind(later, 'chain_event')).toMatchObject([completion]);
 		expect(ofKind(later, 'commitment')).toMatchObject([{ state: 'confirmed', supersedes: null }]);
 
 		// The review took place, whatever happens to the document afterwards.
-		const removed = run(charity([]), done.log);
+		const removed = run(charity([]), done);
 		expect(ofKind(removed, 'chain_event')).toEqual(ofKind(done, 'chain_event'));
 		expect(ofKind(removed, 'commitment')).toEqual([]);
 	});
@@ -110,7 +118,7 @@ describe('buildExchange', () => {
 	it('withdraws a plan that was dropped, even when the document has been reviewed before', () => {
 		const history = [{ on: '2026-06-01', outcome: 'updated' as const }];
 		const planned = run(charity([item({ plannedMonth: '2027-02', history })]));
-		const dropped = run(charity([item({ history })]), planned.log);
+		const dropped = run(charity([item({ history })]), planned);
 		expect(ofKind(dropped, 'commitment')).toMatchObject([
 			{ state: 'withdrawn', supersedes: ofKind(planned, 'commitment')[0]!.id }
 		]);
@@ -122,7 +130,7 @@ describe('buildExchange', () => {
 		const before = run(charity([item({ ...words, plannedMonth: '2027-02' })]));
 		expect(JSON.stringify(before.log)).not.toMatch(/Grievance|Heard|Vice/);
 
-		const removed = run(charity([]), before.log);
+		const removed = run(charity([]), before);
 		expect(removed.file.records).toHaveLength(3);
 		expect(removed.file.records.every((record) => record.state === 'withdrawn')).toBe(true);
 		expect(removed.file.records.map((record) => record.supersedes)).toEqual(
@@ -136,14 +144,14 @@ describe('buildExchange', () => {
 			{ ...noValue, attribute: 'governance.review_due' },
 			{ ...nothing, debtor: null, creditor: null, consequent: null, due_text: null, due_date: null }
 		]);
-		expect(run(charity([]), removed.log).file.records).toEqual(removed.file.records);
+		expect(run(charity([]), removed).file.records).toEqual(removed.file.records);
 		expect(canExport({ ...charity([]), exportLog: before.log })).toBe(true);
 	});
 
 	it('replaces the withdrawn records when a document returns', () => {
 		const before = run(charity([item({ plannedMonth: '2027-02' })]));
-		const removed = run(charity([]), before.log);
-		const returned = run(charity([item({ plannedMonth: '2027-02' })]), removed.log).file.records;
+		const removed = run(charity([]), before);
+		const returned = run(charity([item({ plannedMonth: '2027-02' })]), removed).file.records;
 		expect(returned.every((record) => record.state === 'confirmed')).toBe(true);
 		expect(returned.map((record) => record.supersedes)).toEqual(
 			removed.file.records.map((record) => record.id)
@@ -152,11 +160,9 @@ describe('buildExchange', () => {
 
 	it('keeps a confirmation when a later export names nobody, and adds one to a draft', () => {
 		const confirmed = run(charity([item()]));
-		expect(run(charity([item()]), confirmed.log, null).file.records).toEqual(
-			confirmed.file.records
-		);
-		const draft = run(charity([item()]), EMPTY_LOG, null);
-		const checked = run(charity([item()]), draft.log).file.records;
+		expect(run(charity([item()]), confirmed, null).file.records).toEqual(confirmed.file.records);
+		const draft = run(charity([item()]), undefined, null);
+		const checked = run(charity([item()]), draft).file.records;
 		expect(checked.every((record) => record.state === 'confirmed')).toBe(true);
 		expect(checked.map((record) => record.supersedes)).toEqual(
 			draft.file.records.map((record) => record.id)
@@ -171,6 +177,29 @@ describe('buildExchange', () => {
 		expect(quotes(due!)).toEqual([item().title, '2026-06-01', '12']);
 		expect(quotes(plan!)).toEqual([item().title, '2027-02']);
 		expect(plan).toMatchObject({ creditor: { post: 'Board of trustees' } });
+	});
+
+	it('remembers nothing that depends on the words, so that nobody can guess them back', () => {
+		const logOf = (over: Partial<Item>) => {
+			let next = 0;
+			const newId = () => `00000000-0000-4000-8000-${String(next++).padStart(12, '0')}`;
+			const data = charity([item({ plannedMonth: '2027-02', ...over })]);
+			const options = { now: new Date('2026-12-25T10:00:00Z'), version: '0.1.0', newId };
+			return buildExchange(data, EMPTY_LOG, { ...options, confirmedBy: 'Secretary' }).log;
+		};
+		const other = { title: 'Redundancy of the manager', says: 'One post', ownerRole: 'Chair' };
+		expect(logOf({ ...other, lastReviewedOn: '2026-11-03' })).toEqual(logOf({}));
+	});
+
+	it('treats a log from before this rule as changed, and drops its hash', () => {
+		const first = run(charity([item()]));
+		const old = first.log.entries.map(({ changed: _, ...entry }) => ({ ...entry, hash: '1f' }));
+		const log = parseExportLog({ ...first.log, entries: old });
+		expect(JSON.stringify(log)).not.toContain('hash');
+		const next = run(charity([item()]), { data: first.data, log }).file.records;
+		expect(next.map((record) => record.supersedes)).toEqual(
+			first.file.records.map((record) => record.id)
+		);
 	});
 
 	it('drops a log that is damaged', () => {

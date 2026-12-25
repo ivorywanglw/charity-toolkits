@@ -1,0 +1,17 @@
+{
+	"name": "record-helpers",
+	"private": true,
+	"version": "0.1.0",
+	"description": "What the charity toolkits share for the records people type in: an id for each one, and a check for personal details.",
+	"license": "Apache-2.0",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./index.d.ts",
+			"default": "./index.js"
+		}
+	},
+	"scripts": {
+		"test": "node --test"
+	}
+}

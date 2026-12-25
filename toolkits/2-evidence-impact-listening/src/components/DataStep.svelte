@@ -2,11 +2,14 @@
 	import { app } from '../lib/app.svelte';
 	import { FileProblem } from '../lib/csv';
 	import { exampleProject } from '../lib/example';
+	import { explainRates } from '../lib/figures';
 	import type { FileFinding } from '../lib/identifiers';
 	import { openCsv, type OpenedFile } from '../lib/project';
 	import { checkFile } from '../data/check';
 	import { range, heading } from '../lib/table';
 	import SheetView from './SheetView.svelte';
+	import art from 'toolkit-style/art/evidence.svg';
+	import upload from 'toolkit-style/icons/upload.svg';
 
 	let { onnext, onexample }: { onnext: () => void; onexample: () => void } = $props();
 
@@ -62,6 +65,11 @@
 		done = `Replaced ${file.opened.source.name}.`;
 		if (lost.length > 0) done += ` Removed ${names(lost.map((f) => f.label))}.`;
 		if (added.length > 0) done += ` New rows that no figure uses yet: ${names(added)}.`;
+		for (const figure of app.figuresFrom(file.opened.source.id)) {
+			if (figure.kind !== 'value') continue;
+			const rates = explainRates(figure, file.opened.source);
+			done += ` Check that the rate still fits: “${figure.label}” is ${rates}.`;
+		}
 	}
 
 	const names = (all: string[]) => all.map((name) => `“${name}”`).join(', ');
@@ -81,15 +89,20 @@
 	}
 </script>
 
-<div class="intro">
-	<h2 id="data">Add the totals you already keep</h2>
-	<p>
-		Use summary tables saved as CSV, such as people by age group or spending by budget line. Do not
-		use lists where each row is a person.
-	</p>
+<div class={['intro', { hero: app.project.sources.length === 0 }]}>
+	<div>
+		<h2 id="data">Add the totals you already keep</h2>
+		<p class="lead">
+			Use summary tables saved as CSV, such as people by age group or spending by budget line. Do
+			not use lists where each row is a person.
+		</p>
+	</div>
+	{#if app.project.sources.length === 0}
+		<img class="hero-art" src={art} alt="" width="360" height="260" />
+	{/if}
 </div>
 
-<p class="notice stop">
+<p class="notice bad">
 	<strong>Do not use this with real data yet.</strong> We are still testing how well it hides small numbers
 	of people. You can try it with the example or with invented totals.
 </p>
@@ -107,10 +120,11 @@
 		add(event.dataTransfer?.files ?? []);
 	}}
 >
+	<img class="icon-tile" src={upload} alt="" />
 	<strong>Choose CSV files</strong>
 	<span>or drop them here</span>
 	<input
-		class="sr-only"
+		class="visually-hidden"
 		type="file"
 		accept=".csv,text/csv,.tsv,.txt"
 		multiple
@@ -125,13 +139,15 @@
 {#if app.project.sources.length === 0}
 	<p class="example">
 		No file to hand?
-		<button class="link" onclick={tryExample}>See an example report with invented data</button>
+		<button class="link-button" onclick={tryExample}>
+			See an example report with invented data
+		</button>
 	</p>
 {/if}
 
 <div aria-live="polite" class="stack messages">
 	{#each problems as problem, i (i)}
-		<div class="notice stop">
+		<div class="notice bad">
 			<p><strong>{problem.file}</strong>: {problem.text}</p>
 			{#if problem.findings}<p>Found: {list(problem.findings)}.</p>{/if}
 		</div>
@@ -157,19 +173,25 @@
 						<strong>{opened.source.name}</strong> can replace {older.name}.
 					{/if} Your figures move to the same row and column names in the new file.
 					{#if lost.length > 0}
-						{lost.length === 1 ? 'This figure is' : 'These figures are'} not in it, and would be removed:
+						Under those names, it has no usable number for {lost.length === 1
+							? 'this figure'
+							: 'these figures'}, which would be removed:
 						{names(lost.map((f) => f.label))}.
 					{/if}
 				</p>
 			{/if}
 			<p class="row">
 				{#if older}
-					<button onclick={() => replace(file, older.id)}>Replace the older file</button>
-					<button class="quiet" onclick={() => accept(file)}>Keep both</button>
+					<button class="button primary" onclick={() => replace(file, older.id)}>
+						Replace the older file
+					</button>
+					<button class="button" onclick={() => accept(file)}>Keep both</button>
 				{:else}
-					<button onclick={() => accept(file)}>It is not about a person, so add the file</button>
+					<button class="button primary" onclick={() => accept(file)}>
+						It is not about a person, so add the file
+					</button>
 				{/if}
-				<button class="quiet" onclick={() => leave(file)}>Leave it out</button>
+				<button class="button" onclick={() => leave(file)}>Leave it out</button>
 			</p>
 		</div>
 	{/each}
@@ -179,13 +201,13 @@
 	{const found = $derived(checkFile(source))}
 	{const notes = $derived(found.filter((problem) => problem.level === 'note'))}
 	{const used = $derived(app.figuresFrom(source.id).length)}
-	<section class="sheet stack file" aria-label={source.name}>
+	<section class="card stack file" aria-label={source.name}>
 		<div class="row between">
 			<h3>{source.name}</h3>
 			<label class="replace">
 				Replace with a newer version
 				<input
-					class="sr-only"
+					class="visually-hidden"
 					type="file"
 					accept=".csv,text/csv,.tsv,.txt"
 					onchange={(event) => {
@@ -195,7 +217,7 @@
 					}}
 				/>
 			</label>
-			<button class="link" onclick={() => app.removeSource(source.id)}>
+			<button class="link-button" onclick={() => app.removeSource(source.id)}>
 				Remove file{used ? ` and its ${used} ${used === 1 ? 'figure' : 'figures'}` : ''}
 			</button>
 		</div>
@@ -218,7 +240,7 @@
 			</label>
 		</div>
 		{#each found.filter((problem) => problem.level !== 'note') as problem, i (i)}
-			<p class={['notice', { stop: problem.level === 'stop' }]}>{problem.message}</p>
+			<p class={['notice', { bad: problem.level === 'stop' }]}>{problem.message}</p>
 		{/each}
 		{#if notes.length > 0}
 			<details>
@@ -235,23 +257,23 @@
 {/each}
 
 {#if app.project.sources.length > 0}
-	<p class="next"><button onclick={onnext}>Next: choose figures</button></p>
+	<p class="next"><button class="button primary" onclick={onnext}>Next: choose figures</button></p>
 {/if}
 
 <style>
 	.replace {
-		color: var(--link);
+		color: var(--accent);
+		font-weight: 400;
 		text-decoration: underline;
 		cursor: pointer;
 	}
 
 	.replace:focus-within {
-		outline: 3px solid var(--link);
+		outline: 3px solid var(--accent);
 		outline-offset: 2px;
 	}
 
 	.intro {
-		max-width: 42rem;
 		margin-bottom: 1.5rem;
 	}
 
@@ -261,17 +283,22 @@
 
 	.drop {
 		display: grid;
+		margin-top: 1rem;
 		justify-items: center;
 		padding: 2.25rem 1rem;
 		border: 2px dashed var(--line-strong);
-		border-radius: var(--radius);
-		background: var(--paper);
+		border-radius: var(--radius-card);
+		background: var(--surface);
 		font-weight: 400;
 		cursor: pointer;
 	}
 
+	.drop .icon-tile {
+		margin-bottom: 0.6rem;
+	}
+
 	.drop strong {
-		color: var(--link);
+		color: var(--accent);
 		font-size: 1.15rem;
 		text-decoration: underline;
 		text-underline-offset: 0.15em;
@@ -279,12 +306,12 @@
 
 	.drop:hover,
 	.drop.over {
-		border-color: var(--link);
-		background: #f6fafc;
+		border-color: var(--accent);
+		background: var(--surface-2);
 	}
 
 	.drop:focus-within {
-		outline: 3px solid var(--link);
+		outline: 3px solid var(--accent);
 		outline-offset: 2px;
 	}
 
@@ -305,7 +332,7 @@
 
 	.settings label {
 		font-weight: 400;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 
 	.settings select {

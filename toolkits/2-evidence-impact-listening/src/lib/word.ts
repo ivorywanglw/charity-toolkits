@@ -85,6 +85,7 @@ export function makeWord(report: Printable): Promise<Blob> {
 				);
 			}
 		}
+		children.push(...answer.estimates.map((text) => new Paragraph(text)));
 	}
 	if (report.withheld) children.push(new Paragraph(report.withheld));
 	if (report.notes.length > 0) {

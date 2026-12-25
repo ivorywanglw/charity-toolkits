@@ -1,0 +1,19 @@
+name: Record helpers
+on:
+  pull_request:
+    paths: ['packages/record-helpers/**', '.github/workflows/record-helpers.yml']
+  push:
+    branches: [main]
+    paths: ['packages/record-helpers/**', '.github/workflows/record-helpers.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+        working-directory: packages/record-helpers

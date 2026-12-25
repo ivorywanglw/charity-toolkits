@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { newId } from 'record-helpers';
 	import { parsePounds } from '#lib/csv.ts';
 	import { DATE_PROBLEM, isIsoDate } from '#lib/dates.ts';
 	import { LIMITS, type Tool } from '#lib/state.ts';
@@ -69,7 +70,7 @@
 			return;
 		}
 		onsave({
-			id: start?.id ?? crypto.randomUUID(),
+			id: start?.id ?? newId(),
 			name: name.trim(),
 			// A suggestion stays ours until they choose it. `jobOf` falls back to it when comparing tools.
 			job: isFunctionId(job) ? job : null,
