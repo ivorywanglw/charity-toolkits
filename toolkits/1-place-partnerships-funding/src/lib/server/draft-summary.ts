@@ -64,7 +64,8 @@ export async function draftSummary(
 		.join('\n\n');
 	try {
 		// Without a database there is nothing to count with, so the paid service stays off.
-		if (!db || !(await withinHourlyCap(db, 'summary:', DRAFTS_PER_HOUR, new Date())))
+		if (!db) return byRules('This copy has no database to count its use of the AI model, so fixed rules wrote this.');
+		if (!(await withinHourlyCap(db, 'summary:', DRAFTS_PER_HOUR, new Date())))
 			return byRules('The AI model has reached its hourly limit, so fixed rules wrote this.');
 		const text = await complete(
 			[

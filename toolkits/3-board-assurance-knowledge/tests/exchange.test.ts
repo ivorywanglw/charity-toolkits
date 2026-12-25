@@ -129,8 +129,25 @@ describe('buildExchange', () => {
 			before.file.records.map((record) => record.id)
 		);
 		expect(JSON.stringify(removed)).not.toMatch(/Grievance|Heard|Vice/);
+		const nothing = { evidence: [], confirmed_by: null, confirmed_at: null };
+		const noValue = { ...nothing, value: null, as_of: null };
+		expect(removed.file.records).toMatchObject([
+			{ ...noValue, attribute: 'governance.rule_basis' },
+			{ ...noValue, attribute: 'governance.review_due' },
+			{ ...nothing, debtor: null, creditor: null, consequent: null, due_text: null, due_date: null }
+		]);
 		expect(run(charity([]), removed.log).file.records).toEqual(removed.file.records);
 		expect(canExport({ ...charity([]), exportLog: before.log })).toBe(true);
+	});
+
+	it('replaces the withdrawn records when a document returns', () => {
+		const before = run(charity([item({ plannedMonth: '2027-02' })]));
+		const removed = run(charity([]), before.log);
+		const returned = run(charity([item({ plannedMonth: '2027-02' })]), removed.log).file.records;
+		expect(returned.every((record) => record.state === 'confirmed')).toBe(true);
+		expect(returned.map((record) => record.supersedes)).toEqual(
+			removed.file.records.map((record) => record.id)
+		);
 	});
 
 	it('keeps a confirmation when a later export names nobody, and adds one to a draft', () => {

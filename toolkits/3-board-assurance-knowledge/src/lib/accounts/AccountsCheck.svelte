@@ -132,8 +132,9 @@
 					<a href={CC31}>guide to independent examination</a>{#if yearEnd >= '2026-09-30'}, as
 						<a href="https://www.legislation.gov.uk/uksi/2026/427/made">
 							changed for years ending on or after 30 September 2026
-						</a>{:else}, as they stood for years ending before 30 September 2026{/if}. Not for
-					exempt or NHS charities, or charities also registered in Scotland or Northern Ireland.
+						</a>. The guide still shows the old limits{:else}, as they stood for years ending before
+						30 September 2026{/if}. Not for exempt or NHS charities, or charities also registered in
+					Scotland or Northern Ireland.
 				</p>
 			</div>
 		{/if}

@@ -48,8 +48,12 @@
 	let map: import('leaflet').Map | null = null;
 	let layer: import('leaflet').LayerGroup | null = null;
 	let Lref: typeof import('leaflet') | null = null;
+	let drawnActive: string | null = null;
 	let markersById = new Map<string, import('leaflet').Marker>();
 	let tileLayers: import('leaflet').TileLayer[] = [];
+
+	/** Starts folded on a phone, where the key would cover much of the map. */
+	let keyOpen = $state(true);
 
 	const STACK = { peer: 0, origin: 10_000, focus: 20_000 } as const;
 	const key = $derived(mapKey(points.map((p) => p.kind), placeLayers));
@@ -114,22 +118,37 @@
 		return escapeHtml(s).replaceAll("'", '&#39;');
 	}
 
+	function pointIcon(point: MapPoint, active: boolean) {
+		return markIcon(
+			MARKS[point.kind],
+			sizeFor(point) + (active ? 6 : 0),
+			`pm-marker pm-marker-${point.kind}${active ? ' is-active' : ''}`
+		);
+	}
+
+	/** Only the two marks that change are redrawn, so the keyboard keeps its place. */
+	function markActive(id: string | null) {
+		if (id !== drawnActive) {
+			for (const point of points)
+				if (point.id === id || point.id === drawnActive)
+					markersById.get(point.id)?.setIcon(pointIcon(point, point.id === id));
+			drawnActive = id;
+		}
+		if (id) markersById.get(id)?.openPopup();
+	}
+
 	function paint(opts?: { fit?: boolean }) {
 		if (!map || !layer || !Lref) return;
 		const L = Lref;
 		layer.clearLayers();
 		markersById.clear();
+		drawnActive = null;
 
 		const latLngs: import('leaflet').LatLngExpression[] = [];
 
 		for (const point of points) {
-			const isActive = activeId != null && activeId === point.id;
 			const marker = L.marker([point.lat, point.lng], {
-				icon: markIcon(
-					MARKS[point.kind],
-					sizeFor(point) + (isActive ? 6 : 0),
-					`pm-marker pm-marker-${point.kind}${isActive ? ' is-active' : ''}`
-				),
+				icon: pointIcon(point, false),
 				title: `${MARKS[point.kind].label}: ${point.name}`,
 				// Charities can share an address, so the two marks people look for are drawn on top.
 				zIndexOffset: STACK[point.kind]
@@ -459,6 +478,7 @@
 	}
 
 	onMount(() => {
+		if (mapEl && mapEl.clientWidth < 480) keyOpen = false;
 		let cancelled = false;
 		let ro: ResizeObserver | null = null;
 
@@ -525,10 +545,15 @@
 
 	$effect(() => {
 		points;
-		activeId;
 		if (!ready) return;
 		paint({ fit: true });
-		if (activeId) markersById.get(activeId)?.openPopup();
+	});
+
+	// After the effect above, so that a new search is drawn before one of its marks is picked out.
+	$effect(() => {
+		points;
+		const id = activeId;
+		if (ready) untrack(() => markActive(id));
 	});
 
 	$effect(() => {
@@ -594,11 +619,14 @@
 				aria-label="Map of your charity and similar peers"
 			></div>
 			{#if key.length}
-				<div class="map-overlay" aria-hidden="true">
-					{#each key as mark (mark.label)}
-						<span>{@html markSvg(mark, 16)} {mark.label}</span>
-					{/each}
-				</div>
+				<details class="map-overlay" bind:open={keyOpen}>
+					<summary>Key</summary>
+					<ul>
+						{#each key as mark (mark.label)}
+							<li>{@html markSvg(mark, 16)} {mark.label}</li>
+						{/each}
+					</ul>
+				</details>
 			{:else if !placeLayers.length}
 				<div class="empty-overlay">
 					<p class="muted">Charities appear here after a search.</p>
@@ -707,9 +735,6 @@
 		top: 0.7rem;
 		max-width: calc(100% - 1.4rem);
 		z-index: 500;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.35rem 0.7rem;
 		padding: 0.4rem 0.55rem;
 		border-radius: 0.65rem;
 		background: rgba(255, 255, 255, 0.88);
@@ -719,10 +744,22 @@
 		font-size: var(--text-sm);
 		font-weight: 650;
 		color: var(--muted);
-		pointer-events: none;
 	}
 
-	.map-overlay span {
+	.map-overlay summary {
+		cursor: pointer;
+	}
+
+	.map-overlay ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem 0.7rem;
+		margin: 0.3rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.map-overlay li {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.32rem;

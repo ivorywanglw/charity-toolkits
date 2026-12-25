@@ -39,6 +39,11 @@ describe('peer scores', () => {
 	it('falls back to shared words when no theme is known', () => {
 		expect(purposeScore('lifeboat rescue', 'Lifeboat crews and sea rescue')).toBe(40);
 	});
+	it('gives nothing for a word that only says what kind of body it is', () => {
+		expect(purposeScore('boxing club', 'A chess club')).toBe(0);
+		expect(purposeScore('lifeboat group', 'A chess group')).toBe(0);
+		expect(sharedWords('boxing club', 'A chess club')).toEqual([]);
+	});
 	it('scores shared search words, so the score never contradicts them', () => {
 		// The register's own words for Solace Women's Aid, and a differently worded charity.
 		const solace =
