@@ -3,7 +3,7 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { parseFunderRequest, recommendFunders } from '../src/lib/server/funders.ts';
 import { opportunityStatus, validateOpportunities } from '../src/lib/funding/opportunities.ts';
-import catalogue from '../src/lib/data/opportunities.json' with { type: 'json' };
+import catalogue from './fixtures/programmes-2026-12-04.json' with { type: 'json' };
 
 test('peer handoff validates and deduplicates IDs without accepting SQL', () => {
 	assert.deepEqual(parseFunderRequest({ charityId: 'GB-CHC-1', peerIds: ['GB-CHC-1', 'GB-CHC-2', 'GB-CHC-2'] }), { charityId: 'GB-CHC-1', peerIds: ['GB-CHC-2'] });
