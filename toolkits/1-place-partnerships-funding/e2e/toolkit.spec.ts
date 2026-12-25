@@ -105,6 +105,11 @@ test('your charity stays on top, and the key shows the marks the map uses', asyn
 	expect(new Set(key.map((k) => k.split(' ')[0])).size).toBe(4);
 	expect([...new Set(await look('.map-mark'))].sort()).toEqual([...key].sort());
 
+	await own.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.peer-map-popup')).toContainText('Marsh Lane Youth Club');
+	await expect(own).toBeFocused();
+
 	await page.setViewportSize({ width: 390, height: 800 });
 	await page.reload();
 	const folded = page.locator('.map-overlay');
