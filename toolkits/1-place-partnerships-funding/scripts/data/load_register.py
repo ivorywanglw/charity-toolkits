@@ -45,7 +45,7 @@ SCOTLAND = {'registered': 'https://www.oscr.org.uk/download/charity-register',
 NORTHERN_IRELAND = 'https://www.charitycommissionni.org.uk'
 POSTCODES = 'https://api.postcodes.io/postcodes'
 COLUMNS = ['id', 'name', 'status', 'registered_on', 'removed_on', 'insolvent', 'income', 'accounts_to',
-           'purpose', 'who', 'what', 'how', 'website', 'postcode', 'area', 'lat', 'lng']
+           'purpose', 'who', 'what', 'how', 'website', 'postcode', 'area', 'lat', 'lng', 'page']
 LONGEST_PURPOSE = 700
 LONGEST_STATEMENT = 90_000  # Cloudflare D1 refuses a statement over 100 KB
 NOTHING = {'', '-', '.', 'n/a', 'na', 'none', 'nil', 'null', 'not applicable', 'tbc'}
@@ -91,9 +91,16 @@ def web_address(value: str | None) -> str | None:
     return f"{(found[1] or 'https').lower()}://{found[2]}" if found else None
 
 
-def last_postcode(address: str | None) -> str | None:
-    """Northern Ireland publishes one address line, with the postcode somewhere near its end."""
-    return parse_postcode(next(reversed(re.findall(r'\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b', (address or '').upper())), None))
+POSTCODE_LAST = re.compile(r'\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b(?=\W*(?:northern ireland)?\W*$)', re.I)
+
+
+def postcode_and_town(address: str | None) -> tuple[str | None, str | None]:
+    """Northern Ireland publishes one address line. Only one charity in 17 gives a postcode there."""
+    found = POSTCODE_LAST.search(address or '')
+    parts = [text(p.strip(' .')) for p in (address or '')[:found.start() if found else None].split(',')]
+    towns = [p for p in parts[1:] if p and re.fullmatch(r"[^\W\d_][^\d_]{2,29}", p)
+             and not re.match(r'(co\b|county\b|northern ireland|n\.? ?ireland)', p, re.I)]
+    return parse_postcode(found[0]) if found else None, towns[-1] if towns else None
 
 
 def both_names(legal: str | None, known_as: str | None) -> str | None:
@@ -130,6 +137,7 @@ def england_wales(folder: Path):
             'id': OFFSET['ew'] + int(number), 'name': text(row['charity_name']),
             'status': 'removed' if removed else 'registered',
             'registered_on': day(row['date_of_registration']), 'removed_on': day(row['date_of_removal']),
+            'page': int(row['organisation_number']),  # the register's own page uses this number
             **({} if removed else {
                 'insolvent': int(row['charity_insolvent'] == 'True' or row['charity_in_administration'] == 'True'),
                 'income': pounds(row['latest_income']),
@@ -162,6 +170,7 @@ def scotland(folder: Path):
 def northern_ireland(folder: Path):
     for row in comma_file(folder / 'register.csv'):
         removed = row['Status'].strip().lower() == 'removed'
+        code, town = postcode_and_town(row['Public address'])
         yield {
             'id': OFFSET['ni'] + int(row['Reg charity number']), 'name': text(row['Charity name']),
             'status': 'removed' if removed else 'registered', 'registered_on': day(row['Date registered']),
@@ -172,7 +181,7 @@ def northern_ireland(folder: Path):
                 'purpose': description(row['Charitable purposes']),
                 'who': joined(choices(row['Who the charity helps'])), 'what': joined(choices(row['What the charity does'])),
                 'how': joined(choices(row['How the charity works'])), 'website': web_address(row['Website']),
-                'postcode': last_postcode(row['Public address']),
+                'postcode': code, 'area': town,
             }),
         }
 
@@ -282,7 +291,7 @@ def statements(rows: list[dict], meta: dict):
     yield f'DROP TABLE IF EXISTS {table};'
     yield (f'CREATE TABLE {table}(id INTEGER PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL, registered_on TEXT, '
            'removed_on TEXT, insolvent INTEGER, income INTEGER, accounts_to TEXT, purpose TEXT, who TEXT, what TEXT, '
-           'how TEXT, website TEXT, postcode TEXT, area TEXT, lat REAL, lng REAL);')
+           'how TEXT, website TEXT, postcode TEXT, area TEXT, lat REAL, lng REAL, page INTEGER);')
     batch, size = [], 0
     for row in rows:
         values = '(' + ','.join(literal(row[c]) for c in COLUMNS) + ')'

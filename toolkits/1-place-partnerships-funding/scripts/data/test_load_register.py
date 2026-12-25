@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import load_register as l  # noqa: E402
 
 ENGLAND = {
-    'registered_charity_number': '1000001', 'linked_charity_number': '0', 'charity_name': 'ELM  STREET CENTRE',
+    'organisation_number': '901', 'registered_charity_number': '1000001', 'linked_charity_number': '0', 'charity_name': 'ELM  STREET CENTRE',
     'charity_registration_status': 'Registered', 'date_of_registration': '1990-05-01 00:00:00.0000000',
     'date_of_removal': '', 'charity_insolvent': 'False', 'charity_in_administration': 'False', 'latest_income': '0',
     'latest_acc_fin_period_end_date': '2026-03-31 00:00:00.0000000', 'charity_activities': 'Advice and food for families. Call 01234 567890 or jo@elm.example',
@@ -39,6 +39,37 @@ NORTH = {
     'Who the charity helps': 'Older people,Other (please specify)',
     'How the charity works': 'Advice/advocacy', 'Charitable purposes': 'Relief of poverty in Belfast.',
 }
+
+
+# Invented charities for the app's own tests, which run on tables that this loader wrote.
+FIXTURE = l.TOOLKIT / 'tests' / 'fixtures' / 'register.sql'
+
+
+def invented(number: int, name: str, income: int | None, postcode: str, lat: float, lng: float, area: str, **values) -> dict:
+    return dict.fromkeys(l.COLUMNS) | {
+        'id': number, 'name': name, 'status': 'registered', 'registered_on': '2009-03-01', 'insolvent': 0, 'income': income,
+        'accounts_to': '2026-03-31', 'purpose': 'Youth football and evening sessions for young people in east London.',
+        'who': 'Children/young People', 'what': 'Amateur Sport', 'how': 'Provides Services',
+        'website': f'https://{number}.example.org', 'postcode': postcode, 'lat': lat, 'lng': lng, 'area': area, 'page': number + 1,
+    } | values
+
+
+def fixture() -> str:
+    rows = [
+        invented(1000001, 'Marsh Lane Youth Club', 82_000, 'E8 1DY', 51.545, -0.055, 'Hackney'),
+        invented(1000002, 'Riverside Football for All', 140_000, 'E2 7DG', 51.529, -0.069, 'Tower Hamlets'),
+        invented(1000003, 'Canal Street Young People', 61_000, 'E1 6AN', 51.517, -0.074, 'Tower Hamlets'),
+        invented(1000004, 'Bow Youth Sports Project', 230_000, 'E3 5TU', 51.532, -0.032, 'Tower Hamlets'),
+        invented(1000005, 'Shared Office Football Trust', 75_000, 'E8 1DY', 51.545, -0.055, 'Hackney'),
+        invented(1000006, 'Quiet Garden Trust', None, 'E2 7DG', 51.529, -0.069, 'Tower Hamlets', accounts_to=None, website=None,
+                 purpose='A garden for older people.', who='Elderly/old People', what=None, insolvent=1, registered_on='2026-01-15'),
+        dict.fromkeys(l.COLUMNS) | {'id': 1000007, 'name': 'Old Mill Boxing Club', 'status': 'removed',
+                                    'registered_on': '1980-01-01', 'removed_on': '2024-02-29', 'page': 1000008},
+        invented(1_000_012_345, 'Glen Football Trust', 12_000, 'EH1 1AA', 55.95, -3.19, 'City of Edinburgh', page=None),
+    ]
+    meta = l.describe(rows, {'ew': '2026-12-25', 'sc': '2026-12-24'})
+    meta['table'] = 'register_0123456789abcdef'
+    return '\n'.join(l.statements(rows, meta)) + '\n'
 
 
 def write(path: Path, rows: list[dict], encoding='utf-8', **dialect) -> None:
@@ -101,7 +132,7 @@ class Loader(unittest.TestCase):
         self.assertEqual(glen['what'], 'the advancement of the arts, heritage, culture or science|the prevention or relief of poverty')
         self.assertEqual((lough['name'], lough['postcode'], lough['what']),
                          ('Lough Café', 'BT1 1AA', 'The advancement of the arts, culture, heritage or science|The relief of poverty'))
-        self.assertEqual((lough['who'], lough['income']), ('Older people', 0))
+        self.assertEqual((lough['who'], lough['income'], lough['area']), ('Older people', 0, 'Belfast'))
 
     def test_missing_income_is_not_zero(self):
         self.assertEqual(self.by_id[1_000_001]['income'], 0)
@@ -147,6 +178,14 @@ class Loader(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'not complete'):
             l.read_register('sc', self.raw / 'sc')
 
+    def test_the_app_is_tested_on_what_this_writes(self):
+        self.assertEqual(FIXTURE.read_text(), fixture(), 'Run: python3 scripts/data/test_load_register.py fixture')
+
+    def test_addresses_in_northern_ireland(self):
+        for given, kept in (('5 High Street, Newry', (None, 'Newry')), ('Unit 2, 5 High St, Omagh, Co Tyrone.', (None, 'Omagh')),
+                            ('5 High Street, Bangor, BT20 5AB', ('BT20 5AB', 'Bangor')), ('Newry', (None, None)), ('', (None, None))):
+            self.assertEqual(l.postcode_and_town(given), kept, given)
+
     def test_web_addresses(self):
         for given, kept in (('HTTP//x.org.uk', 'http://x.org.uk'), ('http:/x.org/p?q=1', 'http://x.org/p?q=1'),
                             ('x.org.', 'https://x.org'), ('a@b.org', None), ('http://[x', None), ('none', None),
@@ -155,4 +194,7 @@ class Loader(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    if sys.argv[1:] == ['fixture']:
+        FIXTURE.write_text(fixture())
+    else:
+        unittest.main()
