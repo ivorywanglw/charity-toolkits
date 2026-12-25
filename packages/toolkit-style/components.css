@@ -101,7 +101,7 @@
 		}
 
 		.hero-art {
-			width: min(100%, 15rem);
+			width: min(100%, 11rem);
 			margin-inline: auto;
 		}
 	}
