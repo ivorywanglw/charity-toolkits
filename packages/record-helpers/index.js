@@ -22,17 +22,17 @@ const IT_WORDS = new Set(
 		'tests testing'
 	).split(' '),
 );
-/** In capitals these are more often Microsoft, disaster recovery, mail and a serious incident report. */
-const ABBREVIATIONS = new Set(['MS', 'DR', 'MX', 'SIR']);
-
 const isCapitals = (word) => word === word.toUpperCase();
 
 /** A title and then a name: “Dr Jane”, “MR SMITH” or “mr smith”, but not “MS Teams” or “DR Lead”. */
 function hasTitledName(text) {
 	return [...text.matchAll(TITLE)].some(([, title = '', next = '']) => {
 		if (/^mrs?$/i.test(title)) return true;
-		if (/^(ms|dr|mx)$/i.test(title) && IT_WORDS.has(next.toLowerCase())) return false;
-		if (ABBREVIATIONS.has(title)) return isCapitals(next);
+		if (/^(ms|dr|mx)$/i.test(title)) {
+			if (IT_WORDS.has(next.toLowerCase())) return false;
+			// “DR Drill” is no person. This also lets “DR Smith” through.
+			if (isCapitals(title)) return isCapitals(next);
+		}
 		// In small letters, “miss” is nearly always the verb.
 		return title !== 'miss' && /^\p{Lu}/u.test(next);
 	});

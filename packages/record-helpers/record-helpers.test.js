@@ -25,8 +25,10 @@ const personal = [
 	['07700.900.123', 'a phone number'],
 	['Dr Jane Smith', 'a person’s name'],
 	['Dr. Example', 'a person’s name'],
-	['CLLR Example', 'a person’s name'],
-	['MISS Example', 'a person’s name'],
+	['CLLR Khan', 'a person’s name'],
+	['REV Smith', 'a person’s name'],
+	['MISS Jones', 'a person’s name'],
+	['SIR John', 'a person’s name'],
 ];
 for (const [text, what] of personal) test(`notices ${text}`, () => assert.equal(personalDataIn(text), what));
 
@@ -54,8 +56,9 @@ const fine = [
 	'MX Records',
 	'Firewall at 192.168.100.200',
 	'DR Plan',
-	'DR Supplier',
-	'SIR Policy',
+	'DR Drill',
+	'DR policy',
+	'DR and backup policy',
 	'Safeguarding lead',
 	'Agreed on 2026-12-01, over £1,000',
 	'Trustees who miss three meetings are removed.',

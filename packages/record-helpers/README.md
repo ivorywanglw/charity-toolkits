@@ -22,7 +22,7 @@ personalDataIn('MS Teams'); // null
 The check is a prompt for the person typing. It does not show that a text is free of personal details.
 
 - It cannot see a name without a title, such as "Jane Smith".
-- MS, DR, MX and SIR in capitals are often abbreviations: Microsoft, disaster recovery, mail records and serious incident report. After these, only a word in capitals counts as a name, so "DR Smith" is missed and "Dr Smith" and "DR SMITH" are caught.
+- MS, DR and MX in capitals are often abbreviations: Microsoft, disaster recovery and mail records. After these, only a word in capitals counts as a name, so "DR Smith" is missed and "Dr Smith" and "DR SMITH" are caught.
 - An IT term in capitals that is not on the list in `index.js`, such as "MS CRM", is taken for a name.
 
 ## Tests
