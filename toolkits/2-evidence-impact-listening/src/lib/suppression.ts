@@ -8,7 +8,7 @@
  * The approach is standard primary and secondary suppression. Limits are listed in the README.
  */
 
-import { solve } from './solver';
+import { findSmallGroups, solve } from './solver';
 
 /** Cell key to the number of times it is counted. */
 export type Sum = ReadonlyMap<string, number>;
@@ -24,14 +24,14 @@ export interface Item {
 	protects: boolean;
 	/** Set for two counts compared. A share tells the reader that one is part of the other. */
 	compares?: 'share' | 'difference';
+	/** The file hides part of it, so no report can show it. */
+	hidden?: boolean;
 }
 
 /** Something a reader can assume, such as “the rows add up to the total”. */
 export interface Equation {
 	sum: Sum;
 	value: number;
-	/** For a total, the cells it adds up. */
-	parts?: string[];
 	/** The table itself says so. Otherwise it is a guess, because two sums can match by chance. */
 	certain?: boolean;
 }
@@ -58,6 +58,8 @@ interface Target {
 interface Reader {
 	/** Whether this reader can work out the number. The quick check can miss a few. */
 	knows(target: { sum: Sum }, exact: boolean, ifUnclear?: boolean): boolean;
+	/** The cells of each small group that this reader can count by adding and subtracting. */
+	smallGroups(): string[][];
 }
 
 export function decide(
@@ -78,10 +80,7 @@ export function decide(
 		sum: new Map([...equation.sum].filter(([cell]) => !isZero(cell)))
 	});
 	const items = allItems.map((item) => ({ ...item, reveals: item.reveals.map(withoutZeros) }));
-	const assumptions = allAssumptions.map((assumption) => ({
-		...withoutZeros(assumption),
-		parts: assumption.parts?.filter((cell) => !isZero(cell))
-	}));
+	const assumptions = allAssumptions.map(withoutZeros);
 	const withheld = new Map<string, Withheld>(
 		[...out.withheld].map((key) => [key, { why: 'linked' }])
 	);
@@ -90,12 +89,13 @@ export function decide(
 			.filter((item) => !hidden.has(item.key) || out.shown.has(item.key))
 			.flatMap((item) => item.reveals);
 	const isSmall = (value: number) => value > 0 && value < minimum;
+	const total = (cells: string[]) => cells.reduce((n, cell) => n + (values.get(cell) ?? 0), 0);
 	const isSecret = ({ sum }: { sum: Sum }) => sum.size === 1 && secret.has([...sum.keys()][0]!);
 
 	for (const item of items) {
 		const values = item.reveals.map(({ value }) => value);
 		if (item.compares === 'difference') values.push(Math.abs(values[0]! - values[1]!));
-		if (item.protects && (values.some(isSmall) || item.reveals.some(isSecret))) {
+		if (item.protects && (item.hidden || values.some(isSmall) || item.reveals.some(isSecret))) {
 			withheld.set(item.key, { why: 'small' });
 		}
 	}
@@ -137,11 +137,18 @@ export function decide(
 		);
 		return {
 			given(hidden: ReadonlyMap<string, Withheld>): Reader {
-				const solution = solve([...shown(hidden), ...smaller.equations], least);
+				const known = [...shown(hidden), ...smaller.equations];
+				const solution = solve(known, least);
 				return {
 					knows(target: { sum: Sum }, exact: boolean, ifUnclear = true) {
 						const sum = smaller.translate(target.sum);
 						return sum !== null && solution.isKnown(sum, exact, ifUnclear);
+					},
+					smallGroups() {
+						const valueOf = (cell: string) => total(smaller.countedWith(cell));
+						return findSmallGroups(known, least, valueOf, minimum).map((group) =>
+							group.flatMap(smaller.countedWith)
+						);
 					}
 				};
 			},
@@ -220,38 +227,21 @@ export function decide(
 		return assumptions.filter(({ sum }) => [...sum.keys()].some((cell) => cells.has(cell)));
 	}
 
-	/** What is left of each total without the parts on show: “everyone else” can be a small group. */
+	/** Small groups that no row shows, but that are left when a reader adds and subtracts the rest. */
 	function remainders(reader: Reader): Target[] {
-		const visible = shown(withheld);
-		const isKnown = new Map<string, boolean>();
-		/** Shown, or easy to work out from what is shown. */
-		const isFound = (cell: string) => {
-			if (!isKnown.has(cell)) {
-				isKnown.set(cell, reader.knows({ sum: new Map([[cell, 1]]) }, false));
-			}
-			return isKnown.get(cell)!;
-		};
-		const sums = visible.filter(({ sum }) => sum.size > 1).map(({ sum }) => [...sum.keys()]);
-		const wholes = [
-			...linked.flatMap(({ parts }) => (parts ? [parts] : [])),
-			...items
-				.filter((item) => item.protects)
-				.flatMap((item) => item.reveals.map(({ sum }) => [...sum.keys()]))
-				.filter((cells) => cells.length > 1)
-		];
-		return wholes.flatMap((whole) => {
-			const inWhole = new Set(whole);
-			const inside = sums.filter(
-				(cells) => cells.length < whole.length && cells.every((cell) => inWhole.has(cell))
-			);
-			return [[], ...inside].flatMap((taken): Target[] => {
-				const rest = whole.filter((cell) => !isFound(cell) && !taken.includes(cell));
-				const value = rest.reduce((n, cell) => n + (values.get(cell) ?? 0), 0);
-				if (rest.length < 2 || !isSmall(value)) return [];
-				const label = rest.map(nameCell).join(' with ');
-				return [{ sum: new Map(rest.map((cell) => [cell, 1])), value, label }];
-			});
-		});
+		const cared = new Set(
+			[...linked, ...items.filter((item) => item.protects).flatMap((item) => item.reveals)].flatMap(
+				({ sum }) => [...sum.keys()]
+			)
+		);
+		return reader
+			.smallGroups()
+			.filter((cells) => cells.length > 1 && cells.every((cell) => cared.has(cell)))
+			.map((cells) => ({
+				sum: new Map(cells.map((cell) => [cell, 1])),
+				value: total(cells),
+				label: cells.map(nameCell).join(' with ')
+			}));
 	}
 }
 
