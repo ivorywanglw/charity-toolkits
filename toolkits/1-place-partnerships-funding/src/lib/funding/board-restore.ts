@@ -84,28 +84,24 @@ export function carryOn(copy: Board, here: Board, now: Date): Board {
  * the source under its ID, so all of them get new IDs, and whoever saves the next file confirms them.
  */
 export function renewRecords({ board, withdrawn }: Board): Board {
-	const sources = new Map<string, string>();
-	const renewSource = (id: string) => {
-		if (!sources.has(id)) sources.set(id, newId());
-		return sources.get(id)!;
+	const renew = <T extends WithdrawnItem>(item: T): T => {
+		// By address, because one of the answers that shared a page may now name another.
+		const urls = new Set(Object.values(item.checks).map((check) => check.url));
+		const sources = new Map([...urls].map((url) => [url, newId()]));
+		const checks = Object.entries(item.checks).map(([key, check]) => [
+			key,
+			!check.recordId
+				? check
+				: {
+						...check,
+						recordId: newId(),
+						supersedes: lastExported(check),
+						sourceId: check.sourceId && sources.get(check.url),
+						exported: false,
+						confirmedBy: null
+					}
+		]);
+		return { ...item, checks: Object.fromEntries(checks) as BoardItem['checks'] };
 	};
-	const renew = <T extends WithdrawnItem>(item: T): T => ({
-		...item,
-		checks: Object.fromEntries(
-			Object.entries(item.checks).map(([key, check]) => [
-				key,
-				check.recordId === null
-					? check
-					: {
-							...check,
-							recordId: newId(),
-							supersedes: lastExported(check),
-							sourceId: check.sourceId && renewSource(check.sourceId),
-							exported: false,
-							confirmedBy: null
-						}
-			])
-		) as BoardItem['checks']
-	});
 	return { board: board.map(renew), withdrawn: withdrawn.map(renew) };
 }

@@ -124,6 +124,20 @@ describe('a copy of the work', () => {
 			expect(after.sources[0].id).not.toBe(before.sources[0].id);
 		});
 
+		it('cites the right page when two answers came from one page and one address changed', () => {
+			const page = { ...yes, url: 'https://example.org/rules' };
+			const one = answerCheck(programme('one'), 'open', page, now);
+			const both = answerCheck(answerCheck(one, 'area', page, now), 'costs', page, now);
+			const copy = JSON.parse(writeCopy({ ...work, board: [both] }, now));
+			copy.board[0].checks.area.url = 'https://example.org/area';
+			const { records, sources } = exchange(readCopy(JSON.stringify(copy)).work, 'Trustee');
+			const cited = records
+				.filter((r) => r.state === 'confirmed')
+				.map((r) => sources.find((s) => s.id === r.evidence[0].source_id)?.url);
+			expect(cited).toEqual([page.url, 'https://example.org/area', page.url]);
+			expect(sources).toHaveLength(2);
+		});
+
 		it('is noticed also when no file has carried its answers yet', () => {
 			const pending = {
 				...work,

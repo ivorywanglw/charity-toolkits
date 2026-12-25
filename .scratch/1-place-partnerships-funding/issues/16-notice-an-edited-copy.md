@@ -16,3 +16,4 @@
 
 - Toolkit 4's builder found the same fault there (shared/19) and suspected it here. The Toolkit 1 builder has it.
 - [Pull request 56](https://github.com/ivorywanglw/charity-toolkits/pull/56).
+- The answers keep the date in the file. The toolkit cannot tell which words were edited, and a new date would claim a check that nobody made.
