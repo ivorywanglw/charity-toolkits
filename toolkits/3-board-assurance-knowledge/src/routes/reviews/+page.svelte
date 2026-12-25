@@ -107,6 +107,12 @@
 			The change may not affect your document. Its topic page shows what the guidance says.
 		</p>
 	{/if}
+	{#if rows.length > 0}
+		<p class="notice warn no-print">
+			This list is only in this browser. Some browsers delete saved work after about a week without
+			a visit, so <a href="{resolve('/charity')}#your-copy">save a copy</a> before you leave.
+		</p>
+	{/if}
 	<div class="actions no-print">
 		<button class="button primary" disabled={!charity.ready} onclick={() => itemDialog.add()}>
 			Add a document
@@ -139,12 +145,6 @@
 			</button>
 		{/if}
 	</div>
-	{#if rows.length > 0}
-		<p class="notice warn no-print">
-			This list is only in this browser. Some browsers delete saved work after about a week without
-			a visit, so <a href="{resolve('/charity')}#your-copy">save a copy</a> before you leave.
-		</p>
-	{/if}
 	<div role="status">
 		{#if importReport}
 			<div class="notice {importReport.notes.length > 0 ? 'warn' : ''} stack">

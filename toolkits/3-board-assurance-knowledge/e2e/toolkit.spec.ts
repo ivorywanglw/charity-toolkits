@@ -90,15 +90,20 @@ test('spreads the reviews over the year and puts them in a calendar', async ({ p
 	await expect(page.getByRole('button', { name: 'Use this plan' })).toBeVisible();
 });
 
-test('says, as soon as a document is added, that the browser may delete it', async ({ page }) => {
+test('says, as soon as a document is added, that the browser may delete it', async ({
+	page,
+	isMobile
+}) => {
 	const warning = page.getByText('Some browsers delete saved work after about a week');
+	// The part of an iPhone 13 screen that Safari leaves for the page.
+	if (isMobile) await page.setViewportSize({ width: 390, height: 664 });
 	await page.goto('/reviews/');
 	await expect(page.getByText('If you had a list here before')).toBeVisible();
 	await expect(warning).toHaveCount(0);
 	await page.getByRole('button', { name: 'Add a document' }).click();
 	await page.getByLabel('Title').fill('Reserves policy');
 	await page.getByRole('button', { name: 'Add it' }).click();
-	await expect(warning).toBeVisible();
+	await expect(warning).toBeInViewport({ ratio: 1 });
 
 	await page.getByRole('link', { name: 'save a copy' }).click();
 	await expect(page.getByRole('button', { name: 'Save a copy' })).toBeInViewport();
