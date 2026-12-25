@@ -143,7 +143,8 @@ test('fills two funders’ age groups without giving a small one away @phone', a
 	await expect(page.getByRole('row', { name: /^Under 18/ })).toContainText('115');
 	await first.selectOption('Lottery ages');
 	// 117 people under 18 and 114 under 16 would leave the three aged 16 and 17.
-	await expect(page.getByRole('row', { name: /^Under 16/ })).toContainText('[c]');
+	await expect(page.getByRole('row', { name: /^Under 16/ })).toContainText('115');
+	await expect(page.getByRole('row', { name: /^Under 18/ })).toContainText('[c]');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
@@ -517,6 +518,8 @@ test('says in the next data file which record a corrected figure replaces', asyn
 
 	await page.reload();
 	await page.getByLabel('Open saved work').setInputFiles(saved.path);
+	// Reading the file takes a moment, and the page asks before it replaces anything added in the meantime.
+	await expect(page.getByLabel('Organisation')).toHaveValue('Riverside Youth Project (invented)');
 	await step(page, 'Add your data').click();
 	const { sources } = JSON.parse(readFileSync(saved.path, 'utf8'));
 	const { name, text } = sources.find((s: { text: string }) => s.text.includes('survey'));
@@ -527,6 +530,31 @@ test('says in the next data file which record a corrected figure replaces', asyn
 		value: 150,
 		supersedes: first.id
 	});
+});
+
+test('asks before saved work replaces a file that was added while it opened', async ({ page }) => {
+	await page.addInitScript(() => {
+		const read = File.prototype.text;
+		File.prototype.text = async function () {
+			await new Promise((resolve) => window.addEventListener('read-on', resolve, { once: true }));
+			return read.call(this);
+		};
+	});
+	await openExample(page);
+	const saved = await downloaded(page, () =>
+		page.getByRole('button', { name: 'Save work' }).click()
+	);
+	await page.reload();
+	await page.getByLabel('Open saved work').setInputFiles(saved.path);
+	await addFile(page, 'areas.csv', 'Area,People\nEast,40\nWest,30');
+	await expect(page.getByText('areas.csv').first()).toBeVisible();
+	const asked = page.waitForEvent('dialog').then(async (dialog) => {
+		await dialog.dismiss();
+		return dialog.message();
+	});
+	await page.evaluate(() => window.dispatchEvent(new Event('read-on')));
+	expect(await asked).toContain('replaces what is on the page');
+	await expect(page.getByText('areas.csv').first()).toBeVisible();
 });
 
 test('refuses a name where a role belongs', async ({ page }) => {

@@ -9,6 +9,7 @@
  */
 
 import { findSmallGroups, solve, type Solution } from './solver';
+import { add } from './table';
 
 /** Cell key to the number of times it is counted. */
 export type Sum = ReadonlyMap<string, number>;
@@ -18,6 +19,8 @@ export interface Item {
 	label: string;
 	/** Everything a reader learns from this item. A percentage gives away both its numbers. */
 	reveals: { sum: Sum; value: number }[];
+	/** What a reader would learn if no part of it were hidden in the file, which they cannot see. */
+	asIfWhole?: { sum: Sum; value: number }[];
 	/** Lower goes first when something extra has to be withheld. */
 	rank: number;
 	/** False for items that are only here because they help a reader subtract. */
@@ -34,6 +37,8 @@ export interface Equation {
 	value: number;
 	/** The table itself says so. Otherwise it is a guess, because two sums can match by chance. */
 	certain?: boolean;
+	/** The names agree too, so of two guesses that cannot both be right, this is the likelier one. */
+	sameName?: boolean;
 }
 
 export interface Withheld {
@@ -48,6 +53,13 @@ export interface AlreadyOut {
 	shown: ReadonlySet<string>;
 	withheld: ReadonlySet<string>;
 }
+
+/**
+ * A count of none looks like a small one in a report. Unless a second number is withheld beside it as
+ * well, a reader who knows these rules can still tell them apart. This costs an ordinary number in
+ * most tables that have a zero. False prints those numbers.
+ */
+export const HIDE_BESIDE_NONE = true;
 
 /** When this many likely items have not hidden a number by themselves, it nearly always takes two. */
 const MOST_TRIES = 6;
@@ -81,15 +93,51 @@ export function decide(
 	/** Items that are withheld for another reason already. */
 	before: ReadonlyMap<string, Withheld> = new Map()
 ): Map<string, Withheld> {
+	const decideFor = (isNoneSmall: boolean, before: ReadonlyMap<string, Withheld>) =>
+		decideOnce(
+			allItems,
+			values,
+			allAssumptions,
+			minimum,
+			nameCell,
+			out,
+			secret,
+			before,
+			isNoneSmall
+		);
+	// First for a reader who was told which cells are zero, and then for one who should not find out.
+	const withheld = decideFor(false, before);
+	const isNeeded =
+		[...values.values()].includes(0) || allItems.some(({ asIfWhole }) => asIfWhole !== undefined);
+	return HIDE_BESIDE_NONE && isNeeded ? decideFor(true, withheld) : withheld;
+}
+
+function decideOnce(
+	allItems: Item[],
+	values: ReadonlyMap<string, number>,
+	allAssumptions: Equation[],
+	minimum: number,
+	nameCell: (key: string) => string,
+	out: AlreadyOut,
+	secret: ReadonlySet<string>,
+	before: ReadonlyMap<string, Withheld>,
+	/** Protects a count of none as if it were a small one. */
+	isNoneSmall: boolean
+): Map<string, Withheld> {
 	// Reports print no zeros, but a reader may know from elsewhere which cells are zero and that all the
 	// others are at least one. Then nothing that comes out later can add to what is assumed here.
-	const isZero = (cell: string) => values.get(cell) === 0;
+	const isZero = (cell: string) => !isNoneSmall && values.get(cell) === 0;
 	const withoutZeros = <T extends { sum: Sum }>(equation: T): T => ({
 		...equation,
 		sum: new Map([...equation.sum].filter(([cell]) => !isZero(cell)))
 	});
-	const items = allItems.map((item) => ({ ...item, reveals: item.reveals.map(withoutZeros) }));
-	const assumptions = allAssumptions.map(withoutZeros);
+	const items = allItems.map((item) => {
+		const reveals = (isNoneSmall && item.asIfWhole) || item.reveals;
+		return { ...item, reveals: reveals.map(withoutZeros) };
+	});
+	const assumptions = isNoneSmall
+		? withoutProofOfNone(allAssumptions, (cell) => values.get(cell) === 0)
+		: allAssumptions.map(withoutZeros);
 	const withheld = new Map<string, Withheld>([
 		...before,
 		...[...out.withheld].map((key) => [key, { why: 'linked' }] as const)
@@ -98,7 +146,9 @@ export function decide(
 		items
 			.filter((item) => !hidden.has(item.key) || out.shown.has(item.key))
 			.flatMap((item) => item.reveals);
-	const isSmall = (value: number) => value > 0 && value < minimum;
+	const isSmall = (value: number) => value >= (isNoneSmall ? 0 : 1) && value < minimum;
+	/** Counting none as one keeps the search for small groups as short as it is with a one there. */
+	const sizeOf = (cell: string) => Math.max(values.get(cell) ?? 0, isNoneSmall ? 1 : 0);
 	const total = (cells: string[]) => cells.reduce((n, cell) => n + (values.get(cell) ?? 0), 0);
 	const isSecret = ({ sum }: { sum: Sum }) => sum.size === 1 && secret.has([...sum.keys()][0]!);
 
@@ -122,6 +172,13 @@ export function decide(
 		new Map(items.map((item) => [item.key, { why: 'linked' }]))
 	);
 	const reader = readerOf(assumptions);
+	const partsOf = new Map(
+		assumptions
+			.filter(({ certain }) => certain)
+			.flatMap(({ sum }) =>
+				[...sum].filter(([, times]) => times < 0).map(([cell]) => [cell, sum.size - 1] as const)
+			)
+	);
 	/** The quick check settles nearly everything, and the exact one looks for what it missed. */
 	let exact = false;
 	const linked = findLinked();
@@ -151,7 +208,9 @@ export function decide(
 	/** Someone who has everything on show except what is withheld, and makes these assumptions. */
 	function readerOf(assumptions: Equation[]) {
 		const smaller = compact(assumptions, items);
-		const isOneOrMore = (cell: string) => values.get(cell)! >= 1;
+		// Someone who may not learn that a small number is not none cannot be taken to know it.
+		const isOneOrMore = (cell: string) =>
+			values.get(cell)! >= (isNoneSmall && !secret.has(cell) ? minimum : 1);
 		const least = new Map(
 			[...values.keys()].map((cell) => [cell, smaller.countedWith(cell).filter(isOneOrMore).length])
 		);
@@ -221,7 +280,7 @@ export function decide(
 				},
 				smallGroups() {
 					const known = [...[...seen].flatMap((item) => item.reveals), ...smaller.equations];
-					const valueOf = (cell: string) => total(smaller.countedWith(cell));
+					const valueOf = (cell: string) => add(smaller.countedWith(cell).map(sizeOf));
 					return findSmallGroups(known, least, valueOf, minimum).map((group) =>
 						group.flatMap(smaller.countedWith)
 					);
@@ -230,11 +289,20 @@ export function decide(
 		}
 	}
 
+	/** The total of a table counts as all its rows, so that “everyone” stays on show if it can. */
+	function rowsIn(item: Item): number {
+		const cells = item.reveals.flatMap(({ sum }) => [...sum.keys()]);
+		return add(cells.map((cell) => partsOf.get(cell) ?? 1));
+	}
+
 	function chooseNext(target: Target): { item: Item; reader: Reader } | undefined {
 		// Withholding a zero cannot help, because the reader is taken to know it.
 		const candidates = items
 			.filter((item) => !withheld.has(item.key) && !out.shown.has(item.key) && largest(item) > 0)
-			.sort((a, b) => a.rank - b.rank || smallest(a) - smallest(b));
+			.sort(
+				(a, b) =>
+					a.rank - b.rank || sizeClass(a, minimum) - sizeClass(b, minimum) || rowsIn(a) - rowsIn(b)
+			);
 		const cellsOf = (item: Item) => item.reveals.flatMap(({ sum }) => [...sum.keys()]);
 		// Those in the same sum are tried first, and a short sum first of all, because they are nearly
 		// always enough.
@@ -331,6 +399,59 @@ export function decide(
 }
 
 /**
+ * “40 is the total of 35 and 5” can be a guess that holds only because a third number is zero. Together
+ * with the real total it would prove that zero, so the guess is left out. With 36 women and no men, a
+ * table of 36 women by area fits the women and the total, and there the names say which guess to keep.
+ * Elimination takes out the cells that are not zero first. A row with nothing but zeros left, all
+ * counted the same way, is such a proof.
+ */
+function withoutProofOfNone(
+	assumptions: Equation[],
+	isNone: (cell: string) => boolean
+): Equation[] {
+	const cells = [...new Set(assumptions.flatMap(({ sum }) => [...sum.keys()]))];
+	const none = cells.filter(isNone);
+	if (none.length === 0) return assumptions;
+	const others = cells.filter((cell) => !isNone(cell));
+	const order = new Map([...others, ...none].map((cell, i) => [cell, i]));
+	type Row = [column: number, times: number][];
+	const rows = new Map<number, Row>();
+	const reduce = ({ sum }: Equation): Row => {
+		let row: Row = [...sum].map(([cell, times]) => [order.get(cell)!, times]);
+		row.sort(([a], [b]) => a - b);
+		for (let by = rows.get(row[0]?.[0] ?? -1); by; by = rows.get(row[0]?.[0] ?? -1)) {
+			row = combine(row, by, -row[0]![1] / by[0]![1]);
+		}
+		return row;
+	};
+	const certain = assumptions.filter((equation) => equation.certain);
+	const guesses = assumptions.filter((equation) => !equation.certain);
+	const named = guesses.filter(({ sameName }) => sameName);
+	const unnamed = guesses.filter(({ sameName }) => !sameName);
+	return [...certain, ...named, ...unnamed].filter((equation) => {
+		const row = reduce(equation);
+		if (row.length === 0) return true;
+		const [column, first] = row[0]!;
+		const isProof = column >= others.length && row.every(([, times]) => times > 0 === first > 0);
+		if (isProof && !equation.certain) return false;
+		rows.set(column, row);
+		return true;
+	});
+
+	function combine(a: Row, b: Row, factor: number): Row {
+		const result: Row = [];
+		for (let i = 0, j = 0; i < a.length || j < b.length;) {
+			const [x, y] = [a[i]?.[0] ?? Infinity, b[j]?.[0] ?? Infinity];
+			const times = (x <= y ? a[i]![1] : 0) + (y <= x ? b[j]![1] * factor : 0);
+			if (Math.abs(times) > 1e-9) result.push([Math.min(x, y), times]);
+			if (x <= y) i += 1;
+			if (y <= x) j += 1;
+		}
+		return result;
+	}
+}
+
+/**
  * Makes the assumptions smaller without changing what they say, so that large tables stay quick.
  * Most cells of a table are in no report. A total among them can be replaced by its parts, and
  * cells that always appear together can be counted as one.
@@ -402,6 +523,16 @@ function replaceIn(sum: Map<string, number>, cell: string, parts: Sum) {
 	const times = sum.get(cell)!;
 	sum.delete(cell);
 	for (const [part, n] of parts) sum.set(part, (sum.get(part) ?? 0) + n * times);
+}
+
+/**
+ * 0 for 5 to 9, 1 for 10 to 19, 2 for 20 to 39 and so on. If the very smallest number were always
+ * chosen, the choice itself would say something. Of 7, 7 and 4 with a total of 18, the first 7 would be
+ * withheld beside the second, so it would be at most 7, and that gives away the 4. Within a class, the
+ * one that covers the fewest rows is chosen, and then the first, whatever their size.
+ */
+function sizeClass(item: Item, minimum: number): number {
+	return Math.floor(Math.log2(Math.max(smallest(item), minimum) / minimum));
 }
 
 function smallest(item: Item): number {

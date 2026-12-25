@@ -133,7 +133,7 @@ export function findAssumptions(
 			const isHidden = hidden.length > 0 && hidden.length === without.length && stated > added;
 			if (!matches && !isHidden) continue;
 			const group = { source, numbers: parts, hidden: isHidden ? hidden : [], sum: added };
-			assume(group, new Map([[keyOf(source, total), 1]]), stated, true);
+			assume(group, new Map([[keyOf(source, total), 1]]), stated, { certain: true });
 			found.values.set(keyOf(source, total), stated);
 		}
 	}
@@ -192,7 +192,9 @@ export function findAssumptions(
 			assume(group, sum, value);
 		}
 	}
-	for (const { row, group } of splitRows()) assume(group, row.sum, row.value);
+	for (const { row, group, sameName } of splitRows()) {
+		assume(group, row.sum, row.value, { sameName });
+	}
 	for (const { row, group } of splitSeveral()) {
 		assume(group, new Map(row.numbers.map((ref) => [keyOf(row.source, ref), 1])), row.sum);
 	}
@@ -245,7 +247,7 @@ export function findAssumptions(
 	 * “Children 60” is split up by another table of girls and boys. Many numbers are equal by chance,
 	 * so the names have to agree, or no other row and no other table may fit.
 	 */
-	function splitRows(): { row: NamedSum; group: Group }[] {
+	function splitRows(): { row: NamedSum; group: Group; sameName?: boolean }[] {
 		// A row does not have to be on show itself: the women and the men in it say what it adds up to.
 		const lines = [...groups, ...sources.flatMap((source) => totalsIn(source, names))];
 		const keys = new Map(
@@ -279,7 +281,7 @@ export function findAssumptions(
 			return [...new Set(names.flatMap((name) => byName.get(name) ?? []))]
 				.filter(({ value }) => isSame(value) || couldBeTotal(value, group))
 				.filter(({ sum }) => isApart(sum, group))
-				.map((row) => ({ row, group }));
+				.map((row) => ({ row, group, sameName: true }));
 		});
 		return [...sameName, ...onlyFits(shown), ...onlyFits(whole)];
 
@@ -383,12 +385,12 @@ export function findAssumptions(
 		group: Pick<Group, 'source' | 'numbers' | 'hidden' | 'sum'>,
 		total: ReadonlyMap<string, number>,
 		value: number,
-		certain = false
+		how: Pick<Equation, 'certain' | 'sameName'> = {}
 	) {
 		const { source, numbers, hidden } = group;
 		const sum = new Map([...numbers, ...hidden].map((ref) => [keyOf(source, ref), 1]));
 		for (const [cell, times] of total) sum.set(cell, (sum.get(cell) ?? 0) - times);
-		found.equations.push({ sum, value: 0, certain });
+		found.equations.push({ sum, value: 0, ...how });
 		for (const ref of numbers) found.values.set(keyOf(source, ref), numberAt(source, ref));
 		share(source, hidden, add([value, -group.sum]));
 	}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Figure } from '../src/lib/figures';
-import { decideWithheld } from '../src/lib/withholding';
+import { addSent, decideWithheld } from '../src/lib/withholding';
 import type { Source } from '../src/lib/table';
 import { breakdown, project, share, source, total } from './helpers';
 
@@ -82,6 +82,70 @@ describe('small numbers', () => {
 			]
 		};
 		expect(why(withhold([table], [merged]))).toEqual({ 'm:2:1+3:1': 'small' });
+	});
+
+	it('withholds as much beside none as beside one, so that a reader cannot tell which it is', () => {
+		const people = (rows: string, total: number) =>
+			source(`Group,People\n${rows}\nTotal,${total}`, 'people');
+		const areas = (n: number) => source(`Area,People\nEast,30\nWest,${n}`, 'areas');
+		const keys = (tables: Source[], last = 'B5') => {
+			const figures = [
+				...tables.map(({ id }) => breakdown(id, id === 'people' ? 'B2:B4' : 'B2:B3', 'people', id)),
+				total('all', last, 'people', 'people')
+			];
+			return [...withhold(tables, figures).keys()].sort();
+		};
+		const none = keys([people('Yes,40\nNo,35\nNot stated,0', 75)]);
+		expect(none).toEqual(['people:2:1', 'people:3:1']);
+		expect(keys([people('Yes,40\nNo,35\nNot stated,1', 76)])).toEqual(none);
+		// 40 and 35 add up to the areas too, but only because nobody is left. That must not prove it.
+		const both = keys([people('Yes,40\nNo,35\nNot stated,0', 75), areas(45)]);
+		expect(both).toEqual(none);
+		expect(keys([people('Yes,40\nNo,35\nNot stated,1', 76), areas(46)])).toEqual(both);
+	});
+
+	it('withholds as much beside none in a second report that splits up one row of the first', () => {
+		const keys = (men: number) => {
+			const tables = [
+				source(`Gender,People\nWomen,36\nMen,${men}\nTotal,${36 + men}`, 'gender'),
+				source('Area,Women\nNorth,18\nSouth,18', 'areas')
+			];
+			const first = [
+				breakdown('gender', 'B2:B3', 'people', 'gender'),
+				total('all', 'B4', 'people', 'gender')
+			];
+			const second = [breakdown('areas', 'B2:B3', 'people', 'areas')];
+			const before = project({ sources: tables, figures: [...first, ...second], minimum: 5 });
+			const sent = decideWithheld(before, first);
+			const ids = first.map(({ id }) => id);
+			const after = addSent(before, { templateId: 'one', title: 'One', figureIds: ids }, sent);
+			return [sent, decideWithheld(after, second)].map((result) => [...result.keys()].sort());
+		};
+		// The areas add up to the women and, with no men, to the total as well. The heading says which.
+		expect(keys(0)).toEqual(keys(1));
+		expect(keys(0)[1]).toHaveLength(1);
+	});
+
+	it('does not let the choice of the second number say how large it is', () => {
+		const keys = (rows: number[]) => {
+			const table = source(
+				`Age,People\n${rows.map((n, i) => `Group ${i},${n}`).join('\n')}\nTotal,18`
+			);
+			return [...withhold([table], [breakdown('ages', 'B2:B4'), total('all', 'B5')]).keys()].sort();
+		};
+		// If the smaller of the first two were withheld, 7, 7 and 4 would be the only table that fits.
+		expect(keys([7, 7, 4])).toEqual(['ages:1:1', 'ages:3:1']);
+		expect(keys([8, 7, 3])).toEqual(keys([7, 7, 4]));
+	});
+
+	it('withholds as much beside a number that the file hides as beside none or a few', () => {
+		const linked = (west: string) => {
+			const table = source(`Area,People\nEast,30\nNorth,20\nWest,${west}`);
+			const result = withhold([table], [breakdown('areas', 'B2:B4'), total('all', 'B2:B4')]);
+			return [...result].filter(([, { why }]) => why === 'linked').map(([key]) => key);
+		};
+		// The total leaves out what the file hides. Without a second [c], a reader would know that.
+		for (const west of ['3', '0', '<5']) expect(linked(west), west).toEqual(['areas:1:1']);
 	});
 
 	it('protects volunteers only when they are split into groups', () => {
