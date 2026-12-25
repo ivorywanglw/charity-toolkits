@@ -8,13 +8,14 @@
  */
 import { newId, personalDataIn } from 'record-helpers';
 import { version } from '../../package.json';
+import { readCharityNumber } from './charity-number';
 import { questions } from './questions';
 import type { ExportedRecord, State } from './state';
 import { functionLabel } from './tech-library';
 
 interface Party {
 	name: string;
-	org_id: null;
+	org_id: string | null;
 	post: null;
 }
 
@@ -84,8 +85,12 @@ interface Draft {
 	evidence: Evidence[];
 }
 
-function party(name: string): Party {
-	return { name: name.trim() || 'Not named', org_id: null, post: null };
+function party(name: string, org_id: string | null = null): Party {
+	return { name: name.trim() || 'Not named', org_id, post: null };
+}
+
+function charityIn({ charity, charityNumber, register }: State): Party {
+	return party(charity, readCharityNumber(charityNumber, register).id);
 }
 
 /**
@@ -141,7 +146,7 @@ function drafts(state: State): { sources: Source[]; drafts: Draft[] } {
 					content: {
 						kind: 'commitment',
 						debtor: party(supplier.name),
-						creditor: party(state.charity),
+						creditor: charityIn(state),
 						antecedent: null,
 						consequent: promise,
 						due_text: answer.promiseDue ? `by ${answer.promiseDue}` : null,
@@ -256,12 +261,17 @@ function withdrawal(supersedes: string): ExportedRecord {
 }
 
 /** What stops an export, in words to show beside each field. */
-export function exportProblems(state: State, role: string): { charity?: string; role?: string } {
+export function exportProblems(
+	state: State,
+	role: string,
+): { charity?: string; number?: string; register?: string; role?: string } {
+	const { problem } = readCharityNumber(state.charityNumber, state.register);
 	const inRole = personalDataIn(role);
 	return {
 		...(!state.charity.trim() && {
 			charity: 'Enter your charity’s name, because the file has to say whose records these are.',
 		}),
+		...(problem && { [problem.field]: problem.text }),
 		...(inRole && { role: `This looks like ${inRole}. Enter a role, such as Treasurer.` }),
 	};
 }
@@ -352,7 +362,7 @@ export function buildExchange(state: State, role: string, now: Date): Export {
 			format: 'pilos.exchange/0.1',
 			exported_at: at,
 			tool: { name: 'it-check-up', version },
-			owner: party(state.charity),
+			owner: charityIn(state),
 			sources,
 			records,
 		},
