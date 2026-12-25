@@ -66,14 +66,12 @@
 	<section class="card" aria-labelledby="step">
 		<p class="muted">Question {position + 1} of {steps.length}</p>
 		<h2 id="step" bind:this={heading} tabindex="-1">{step.question}</h2>
-		<p class="muted">
-			{step.hint}
-			{#if !store.ready}
-				<strong class="loading">
-					This page is still loading. If you can’t choose an answer soon, load it again.
-				</strong>
-			{/if}
-		</p>
+		<p class="muted">{step.hint}</p>
+		{#if !store.ready}
+			<p class="loading">
+				This page is still loading. If you can’t choose an answer soon, load it again.
+			</p>
+		{/if}
 		<div class="options">
 			{#each step.options as { value, label } (value)}
 				<button
@@ -265,14 +263,23 @@
 		color: var(--muted);
 		cursor: default;
 	}
-	/* Only on a slow connection. Otherwise it would move the answers each time the page opens. */
+	/*
+	 * Only on a slow connection. It lies over the page, because people press an answer as soon as it
+	 * goes: if the answers moved then, they would give the wrong one.
+	 */
 	.loading {
-		display: block;
+		position: fixed;
+		inset: auto 0 0;
+		margin: 0;
+		padding: 16px;
+		border-top: 2px solid var(--line-strong);
+		background: var(--surface);
+		font-weight: 600;
+		text-align: center;
 		animation: appear 0s 1.5s backwards;
 	}
 	@keyframes appear {
 		from {
-			height: 0;
 			visibility: hidden;
 		}
 	}

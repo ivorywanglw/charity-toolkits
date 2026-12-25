@@ -128,11 +128,14 @@ test('the message check waits for scripts that arrive late', async ({ page }) =>
 	await expect(loading).toBeInViewport({ ratio: 1 });
 	await expect(page.getByText('call your bank straight away')).toBeVisible();
 
-	const pressed = answer.click();
+	// People press as soon as the notice goes, so the answers must not move under their finger.
+	const before = await answer.boundingBox();
 	release();
-	await pressed;
-	await expect(page.getByText('Question 2 of 6')).toBeVisible();
+	await expect(answer).toBeEnabled();
 	await expect(loading).toHaveCount(0);
+	expect(await answer.boundingBox()).toEqual(before);
+	await answer.click();
+	await expect(page.getByText('Question 2 of 6')).toBeVisible();
 });
 
 test('a double-click does not answer the next question', async ({ page }) => {
