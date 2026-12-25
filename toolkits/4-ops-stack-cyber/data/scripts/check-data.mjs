@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findSupportIn } from '../../src/lib/support-match.ts';
 
 const folder = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (name) => JSON.parse(readFileSync(join(folder, name), 'utf8'));
@@ -49,7 +50,7 @@ const isLink = (value) =>
 	/^https:\/\/[^\s?#]+/.test(value ?? '') && !/[?&](utm_|gclid|aff)/i.test(value);
 const figuresIn = (text) => text.replace(/,(?=\d{3})/g, '').match(/\d+(\.\d+)?/g) ?? [];
 /** The same rule as findTool in the app. */
-const normalise = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+const normalise = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 if (!isDay(today)) throw new Error(`--today must look like 2027-04-01, not ${today}`);
 
@@ -124,23 +125,6 @@ function checkLibrary() {
 	return { tools: tools.length, offers };
 }
 
-const wordsOf = (name) =>
-	new Set(
-		name
-			.toLowerCase()
-			.split(/[^a-z0-9.]+/)
-			.filter(Boolean),
-	);
-
-/** Finds the support date for what a charity typed. The app should use the same rule. */
-function findSupport(products, name) {
-	const typed = wordsOf(name);
-	return products
-		.filter((product) => product.words.every((word) => typed.has(word)))
-		.filter((product) => !product.unlessWords.some((word) => typed.has(word)))
-		.sort((a, b) => b.words.length - a.words.length)[0];
-}
-
 function checkSupport() {
 	const { products } = read('support-dates.json');
 	const ids = new Set();
@@ -156,13 +140,13 @@ function checkSupport() {
 			fail(where, 'its version is missing from words, so it would match every version');
 		}
 		if (!isLink(product.url)) fail(where, 'link is not a clean https address');
-		if (findSupport(products, product.name)?.id !== product.id)
+		if (findSupportIn(products, product.name)[0]?.id !== product.id)
 			fail(where, 'its own name does not find it');
 		checkRead(where, product.checked, SUPPORT_DAYS);
 	}
 	for (const { file, supportEnds = {} } of read('test-files/expected.json').cases) {
 		for (const [name, expected] of Object.entries(supportEnds)) {
-			const found = findSupport(products, name)?.supportEnds ?? null;
+			const found = findSupportIn(products, name)[0]?.supportEnds ?? null;
 			if (found !== expected)
 				fail(`${file} "${name}"`, `support ends ${found}, expected ${expected}`);
 		}

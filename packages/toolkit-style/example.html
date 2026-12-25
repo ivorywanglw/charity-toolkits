@@ -10,13 +10,16 @@
 			main > *, .card > * { min-width: 0; }
 			.card { display: grid; gap: 16px; }
 			.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+			.tints { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 16px; }
+			.tints div { padding: 16px; border-radius: var(--radius-card); background: var(--tint); }
+			.tints img { display: block; width: 100%; height: auto; }
 			p { margin: 0; max-width: 66ch; }
 		</style>
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to the content</a>
 		<header class="site-header">
-			<a class="site-name" href="#">Example toolkit</a>
+			<a class="site-name" href="#"><img class="site-mark" src="icons/device-laptop.svg" alt="" />Example toolkit</a>
 			<nav class="site-nav" aria-label="Main">
 				<a href="#" aria-current="page">Suppliers</a>
 				<a href="#">Software</a>
@@ -24,10 +27,22 @@
 			</nav>
 		</header>
 		<main id="main">
-			<div>
-				<h1>Check your IT supplier</h1>
-				<p class="lead">Invented content that shows every shared component.</p>
+			<div class="hero">
+				<div>
+					<h1>Check your IT supplier</h1>
+					<p class="lead">Invented content that shows every shared component.</p>
+				</div>
+				<img class="hero-art" src="art/it.svg" alt="" width="360" height="260" />
 			</div>
+			<section class="card">
+				<h2>One tint and one drawing for each toolkit</h2>
+				<div class="tints">
+					<div style="--tint: var(--tint-peach)"><img src="art/place.svg" alt="" /><p>Place and funding</p></div>
+					<div style="--tint: var(--tint-aqua)"><img src="art/evidence.svg" alt="" /><p>Evidence and impact</p></div>
+					<div style="--tint: var(--tint-lilac)"><img src="art/board.svg" alt="" /><p>Board and trustees</p></div>
+					<div style="--tint: var(--tint-sky)"><img src="art/it.svg" alt="" /><p>IT and cyber</p></div>
+				</div>
+			</section>
 			<section class="card">
 				<h2>Supplier details</h2>
 				<div class="field">
