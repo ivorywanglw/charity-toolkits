@@ -25,17 +25,19 @@ const FILLER = new Set(
 	).split(' '),
 );
 /**
- * Words just before a name that show it is something else: "WPS Office 2019", "Head office 2016",
- * "Stock Exchange 2019". Anything else may come first, such as a make or a room. A missed warning is
+ * Words just before a name that show it is something else: "WPS Office 2019", "Stock Exchange 2019". Anything else may come first, such as a make or a room. A missed warning is
  * worse than an extra one, so a word belongs here only if it can hardly come before the software.
  */
 const OTHER_MEANING: Record<string, Set<string>> = {
 	windows: new Set('glazed glazing sash upvc'.split(' ')),
-	office: new Set(
-		'wps libre open polaris softmaker box post head branch regional registered'.split(' '),
-	),
+	office: new Set('wps libre open polaris softmaker box post'.split(' ')),
 	exchange: new Set('stock corn needle syringe student youth cultural currency'.split(' ')),
 };
+/** "Head office 2016 lease" is a building. "Head office 2016 licences" may well be the software. */
+const PLACE = new Set('head main branch regional registered'.split(' '));
+const BUILDING = new Set(
+	'lease rent rental rates insurance cleaning refurbishment repairs furniture'.split(' '),
+);
 /**
  * "Norton for Windows 10" is Norton, but "Licences for Windows 10" is Windows 10. So "for" counts as
  * something else unless every word before it is one of these.
@@ -44,6 +46,7 @@ const ABOUT_THE_PRODUCT = new Set(
 	(
 		'licence licences license licenses licensing subscription subscriptions renewal renewals ' +
 		'support maintenance extended security update updates updating upgrade upgrades patch patches ' +
+		'contract contracts plan plans fee fees cost costs technical product software ' +
 		'esu cal cals key keys user users seat seats device devices paid annual yearly monthly volume ' +
 		'microsoft ms it and x'
 	).split(' '),
@@ -90,7 +93,11 @@ function isAboutTheProduct(words: string[]): boolean {
 function startsAt(typed: string[], start: number, words: string[]): boolean {
 	if (typed[start] !== words[0]) return false;
 	const before = typed[start - 1];
-	if (before && OTHER_MEANING[words[0] ?? '']?.has(before)) return false;
+	if (before && typed[start + 1] !== 'server') {
+		if (OTHER_MEANING[words[0] ?? '']?.has(before)) return false;
+		const isPlace = words[0] === 'office' && PLACE.has(before);
+		if (isPlace && typed.some((word) => BUILDING.has(word))) return false;
+	}
 	if (before === 'for') {
 		const phrase = typed.slice(0, start - 1);
 		if (!isAboutTheProduct(phrase.slice(phrase.lastIndexOf(BREAK) + 1))) return false;
