@@ -181,7 +181,9 @@ describe('buildExchange', () => {
 		expect(new Set(file.records.map((r) => r.state))).toEqual(new Set(['withdrawn']));
 		expect(file.sources).toEqual([]);
 		for (const text of [JSON.stringify(file), saved]) {
-			expect(text).not.toMatch(/larkspur|back up|test a full|mailchimp|brevo|240|treasurer/i);
+			// Random ids can hold any digits, such as the 240 of the cost.
+			const words = text.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, 'id');
+			expect(words).not.toMatch(/larkspur|back up|test a full|mailchimp|brevo|240|treasurer/i);
 		}
 	});
 

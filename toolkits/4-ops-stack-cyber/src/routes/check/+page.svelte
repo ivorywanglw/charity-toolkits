@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { plural } from '#lib/format.ts';
+	import { newId } from '#lib/new-id.ts';
 	import { firstQuestions } from '#lib/questions.ts';
 	import { LIMITS } from '#lib/state.ts';
 	import { store } from '#lib/store.svelte.ts';
@@ -25,7 +26,7 @@
 			error = `You can add up to ${LIMITS.suppliers} suppliers.`;
 			return;
 		}
-		const id = crypto.randomUUID();
+		const id = newId();
 		store.data.suppliers.push({ id, name: name.trim(), services: services.trim(), answers: {} });
 		goto(`${resolve('/check/supplier')}?id=${id}`);
 	}

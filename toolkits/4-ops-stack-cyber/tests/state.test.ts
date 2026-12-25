@@ -63,6 +63,12 @@ it('keeps only what it needs from an export history', () => {
 				confirmedBy: 'Treasurer',
 			},
 			b: { id: 'not-an-id' },
+			d: {
+				id,
+				status: 'current',
+				confirmedBy: 'Dr Jane Example',
+				confirmedAt: '2026-12-25T10:00:00Z',
+			},
 			// An older version kept a hash and no status.
 			c: { id, hash: 'abc', confirmedBy: 'Treasurer', confirmedAt: '2026-12-25T10:00:00Z' },
 		},
@@ -72,6 +78,8 @@ it('keeps only what it needs from an export history', () => {
 	expect(exported).toEqual({
 		a: { ...kept, status: 'current' },
 		c: { ...kept, status: 'changed' },
+		// A role that names a person is dropped, so the record needs a new id.
+		d: { ...kept, status: 'changed' },
 	});
 });
 

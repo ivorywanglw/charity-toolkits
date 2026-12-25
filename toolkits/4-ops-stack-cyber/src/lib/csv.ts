@@ -2,6 +2,7 @@
 import Papa from 'papaparse';
 import { parseUkDate } from './dates';
 import { listOf } from './format';
+import { newId } from './new-id';
 import { findOddities } from './software';
 import { LIMITS, type Tool } from './state';
 import { library, sameName, type FunctionId } from './tech-library';
@@ -303,7 +304,7 @@ export function readSoftwareCsv(content: string, existing: string[] = []): CsvRe
 		}
 
 		const tool: Tool = {
-			id: crypto.randomUUID(),
+			id: newId(),
 			name,
 			job: read('job', findJob, 'we do not have a job called'),
 			annualCost: yearlyCost(),
