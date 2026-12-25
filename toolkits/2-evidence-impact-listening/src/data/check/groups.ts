@@ -30,7 +30,13 @@ export function readAgeBand(value: string): AgeBand | null {
 }
 
 const UNSTATED =
-	/^(not (known|stated|given|recorded|disclosed|provided|specified)|unknown|unspecified|prefer not to (say|answer)|no (answer|response|reply)|blank|missing|other|another|other or not known|declined)\b/;
+	/^(not (known|stated|given|recorded|disclosed|provided|specified)|unknown|unspecified|undisclosed|prefer not to (say|answer)|no (answer|response|reply)|blank|missing|declined)\b/;
+const REMAINDER = /^(other|another)\b/;
+
+/** “Prefer not to say”, “Unknown”: people whose answer is missing. */
+export function isUnstated(name: string): boolean {
+	return UNSTATED.test(plain(name));
+}
 
 const EXCLUSIVE: RegExp[] = [
 	/^(male|female|man|men|woman|women|boy|girl|non binary|nonbinary|transgender|m|f|self describe[d]?|another gender( identity)?|gender (fluid|queer))$/,
@@ -50,7 +56,7 @@ const DESCRIBES_PEOPLE =
  */
 export function areSeparateGroups(names: string[], heading = ''): boolean {
 	if (DESCRIBES_PEOPLE.test(heading) && !names.some((name) => readAgeBand(name))) return true;
-	const known = names.filter((name) => !UNSTATED.test(plain(name)));
+	const known = names.filter((name) => !isUnstated(name) && !REMAINDER.test(plain(name)));
 	if (known.length < 2) return false;
 	const bands = known.map(readAgeBand);
 	// Someone aged 16 is in one of “11–16” and “16–24”, so a shared edge does not count anyone twice.
