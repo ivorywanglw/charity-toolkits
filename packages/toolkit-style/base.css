@@ -85,6 +85,19 @@
 		max-width: 100%;
 	}
 
+	::file-selector-button {
+		min-height: var(--target);
+		margin-right: var(--space-3);
+		padding: 0.4rem 1rem;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--ink);
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
+	}
+
 	textarea {
 		resize: vertical;
 	}
@@ -154,6 +167,10 @@
 		color: var(--ink);
 	}
 
+	.print-only {
+		display: none;
+	}
+
 	@media print {
 		:root {
 			--ground: #fff;
@@ -162,6 +179,10 @@
 
 		.no-print {
 			display: none !important;
+		}
+
+		.print-only {
+			display: revert;
 		}
 	}
 }

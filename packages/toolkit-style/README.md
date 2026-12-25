@@ -44,7 +44,8 @@ All rules sit in the cascade layer `toolkit-style`. Any rule in the toolkit's ow
 | `.field`, `.hint`, `.error` | Forms. Use `aria-invalid` and `aria-describedby` |
 | `.lead`, `.muted`, `.num`, `mark`, `.visually-hidden` | Text |
 | `.hero`, `.hero-art`, `.site-mark`, `.icon-tile` | The livelier parts, below |
-| `.table-scroll`, `.no-print` | Wide tables; things to leave out when printing |
+| `.table-scroll` | Wide tables |
+| `.no-print`, `.print-only` | Things to leave out when printing, or to show only then |
 
 ## The livelier parts
 

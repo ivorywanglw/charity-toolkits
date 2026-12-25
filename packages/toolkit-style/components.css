@@ -30,6 +30,7 @@
 	.site-nav :is(a, button) {
 		display: inline-flex;
 		align-items: center;
+		gap: 0.4em;
 		min-height: var(--target);
 		padding: 0 var(--space-3);
 		border: 0;
@@ -84,7 +85,7 @@
 		background: var(--tint);
 	}
 
-	.hero h1 + .lead {
+	.hero :is(h1, h2) + .lead {
 		margin-top: var(--space-3);
 	}
 
