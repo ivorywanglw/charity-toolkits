@@ -35,6 +35,8 @@ export type BoardCheck = {
 	sourceId: string | null;
 	/** True once this answer, or its withdrawal, has gone into an exported file. */
 	exported: boolean;
+	/** When a file last carried an answer to this check, or its withdrawal (ISO time). */
+	exportedAt: string | null;
 	/** The role that the first file named. Later files repeat it, whoever saves them. */
 	confirmedBy: string | null;
 };
@@ -56,6 +58,8 @@ export type BoardItem = {
 /** What stays of a removed programme that a file already carries: the IDs, and none of its words. */
 export type WithdrawnItem = Pick<BoardItem, 'id' | 'checks'>;
 
+export type Board = { board: BoardItem[]; withdrawn: WithdrawnItem[] };
+
 /** Funders change their terms, so an answer needs checking again after this long. */
 export const RECHECK_AFTER_DAYS = 30;
 const DAY = 86_400_000;
@@ -71,6 +75,7 @@ const blankCheck = (): BoardCheck => ({
 	supersedes: null,
 	sourceId: null,
 	exported: false,
+	exportedAt: null,
 	confirmedBy: null
 });
 
@@ -149,6 +154,10 @@ export function itemFromLead(lead: LiveFundingLead, now: Date): BoardItem {
 export const answerUrl = (item: BoardItem, check: Pick<BoardCheck, 'url'>) =>
 	isWebUrl(check.url) ? check.url : item.url;
 
+/** The record that a reader of the files holds for this check. */
+export const lastExported = (check: BoardCheck) =>
+	check.exported ? check.recordId : check.supersedes;
+
 /**
  * Records an answer. It replaces the last answer that was exported, if there is one. Clearing an
  * exported answer leaves a dated record behind, so that the next file can withdraw it.
@@ -163,7 +172,7 @@ export function answerCheck(
 	const previous = item.checks[key];
 	const cleared = answer.answer === 'unknown';
 	if (cleared && previous.answer === 'unknown') return item;
-	const supersedes = previous.exported ? previous.recordId : previous.supersedes;
+	const supersedes = lastExported(previous);
 	const samePage = Object.values(item.checks).find(
 		(c) => c.sourceId && answerUrl(item, c) === answerUrl(item, { url: answer.url.trim() })
 	);
@@ -179,6 +188,7 @@ export function answerCheck(
 					supersedes,
 					sourceId: cleared ? null : (samePage?.sourceId ?? newId()),
 					exported: false,
+					exportedAt: previous.exportedAt,
 					confirmedBy: null
 				};
 	return { ...item, checks: { ...item.checks, [key]: next } };
@@ -279,6 +289,7 @@ function readCheck(raw: unknown): BoardCheck {
 		supersedes,
 		sourceId: cleared ? null : (id(c.sourceId) ?? recordId),
 		exported: c.exported === true,
+		exportedAt: time(c.exportedAt),
 		confirmedBy: id(c.confirmedBy)
 	};
 }
