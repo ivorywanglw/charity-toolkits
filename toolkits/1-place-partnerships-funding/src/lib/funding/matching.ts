@@ -329,3 +329,26 @@ export function matchProgrammes(
 		);
 }
 export type ProgrammeMatch = ReturnType<typeof assessProgramme>;
+
+/** Checks that depend on something the person told us, in the words of the form. */
+const ANSWERS: Record<string, string> = {
+	income: 'Your yearly income',
+	location: 'Where the work happens',
+	amount: 'The amount',
+	expense: 'What it pays for',
+	timing: 'The start date',
+	focus: 'The main focus'
+};
+
+/**
+ * The answer that removes the most programmes, so that someone with too few knows which one to
+ * look at again. `alone` counts those that nothing else removes. Null when no answer removes any.
+ */
+export function strictestAnswer(matches: ProgrammeMatch[]): { answer: string; removed: number; alone: number } | null {
+	const found = Object.entries(ANSWERS).map(([key, answer]) => {
+		const removed = matches.filter((m) => m.blockers.some((b) => b.key === key));
+		return { answer, removed: removed.length, alone: removed.filter((m) => m.blockers.length === 1).length };
+	});
+	const [top] = found.sort((a, b) => b.removed - a.removed || b.alone - a.alone);
+	return top.removed ? top : null;
+}

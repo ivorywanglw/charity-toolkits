@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadServicePage } from '../server/service-feed.ts';
-import { reportLink, SERVICE_FEEDS } from './feeds.ts';
+import { reportLink, SERVICE_FEEDS, type ServiceFeed } from './feeds.ts';
 import { freshness } from './freshness.ts';
 import { readService, readServicePage, type ServiceRecord } from './services.ts';
 
@@ -115,7 +115,9 @@ describe('reportLink', () => {
 });
 
 describe('loadServicePage', () => {
-	const feed = { id: 'f', name: 'Feed', covers: '', baseUrl: 'https://feed.example/v3', searchParam: 'text' as const };
+	const feed: ServiceFeed = {
+		id: 'f', name: 'Feed', covers: '', baseUrl: 'https://feed.example/v3', searchParam: 'text', publisher: 'A council', reportTo: null
+	};
 	const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 	it('reads each service on its own when the list is short, and survives one failing', async () => {

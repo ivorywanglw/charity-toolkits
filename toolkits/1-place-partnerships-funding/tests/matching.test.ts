@@ -5,6 +5,7 @@ import { validateOpportunities } from '../src/lib/funding/opportunities.ts';
 import {
 	assessProgramme,
 	matchProgrammes,
+	strictestAnswer,
 	validateProject,
 	type FundingProject
 } from '../src/lib/funding/matching.ts';
@@ -213,4 +214,17 @@ test('programmes can be ruled out before the charity has described a project', (
 	assert.equal(result.checks.find((c) => c.key === 'amount')!.status, 'unknown');
 	const scotland = matchProgrammes(programmes, { ...blank, country: 'Scotland' }, now);
 	assert.ok(scotland.some((m) => m.category === 'not-fit' && m.blockers[0].key === 'location'));
+});
+
+test('someone with too few programmes learns which answer removes the most', () => {
+	const removed = (changes: Partial<FundingProject>) =>
+		matchProgrammes(programmes, { ...project, ...changes }, now).filter((m) => m.blockers.length);
+	const answers = { amount: 900_000, expense: 'capital' as const, focus: null, startDate: null };
+	const strictest = strictestAnswer(matchProgrammes(programmes, { ...project, ...answers }, now))!;
+	const without = { 'The amount': { amount: null }, 'What it pays for': { expense: null } }[strictest.answer]!;
+	assert.ok(strictest.removed >= strictest.alone);
+	assert.ok(strictest.alone > 0);
+	assert.equal(removed(answers).length - removed({ ...answers, ...without }).length, strictest.alone);
+	const open = { ...project, amount: null, expense: null, focus: null, startDate: null, annualIncome: null };
+	assert.equal(strictestAnswer(matchProgrammes(programmes, open, now)), null);
 });
