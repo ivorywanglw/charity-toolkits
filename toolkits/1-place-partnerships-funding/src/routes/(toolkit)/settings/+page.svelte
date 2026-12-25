@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { AppSettings } from '#lib/client/settings.js';
 	import { INCOME_PRESETS, MAP_REGIONS, RADIUS_OPTIONS } from '#lib/data/peers.js';
-	import { typedNumber } from '#lib/funding/identifiers.js';
+	import { ownNumber } from '#lib/funding/identifiers.js';
 	import CopyPanel from '#lib/workspace/CopyPanel.svelte';
 	import KeepCopy from '#lib/workspace/KeepCopy.svelte';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
@@ -10,6 +10,9 @@
 	const settings = $derived(workspace.settings);
 	let confirming = $state(false);
 	let cleared = $state(false);
+	/** While someone types, every number is wrong until it is whole. */
+	let typingNumber = $state(false);
+	const numberProblem = $derived(typingNumber ? null : ownNumber(settings).problem);
 
 	function set<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
 		workspace.saveSettings({ ...settings, [key]: value });
@@ -29,11 +32,13 @@
 		<input
 			value={settings[key]}
 			maxlength={max}
-			oninput={(e) =>
-				set(
-					key,
-					key === 'orgNumber' ? typedNumber(e.currentTarget.value) : e.currentTarget.value.trim()
-				)}
+			aria-invalid={key === 'orgNumber' && numberProblem ? 'true' : undefined}
+			aria-describedby={key === 'orgNumber' && numberProblem ? 'number-problem' : undefined}
+			oninput={(e) => {
+				typingNumber = key === 'orgNumber';
+				set(key, e.currentTarget.value.trim());
+			}}
+			onblur={() => (typingNumber = false)}
 		/>
 	</label>
 {/snippet}
@@ -80,6 +85,13 @@
 		<p class="muted">Fills in the search bar. Nobody’s name or contact details are needed.</p>
 		{@render text('orgName', 'Name', 200)}
 		{@render text('orgNumber', 'Charity number', 24)}
+		<div aria-live="polite">
+			{#if numberProblem}
+				<p class="error" id="number-problem">
+					{numberProblem} Until then, the file of confirmed facts has no charity number.
+				</p>
+			{/if}
+		</div>
 		{@render text('orgPostcode', 'Postcode', 10)}
 	</section>
 

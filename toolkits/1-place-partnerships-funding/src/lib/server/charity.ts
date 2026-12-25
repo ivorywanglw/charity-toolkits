@@ -2,6 +2,7 @@
 import { parseOrgId } from 'identifiers';
 import { RADIUS_OPTIONS, incomeBand, type MapPoint } from '#lib/data/peers.js';
 import { day } from '#lib/format.js';
+import { SCHEMES } from '#lib/funding/identifiers.js';
 import {
 	inferTags,
 	scorePeer,
@@ -177,8 +178,6 @@ export type PeerSearch = {
 	source: { name: string; regulator: string; asOf: string } | null;
 	searchError: string | null;
 };
-
-const SCHEMES = { ew: 'GB-CHC', sc: 'GB-SC', ni: 'GB-NIC' } as const;
 
 /** A number that cannot belong to the chosen register is looked up in the one whose numbers look like it. */
 function readNumber(
