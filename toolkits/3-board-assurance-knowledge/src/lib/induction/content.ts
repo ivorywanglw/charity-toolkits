@@ -41,7 +41,7 @@ export const FIRST_STEPS: Line[] = [
 	},
 	{
 		text: 'Declare any interests that could conflict with the role',
-		section: 'conflicts#declare-conflicts-of-interest-step-1'
+		section: 'cc29#step-2---declare-conflicts-of-interest'
 	},
 	{
 		text: 'Read the latest accounts and budget, and ask how payments are approved',
@@ -49,10 +49,10 @@ export const FIRST_STEPS: Line[] = [
 	},
 	{
 		text: 'Read the safeguarding policy and learn how to raise a concern',
-		section: 'safeguarding#have-suitable-policies-and-practices-in-place'
+		section: 'safeguarding-full#policies-procedures-and-practices-you-need-to-have'
 	},
 	{
 		text: 'Check that the Commission’s register shows you as a trustee',
-		section: 'welcome#what-charities-need-to-send-us'
+		section: 'cc3#s5-2'
 	}
 ];

@@ -29,6 +29,21 @@
 		{/each}
 	</div>
 
+	{#each data.section.notes ?? [] as { note, basis_url } (note)}
+		<p><strong>Our note:</strong> {note} <a href={basis_url}>Where this comes from</a></p>
+	{/each}
+
+	{#if data.section.links}
+		<details>
+			<summary>Links from this section</summary>
+			<ul>
+				{#each data.section.links as link (link.url)}
+					<li><a href={link.url}>{link.text}</a></li>
+				{/each}
+			</ul>
+		</details>
+	{/if}
+
 	<p class="hint">
 		The Commission’s own words, last updated {formatDate(
 			data.source.public_updated_at.slice(0, 10)

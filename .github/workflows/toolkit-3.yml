@@ -32,6 +32,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: toolkits/3-board-assurance-knowledge/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - run: python3 data/ingest_guidance.py check && python3 -m unittest tests/ingest_test.py
       - run: pnpm format:check && pnpm check && pnpm test && pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
