@@ -318,7 +318,11 @@ export async function liveFundingSearch(options: {
 					'INSERT INTO funder_live_search_cache(cache_key, searched_at, payload) VALUES (?, ?, ?) ON CONFLICT(cache_key) DO UPDATE SET searched_at = excluded.searched_at, payload = excluded.payload'
 				)
 				// What was asked stays out of the database. The key is a one-way hash of it.
-				.bind(key, result.searchedAt, JSON.stringify({ ...result, input: undefined, query: undefined }))
+				.bind(
+					key,
+					result.searchedAt,
+					JSON.stringify({ ...result, input: undefined, query: undefined })
+				)
 				.run();
 			return result;
 		} catch (error) {

@@ -19,7 +19,11 @@ const SOURCE: Provenance = {
 	evidence_type: 'survey_estimate'
 };
 
-const count = (numerator: number | null, denominator: number | null, rate = numerator !== null && denominator ? numerator / denominator : null): Count => ({
+const count = (
+	numerator: number | null,
+	denominator: number | null,
+	rate = numerator !== null && denominator ? numerator / denominator : null
+): Count => ({
 	numerator,
 	denominator,
 	rate
@@ -44,7 +48,11 @@ const figure = (over: Partial<AreaFigure> = {}): AreaFigure => ({
 
 const camden: SelectedArea = { code: 'E09000007', name: 'Camden', level: 'borough' };
 const camdenLsoa: SelectedArea = { code: 'E01000907', name: 'Camden 001A', level: 'lsoa' };
-const data = (figures: AreaFigure[], requested = camden, level: AreaLevel = requested.level): AreaFigures => ({
+const data = (
+	figures: AreaFigure[],
+	requested = camden,
+	level: AreaLevel = requested.level
+): AreaFigures => ({
 	requested,
 	level,
 	borough: { code: 'E09000007', name: 'Camden' },
@@ -78,14 +86,18 @@ describe('narrate, for a borough', () => {
 	});
 
 	it('keeps zero distinct from missing', () => {
-		expect(narrate(data([figure({ area: count(0, 1000) })])).sentences[0].text).toContain('0 of 1,000 residents (0.0%)');
+		expect(narrate(data([figure({ area: count(0, 1000) })])).sentences[0].text).toContain(
+			'0 of 1,000 residents (0.0%)'
+		);
 		expect(narrate(data([figure({ area: NONE, areaGap: 'missing' })])).sentences[0].text).toBe(
 			'No data for "Residents aged 65 and over" in Camden. The source lists Camden without a figure.'
 		);
 	});
 
 	it('says when there is no London figure', () => {
-		expect(narrate(data([figure({ london: NONE })])).sentences[0].text).toMatch(/There is no London figure to compare with\.$/);
+		expect(narrate(data([figure({ london: NONE })])).sentences[0].text).toMatch(
+			/There is no London figure to compare with\.$/
+		);
 	});
 
 	it('gives the rate alone when the source publishes no counts', () => {
@@ -97,8 +109,12 @@ describe('narrate, for a borough', () => {
 
 describe('narrate, for a smaller area', () => {
 	it("compares the area's own figure with its borough and London", () => {
-		const n = narrate(data([figure({ area: count(30, 200), borough: count(120, 1000) })], camdenLsoa));
-		expect(n.intro).toMatch(/^Camden 001A is a neighbourhood \(LSOA\) in Camden\. Each figure is for Camden 001A where/);
+		const n = narrate(
+			data([figure({ area: count(30, 200), borough: count(120, 1000) })], camdenLsoa)
+		);
+		expect(n.intro).toMatch(
+			/^Camden 001A is a neighbourhood \(LSOA\) in Camden\. Each figure is for Camden 001A where/
+		);
 		expect(n.sentences[0].text).toBe(
 			'In Camden 001A, 30 of 200 residents (15.0%) are aged 65 and over. That is higher than the Camden figure of 12.0% (120 of 1,000) and higher than the London figure of 10.0% (100 of 1,000).'
 		);
@@ -110,19 +126,30 @@ describe('narrate, for a smaller area', () => {
 		['suppressed', 'The source withheld the figure for Camden 001A to protect privacy.'],
 		['missing', 'The source lists Camden 001A without a figure.']
 	])('falls back to the borough summary when the area figure is %s, and says why', (gap, why) => {
-		const n = narrate(data([figure({ area: NONE, areaGap: gap, borough: count(120, 1000) })], camdenLsoa));
+		const n = narrate(
+			data([figure({ area: NONE, areaGap: gap, borough: count(120, 1000) })], camdenLsoa)
+		);
 		expect(n.sentences[0].text).toBe(
 			`${why} In Camden as a whole, 120 of 1,000 residents (12.0%) are aged 65 and over. That is higher than the London figure of 10.0% (100 of 1,000).`
 		);
 	});
 
 	it('says when no figure is for the area itself', () => {
-		const n = narrate(data([figure({ area: NONE, areaGap: 'not_published', borough: count(120, 1000) })], camdenLsoa));
-		expect(n.intro).toMatch(/None of these figures is available for Camden 001A itself, so they are for the whole of Camden\./);
+		const n = narrate(
+			data(
+				[figure({ area: NONE, areaGap: 'not_published', borough: count(120, 1000) })],
+				camdenLsoa
+			)
+		);
+		expect(n.intro).toMatch(
+			/None of these figures is available for Camden 001A itself, so they are for the whole of Camden\./
+		);
 	});
 
 	it('says "No data" when neither the area nor the borough has a figure', () => {
-		const n = narrate(data([figure({ area: NONE, areaGap: 'suppressed', borough: NONE })], camdenLsoa));
+		const n = narrate(
+			data([figure({ area: NONE, areaGap: 'suppressed', borough: NONE })], camdenLsoa)
+		);
 		expect(n.sentences[0].text).toBe(
 			'No data for "Residents aged 65 and over" in Camden 001A. The source withheld the figure for Camden 001A to protect privacy.'
 		);
@@ -131,14 +158,22 @@ describe('narrate, for a smaller area', () => {
 
 describe('narrate, edges and wording', () => {
 	it('explains nothing for an area outside London', () => {
-		const n = narrate({ requested: { code: 'X', name: 'Elsewhere', level: 'ward' }, level: null, borough: null, figures: [], unavailable: [] });
+		const n = narrate({
+			requested: { code: 'X', name: 'Elsewhere', level: 'ward' },
+			level: null,
+			borough: null,
+			figures: [],
+			unavailable: []
+		});
 		expect(n.sentences).toEqual([]);
 		expect(n.intro).toMatch(/could not be matched/);
 	});
 
 	it('mentions figures that could not be loaded', () => {
 		const n = narrate({ ...data([figure()]), unavailable: ['a', 'b'] });
-		expect(n.limitations.some((l) => l.startsWith('2 of the usual figures could not be loaded'))).toBe(true);
+		expect(
+			n.limitations.some((l) => l.startsWith('2 of the usual figures could not be loaded'))
+		).toBe(true);
 	});
 
 	it('uses the agreed wording, never says "unmet need" and is never marked illustrative', () => {
@@ -166,7 +201,8 @@ describe('narrate, edges and wording', () => {
 			for (const word of area.name.match(/\d+/g) ?? []) allowed.add(word);
 			for (const f of figures.figures) {
 				// Fixed wording such as "aged 65 and over" is part of the indicator, not a figure.
-				for (const word of `${f.label} ${f.predicate} ${f.base}`.match(/\d+/g) ?? []) allowed.add(word);
+				for (const word of `${f.label} ${f.predicate} ${f.base}`.match(/\d+/g) ?? [])
+					allowed.add(word);
 				for (const c of [f.area, f.borough, f.london]) {
 					if (!c) continue;
 					if (c.numerator !== null) allowed.add(formatNumber(c.numerator));
@@ -176,7 +212,9 @@ describe('narrate, edges and wording', () => {
 			}
 			for (const s of narrate(figures).sentences) {
 				for (const token of s.text.match(/\d[\d,.]*%?/g) ?? []) {
-					expect(allowed, `${area.name}: ${token} in "${s.text}"`).toContain(token.replace(/[.,]$/, ''));
+					expect(allowed, `${area.name}: ${token} in "${s.text}"`).toContain(
+						token.replace(/[.,]$/, '')
+					);
 				}
 			}
 		}

@@ -3,10 +3,19 @@
 	import { day } from '#lib/format.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 	import {
-		answerCheck, BOARD_CHECKS, needsRecheck, type Answer, type BoardCheckKey, type BoardItem
+		answerCheck,
+		BOARD_CHECKS,
+		needsRecheck,
+		type Answer,
+		type BoardCheckKey,
+		type BoardItem
 	} from './board.ts';
 
-	let { item, check: key, notesAreOld }: { item: BoardItem; check: BoardCheckKey; notesAreOld: boolean } = $props();
+	let {
+		item,
+		check: key,
+		notesAreOld
+	}: { item: BoardItem; check: BoardCheckKey; notesAreOld: boolean } = $props();
 	const check = $derived(item.checks[key]);
 	const old = $derived(check.answer !== 'unknown' && needsRecheck(check, new Date()));
 
@@ -30,17 +39,25 @@
 </script>
 
 <li class={check.answer} class:old>
-	<span class="mark" aria-hidden="true">{check.answer === 'yes' ? '✓' : check.answer === 'no' ? '✕' : '?'}</span>
+	<span class="mark" aria-hidden="true">
+		{check.answer === 'yes' ? '✓' : check.answer === 'no' ? '✕' : '?'}
+	</span>
 	<div>
 		<strong>{BOARD_CHECKS[key]}</strong>
 		{#if !editing}
 			{#if check.answer !== 'unknown' && check.checkedAt}
 				<p>
-					{check.answer === 'yes' ? 'Yes' : 'No'}, checked {day(check.checkedAt)}{old ? '. Check again: funders change their terms' : ''}
+					{check.answer === 'yes' ? 'Yes' : 'No'}, checked {day(check.checkedAt)}{old
+						? '. Check again: funders change their terms'
+						: ''}
 				</p>
 				{#if check.quote}<p class="muted">“{check.quote}”</p>{/if}
 			{:else}
-				<p class="muted">Verification still needed{item.hints[key] ? `. Our ${notesAreOld ? 'old notes said' : 'notes say'}: ${item.hints[key]}` : ''}</p>
+				<p class="muted">
+					Verification still needed{item.hints[key]
+						? `. Our ${notesAreOld ? 'old notes said' : 'notes say'}: ${item.hints[key]}`
+						: ''}
+				</p>
 			{/if}
 		{:else}
 			<form onsubmit={save}>
@@ -69,7 +86,9 @@
 	</div>
 	{#if !editing}
 		<button type="button" class="linkish" onclick={edit}>
-			{check.checkedAt ? 'Change' : 'Record answer'}<span class="sr-only">: {BOARD_CHECKS[key]}</span>
+			{check.checkedAt ? 'Change' : 'Record answer'}<span class="sr-only">
+				: {BOARD_CHECKS[key]}
+			</span>
 		</button>
 	{/if}
 </li>

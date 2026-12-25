@@ -11,6 +11,7 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"format": "prettier --write .",
+		"format:check": "prettier --check .",
 		"test:funding": "node --experimental-strip-types --test tests/*.test.ts",
 		"test:funding-data": "python3 -m unittest discover -s tests -p 'test_*.py' && python3 -m unittest discover -s scripts/data",
 		"funding:check": "python3 scripts/check_funding_sources.py",

@@ -49,7 +49,8 @@ export function contains(geometry: Geometry, lat: number, lng: number): boolean 
 				? geometry.coordinates
 				: [];
 	return polygons.some(
-		([edge, ...holes]) => inRing([lng, lat], edge) && !holes.some((hole) => inRing([lng, lat], hole))
+		([edge, ...holes]) =>
+			inRing([lng, lat], edge) && !holes.some((hole) => inRing([lng, lat], hole))
 	);
 }
 
@@ -66,7 +67,10 @@ async function geometryOf(area: SelectedArea): Promise<Geometry> {
 }
 
 /** Null when the area is not in London, where we hold no such lists. */
-export async function getAreaLocal(area: SelectedArea, fetchFn: typeof fetch = fetch): Promise<AreaLocal | null> {
+export async function getAreaLocal(
+	area: SelectedArea,
+	fetchFn: typeof fetch = fetch
+): Promise<AreaLocal | null> {
 	const placed = await boroughForArea(area, fetchFn);
 	if (!placed) return null;
 	const { borough } = placed;
@@ -87,14 +91,20 @@ export async function getAreaLocal(area: SelectedArea, fetchFn: typeof fetch = f
 		workInBorough: works ? { local: works.local, all: works.all } : null,
 		services: sessions.services.filter((s) => s.borough_code === borough.code && here(s)),
 		servicesReadOn: sessions.retrieved_at,
-		sources: [...fromCharities, ...fromServices].filter((p) => p.evidence_type !== 'reference_geography')
+		sources: [...fromCharities, ...fromServices].filter(
+			(p) => p.evidence_type !== 'reference_geography'
+		)
 	};
 }
 
 /** Charities the person's own search found come first, then by name. */
-export function searchFirst(charities: CharitySummary[], found: ReadonlySet<string>): CharitySummary[] {
+export function searchFirst(
+	charities: CharitySummary[],
+	found: ReadonlySet<string>
+): CharitySummary[] {
 	return [...charities].sort(
 		(a, b) =>
-			Number(found.has(b.number)) - Number(found.has(a.number)) || a.name.localeCompare(b.name, 'en-GB')
+			Number(found.has(b.number)) - Number(found.has(a.number)) ||
+			a.name.localeCompare(b.name, 'en-GB')
 	);
 }

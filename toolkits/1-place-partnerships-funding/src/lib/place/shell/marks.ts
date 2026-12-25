@@ -28,7 +28,11 @@ const OUTLINE: Record<MarkShape, string> = {
 const HOLLOW: readonly MarkShape[] = ['ring', 'box'];
 
 /** One mark as an inline picture. `count` is for a mark that stands for several places. */
-export function markSvg({ shape, color }: Pick<Mark, 'shape' | 'color'>, size: number, count?: number): string {
+export function markSvg(
+	{ shape, color }: Pick<Mark, 'shape' | 'color'>,
+	size: number,
+	count?: number
+): string {
 	const hollow = HOLLOW.includes(shape);
 	const paint = hollow ? `fill="#fff" stroke="${color}"` : `fill="${color}" stroke="#fff"`;
 	const width = ((hollow ? 2.5 : 1.75) * 24) / size;
@@ -41,15 +45,22 @@ export function markSvg({ shape, color }: Pick<Mark, 'shape' | 'color'>, size: n
 }
 
 /** The point of the mark that sits on the place: a pin's tip, the middle of anything else. */
-export const markAnchor = (shape: MarkShape, size: number): [number, number] =>
-	[size / 2, shape === 'pin' ? size * (23 / 24) : size / 2];
+export const markAnchor = (shape: MarkShape, size: number): [number, number] => [
+	size / 2,
+	shape === 'pin' ? size * (23 / 24) : size / 2
+];
 
 /** The key for what is on the map now, each kind once. */
 export function mapKey(
 	kinds: ('focus' | 'peer' | 'origin')[],
 	layers: { kind: string; key?: Mark[] }[]
 ): Mark[] {
-	const own = (['focus', 'peer', 'origin'] as const).filter((k) => kinds.includes(k)).map((k) => MARKS[k]);
-	const all: Mark[] = [...own, ...layers.flatMap((l) => (l.kind === 'points' ? (l.key ?? []) : []))];
+	const own = (['focus', 'peer', 'origin'] as const)
+		.filter((k) => kinds.includes(k))
+		.map((k) => MARKS[k]);
+	const all: Mark[] = [
+		...own,
+		...layers.flatMap((l) => (l.kind === 'points' ? (l.key ?? []) : []))
+	];
 	return all.filter((mark, i) => all.findIndex((m) => m.label === mark.label) === i);
 }

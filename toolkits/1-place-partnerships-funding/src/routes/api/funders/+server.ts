@@ -13,7 +13,15 @@ export async function POST({ request }: { request: Request }) {
 		if (text.length > 8192) throw new Error('Request is too large.');
 		input = parseFunderRequest(JSON.parse(text));
 	} catch (error) {
-		return json({ error: error instanceof SyntaxError ? 'Provide a JSON request.' : String((error as Error).message) }, { status: 400 });
+		return json(
+			{
+				error:
+					error instanceof SyntaxError
+						? 'Provide a JSON request.'
+						: String((error as Error).message)
+			},
+			{ status: 400 }
+		);
 	}
 	try {
 		const result = await recommendFunders(env.DB, input, opportunities);

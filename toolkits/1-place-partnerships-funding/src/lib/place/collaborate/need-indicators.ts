@@ -33,14 +33,16 @@ export const NEED_INDICATORS: readonly NeedIndicatorRow[] = [
 		ukcat: 'CJ',
 		category: 'Crime and Justice',
 		indicators: ['imd25_crime_score'],
-		rationale: 'The IoD crime domain measures the local risk of personal and material victimisation.',
+		rationale:
+			'The IoD crime domain measures the local risk of personal and material victimisation.',
 		owner: 'TBC'
 	},
 	{
 		ukcat: 'EC',
 		category: 'Economic and community development',
 		indicators: ['census21_unemployed', 'imd25_employment_score'],
-		rationale: 'Employment and community development work responds to unemployment and employment deprivation.',
+		rationale:
+			'Employment and community development work responds to unemployment and employment deprivation.',
 		owner: 'TBC'
 	},
 	{
@@ -68,7 +70,8 @@ export const NEED_INDICATORS: readonly NeedIndicatorRow[] = [
 		ukcat: 'SC',
 		category: 'Social care',
 		indicators: ['census21_disabled_limited_a_lot', 'census21_unpaid_care_20h_plus'],
-		rationale: 'Social care need is higher where more people are disabled or provide heavy unpaid care.',
+		rationale:
+			'Social care need is higher where more people are disabled or provide heavy unpaid care.',
 		owner: 'TBC'
 	},
 	{

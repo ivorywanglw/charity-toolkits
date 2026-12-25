@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { findTerms, normaliseText } from './terms.ts';
-import { inferTags, purposeScore, scorePeer, searchWords, sharedWords, sizeScore, sortPeers, tellingWords } from './peer-score.ts';
+import {
+	inferTags,
+	purposeScore,
+	scorePeer,
+	searchWords,
+	sharedWords,
+	sizeScore,
+	sortPeers,
+	tellingWords
+} from './peer-score.ts';
 
 describe('findTerms', () => {
 	it('matches whole words, plurals and marked stems only', () => {
@@ -58,7 +67,11 @@ describe('peer scores', () => {
 		expect(purposeScore('bereavement', 'We listen to bereaved families')).toBe(40);
 		expect(purposeScore('café', 'A community cafe')).toBe(40);
 		expect(tellingWords('bereaved and bereavement')).toEqual(['bereaved']);
-		expect(searchWords('Rowing for rowers. Sailing. We row.')).toEqual(['rowing', 'rowers', 'sailing']);
+		expect(searchWords('Rowing for rowers. Sailing. We row.')).toEqual([
+			'rowing',
+			'rowers',
+			'sailing'
+		]);
 	});
 	it('counts words that any charity uses neither as shared nor as a match', () => {
 		const other = 'Theatre for the local community and the public benefit';
@@ -85,15 +98,32 @@ describe('peer scores', () => {
 		expect(total('Food parcels for local families')).toBe(100);
 	});
 	it('gives no total when purpose cannot be compared', () => {
-		const score = scorePeer({ focusText: 'Debt advice', peerText: ' ', focusIncome: 1, peerIncome: 1, distanceMiles: 1 });
+		const score = scorePeer({
+			focusText: 'Debt advice',
+			peerText: ' ',
+			focusIncome: 1,
+			peerIncome: 1,
+			distanceMiles: 1
+		});
 		expect(score.total).toBeNull();
 	});
 	it('sorts unknown values last', () => {
-		const peer = (id: string, total: number | null, distanceMiles: number | null, income: number | null) => ({
-			id, distanceMiles, income, score: { purpose: total, size: null, location: null, total }
+		const peer = (
+			id: string,
+			total: number | null,
+			distanceMiles: number | null,
+			income: number | null
+		) => ({
+			id,
+			distanceMiles,
+			income,
+			score: { purpose: total, size: null, location: null, total }
 		});
 		const list = [peer('a', null, null, null), peer('b', 10, 5, 900), peer('c', 90, 9, 10)];
-		const ids = (sort: 'match' | 'distance' | 'income') => sortPeers(list, sort).map((p) => p.id).join('');
+		const ids = (sort: 'match' | 'distance' | 'income') =>
+			sortPeers(list, sort)
+				.map((p) => p.id)
+				.join('');
 		expect([ids('match'), ids('distance'), ids('income')]).toEqual(['cba', 'bca', 'bca']);
 	});
 });

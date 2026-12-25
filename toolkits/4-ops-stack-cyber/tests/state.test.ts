@@ -8,6 +8,18 @@ it('returns our own data unchanged', () => {
 	expect(parseState(emptyState())).toEqual(emptyState());
 });
 
+it('opens data from before a charity could give its number, and refuses an unknown register', () => {
+	const { charityNumber: _, register: __, ...older } = exampleState();
+	expect(parseState(older)).toEqual(exampleState());
+	expect(isEmpty(parseState({ version: 1, charity: '', suppliers: [], tools: [] }))).toBe(true);
+	const { charityNumber, register } = parseState({
+		...exampleState(),
+		charityNumber: '1234567',
+		register: 'GB-COH',
+	});
+	expect([charityNumber, register]).toEqual(['1234567', '']);
+});
+
 it('refuses files that are not ours', () => {
 	for (const value of [
 		null,

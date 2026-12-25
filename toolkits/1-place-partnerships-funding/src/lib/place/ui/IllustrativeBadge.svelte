@@ -3,7 +3,11 @@
 	let { compact = false }: { compact?: boolean } = $props();
 </script>
 
-<span class="illustrative" role="note" title="Illustrative values for interface development. Not real data.">
+<span
+	class="illustrative"
+	role="note"
+	title="Illustrative values for interface development. Not real data."
+>
 	{compact ? 'Illustrative' : 'Illustrative data, not real'}
 </span>
 

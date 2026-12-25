@@ -27,7 +27,8 @@ function featureRows(layer: PolygonLayer, fc: FeatureCollection | null) {
 			seen.set(code, label == null || label === '' ? code : String(label));
 		}
 	} else {
-		for (const code of Object.keys({ ...layer.fillByCode, ...layer.tooltipByCode })) seen.set(code, code);
+		for (const code of Object.keys({ ...layer.fillByCode, ...layer.tooltipByCode }))
+			seen.set(code, code);
 	}
 	return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1], 'en-GB'));
 }
@@ -53,7 +54,11 @@ export function pointTable(layer: PointLayer): LayerTableData {
 export function lineTable(layer: LineLayer): LayerTableData {
 	const rows = [...layer.lines]
 		.sort((a, b) => b.weight - a.weight || a.label.localeCompare(b.label, 'en-GB'))
-		.map((l) => [l.label, Number.isFinite(l.weight) ? String(l.weight) : NO_DATA, LINE_STATUS_LABEL[l.status]]);
+		.map((l) => [
+			l.label,
+			Number.isFinite(l.weight) ? String(l.weight) : NO_DATA,
+			LINE_STATUS_LABEL[l.status]
+		]);
 	return { columns: ['Connection', 'Count', 'Status'], rows };
 }
 

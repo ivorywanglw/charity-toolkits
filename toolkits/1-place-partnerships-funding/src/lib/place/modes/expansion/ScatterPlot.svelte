@@ -5,9 +5,21 @@
 	 * A value far beyond the rest (e.g. the City of London, with a small resident population) is drawn
 	 * at the edge and named below, so it does not squash the other boroughs. Class breaks use every value.
 	 */
-	import { BIVARIATE_COLORS, bivariateColor, bivariateLabel, type Breaks, type Classified } from './bivariate.js';
+	import {
+		BIVARIATE_COLORS,
+		bivariateColor,
+		bivariateLabel,
+		type Breaks,
+		type Classified
+	} from './bivariate.js';
 	import type { Activity, ExpansionRow, NeedIndicator } from './data.js';
-	import { formatNeedTick, formatNeedValue, formatPer10k, needText, provisionText } from './format.js';
+	import {
+		formatNeedTick,
+		formatNeedValue,
+		formatPer10k,
+		needText,
+		provisionText
+	} from './format.js';
 	import { SELECTED_COLOR } from './layers.js';
 	import { axisCap, linear, niceDomain } from './scale.js';
 
@@ -57,11 +69,18 @@
 
 	const xEdges = $derived(
 		provisionBreaks
-			? [x.domain[0], clamp(provisionBreaks[0], x.domain), clamp(provisionBreaks[1], x.domain), x.domain[1]]
+			? [
+					x.domain[0],
+					clamp(provisionBreaks[0], x.domain),
+					clamp(provisionBreaks[1], x.domain),
+					x.domain[1]
+				]
 			: null
 	);
 	const yEdges = $derived(
-		needBreaks ? [y.domain[0], clamp(needBreaks[0], y.domain), clamp(needBreaks[1], y.domain), y.domain[1]] : null
+		needBreaks
+			? [y.domain[0], clamp(needBreaks[0], y.domain), clamp(needBreaks[1], y.domain), y.domain[1]]
+			: null
 	);
 
 	let hovered = $state<Classified<ExpansionRow> | null>(null);
@@ -80,8 +99,8 @@
 </script>
 
 <p class="axes-note">
-	Up: {indicator.label}. Across: local charities tagged {activity.label} (UK-CAT {activity.code}) per 10,000
-	residents.
+	Up: {indicator.label}. Across: local charities tagged {activity.label} (UK-CAT {activity.code})
+	per 10,000 residents.
 </p>
 <div class="scatter">
 	<svg
@@ -116,19 +135,25 @@
 			<line x1={M.left} x2={W - M.right} y1={H - M.bottom} y2={H - M.bottom} />
 			<line x1={M.left} x2={M.left} y1={M.top} y2={H - M.bottom} />
 			{#each x.ticks as t (t)}
-				<text x={sx(t)} y={H - M.bottom + 14} text-anchor="middle">{formatPer10k(t).replace(/\.0$/, '')}</text>
+				<text x={sx(t)} y={H - M.bottom + 14} text-anchor="middle">
+					{formatPer10k(t).replace(/\.0$/, '')}
+				</text>
 			{/each}
 			{#each y.ticks as t (t)}
-				<text x={M.left - 6} y={sy(t) + 3.5} text-anchor="end">{formatNeedTick(t, indicator, yStep)}</text>
+				<text x={M.left - 6} y={sy(t) + 3.5} text-anchor="end">
+					{formatNeedTick(t, indicator, yStep)}
+				</text>
 			{/each}
-			<text class="title" x={(M.left + W - M.right) / 2} y={H - 6} text-anchor="middle"
-				>Provision per 10,000 residents →</text
-			>
+			<text class="title" x={(M.left + W - M.right) / 2} y={H - 6} text-anchor="middle">
+				Provision per 10,000 residents →
+			</text>
 			<text
 				class="title"
 				transform="translate(12 {(M.top + H - M.bottom) / 2}) rotate(-90)"
-				text-anchor="middle">Need →</text
+				text-anchor="middle"
 			>
+				Need →
+			</text>
 		</g>
 
 		{#each plotted as row (row.code)}
@@ -147,9 +172,10 @@
 				role="button"
 				tabindex="0"
 				aria-pressed={selected}
-				aria-label="{row.name}. {bivariateLabel(row.cell)}. Need {needText(row, indicator)}. Provision {provisionText(
-					row
-				)}.{off ? ' Off the scale, drawn at the edge.' : ''}"
+				aria-label="{row.name}. {bivariateLabel(row.cell)}. Need {needText(
+					row,
+					indicator
+				)}. Provision {provisionText(row)}.{off ? ' Off the scale, drawn at the edge.' : ''}"
 				onclick={() => onselect(row)}
 				onkeydown={(e) => onkey(e, row)}
 				onpointerenter={() => (hovered = row)}

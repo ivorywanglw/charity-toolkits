@@ -19,9 +19,7 @@
 		.catch(() => (failed = true));
 
 	const counts = $derived(countByStatus(sources ?? []));
-	const shown = $derived(
-		(sources ?? []).filter((s) => filter === 'all' || s.status === filter)
-	);
+	const shown = $derived((sources ?? []).filter((s) => filter === 'all' || s.status === filter));
 	const caption = $derived(
 		filter === 'all'
 			? 'Area data sources and licences'
@@ -33,15 +31,15 @@
 	<header class="head">
 		<h2 id="place-sources-title">Area data sources and licences</h2>
 		<p class="lede">
-			Every source the area picture draws on, who publishes it, what we use it for, the
-			geography it comes at and the licence and attribution it carries. Details for live sources come
-			from the provenance shipped with each data export.
+			Every source the area picture draws on, who publishes it, what we use it for, the geography it
+			comes at and the licence and attribution it carries. Details for live sources come from the
+			provenance shipped with each data export.
 		</p>
 		<ul class="status-key" aria-label="What each status means">
 			<li><strong>Live</strong>: real data is loaded and shown today.</li>
 			<li>
-				<strong>Internal only</strong>: the licence does not allow republishing, so the data is used for
-				internal analysis and never shown as a layer.
+				<strong>Internal only</strong>: the licence does not allow republishing, so the data is used
+				for internal analysis and never shown as a layer.
 			</li>
 			<li><strong>Planned</strong>: we plan to add it, and no data is loaded yet.</li>
 		</ul>
@@ -53,17 +51,17 @@
 			<div>
 				<dt>Registered address is not a service location</dt>
 				<dd>
-					A charity's point on the map is where it is registered, which is often a head office. These
-					points are labelled "Registered address, not a service location" and are never used to work
-					out rates or gaps. Where services are actually delivered comes from service directories, shown
-					as a separate layer.
+					A charity's point on the map is where it is registered, which is often a head office.
+					These points are labelled "Registered address, not a service location" and are never used
+					to work out rates or gaps. Where services are actually delivered comes from service
+					directories, shown as a separate layer.
 				</dd>
 			</div>
 			<div>
 				<dt>Missing is not zero</dt>
 				<dd>
-					"No data" means the source has no value for that area: suppressed, not published or not yet
-					loaded. It has its own legend swatch and is never drawn or counted as zero.
+					"No data" means the source has no value for that area: suppressed, not published or not
+					yet loaded. It has its own legend swatch and is never drawn or counted as zero.
 				</dd>
 			</div>
 			<div>
@@ -77,16 +75,19 @@
 			<div>
 				<dt>No combined scores</dt>
 				<dd>
-					We do not combine indicators into a score. A list of areas is ordered by one published figure at a time. IMD 2025 is a
-					published composite index and is labelled as one. Areas that stand out are described as worth
-					investigating further, with their raw values and sources.
+					We do not combine indicators into a score. A list of areas is ordered by one published
+					figure at a time. IMD 2025 is a published composite index and is labelled as one. Areas
+					that stand out are described as worth investigating further, with their raw values and
+					sources.
 				</dd>
 			</div>
 		</dl>
 	</aside>
 
 	{#if failed}
-		<p class="state error" role="alert">The source list could not be loaded. Reload the page to try again.</p>
+		<p class="state error" role="alert">
+			The source list could not be loaded. Reload the page to try again.
+		</p>
 	{:else if !sources}
 		<p class="state" aria-live="polite">Loading sources…</p>
 	{:else}
@@ -109,11 +110,10 @@
 		<SourcesTable sources={shown} {caption} />
 
 		<p class="foot">
-			Licences for live sources are as recorded in each export's provenance; open a source's details to
-			see every record behind it. Licences for planned sources are as
-			checked on 4 December 2026, and are checked again before any data is published. Data whose
-			licence does not allow republishing is used for internal analysis only and is not shown as a
-			layer.
+			Licences for live sources are as recorded in each export's provenance; open a source's details
+			to see every record behind it. Licences for planned sources are as checked on 4 December 2026,
+			and are checked again before any data is published. Data whose licence does not allow
+			republishing is used for internal analysis only and is not shown as a layer.
 		</p>
 	{/if}
 </section>

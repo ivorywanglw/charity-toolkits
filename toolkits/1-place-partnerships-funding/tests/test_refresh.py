@@ -87,15 +87,18 @@ class RefreshTest(unittest.TestCase):
 
 
     def test_a_check_that_read_too_little_fails(self):
-        def failed(unread, of, **row):
+        def failed(unread, of, on_a_change=False, **row):
             rows = [{'status': 'open', 'reasons': ['page_not_read'] if i < unread else []} for i in range(of)]
-            return check_failed({'programmes': [{**rows[0], **row}, *rows[1:]]})
+            return check_failed({'programmes': [{**rows[0], **row}, *rows[1:]]}, on_a_change)
         self.assertFalse(failed(8, 65))
         self.assertTrue(failed(9, 65))
         self.assertTrue(failed(65, 65))
         self.assertTrue(failed(0, 65, reasons=['words_gone']))
         self.assertTrue(failed(0, 65, reasons=['review_due']))
         self.assertFalse(failed(0, 65, reasons=['review_due'], status='closed'))
+        # A pull request cannot mend a funder's site, but it can bring in words that are not there.
+        self.assertFalse(failed(65, 65, on_a_change=True))
+        self.assertTrue(failed(9, 65, on_a_change=True, reasons=['words_gone']))
 
 
 if __name__ == '__main__': unittest.main()

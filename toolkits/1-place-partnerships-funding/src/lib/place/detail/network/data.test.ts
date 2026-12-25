@@ -2,11 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { clearCharitiesCache } from '../../real/charities.js';
 import { clearFundersCache } from '../../real/funders.js';
 import type { CharityRef, Provenance } from '../../types.js';
-import {
-	MAX_OUTSIDE_NODES,
-	getNetwork,
-	type NetworkResult
-} from './data.js';
+import { MAX_OUTSIDE_NODES, getNetwork, type NetworkResult } from './data.js';
 
 // ------------------------------------------------------------------ tiny fixture in the published shapes
 
@@ -328,14 +324,16 @@ describe('getNetwork (real loaders, fake fetch)', () => {
 		const r = await getNetwork(centre, [], { fetchFn: fakeFetch });
 		expect(r.nodes).toHaveLength(1);
 		expect(r.outsideDirect).toBe(2);
-		expect([...new Set(requests)].sort()).toEqual([
-			`${C}/index.json`,
-			`${C}/profiles/01.json`,
-			`${C}/provenance.json`,
-			`${F}/links/01.json`,
-			`${F}/funders.json`,
-			`${F}/index.json`,
-			`${F}/provenance.json`
-		].sort());
+		expect([...new Set(requests)].sort()).toEqual(
+			[
+				`${C}/index.json`,
+				`${C}/profiles/01.json`,
+				`${C}/provenance.json`,
+				`${F}/links/01.json`,
+				`${F}/funders.json`,
+				`${F}/index.json`,
+				`${F}/provenance.json`
+			].sort()
+		);
 	});
 });

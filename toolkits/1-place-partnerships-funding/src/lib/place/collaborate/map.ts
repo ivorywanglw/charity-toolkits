@@ -25,7 +25,10 @@ export type PairAnchor = {
 const COLOR = { service_location: '#115e59', borough_centroid: '#5b736e' } as const;
 
 /** Where to draw one charity: a matched Open Sessions venue, else a declared borough's centre, else null. */
-export async function pairAnchor(charity: Pair, fetchFn: Fetch = fetch): Promise<PairAnchor | null> {
+export async function pairAnchor(
+	charity: Pair,
+	fetchFn: Fetch = fetch
+): Promise<PairAnchor | null> {
 	const services = await nearbyServices(charity, fetchFn).catch(() => null);
 	const venue = services?.services.find((s) => s.lat !== null && s.lng !== null);
 	if (venue && venue.lat !== null && venue.lng !== null)
@@ -42,13 +45,17 @@ export async function pairAnchor(charity: Pair, fetchFn: Fetch = fetch): Promise
 	const code = throughoutLondon ? null : codes[0];
 	const b = LONDON_BOROUGHS.find((x) => x.code === code);
 	return b
-		? { lat: b.lat, lng: b.lng, kind: 'borough_centroid', label: `${charity.name}: centre of ${b.name} (declared area)` }
+		? {
+				lat: b.lat,
+				lng: b.lng,
+				kind: 'borough_centroid',
+				label: `${charity.name}: centre of ${b.name} (declared area)`
+			}
 		: null;
 }
 
 export type ShowPairResult =
-	| { published: true; from: PairAnchor; to: PairAnchor }
-	| { published: false; reason: string };
+	{ published: true; from: PairAnchor; to: PairAnchor } | { published: false; reason: string };
 
 /**
  * Publish the pair as `collaborate` layers. `status` is the relationship status the caller has
@@ -63,7 +70,10 @@ export async function showPairOnMap(
 	const [from, to] = await Promise.all([pairAnchor(focus, fetchFn), pairAnchor(partner, fetchFn)]);
 	const missing = [!from ? focus.name : null, !to ? partner.name : null].filter(Boolean);
 	if (!from || !to)
-		return { published: false, reason: `No service location or declared London borough for ${missing.join(' or ')}.` };
+		return {
+			published: false,
+			reason: `No service location or declared London borough for ${missing.join(' or ')}.`
+		};
 
 	let provenance: Provenance[] = [];
 	try {
@@ -79,7 +89,13 @@ export async function showPairOnMap(
 		order: 50,
 		provenance: prov,
 		color: '#0f766e',
-		legend: [{ label: `Possible partnership (${status}${status === 'inferred' ? ', dashed' : ''})`, swatch: 'line', color: '#0f766e' }],
+		legend: [
+			{
+				label: `Possible partnership (${status}${status === 'inferred' ? ', dashed' : ''})`,
+				swatch: 'line',
+				color: '#0f766e'
+			}
+		],
 		lines: [
 			{
 				id: `collaborate:${focus.number}-${partner.number}`,
@@ -97,7 +113,8 @@ export async function showPairOnMap(
 		title: 'Partnership ends',
 		order: 40,
 		provenance: prov,
-		caveat: 'Open Sessions service location, or the centre of a declared borough when none is known. Never a registered address.',
+		caveat:
+			'Open Sessions service location, or the centre of a declared borough when none is known. Never a registered address.',
 		key: [{ label: 'Partnership end', shape: 'square', color: COLOR.service_location }],
 		colorByCategory: COLOR,
 		legend: [
@@ -105,7 +122,13 @@ export async function showPairOnMap(
 			{ label: 'Centre of a declared borough', swatch: 'point', color: COLOR.borough_centroid }
 		],
 		points: [
-			{ id: 'collaborate:focus', lat: from.lat, lng: from.lng, label: from.label, category: from.kind },
+			{
+				id: 'collaborate:focus',
+				lat: from.lat,
+				lng: from.lng,
+				label: from.label,
+				category: from.kind
+			},
 			{ id: 'collaborate:partner', lat: to.lat, lng: to.lng, label: to.label, category: to.kind }
 		]
 	};

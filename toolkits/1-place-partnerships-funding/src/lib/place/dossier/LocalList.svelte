@@ -62,8 +62,8 @@
 				: 'No charity is registered at an address here. Some may still work here.'}
 			{#if local.workInBorough}
 				{count(local.workInBorough.local)} charities name {local.borough.name} as a place they work, and
-				{count(local.workInBorough.all - local.workInBorough.local)} more say they cover all of London or
-				the whole country.
+				{count(local.workInBorough.all - local.workInBorough.local)} more say they cover all of London
+				or the whole country.
 			{/if}
 		</p>
 		<ul>
@@ -71,7 +71,11 @@
 				<li>
 					<a href="/charity/ew/{charity.number}" target="_blank" rel="noreferrer">{charity.name}</a>
 					<span class="muted">
-						{charity.income === null ? 'income not published' : `${money(charity.income)} a year`}{found.has(charity.number) ? ' · in your search' : ''}
+						{charity.income === null
+							? 'income not published'
+							: `${money(charity.income)} a year`}{found.has(charity.number)
+							? ' · in your search'
+							: ''}
 					</span>
 				</li>
 			{/each}
@@ -82,26 +86,34 @@
 		<h3 id="local-services">Activity sessions listed here</h3>
 		<p class="muted">
 			{#if local.services.length}
-				From Open Sessions, copied on {local.servicesReadOn ? day(local.servicesReadOn) : 'a day we did not record'}.
-				It lists sport and physical activity only, so other services are missing.
+				From Open Sessions, copied on {local.servicesReadOn
+					? day(local.servicesReadOn)
+					: 'a day we did not record'}. It lists sport and physical activity only, so other services
+				are missing.
 			{:else}
-				Open Sessions lists none here. It covers sport and physical activity only, and we hold no other feed
-				for {local.borough.name}, so this does not mean that there are no services.
+				Open Sessions lists none here. It covers sport and physical activity only, and we hold no
+				other feed for {local.borough.name}, so this does not mean that there are no services.
 			{/if}
 		</p>
 		<ul>
 			{#each local.services.slice(0, serviceCount) as service (service.service_id)}
 				<li>
 					{#if service.url}
-						<a href={service.url} target="_blank" rel="noreferrer">{service.name ?? 'Session without a name'}</a>
+						<a href={service.url} target="_blank" rel="noreferrer">
+							{service.name ?? 'Session without a name'}
+						</a>
 					{:else}{service.name ?? 'Session without a name'}{/if}
-					<span class="muted">{[service.organisation_name, service.schedule_summary].filter(Boolean).join(' · ')}</span>
+					<span class="muted">
+						{[service.organisation_name, service.schedule_summary].filter(Boolean).join(' · ')}
+					</span>
 				</li>
 			{/each}
 		</ul>
 		{#if local.services.length}
 			<p class="muted">
-				London Sport publishes these. If one is wrong, <a href={reportLink(openSessions)}>tell London Sport</a>.
+				London Sport publishes these. If one is wrong, <a href={reportLink(openSessions)}>
+					tell London Sport
+				</a>.
 			</p>
 		{/if}
 		{@render more(serviceCount, local.services.length, 'sessions', () => (serviceCount += MORE))}

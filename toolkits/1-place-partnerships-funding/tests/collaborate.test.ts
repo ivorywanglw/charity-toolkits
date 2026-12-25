@@ -5,7 +5,11 @@ import { assess, complementsBetween, detectServices, score } from '../src/lib/co
 test('youth employment + youth mental health pair scores as expected', () => {
 	const c = assess(
 		{ text: 'Employment support and skills training for young people' },
-		{ text: 'Counselling and mental health support for young people', distanceMiles: 1.2, purposeFitPct: 40 }
+		{
+			text: 'Counselling and mental health support for young people',
+			distanceMiles: 1.2,
+			purposeFitPct: 40
+		}
 	);
 	const v = Object.fromEntries(c.map((x) => [x.key, x.value]));
 	assert.equal(v.complementarity, 1);
@@ -30,7 +34,13 @@ test('services come from plain keywords', () => {
 });
 
 test('score is a weighted sum on a 0–100 scale', () => {
-	assert.equal(score([{ weight: 0.6, value: 1 }, { weight: 0.4, value: 0.5 }]), 80);
+	assert.equal(
+		score([
+			{ weight: 0.6, value: 1 },
+			{ weight: 0.4, value: 0.5 }
+		]),
+		80
+	);
 });
 
 import { eligibility, fundingTogether } from '../src/lib/collaborate/funding.ts';
@@ -52,7 +62,11 @@ const prog = (over: Record<string, unknown> = {}) =>
 	}) as never;
 const now = new Date('2026-12-04T00:00:00Z');
 const lead = { name: 'Youth Jobs', purpose: 'Employment support for young people', income: 200000 };
-const partner = { name: 'Mind Youth', purpose: 'Mental health counselling for young people', income: 90000 };
+const partner = {
+	name: 'Mind Youth',
+	purpose: 'Mental health counselling for young people',
+	income: 90000
+};
 
 test('any failed eligibility check excludes a programme', () => {
 	const r = fundingTogether([prog(), prog({ id: 'p2', status: 'closed' })], lead, partner, now);
@@ -61,7 +75,11 @@ test('any failed eligibility check excludes a programme', () => {
 });
 
 test('partnership wording passes; missing rules stay unknown', () => {
-	const g = eligibility(prog({ title: 'General fund', eligibility: 'Community projects.', conditions: undefined }), lead, now);
+	const g = eligibility(
+		prog({ title: 'General fund', eligibility: 'Community projects.', conditions: undefined }),
+		lead,
+		now
+	);
 	assert.equal(g.find((x) => x.key === 'partnership')!.status, 'unknown');
 	assert.equal(g.find((x) => x.key === 'area')!.status, 'unknown');
 	assert.equal(eligibility(prog(), lead, now).find((x) => x.key === 'partnership')!.status, 'pass');

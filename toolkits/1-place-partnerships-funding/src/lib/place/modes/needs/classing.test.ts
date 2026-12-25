@@ -72,12 +72,15 @@ describe('buildClasses', () => {
 		expect(c.bins.map((b) => b.count)).toEqual([7, 7, 6, 7, 6]);
 		expect(c.bins[0].min).toBe(0);
 		expect(c.bins[4].max).toBe(0.32);
-		for (let i = 1; i < c.bins.length; i++) expect(c.bins[i].min).toBeGreaterThan(c.bins[i - 1].max);
+		for (let i = 1; i < c.bins.length; i++)
+			expect(c.bins[i].min).toBeGreaterThan(c.bins[i - 1].max);
 	});
 
 	it('never produces an empty class', () => {
 		for (let seed = 1; seed < 40; seed++) {
-			const values = Array.from({ length: seed }, (_, i) => Math.round(((i * 37 + seed * 11) % 17) / 3));
+			const values = Array.from({ length: seed }, (_, i) =>
+				Math.round(((i * 37 + seed * 11) % 17) / 3)
+			);
 			const c = buildClasses(rows(values));
 			for (const bin of c.bins) expect(bin.count).toBeGreaterThan(0);
 			expect(c.bins.reduce((n, b) => n + b.count, 0)).toBe(values.length);

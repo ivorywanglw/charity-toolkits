@@ -45,7 +45,17 @@ describe('assess and score', () => {
 	});
 
 	it('leaves unassessed criteria out instead of counting them as zero', () => {
-		expect(score([{ weight: 0.6, value: 1 }, { weight: 0.4, value: null }])).toBe(100);
-		expect(score([{ weight: 0.5, value: 1 }, { weight: 0.5, value: null }])).toBeNull();
+		expect(
+			score([
+				{ weight: 0.6, value: 1 },
+				{ weight: 0.4, value: null }
+			])
+		).toBe(100);
+		expect(
+			score([
+				{ weight: 0.5, value: 1 },
+				{ weight: 0.5, value: null }
+			])
+		).toBeNull();
 	});
 });

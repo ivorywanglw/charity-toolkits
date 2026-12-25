@@ -29,7 +29,8 @@
 	// Labels collide when the rings get crowded; the table view always lists every name.
 	const labelFirst = $derived(firstCount <= 14);
 	const labelSecond = $derived(firstCount <= 14 && secondCount <= 10);
-	const nameOf = (id: string) => (nodeById.get(id) ? nodeName(nodeById.get(id)!, refs) : 'Unnamed charity');
+	const nameOf = (id: string) =>
+		nodeById.get(id) ? nodeName(nodeById.get(id)!, refs) : 'Unnamed charity';
 	/** The centre is labelled "This charity" (the title names it) so it never covers the inner ring. */
 	const labelFor = (id: string, degree: number) => (degree === 0 ? 'This charity' : nameOf(id));
 </script>
@@ -59,22 +60,23 @@
 				stroke-linecap={e.status === 'inferred' ? 'round' : 'butt'}
 				class:far={e.degree === 2}
 			>
-				<title
-					>{nameOf(e.edge.source)} and {nameOf(e.edge.target)}: {countText(e.type, e.count)}{e.edge.funders?.length
+				<title>
+					{nameOf(e.edge.source)} and {nameOf(e.edge.target)}: {countText(e.type, e.count)}{e.edge
+						.funders?.length
 						? ` (${funderNames(e.edge.funders)})`
-						: ''}. {STATUS_LABELS[e.status]}. {e.edge.evidence}.</title
-				>
+						: ''}. {STATUS_LABELS[e.status]}. {e.edge.evidence}.
+				</title>
 			</line>
 		{/each}
 
 		{#each layout.nodes as n (n.id)}
 			{@const name = labelFor(n.id, n.degree)}
 			<g class="node d{n.degree}" class:outside={!n.inPeerSet && n.degree === 2}>
-				<circle cx={n.x} cy={n.y} r={n.r}><title>{n.degree === 0 ? centreName : name}</title></circle>
+				<circle cx={n.x} cy={n.y} r={n.r}>
+					<title>{n.degree === 0 ? centreName : name}</title>
+				</circle>
 				{#if n.degree === 0 || (n.degree === 1 && labelFirst) || (n.degree === 2 && labelSecond)}
-					<text x={n.labelX} y={n.labelY} text-anchor={n.anchor}
-						>{shortLabel(name, 15)}</text
-					>
+					<text x={n.labelX} y={n.labelY} text-anchor={n.anchor}>{shortLabel(name, 15)}</text>
 				{/if}
 			</g>
 		{/each}
@@ -83,20 +85,23 @@
 	<figcaption class="legend">
 		<span class="item label">Relationship</span>
 		<span class="item">
-			<svg width="22" height="8" aria-hidden="true"
-				><line x1="1" y1="4" x2="21" y2="4" stroke={TYPE_COLORS.shared_trustees} stroke-width="3" /></svg
-			>{TYPE_LABELS.shared_trustees}
+			<svg width="22" height="8" aria-hidden="true">
+				<line x1="1" y1="4" x2="21" y2="4" stroke={TYPE_COLORS.shared_trustees} stroke-width="3" />
+			</svg>{TYPE_LABELS.shared_trustees}
 		</span>
 		<span class="item">
-			<svg width="22" height="8" aria-hidden="true"
-				><line x1="1" y1="4" x2="21" y2="4" stroke={TYPE_COLORS.common_funders} stroke-width="3" /></svg
-			>{TYPE_LABELS.common_funders}
+			<svg width="22" height="8" aria-hidden="true">
+				<line x1="1" y1="4" x2="21" y2="4" stroke={TYPE_COLORS.common_funders} stroke-width="3" />
+			</svg>{TYPE_LABELS.common_funders}
 		</span>
-		<span class="item note"
-			>Line style shows status (see below). Line width = count. Inner ring: direct. Outer ring: second degree.</span
-		>
+		<span class="item note">
+			Line style shows status (see below). Line width = count. Inner ring: direct. Outer ring:
+			second degree.
+		</span>
 		{#if !labelFirst || !labelSecond}
-			<span class="item note">Some names are hidden for space. Hover a point, or use the table view.</span>
+			<span class="item note">
+				Some names are hidden for space. Hover a point, or use the table view.
+			</span>
 		{/if}
 	</figcaption>
 </figure>

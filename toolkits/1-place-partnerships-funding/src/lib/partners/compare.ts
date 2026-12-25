@@ -41,9 +41,7 @@ export function milesApart(
 }
 
 export function describePeer(peer: Pick<ShortlistPeer, 'purpose' | 'whoHelps' | 'whatDoes'>) {
-	return [peer.purpose, ...peer.whoHelps, ...peer.whatDoes]
-		.join('. ')
-		.trim();
+	return [peer.purpose, ...peer.whoHelps, ...peer.whatDoes].join('. ').trim();
 }
 
 export function compare(you: You, peer: ShortlistPeer, need?: Org['need']): Comparison {
@@ -68,7 +66,8 @@ export function compare(you: You, peer: ShortlistPeer, need?: Org['need']): Comp
 	].filter(Boolean);
 	// Being close, or in a needy area, is no reason to partner unless the work itself connects.
 	const connected = criteria.some(
-		(c) => (c.key === 'mission' || c.key === 'beneficiaries' || c.key === 'complementarity') && c.value
+		(c) =>
+			(c.key === 'mission' || c.key === 'beneficiaries' || c.key === 'complementarity') && c.value
 	);
 	const total = score(criteria);
 	return {
@@ -86,7 +85,10 @@ export function describeRatio(ratio: number | null): string | null {
 	if (ratio === 0) return 'No income reported this year';
 	if (ratio >= 0.8 && ratio <= 1.25) return 'About the same as yours';
 	const times = ratio > 1 ? ratio : 1 / ratio;
-	const text = times >= 10 ? Math.round(times).toLocaleString('en-GB') : (Math.round(times * 10) / 10).toString();
+	const text =
+		times >= 10
+			? Math.round(times).toLocaleString('en-GB')
+			: (Math.round(times * 10) / 10).toString();
 	return ratio > 1 ? `${text} times yours` : `${text} times smaller than yours`;
 }
 
@@ -99,17 +101,36 @@ const cell = (value: string | number | null) => {
 
 export function comparisonCsv(rows: Comparison[], trustees: Record<string, string>): string {
 	const header = [
-		'Charity', 'Register number', 'Register link', 'Date of register', 'Website', 'What they do', 'Yearly income (GBP)', 'Income for the year to',
-		'Registered postcode', 'Miles between registered addresses', 'Fit score (0-100)',
+		'Charity',
+		'Register number',
+		'Register link',
+		'Date of register',
+		'Website',
+		'What they do',
+		'Yearly income (GBP)',
+		'Income for the year to',
+		'Registered postcode',
+		'Miles between registered addresses',
+		'Fit score (0-100)',
 		...(rows[0]?.criteria.map((c) => c.label) ?? []),
-		'Trustees in common', 'Not known'
+		'Trustees in common',
+		'Not known'
 	];
 	const lines = rows.map((row) => [
-		row.peer.name, row.peer.number, row.peer.href, row.peer.asOf, row.peer.website, row.peer.purpose, row.peer.income,
+		row.peer.name,
+		row.peer.number,
+		row.peer.href,
+		row.peer.asOf,
+		row.peer.website,
+		row.peer.purpose,
+		row.peer.income,
 		row.peer.income === null ? null : row.peer.accountsTo,
-		row.peer.postcode, row.miles, row.score,
+		row.peer.postcode,
+		row.miles,
+		row.score,
 		...row.criteria.map((c) => (c.value === null ? 'Not assessed' : c.value)),
-		trustees[row.peer.id] ?? 'Not compared', row.unknown.join('; ')
+		trustees[row.peer.id] ?? 'Not compared',
+		row.unknown.join('; ')
 	]);
 	return [header, ...lines].map((line) => line.map(cell).join(',')).join('\r\n') + '\r\n';
 }

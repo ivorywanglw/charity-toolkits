@@ -4,10 +4,10 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `prettier --check .` passes and GitHub runs it. Today it names 619 files, and nothing checks them.
-- [ ] Generated data is left out.
+- [x] `prettier --check .` passes and GitHub runs it. Today it names 619 files, and nothing checks them.
+- [x] Generated data is left out.
 
 ## Comments
 

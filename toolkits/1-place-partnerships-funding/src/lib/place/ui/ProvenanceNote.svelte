@@ -5,7 +5,9 @@
 
 	let { provenance }: { provenance: Provenance | Provenance[] } = $props();
 	const items = $derived(Array.isArray(provenance) ? provenance : [provenance]);
-	const licences = $derived([...new Set(items.map((p) => p.licence).filter((l) => l && l !== 'n/a'))]);
+	const licences = $derived([
+		...new Set(items.map((p) => p.licence).filter((l) => l && l !== 'n/a'))
+	]);
 	const evidence: Record<string, string> = {
 		administrative_count: 'Administrative count',
 		survey_estimate: 'Survey estimate',
@@ -30,7 +32,9 @@
 			<dd>
 				{evidence[p.evidence_type] ?? p.evidence_type} · {p.resolution} · as of {p.as_of}
 				{#if p.licence !== 'n/a'}· {p.licence}{/if}
-				{#if p.source_url}· <a href={p.source_url} rel="noopener noreferrer" target="_blank">source</a>{/if}
+				{#if p.source_url}· <a href={p.source_url} rel="noopener noreferrer" target="_blank">
+						source
+					</a>{/if}
 				{#if p.attribution}<br /><small>{p.attribution}</small>{/if}
 			</dd>
 		{/each}

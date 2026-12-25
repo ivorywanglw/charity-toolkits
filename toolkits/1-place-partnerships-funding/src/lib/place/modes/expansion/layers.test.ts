@@ -71,7 +71,11 @@ describe('bivariateLayer', async () => {
 
 	it('has a 3x3 legend plus a separate No data swatch', () => {
 		expect(layer.legend).toHaveLength(10);
-		expect(layer.legend?.at(-1)).toEqual({ label: 'No data', swatch: 'fill', color: NO_DATA_COLOR });
+		expect(layer.legend?.at(-1)).toEqual({
+			label: 'No data',
+			swatch: 'fill',
+			color: NO_DATA_COLOR
+		});
 	});
 });
 

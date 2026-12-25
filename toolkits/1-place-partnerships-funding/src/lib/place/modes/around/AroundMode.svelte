@@ -215,8 +215,7 @@
 		{#if centre.source === 'origin'}
 			Centred on your search location.
 		{:else if centre.source === 'focus'}
-			Centred on your charity's registered address. Search a postcode above to centre
-			elsewhere.
+			Centred on your charity's registered address. Search a postcode above to centre elsewhere.
 		{:else}
 			No location set, so this view is centred on central London. Search a postcode or pick a
 			charity above to centre it.
@@ -314,9 +313,7 @@
 					</p>
 				{/if}
 				{#if !hasWorkspaceCharities}
-					<p class="muted small">
-						Search for charities above to see them here.
-					</p>
+					<p class="muted small">Search for charities above to see them here.</p>
 				{/if}
 				{#if charities?.outsideRadius}
 					<p class="muted small">

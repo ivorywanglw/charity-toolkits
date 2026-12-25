@@ -31,7 +31,10 @@ function pattern(term: string): RegExp {
 }
 
 /** The keys of `dictionary` with at least one term in `text`, in dictionary order. */
-export function findTerms<K extends string>(text: string, dictionary: Record<K, readonly string[]>): K[] {
+export function findTerms<K extends string>(
+	text: string,
+	dictionary: Record<K, readonly string[]>
+): K[] {
 	const padded = ` ${normaliseText(text)} `;
 	return (Object.keys(dictionary) as K[]).filter((key) =>
 		dictionary[key].some((term) => pattern(term).test(padded))

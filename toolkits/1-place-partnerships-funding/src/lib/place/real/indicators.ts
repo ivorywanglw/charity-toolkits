@@ -14,13 +14,7 @@ import type { AreaLevel, EvidenceType, Provenance } from '../types.js';
 export const INDICATORS_BASE = '/place/data/indicators';
 
 export type IndicatorValueType =
-	| 'proportion'
-	| 'rate_per_1000'
-	| 'count'
-	| 'score'
-	| 'rank'
-	| 'decile'
-	| 'average_rank';
+	'proportion' | 'rate_per_1000' | 'count' | 'score' | 'rank' | 'decile' | 'average_rank';
 
 /**
  * How a level's figures were produced:
@@ -221,12 +215,18 @@ export async function listThemes(fetchFn: typeof fetch = fetch): Promise<Indicat
 }
 
 /** One indicator's metadata, or null for an unknown id. */
-export async function getIndicatorMeta(id: string, fetchFn: typeof fetch = fetch): Promise<IndicatorMeta | null> {
+export async function getIndicatorMeta(
+	id: string,
+	fetchFn: typeof fetch = fetch
+): Promise<IndicatorMeta | null> {
 	return (await registry(fetchFn)).indicators.find((i) => i.id === id) ?? null;
 }
 
 /** Levels the indicator is published at, native first. Empty for an unknown id. */
-export async function availableLevels(id: string, fetchFn: typeof fetch = fetch): Promise<AreaLevel[]> {
+export async function availableLevels(
+	id: string,
+	fetchFn: typeof fetch = fetch
+): Promise<AreaLevel[]> {
 	const meta = await getIndicatorMeta(id, fetchFn);
 	return meta ? meta.levels.map((l) => l.level) : [];
 }
@@ -252,7 +252,10 @@ export async function getIndicator(
 		const levels = meta.levels.map((l) => l.level).join(', ');
 		throw new Error(`Indicator "${id}" is not published at ${level} level (available: ${levels})`);
 	}
-	const [file, sources] = await Promise.all([load<LevelFile>(info.file, fetchFn), provenance(fetchFn)]);
+	const [file, sources] = await Promise.all([
+		load<LevelFile>(info.file, fetchFn),
+		provenance(fetchFn)
+	]);
 	const base = sources.find((p) => p.source_id === info.source_id);
 	if (!base) throw new Error(`No provenance for source "${info.source_id}"`);
 
@@ -285,18 +288,27 @@ export function areaStatus(data: IndicatorData, code: string): AreaValueStatus {
 }
 
 /** Area names and parent borough codes for a level (areas that appear in any indicator). */
-export async function listAreas(level: AreaLevel, fetchFn: typeof fetch = fetch): Promise<Record<string, AreaInfo>> {
+export async function listAreas(
+	level: AreaLevel,
+	fetchFn: typeof fetch = fetch
+): Promise<Record<string, AreaInfo>> {
 	const file = await load<AreasFile>(`areas.${level}.json`, fetchFn);
 	const out: Record<string, AreaInfo> = {};
-	for (const [code, [name, borough_code]] of Object.entries(file.rows)) out[code] = { name, borough_code };
+	for (const [code, [name, borough_code]] of Object.entries(file.rows))
+		out[code] = { name, borough_code };
 	return out;
 }
 
 /** Census 2021 TS024 main language (detailed), share of residents aged 3+ per borough. */
-export async function getMainLanguageDetail(fetchFn: typeof fetch = fetch): Promise<MainLanguageDetail> {
+export async function getMainLanguageDetail(
+	fetchFn: typeof fetch = fetch
+): Promise<MainLanguageDetail> {
 	const reg = await registry(fetchFn);
 	const info = reg.language_detail;
-	const [file, sources] = await Promise.all([load<LanguageFile>(info.file, fetchFn), provenance(fetchFn)]);
+	const [file, sources] = await Promise.all([
+		load<LanguageFile>(info.file, fetchFn),
+		provenance(fetchFn)
+	]);
 	const base = sources.find((p) => p.source_id === info.source_id);
 	if (!base) throw new Error(`No provenance for source "${info.source_id}"`);
 	const categories = file.categories.rows.map(([code, label, group, is_group_subtotal]) => ({
@@ -337,8 +349,16 @@ function decode(t: Triple | null): IndicatorValue | null {
 	return { numerator: t[0] ?? null, denominator: t[1] ?? null, value: t[2] ?? null };
 }
 
-function levelProvenance(base: Provenance, meta: IndicatorMeta, info: IndicatorLevelInfo): Provenance {
-	const method = info.method ? (base.method ? `${info.method} Source: ${base.method}` : info.method) : base.method;
+function levelProvenance(
+	base: Provenance,
+	meta: IndicatorMeta,
+	info: IndicatorLevelInfo
+): Provenance {
+	const method = info.method
+		? base.method
+			? `${info.method} Source: ${base.method}`
+			: info.method
+		: base.method;
 	return {
 		...base,
 		evidence_type: meta.evidence_type,

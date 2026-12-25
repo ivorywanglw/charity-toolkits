@@ -45,7 +45,8 @@
 			if (va === null && vb === null) return a.name.localeCompare(b.name, 'en-GB');
 			if (va === null) return 1;
 			if (vb === null) return -1;
-			const cmp = typeof va === 'string' ? va.localeCompare(String(vb), 'en-GB') : va - (vb as number);
+			const cmp =
+				typeof va === 'string' ? va.localeCompare(String(vb), 'en-GB') : va - (vb as number);
 			return ascending ? cmp : -cmp;
 		})
 	);
@@ -58,7 +59,8 @@
 		}
 	}
 
-	const ariaSort = (key: SortKey) => (sortKey === key ? (ascending ? 'ascending' : 'descending') : 'none');
+	const ariaSort = (key: SortKey) =>
+		sortKey === key ? (ascending ? 'ascending' : 'descending') : 'none';
 
 	function downloadCsv() {
 		const { indicator, activity } = data;
@@ -82,7 +84,9 @@
 		];
 		const blank = (v: number | null) => (v === null ? '' : String(v));
 		const needSource = data.needProvenance.title;
-		const provisionSources = [...data.provisionProvenance, data.populationProvenance].map((p) => p.title).join('; ');
+		const provisionSources = [...data.provisionProvenance, data.populationProvenance]
+			.map((p) => p.title)
+			.join('; ');
 		const lines = sorted.map((r) => [
 			r.code,
 			r.name,
@@ -114,13 +118,14 @@
 </script>
 
 <p class="table-note">
-	{data.indicator.label} against local charities tagged {data.activity.label}, by borough.
-	"No data" means the value is missing; it is not zero.
+	{data.indicator.label} against local charities tagged {data.activity.label}, by borough. "No data"
+	means the value is missing; it is not zero.
 </p>
 <div class="table-wrap">
 	<table>
 		<caption class="visually-hidden">
-			{data.indicator.label} against local charities tagged {data.activity.label} per 10,000 residents, by borough
+			{data.indicator.label} against local charities tagged {data.activity.label} per 10,000 residents,
+			by borough
 		</caption>
 		<thead>
 			<tr>
@@ -131,7 +136,9 @@
 					<button type="button" class="sort" onclick={() => sortBy('need')}>Need</button>
 				</th>
 				<th scope="col" aria-sort={ariaSort('provision')}>
-					<button type="button" class="sort" onclick={() => sortBy('provision')}>Provision per 10,000</button>
+					<button type="button" class="sort" onclick={() => sortBy('provision')}>
+						Provision per 10,000
+					</button>
 				</th>
 				<th scope="col">Cell</th>
 			</tr>
@@ -145,8 +152,10 @@
 							type="button"
 							class="link"
 							aria-pressed={row.code === selectedCode}
-							onclick={() => onselect(row)}>{row.name}</button
+							onclick={() => onselect(row)}
 						>
+							{row.name}
+						</button>
 					</th>
 					<td>
 						{#if row.need.value === null}
@@ -170,7 +179,9 @@
 							<span class="nodata">{NO_DATA}</span>
 						{:else}
 							{formatPer10k(row.provision.per10k)}
-							<small>{formatInt(row.provision.count)} charities of {formatInt(row.provision.residents)} residents</small>
+							<small>
+								{formatInt(row.provision.count)} charities of {formatInt(row.provision.residents)} residents
+							</small>
 						{/if}
 					</td>
 					<td class="cell">{bivariateLabel(row.cell)}</td>
@@ -181,12 +192,14 @@
 </div>
 <div class="table-foot">
 	<p>
-		Provision counts charities whose self-declared area of operation lists the borough and that are tagged
-		{data.activity.label} (UK-CAT {data.activity.code}); national and London-wide charities are excluded.
-		Residents are Census 2021 usual residents.
+		Provision counts charities whose self-declared area of operation lists the borough and that are
+		tagged
+		{data.activity.label} (UK-CAT {data.activity.code}); national and London-wide charities are
+		excluded. Residents are Census 2021 usual residents.
 		{#if smallPopulations.length}
-			{smallPopulations.map((r) => `${r.name} has ${formatInt(r.provision.residents)} residents`).join('; ')}, so a
-			few charities give a high rate per 10,000.
+			{smallPopulations
+				.map((r) => `${r.name} has ${formatInt(r.provision.residents)} residents`)
+				.join('; ')}, so a few charities give a high rate per 10,000.
 		{/if}
 	</p>
 	<button type="button" class="secondary" onclick={downloadCsv}>Download CSV</button>

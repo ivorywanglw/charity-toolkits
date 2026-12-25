@@ -56,7 +56,12 @@
 	let keyOpen = $state(true);
 
 	const STACK = { peer: 0, origin: 10_000, focus: 20_000 } as const;
-	const key = $derived(mapKey(points.map((p) => p.kind), placeLayers));
+	const key = $derived(
+		mapKey(
+			points.map((p) => p.kind),
+			placeLayers
+		)
+	);
 
 	function leafletApi(mod: typeof import('leaflet')) {
 		return ((mod as unknown as { default?: typeof import('leaflet') }).default ??
@@ -70,7 +75,12 @@
 	}
 
 	/** One mark on the map. `count` is for a group of places. */
-	function markIcon(mark: Pick<Mark, 'shape' | 'color'>, size: number, className: string, count?: number) {
+	function markIcon(
+		mark: Pick<Mark, 'shape' | 'color'>,
+		size: number,
+		className: string,
+		count?: number
+	) {
 		const [x, y] = markAnchor(mark.shape, size);
 		return Lref!.divIcon({
 			className: `map-mark ${className}`,
@@ -231,8 +241,7 @@
 			basemap = 'osm';
 			const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 				maxZoom: 19,
-				attribution:
-					'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+				attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 			});
 			osm.addTo(map);
 			tileLayers = [osm];
@@ -284,7 +293,8 @@
 	}
 
 	function orderPlaceLayers() {
-		for (const layer of untrack(() => placeLayers)) placeEntries.get(layer.id)?.group.bringToFront();
+		for (const layer of untrack(() => placeLayers))
+			placeEntries.get(layer.id)?.group.bringToFront();
 	}
 
 	function syncPlaceLayers(layers: PlaceLayer[]) {
@@ -419,7 +429,11 @@
 					const shape = layer.shapeByCategory?.[p.category] ?? layer.key[0].shape;
 					L.marker([p.lat, p.lng], {
 						pane: PLACE_PANES.points,
-						icon: markIcon({ shape, color: colors[p.category] }, shape === 'star' ? 24 : 15, 'place-mark'),
+						icon: markIcon(
+							{ shape, color: colors[p.category] },
+							shape === 'star' ? 24 : 15,
+							'place-mark'
+						),
 						zIndexOffset: shape === 'star' ? 20_000 : 0,
 						// Hundreds of these would each be a tab stop. The table under the map lists them.
 						keyboard: false

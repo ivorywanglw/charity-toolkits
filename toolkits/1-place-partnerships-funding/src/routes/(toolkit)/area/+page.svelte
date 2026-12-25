@@ -36,7 +36,11 @@
 			}
 		);
 	});
-	const shown = $derived(modes.filter((m) => place.active.includes(m.id)).sort((a, b) => LAYER_IDS.indexOf(a.id) - LAYER_IDS.indexOf(b.id)));
+	const shown = $derived(
+		modes
+			.filter((m) => place.active.includes(m.id))
+			.sort((a, b) => LAYER_IDS.indexOf(a.id) - LAYER_IDS.indexOf(b.id))
+	);
 	const peersOn = $derived(place.active.includes('peers'));
 	const points = $derived(peersOn ? (result?.mapPoints ?? []) : []);
 	/** Where the postcode is, when we hold no need figures there. Only England has regions. */
@@ -47,7 +51,11 @@
 
 	let selectedId = $state<string | null>(null);
 	const selected = $derived(
-		peersOn ? (result?.peers.find((p) => p.id === selectedId) ?? (result?.focus?.id === selectedId ? result?.focus : null) ?? null) : null
+		peersOn
+			? (result?.peers.find((p) => p.id === selectedId) ??
+					(result?.focus?.id === selectedId ? result?.focus : null) ??
+					null)
+			: null
 	);
 	const selectedPeer = $derived(result?.peers.find((p) => p.id === selected?.id) ?? null);
 	const region = $derived(
@@ -59,26 +67,28 @@
 
 <h1>See what an area needs and who works there</h1>
 <p class="lead">
-	Click an area on the map to open its figures. The need figures cover London only for now. The register
-	search works across the UK.
+	Click an area on the map to open its figures. The need figures cover London only for now. The
+	register search works across the UK.
 </p>
 {#if elsewhere}
 	<p class="notice">
-		Your postcode is in {elsewhere}. We hold no need figures there yet, so an empty map does
-		not mean low need.
+		Your postcode is in {elsewhere}. We hold no need figures there yet, so an empty map does not
+		mean low need.
 	</p>
 {/if}
 
 <div class="columns">
 	<div class="map">
-		<div class="frame"><PeerMap
-			{points}
-			activeId={selected?.id ?? null}
-			preferredBasemap={workspace.settings.mapBasemap}
-			preferredRegion={region}
-			onSelect={(id) => (selectedId = id)}
-			placeLayers={place.visibleLayers}
-		/></div>
+		<div class="frame">
+			<PeerMap
+				{points}
+				activeId={selected?.id ?? null}
+				preferredBasemap={workspace.settings.mapBasemap}
+				preferredRegion={region}
+				onSelect={(id) => (selectedId = id)}
+				placeLayers={place.visibleLayers}
+			/>
+		</div>
 		<fieldset class="levels">
 			<legend>Areas to click</legend>
 			{#each BOUNDARY_LEVELS as level (level.id)}
@@ -118,14 +128,27 @@
 
 		{#if selected}
 			<article class="card" aria-labelledby="peer-title">
-				<h2 id="peer-title"><a href={selected.href} target="_blank" rel="noreferrer">{selected.name}</a></h2>
+				<h2 id="peer-title">
+					<a href={selected.href} target="_blank" rel="noreferrer">{selected.name}</a>
+				</h2>
 				<p class="muted">
-					{[selected.area, selected.income === null ? 'income not published' : `${money(selected.income)} a year`].filter(Boolean).join(' · ')}
+					{[
+						selected.area,
+						selected.income === null ? 'income not published' : `${money(selected.income)} a year`
+					]
+						.filter(Boolean)
+						.join(' · ')}
 				</p>
 				{#if selectedPeer}
 					<p>{selectedPeer.purpose || 'The register does not say what this charity does.'}</p>
-					<button type="button" class="secondary" onclick={() => workspace.toggleShortlist(selectedPeer)}>
-						{workspace.isShortlisted(selectedPeer.id) ? 'Remove from comparison' : 'Compare as a partner'}
+					<button
+						type="button"
+						class="secondary"
+						onclick={() => workspace.toggleShortlist(selectedPeer)}
+					>
+						{workspace.isShortlisted(selectedPeer.id)
+							? 'Remove from comparison'
+							: 'Compare as a partner'}
 					</button>
 				{/if}
 				<PlaceDetailSections sections={detailSections} charity={toCharityRef(selected)} />

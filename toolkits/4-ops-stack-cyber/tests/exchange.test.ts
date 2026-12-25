@@ -277,4 +277,41 @@ describe('buildExchange', () => {
 			records.flatMap((r) => (r.kind === 'statement' && r.attribute === attribute ? r.value : []));
 		expect([value('tool.seats_paid'), value('tool.seats_used')]).toEqual([[3], [2]]);
 	});
+
+	it('gives the charity’s number, or none when it cannot be right', () => {
+		const owner = (charityNumber: string, register: State['register']) => {
+			const { file } = buildExchange(
+				edited((state) => Object.assign(state, { charityNumber, register })),
+				'',
+				now,
+			);
+			expectValid(file);
+			const promise = file.records.find((r) => r.kind === 'commitment')!;
+			expect(promise).toMatchObject({ creditor: file.owner, debtor: { org_id: null } });
+			return file.owner.org_id;
+		};
+		expect(owner('1234567', 'GB-CHC')).toBe('GB-CHC-1234567');
+		expect(owner('SC012345', '')).toBe('GB-SC-SC012345');
+		expect(owner('', 'GB-CHC')).toBeNull();
+		expect(owner('1234567', '')).toBeNull();
+		expect(owner('12', 'GB-CHC')).toBeNull();
+	});
+
+	it('replaces a promise when the charity’s number is added, corrected or removed', () => {
+		const numbered = (charityNumber: string) =>
+			edited((state) => Object.assign(state, { charityNumber, register: 'GB-CHC' }));
+		const steps = ['', '1234567', '1234568', ''].map(numbered);
+		let last = buildExchange(steps[0]!, 'Treasurer', now);
+		for (const [index, to] of steps.entries()) {
+			if (!index) continue;
+			const next = exportAgain(last, steps[index - 1]!, to, 'Treasurer');
+			next.file.records.forEach((record, at) => {
+				const old = last.file.records[at]!;
+				if (record.kind !== 'commitment') return expect(record).toEqual(old);
+				expect(record.id).not.toBe(old.id);
+				expect(record).toMatchObject({ supersedes: old.id, creditor: next.file.owner });
+			});
+			last = next;
+		}
+	});
 });
