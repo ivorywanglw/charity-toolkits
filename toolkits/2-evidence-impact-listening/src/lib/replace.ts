@@ -1,7 +1,8 @@
 import { readTables } from '../data/check';
-import { isPair, type Figure } from './figures';
+import { hoursWithoutRate, isPair, problemWith, type Figure } from './figures';
 import type { Project } from './project';
 import { columnCount, heading, range, type CellRef, type Source } from './table';
+import { problemWithHours } from './volunteering';
 
 /**
  * Replaces and removes files. A report that was already sent still says what the old file said, so
@@ -10,7 +11,7 @@ import { columnCount, heading, range, type CellRef, type Source } from './table'
 
 export interface Replacement {
 	project: Project;
-	/** Figures with a cell that the new file does not have, or has more than once. */
+	/** Figures that the new file cannot give, because a cell or its number is missing or has changed kind. */
 	lost: Figure[];
 	/** Rows that are only in the new file, so no figure uses them yet. */
 	added: string[];
@@ -29,7 +30,13 @@ export function replaceFile(project: Project, oldId: string, next: Source): Repl
 			if (moved.kind === 'breakdown' && moved.groups) {
 				moved.groups = moved.groups.map((group) => ({ ...group, cells: moveCells(group.cells) }));
 			}
-			return [moved];
+			if (moved.kind === 'value') {
+				moved.rates = moved.rates.map((rate) => ({ ...rate, cells: moveCells(rate.cells) }));
+				// Hours that were missing before have no rate, and only a person can say which one.
+				const isPriced = hoursWithoutRate(moved, next).length === 0;
+				return isPriced && !problemWithHours(moved, next) ? [moved] : [];
+			}
+			return problemWith(moved, next) ? [] : [moved];
 		})
 	);
 	const kept = new Set(figures.map((figure) => figure.id));
