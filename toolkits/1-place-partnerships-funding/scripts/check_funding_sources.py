@@ -6,7 +6,9 @@ word. It never changes the list: words that are still there do not prove that a 
 Exit code 1: quoted words are gone, a deadline has passed, or the review of an open programme is
 running out. Pages that this check cannot read are listed. They fail it only when there are more than
 MOST_UNREADABLE allows, because some funders always turn away automatic readers. Those programmes are
-still read by hand, because an open one fails this check before its review runs out. Reading PDF pages needs the pypdf package.
+still read by hand, because an open one fails this check before its review runs out. On a pull request
+(--change) unread pages only warn: no change to the code can mend a funder's site. The weekly run keeps
+the limit. Reading PDF pages needs the pypdf package.
 """
 import argparse
 import concurrent.futures
@@ -195,10 +197,10 @@ def annotate(report):
             note('error', meaning, programme.removeprefix('- '))
 
 
-def check_failed(report):
+def check_failed(report, on_a_change=False):
     rows = report['programmes']
     unread = sum('page_not_read' in row['reasons'] for row in rows)
-    return unread > MOST_UNREADABLE or any(
+    return (unread > MOST_UNREADABLE and not on_a_change) or any(
         {'words_gone', 'deadline_passed'} & set(row['reasons'])
         or row['status'] == 'open' and 'review_due' in row['reasons'] for row in rows)
 
@@ -207,6 +209,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--catalogue', type=Path, default=Path('src/lib/data/opportunities.json'))
     parser.add_argument('--out', type=Path, default=Path('reports'))
+    parser.add_argument('--change', action='store_true', help='only warn about pages that could not be read')
     args = parser.parse_args()
     report = check_programmes(json.loads(args.catalogue.read_text()), dt.datetime.now(dt.timezone.utc))
     args.out.mkdir(parents=True, exist_ok=True)
@@ -216,7 +219,7 @@ def main():
     print(text)
     if os.environ.get('GITHUB_ACTIONS'):
         annotate(report)
-    raise SystemExit(check_failed(report))
+    raise SystemExit(check_failed(report, args.change))
 
 
 if __name__ == '__main__':
