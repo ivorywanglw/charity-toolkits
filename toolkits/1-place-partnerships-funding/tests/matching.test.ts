@@ -8,7 +8,6 @@ import {
 	validateProject,
 	type FundingProject
 } from '../src/lib/funding/matching.ts';
-import { fundingContext, fundingLink } from '../src/lib/funding/handoff.ts';
 import { purposeOverlap } from '../src/lib/funding/purpose.ts';
 
 const now = new Date('2026-12-04T12:00:00Z');
@@ -123,25 +122,6 @@ test('unknown information is not a match or a rejection; stale rules cannot reje
 	assert.equal(check('heritage-10k-250k', 'focus').status, 'unknown');
 });
 
-test('peer handoff round-trips identifiers and income; malformed URL inputs are discarded', () => {
-	const url = new URL(
-		fundingLink({ id: 'GB-CHC-1', name: 'Club & Community', income: 50000 }, [
-			{ id: 'GB-CHC-2' },
-			{ id: 'GB-CHC-2' }
-		]),
-		'https://example.org'
-	);
-	const context = fundingContext(url.searchParams);
-	assert.deepEqual(context.peerIds, ['GB-CHC-2']);
-	assert.equal(context.name, 'Club & Community');
-	assert.equal(context.annualIncome, 50000);
-	assert.deepEqual(
-		fundingContext(new URLSearchParams('peer=bad%20id&income=NaN&charityId=bad%20id')).peerIds,
-		[]
-	);
-	assert.equal(fundingContext(new URLSearchParams('income=NaN')).annualIncome, null);
-});
-
 test('invalid or incomplete requests cannot quietly produce recommendations', () => {
 	for (const change of [
 		{ amount: NaN },
@@ -187,20 +167,6 @@ test('purpose overlap uses distinct whole terms and does not reward exclusion-on
 	assert.equal(purposeOverlap('sportingness', sport).score, 0);
 	assert.equal(purposeOverlap('qwerty', sport).score, 0);
 	assert.equal(purposeOverlap('sports clubs', p('screwfix-buildings')).score, 0);
-});
-
-test('purpose survives the peer handoff and is bounded on read', () => {
-	const purpose = 'Housing & advice for refugees / migrants';
-	const context = fundingContext(
-		new URL(fundingLink(null, [{ id: 'GB-CHC-2' }], purpose), 'https://example.org').searchParams
-	);
-	assert.equal(context.purpose, purpose);
-	assert.equal(fundingContext(new URLSearchParams()).purpose, '');
-	assert.equal(
-		fundingContext(new URLSearchParams({ purpose: 'x'.repeat(2500) })).purpose.length,
-		2000
-	);
-	assert.throws(() => validateProject({ ...project, description: 'x'.repeat(2001) }, now));
 });
 
 test('funders that are paused or invitation-only are ruled out with the date checked', () => {

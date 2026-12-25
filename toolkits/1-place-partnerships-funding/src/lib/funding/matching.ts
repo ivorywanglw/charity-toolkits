@@ -30,7 +30,13 @@ export type Check = {
 export interface PeerEvidence {
 	funderId: string;
 	peerCount: number;
-	evidence: { recipient_name: string; amount: number; award_date: string; source_url: string }[];
+	evidence: {
+		recipientId: string;
+		recipientName: string;
+		grants: number;
+		amountGbp: number;
+		lastYear: number;
+	}[];
 }
 const money = (n: number) =>
 	new Intl.NumberFormat('en-GB', {

@@ -4,7 +4,8 @@ export interface LiveFundingInput {
 	purpose: string;
 	country: Country;
 	area: string;
-	amount: number;
+	/** Null when the charity has not said how much it needs. */
+	amount: number | null;
 }
 export interface LiveFundingLead {
 	title: string;
@@ -38,10 +39,11 @@ export function parseLiveInput(raw: unknown): LiveFundingInput {
 	if (typeof data.area !== 'string' || data.area.length > 120)
 		throw new Error('Keep the town or region under 120 characters.');
 	if (
-		typeof data.amount !== 'number' ||
-		!Number.isFinite(data.amount) ||
-		data.amount < 0.01 ||
-		data.amount > 100_000_000
+		data.amount !== null &&
+		(typeof data.amount !== 'number' ||
+			!Number.isFinite(data.amount) ||
+			data.amount < 0.01 ||
+			data.amount > 100_000_000)
 	)
 		throw new Error('Enter a grant request between £0.01 and £100 million.');
 	const clean = (s: string) =>
@@ -55,6 +57,6 @@ export function parseLiveInput(raw: unknown): LiveFundingInput {
 		purpose: clean(data.purpose),
 		country: data.country as Country,
 		area: clean(data.area),
-		amount: data.amount
+		amount: data.amount as number | null
 	};
 }

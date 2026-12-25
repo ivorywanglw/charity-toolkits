@@ -60,3 +60,67 @@ test('programme review expiry and exact deadline are enforced on read', () => {
 	assert.equal(opportunityStatus(p, new Date('2026-12-18T00:00:00Z')), 'needs-review');
 	assert.equal(opportunityStatus({ ...p, deadlineAt: '2026-12-05T12:00:00Z' }, new Date('2026-12-05T12:00:00Z')), 'closed');
 });
+
+test('register mappings preserve zeroes and never confuse countries or self peers', () => {
+	assert.deepEqual(
+		parseFunderRequest({
+			charityId: 'sc/SC000123',
+			peerIds: ['GB-SC-SC000123', 'sc/SC000456', 'ni/100001', 'ew/100001']
+		}),
+		{
+			charityId: 'GB-SC-SC000123',
+			peerIds: ['GB-SC-SC000456', 'GB-NIC-100001', 'GB-CHC-100001']
+		}
+	);
+	assert.throws(() => parseFunderRequest({ charityId: 'ew/302947', peerIds: ['GB-CHC-302947'] }));
+});
+
+test('OpenCharities peers join historical awards and preserve existing-funder exclusion', async () => {
+	const sql = new DatabaseSync(':memory:');
+	sql.exec(`CREATE TABLE grant_library_meta(key TEXT, value TEXT);
+		CREATE TABLE grant_library_0123456789abcdef(id TEXT, recipient_id TEXT, recipient_name TEXT, funder_id TEXT, funder_name TEXT, award_date TEXT, currency TEXT, amount REAL);
+		INSERT INTO grant_library_0123456789abcdef VALUES
+		('1','GB-CHC-302947','Target','old','Old funder','2020-01-01','GBP',100),
+		('2','GB-CHC-303145','Peer','old','Old funder','2026-01-01','GBP',100),
+		('3','GB-CHC-303145','Peer','new','New funder','2026-01-01','GBP',200);`);
+	sql.prepare('INSERT INTO grant_library_meta VALUES (?,?)').run(
+		'active',
+		JSON.stringify({
+			table: 'grant_library_0123456789abcdef',
+			observedThrough: '2026-12-04',
+			attribution: 'Test'
+		})
+	);
+	const db = {
+		prepare(query: string) {
+			let values: (string | number)[] = [];
+			return {
+				bind(...args: (string | number)[]) {
+					values = args;
+					return this;
+				},
+				async first() {
+					return sql.prepare(query).get(...values) ?? null;
+				},
+				async all() {
+					return { results: sql.prepare(query).all(...values) };
+				}
+			};
+		}
+	} as unknown as D1Database;
+	try {
+		const result = await recommendFunders(
+			db,
+			{ charityId: 'ew/302947', peerIds: ['ew/303145', 'GB-CHC-303145'] },
+			[],
+			new Date('2026-12-04')
+		);
+		assert.deepEqual(result?.matchedPeerIds, ['GB-CHC-303145']);
+		assert.deepEqual(
+			result?.funders.map((f) => [f.funderId, f.peerCount]),
+			[['new', 1]]
+		);
+	} finally {
+		sql.close();
+	}
+});

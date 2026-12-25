@@ -6,7 +6,6 @@
 import { opportunityLabels, opportunityStatus, type Opportunity } from '../funding/opportunities.ts';
 import type { Country } from '../funding/programme-conditions.ts';
 import { purposeOverlap } from '../funding/purpose.ts';
-import type { PeerEvidence } from '../funding/matching.ts';
 import { detectBeneficiaries, detectServices, type Level } from './match.ts';
 
 export interface PairMember {
@@ -138,20 +137,6 @@ export function alignment(p: Opportunity, a: PairMember, b: PairMember) {
 	];
 	const total = Math.round(parts.reduce((s, x) => s + x.weight * x.value, 0) * 1000) / 10;
 	return { parts, total };
-}
-
-/** Funders in the grant history who have funded either member (name match: inferred). */
-export function warmRoutes(history: PeerEvidence[], members: PairMember[]) {
-	const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-	const names = members.map((m) => ({ name: m.name, key: norm(m.name) }));
-	const out: { funderId: string; funded: string[] }[] = [];
-	for (const f of history) {
-		const funded = names
-			.filter((n) => f.evidence.some((e) => norm(e.recipient_name) === n.key))
-			.map((n) => n.name);
-		if (funded.length) out.push({ funderId: f.funderId, funded });
-	}
-	return out;
 }
 
 export function fundingTogether(

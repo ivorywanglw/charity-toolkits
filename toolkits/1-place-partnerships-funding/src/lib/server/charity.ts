@@ -1,13 +1,8 @@
 import { RADIUS_OPTIONS, incomeBand, type MapPoint } from '#lib/data/peers.js';
-import {
-	buildTrusteeGraph,
-	parseTrustees,
-	type CharityBoard,
-	type TrusteeGraph,
-	type TrusteePerson
-} from '#lib/trustees.js';
+import { inferTags, scorePeer, sortPeers, type PeerScore } from '#lib/matching/peer-score.js';
+import { sharedBoardCounts, type BoardOverlap } from '#lib/trustees.js';
 
-export type { MapPoint, TrusteeGraph, TrusteePerson };
+export type { MapPoint };
 
 export type LiveCharity = {
 	id: string;
@@ -23,14 +18,6 @@ export type LiveCharity = {
 	area?: string | null;
 	website?: string | null;
 	href: string;
-	trustees?: TrusteePerson[];
-};
-
-export type ScoreBreakdown = {
-	purpose: number;
-	size: number;
-	location: number;
-	total: number;
 };
 
 export type PeerMatch = {
@@ -48,7 +35,7 @@ export type PeerMatch = {
 	area: string | null;
 	distanceKm: number | null;
 	distanceMiles: number | null;
-	score: ScoreBreakdown;
+	score: PeerScore;
 	source: 'opencharities';
 	href: string;
 	website?: string | null;
@@ -57,7 +44,6 @@ export type PeerMatch = {
 	howWorks?: string[];
 	classifications?: string[];
 	jsonUrl?: string | null;
-	trustees?: TrusteePerson[];
 };
 
 export type GeoPoint = {
@@ -127,39 +113,7 @@ export type Enrichment = {
 	whatDoes: string[];
 	howWorks: string[];
 	classifications: string[];
-	trustees: TrusteePerson[];
 };
-
-const TAG_WORDS: Record<string, string[]> = {
-	children: ['child', 'children', 'young people', 'youth', 'school', 'pupil'],
-	education: ['education', 'learning', 'training', 'school', 'literacy'],
-	health: ['health', 'wellbeing', 'medical', 'nhs'],
-	'mental-health': ['mental health', 'counselling', 'wellbeing', 'anxiety', 'depression'],
-	housing: ['housing', 'homeless', 'tenancy', 'accommodation'],
-	homelessness: ['homeless', 'rough sleep', 'hostel'],
-	refugees: ['refugee', 'asylum', 'migrant', 'migration'],
-	advice: ['advice', 'advocacy', 'information', 'guidance'],
-	poverty: ['poverty', 'hardship', 'crisis', 'destitution'],
-	food: ['food', 'meal', 'hunger', 'foodbank', 'food bank'],
-	community: ['community', 'neighbourhood', 'local'],
-	arts: ['art', 'drama', 'theatre', 'creative', 'music'],
-	'older-people': ['older', 'ageing', 'elderly', 'pensioner'],
-	youth: ['youth', 'teenager', 'young adult'],
-	families: ['famil', 'parent', 'carer'],
-	benefits: ['benefit', 'universal credit', 'welfare'],
-	debt: ['debt', 'money advice'],
-	digital: ['digital', 'online', 'computer', 'internet'],
-	environment: ['environment', 'climate', 'green', 'surplus'],
-	advocacy: ['campaign', 'advocacy', 'policy'],
-	local: ['local', 'borough', 'neighbourhood']
-};
-
-function inferTags(text: string): string[] {
-	const lower = text.toLowerCase();
-	return Object.entries(TAG_WORDS)
-		.filter(([, words]) => words.some((w) => lower.includes(w)))
-		.map(([tag]) => tag);
-}
 
 function listText(value: string[] | string | null | undefined) {
 	if (!value) return '';
@@ -220,8 +174,7 @@ function enrichmentFromOrg(org: OcCharity): Enrichment {
 		classifications: (org.classifications ?? [])
 			.map((c) => c.description?.trim())
 			.filter((d): d is string => Boolean(d))
-			.slice(0, 12),
-		trustees: parseTrustees(org.trustees)
+			.slice(0, 12)
 	};
 }
 
@@ -236,7 +189,7 @@ async function enrichFromJsonUrl(jsonUrl: string): Promise<Enrichment | null> {
 	}
 }
 
-/** Parallel detail fetch for top hits — websites, classifications, trustees. */
+/** Parallel detail fetch for top hits: websites and classifications. */
 async function enrichHits(
 	hits: OcSearchHit[],
 	limit = 20
@@ -259,7 +212,7 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 8000) 
 	try {
 		const headers = new Headers(init.headers);
 		if (!headers.has('user-agent')) {
-			headers.set('user-agent', 'CharityPeerFinder/1.0 (hackday; open-data)');
+			headers.set('user-agent', 'charity-toolkits/0.1 (open data)');
 		}
 		return await fetch(url, { ...init, headers, signal: ctrl.signal });
 	} finally {
@@ -376,8 +329,7 @@ export async function lookupByNumber(
 			lng: org.lng ?? null,
 			area: org.main_operating_location ?? null,
 			website: enriched.website,
-			href: ocHref(country, String(org.charity_number ?? id)),
-			trustees: enriched.trustees
+			href: ocHref(country, String(org.charity_number ?? id))
 		};
 	} catch {
 		return null;
@@ -435,28 +387,30 @@ async function searchOpenCharities(input: {
 	}
 }
 
-function purposeScore(focusTags: string[], text: string, shared: string[]) {
-	const peerTags = inferTags(text);
-	if (!focusTags.length) return Math.min(36, 10 + shared.length * 4 + peerTags.length);
-	const overlap = focusTags.filter((t) => peerTags.includes(t) || text.toLowerCase().includes(t));
-	const base = (overlap.length / Math.max(focusTags.length, 1)) * 32 + shared.length * 2.5;
-	return Math.min(36, Math.round(base));
-}
-
-function sizeScore(focusIncome: number | null, peerIncome: number | null) {
-	if (focusIncome == null || peerIncome == null) return 12;
-	const diff = Math.abs(Math.log10(focusIncome + 1) - Math.log10(peerIncome + 1));
-	return Math.round(Math.max(0, 30 - diff * 12));
-}
-
-function locationScore(distanceMiles: number | null) {
-	if (distanceMiles == null) return 8;
-	if (distanceMiles <= 1) return 30;
-	if (distanceMiles <= 3) return 24;
-	if (distanceMiles <= 5) return 20;
-	if (distanceMiles <= 10) return 14;
-	if (distanceMiles <= 25) return 8;
-	return 2;
+/**
+ * How many trustees each pair of charities appears to share. Trustee names are read here, compared
+ * and discarded: only the counts leave the server. Charities that could not be read are listed.
+ */
+export async function boardOverlaps(
+	ids: { country: 'ew' | 'sc' | 'ni'; number: string }[]
+): Promise<{ overlaps: BoardOverlap[]; unread: string[] }> {
+	const unread: string[] = [];
+	const boards = await Promise.all(
+		ids.map(async ({ country, number }) => {
+			const id = `${country}/${number}`;
+			try {
+				const res = await fetchWithTimeout(`https://opencharities.uk/${id}.json`, {}, 5000);
+				const org = res.ok ? ((await res.json()) as OcCharity) : null;
+				const names = (org?.trustees ?? []).map((t) => t.name ?? '').filter(Boolean);
+				if (names.length) return { id, names };
+			} catch {
+				/* listed as unread below */
+			}
+			unread.push(id);
+			return null;
+		})
+	);
+	return { overlaps: sharedBoardCounts(boards.filter((b) => b !== null)), unread };
 }
 
 function milesBetween(lat1: number, lng1: number, lat2: number, lng2: number) {
@@ -470,7 +424,7 @@ function milesBetween(lat1: number, lng1: number, lat2: number, lng2: number) {
 	return Math.round((km / 1.60934) * 10) / 10;
 }
 
-export async function findPeers(input: PeerSearchInput): Promise<{
+export type PeerSearch = {
 	focus: LiveCharity | null;
 	peers: PeerMatch[];
 	origin: GeoPoint | null;
@@ -479,10 +433,9 @@ export async function findPeers(input: PeerSearchInput): Promise<{
 	tagsUsed: string[];
 	totalCount: number;
 	searchError: string | null;
-	elapsedMs: number;
-	trusteeGraph: TrusteeGraph;
-}> {
-	const started = Date.now();
+};
+
+export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 	const country = input.country ?? 'ew';
 	const radius = RADIUS_OPTIONS.includes(input.radius as (typeof RADIUS_OPTIONS)[number])
 		? (input.radius as number)
@@ -549,7 +502,7 @@ export async function findPeers(input: PeerSearchInput): Promise<{
 
 	let peers: PeerMatch[] = hits.map((hit) => {
 		const enriched = enrichMap.get(hit.id);
-		const purposeText =
+		const described =
 			enriched?.activities ||
 			hit.about ||
 			[
@@ -557,13 +510,10 @@ export async function findPeers(input: PeerSearchInput): Promise<{
 				...(enriched?.whoHelps ?? []),
 				...(enriched?.howWorks ?? []),
 				...(enriched?.classifications ?? [])
-			].join(' ') ||
-			'Registered charity';
-		const text = `${hit.name} ${purposeText} ${(enriched?.classifications ?? []).join(' ')}`;
+			].join(' ');
+		const text = `${hit.name} ${described} ${(enriched?.classifications ?? []).join(' ')}`;
 		const peerTags = inferTags(text);
-		const sharedTags = tags.length
-			? tags.filter((t) => peerTags.includes(t) || text.toLowerCase().includes(t))
-			: peerTags.slice(0, 4);
+		const sharedTags = peerTags.filter((t) => tags.includes(t));
 		const key = hit.postcode?.replace(/\s+/g, '').toUpperCase() ?? '';
 		const geo = key ? geoMap.get(key) : undefined;
 		const lat = geo?.lat ?? null;
@@ -581,14 +531,11 @@ export async function findPeers(input: PeerSearchInput): Promise<{
 		}
 		const distanceKm =
 			distanceMiles == null ? null : Math.round(distanceMiles * 1.60934 * 10) / 10;
-		const purpose = purposeScore(tags, text, sharedTags);
-		const size = sizeScore(focusIncome, hit.latest_income);
-		const location = locationScore(distanceMiles);
 		return {
 			id: hit.id,
 			name: hit.name,
 			number: hit.charity_number,
-			purpose: purposeText.slice(0, 420),
+			purpose: described.slice(0, 420),
 			tags: peerTags,
 			sharedTags,
 			income: hit.latest_income,
@@ -599,7 +546,14 @@ export async function findPeers(input: PeerSearchInput): Promise<{
 			area: hit.town || geo?.adminDistrict || null,
 			distanceKm,
 			distanceMiles,
-			score: { purpose, size, location, total: purpose + size + location },
+			score: scorePeer({
+				focusText: purposeText,
+				// "Registered charity" is a placeholder, not something the charity said about itself.
+				peerText: described ? text : '',
+				focusIncome,
+				peerIncome: hit.latest_income,
+				distanceMiles
+			}),
 			source: 'opencharities' as const,
 			href: hit.url,
 			website: enriched?.website ?? null,
@@ -607,30 +561,11 @@ export async function findPeers(input: PeerSearchInput): Promise<{
 			whatDoes: enriched?.whatDoes ?? [],
 			howWorks: enriched?.howWorks ?? [],
 			classifications: enriched?.classifications ?? [],
-			jsonUrl: hit.json_url ?? null,
-			trustees: enriched?.trustees ?? []
+			jsonUrl: hit.json_url ?? null
 		};
 	});
 
-	if (sort === 'distance') {
-		peers.sort(
-			(a, b) =>
-				(a.distanceMiles ?? Number.POSITIVE_INFINITY) -
-					(b.distanceMiles ?? Number.POSITIVE_INFINITY) || b.score.total - a.score.total
-		);
-	} else if (sort === 'income') {
-		peers.sort((a, b) => {
-			const ai = a.income;
-			const bi = b.income;
-			if (ai == null && bi == null) return b.score.total - a.score.total;
-			if (ai == null) return 1;
-			if (bi == null) return -1;
-			return bi - ai || b.score.total - a.score.total;
-		});
-	} else {
-		peers.sort((a, b) => b.score.total - a.score.total);
-	}
-	peers = peers.slice(0, peerLimit);
+	peers = sortPeers(peers, sort).slice(0, peerLimit);
 
 	const mapPoints: MapPoint[] = [];
 	if (origin) {
@@ -667,7 +602,7 @@ export async function findPeers(input: PeerSearchInput): Promise<{
 			name: peer.name,
 			lat: peer.lat,
 			lng: peer.lng,
-			score: peer.score.total,
+			score: peer.score.total ?? undefined,
 			distanceKm: peer.distanceKm,
 			postcode: peer.postcode,
 			purpose: peer.purpose,
@@ -686,29 +621,6 @@ export async function findPeers(input: PeerSearchInput): Promise<{
 			? `Peers for “${searchQ}”${place ? ` near ${place}` : ''} · ${search.count} register hits`
 			: 'Add a purpose, charity number or postcode to search the register.';
 
-	const boards: CharityBoard[] = [];
-	if (focusResolved) {
-		boards.push({
-			id: focusResolved.id,
-			name: focusResolved.name,
-			number: focusResolved.number,
-			href: focusResolved.href,
-			trustees: focusResolved.trustees ?? []
-		});
-	}
-	for (const peer of peers) {
-		boards.push({
-			id: peer.id,
-			name: peer.name,
-			number: peer.number,
-			href: peer.href,
-			trustees: peer.trustees ?? []
-		});
-	}
-	const trusteeGraph = buildTrusteeGraph(boards, {
-		keepBoardIds: focusResolved ? [focusResolved.id] : []
-	});
-
 	return {
 		focus: focusResolved,
 		peers,
@@ -717,8 +629,6 @@ export async function findPeers(input: PeerSearchInput): Promise<{
 		note,
 		tagsUsed: tags,
 		totalCount: search.count,
-		searchError: search.error,
-		elapsedMs: Date.now() - started,
-		trusteeGraph
+		searchError: search.error
 	};
 }

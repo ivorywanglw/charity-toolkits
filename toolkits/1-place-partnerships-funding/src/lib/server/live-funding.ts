@@ -103,7 +103,7 @@ function kind(url: string, domains: string[]): LiveFundingLead['sourceKind'] {
 	return domains.some((d) => host === d || host.endsWith(`.${d}`)) ? 'known-funder' : 'discovered';
 }
 export function searchQuery(input: LiveFundingInput) {
-	const context = `${input.amount <= 20000 ? 'Small grants' : 'Grants'} for charities in ${input.area} ${input.country}. `;
+	const context = `${input.amount !== null && input.amount <= 20000 ? 'Small grants' : 'Grants'} for charities in ${input.area} ${input.country}. `;
 	return `${context}${input.purpose.slice(0, Math.max(30, 360 - context.length))}. How to apply for funding.`.slice(
 		0,
 		400

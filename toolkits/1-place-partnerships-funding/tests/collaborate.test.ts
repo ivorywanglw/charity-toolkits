@@ -33,7 +33,7 @@ test('score is a weighted sum on a 0–100 scale', () => {
 	assert.equal(score([{ weight: 0.6, value: 1 }, { weight: 0.4, value: 0.5 }]), 80);
 });
 
-import { eligibility, fundingTogether, warmRoutes } from '../src/lib/collaborate/funding.ts';
+import { eligibility, fundingTogether } from '../src/lib/collaborate/funding.ts';
 
 const prog = (over: Record<string, unknown> = {}) =>
 	({
@@ -71,12 +71,4 @@ test('partnership wording passes; missing rules stay unknown', () => {
 test('lead income over the limit fails', () => {
 	const g = eligibility(prog(), { ...lead, income: 2000000 }, now);
 	assert.equal(g.find((x) => x.key === 'lead')!.status, 'fail');
-});
-
-test('warm routes find funders who funded either member', () => {
-	const w = warmRoutes(
-		[{ funderId: 'f1', peerCount: 1, evidence: [{ recipient_name: 'MIND YOUTH', amount: 1, award_date: '2024-01-01', source_url: '' }] }],
-		[lead, partner]
-	);
-	assert.deepEqual(w, [{ funderId: 'f1', funded: ['Mind Youth'] }]);
 });

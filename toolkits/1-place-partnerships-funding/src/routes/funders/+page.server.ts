@@ -1,7 +1,6 @@
-import { env } from 'cloudflare:workers';
-import { TAVILY_API_KEY } from '$app/env/private';
-import { loadFundingPlanner } from '#lib/server/funding-planner.ts';
+import { redirect } from '@sveltejs/kit';
+import { fromFunders } from '#lib/workspace/legacy-links.js';
 
-export async function load({ url }: { url: URL }) {
-	return loadFundingPlanner(env.DB, url.searchParams, Boolean(TAVILY_API_KEY));
+export function load({ url }: { url: URL }) {
+	redirect(308, fromFunders(url.searchParams));
 }
