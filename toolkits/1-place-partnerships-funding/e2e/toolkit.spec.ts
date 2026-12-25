@@ -97,14 +97,24 @@ test('confirmed facts can be saved, corrected and withdrawn', async ({ page }) =
 	await open.getByRole('radio', { name: 'Yes' }).check();
 	await open.getByLabel(/What the funder says/).fill('We are open all year.');
 	await open.getByRole('button', { name: 'Save' }).click();
-	await page.getByText('Save confirmed facts for the other toolkits').click();
+	await page.getByText('Save confirmed facts as a file').click();
 	await page.getByLabel('Your organisation').fill('Elm Trust');
 	await page.getByLabel('Role of whoever checked them').selectOption('Fundraiser');
 	const first = await save();
 	expect(first.owner).toMatchObject({ name: 'Elm Trust', org_id: null });
 	expect(first.records).toMatchObject([{ state: 'confirmed', value: true, supersedes: null }]);
 
+	await page.getByLabel('Role of whoever checked them').selectOption('Trustee');
+	const again = await save();
+	expect(again.records).toEqual(first.records);
+	expect(again.sources).toEqual(first.sources);
+
+	const title = first.sources[0].title;
 	await page.getByRole('button', { name: /^Remove/ }).click();
+	const stored = await page.evaluate(() => localStorage.getItem('toolkit1_withdrawn_programmes'));
+	expect(stored).toContain(first.records[0].id);
+	expect(stored).not.toContain(title);
+	expect(stored).not.toContain('http');
 	await expect(page.getByText(/It also withdraws 1 answer/)).toBeVisible();
 	const second = await save();
 	expect(second.records).toMatchObject([

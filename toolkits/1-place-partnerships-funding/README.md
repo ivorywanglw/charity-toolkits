@@ -4,7 +4,7 @@ For a small charity that asks "who would fund this, who could we do it with, and
 
 | Screen | What it does |
 | --- | --- |
-| **Funding** (opens first) | Compares your project with each programme's published rules and shows which rule fails. A verification board records what you have confirmed with each funder, exports deadlines to a calendar and saves confirmed facts for the other toolkits. |
+| **Funding** (opens first) | Compares your project with each programme's published rules and shows which rule fails. A verification board records what you have confirmed with each funder, exports deadlines to a calendar and saves confirmed facts as a file. The other toolkits cannot open that file yet. |
 | **Partners** | Puts any number of charities side by side, counts trustees that London charities share without naming them, and writes a neutral summary by fixed rules. |
 | **Area picture** | A map with layers you switch on and off: local need, charities from your search, services in public directories, places nearby, and boroughs where need outruns provision. Click a borough, ward or neighbourhood for its figures. |
 
