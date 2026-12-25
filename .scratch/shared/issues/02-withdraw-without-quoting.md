@@ -6,7 +6,7 @@
 
 **Status:** claimed
 
-- [ ] A withdrawn record with empty evidence passes the schema.
+- [ ] A withdrawn record with an empty value and empty evidence passes the schema.
 - [ ] A proposed or confirmed record with empty evidence still fails.
 - [ ] The example includes a withdrawn record, and the README states the rule: never quote words that a person deleted.
 - [ ] Every toolkit that already exports still passes its own export tests.

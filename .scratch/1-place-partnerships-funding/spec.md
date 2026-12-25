@@ -64,6 +64,7 @@ Two supporting views give the application its substance. Partners compares possi
 - Accounts, team logs and alerts by email.
 - Listing every UK fund. No open dataset shows which funds are open, so programmes are reviewed by hand.
 - Resident referrals, casework or any personal data.
+- Benchmarks against similar charities, and news feeds.
 - A guide to statutory information holders, and need data for the whole UK. Both were in the first plan. Each needs its own spec if the trial shows demand.
 
 ## Further Notes

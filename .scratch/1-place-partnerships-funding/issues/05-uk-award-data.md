@@ -15,4 +15,4 @@
 
 ## Comments
 
-- Held by the Toolkit 1 data thread. The cleaning is finished: 1.4 million awards read and 65 programmes, of which 18 were refreshed and 44 are new. The hand-over to the app comes next.
+- Held by the Toolkit 1 data thread. The cleaning is finished: 1.4 million awards read and 65 programmes, of which 18 were refreshed and 44 are new. Only the hand-over to the app waits for 01, because pull request 7 changes the page that reads the award links.

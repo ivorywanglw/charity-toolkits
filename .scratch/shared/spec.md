@@ -33,7 +33,7 @@ The four toolkits stay separate products. They share only what a user would noti
 - Colours that carry meaning in a toolkit keep that meaning when the style changes. Each toolkit's builder checks the change before it merges.
 - An organisation or place ID always carries its register, such as `GB-CHC-1069833`. A missing value is null, never zero.
 - The exchange format is a file that a person downloads. Nothing is sent. It names organisations and roles, never people.
-- A `withdrawn` record may have empty evidence. It never quotes words that a person has deleted. All toolkits follow this one rule.
+- A `withdrawn` record may have an empty value and empty evidence. It never repeats words that a person has deleted. All toolkits follow this one rule.
 - `confirmed` means that a person at the charity checked a record. Exporting again without giving a role does not turn an unchanged confirmed record back into a proposed one.
 
 ## Testing Decisions
