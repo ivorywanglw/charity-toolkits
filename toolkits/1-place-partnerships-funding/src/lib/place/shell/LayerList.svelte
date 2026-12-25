@@ -1,6 +1,7 @@
 <script lang="ts">
 	/** What is on the map: a key, the source, a show or hide switch and a table for each layer. */
 	import { place } from '../state.svelte.js';
+	import { markSvg } from './marks.js';
 	import type { LegendItem, PlaceLayer } from '../types.js';
 	import ProvenanceNote from '../ui/ProvenanceNote.svelte';
 	import LayerTable from './LayerTable.svelte';
@@ -31,7 +32,14 @@
 			{#if legendFor(layer).length}
 				<ul class="legend" aria-label="Key for {layer.title}">
 					{#each legendFor(layer) as item}
-						<li><i class={item.swatch} style:--sw={item.color} aria-hidden="true"></i>{item.label}</li>
+						<li>
+							{#if item.swatch === 'point'}
+								{@html markSvg({ shape: item.shape ?? 'square', color: item.color }, 14)}
+							{:else}
+								<i class={item.swatch} style:--sw={item.color} aria-hidden="true"></i>
+							{/if}
+							{item.label}
+						</li>
 					{/each}
 				</ul>
 			{/if}
@@ -92,9 +100,6 @@
 	i.outline {
 		background: none;
 		border: 2px solid var(--sw);
-	}
-	i.point {
-		border-radius: 50%;
 	}
 	i.line {
 		height: 3px;

@@ -180,6 +180,7 @@ describe('layerTable', () => {
 			...base,
 			id: 'around:charities',
 			kind: 'points',
+			key: [],
 			caveat: 'Registered address, not a service location',
 			points: [
 				{ id: '2', lat: 0, lng: 0, label: 'Beta', category: 'community_centre' },

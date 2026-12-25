@@ -12,6 +12,7 @@ import {
 	ASSET_TYPES as REAL_ASSET_TYPES,
 	type AssetType
 } from '#lib/place/real/assets.js';
+import { MARKS, type Mark } from '#lib/place/shell/marks.js';
 import type {
 	LegendItem,
 	PlaceContext,
@@ -69,8 +70,8 @@ export const GROUP_BY_ID: Record<AroundGroup, GroupDef> = Object.fromEntries(
 ) as Record<AroundGroup, GroupDef>;
 
 export const CHARITY_TYPES: AroundTypeDef[] = [
-	{ id: 'focus', group: 'charities', label: 'Your charity', color: '#c2410c' },
-	{ id: 'peer', group: 'charities', label: 'Matched peer', color: '#0f766e' },
+	{ id: 'focus', group: 'charities', label: MARKS.focus.label, color: MARKS.focus.color },
+	{ id: 'peer', group: 'charities', label: MARKS.peer.label, color: MARKS.peer.color },
 	{
 		id: 'local_charity',
 		group: 'charities',
@@ -356,7 +357,7 @@ export function circlePolygon(
 export const RADIUS_PROVENANCE: Provenance = {
 	source_id: 'around:radius',
 	title: 'Search radius',
-	publisher: 'Steward Kit',
+	publisher: 'Drawn by this toolkit',
 	source_url: '',
 	licence: 'n/a',
 	attribution: 'Circle drawn around the centre of this view.',
@@ -387,11 +388,15 @@ export type LayerInput = {
 	maxPointsPerLayer?: number;
 };
 
-function legendFor(items: AroundItem[]): LegendItem[] {
+/** Your charity keeps its star among the others. */
+const SHAPES: Record<string, Mark['shape']> = { focus: MARKS.focus.shape };
+
+function legendFor(items: AroundItem[], key: Mark[]): LegendItem[] {
 	const present = new Set(items.map((i) => i.type));
 	return ALL_TYPES.filter((t) => present.has(t.id)).map((t) => ({
 		label: t.label,
 		swatch: 'point',
+		shape: SHAPES[t.id] ?? key[0].shape,
 		color: t.color
 	}));
 }
@@ -432,7 +437,8 @@ function pointLayer(
 	items: AroundItem[],
 	group: AroundGroup,
 	provenance: Provenance | Provenance[],
-	max: number
+	max: number,
+	key: Mark[]
 ): PointLayer {
 	const drawn = nearestItems(items, max);
 	return {
@@ -444,10 +450,13 @@ function pointLayer(
 		kind: 'points',
 		order,
 		points: drawn.map(toPoint),
-		cluster: true,
+		// Your charity must never disappear into a group.
+		cluster: !drawn.some((i) => WORKSPACE_TYPES.has(i.type)),
+		key,
+		shapeByCategory: SHAPES,
 		colorByCategory: colorsFor(group),
 		caveat: GROUP_BY_ID[group].caveat,
-		legend: legendFor(drawn),
+		legend: legendFor(drawn, key),
 		provenance,
 		illustrative: false
 	};
@@ -495,7 +504,7 @@ export function buildLayers(input: LayerInput): PlaceLayer[] {
 
 	if (assets.length)
 		layers.push(
-			pointLayer('around:assets', 'Community assets', 40, assets, 'assets', provenance.assets, max)
+			pointLayer('around:assets', 'Community assets', 40, assets, 'assets', provenance.assets, max, [MARKS.asset])
 		);
 	if (services.length)
 		layers.push(
@@ -506,7 +515,8 @@ export function buildLayers(input: LayerInput): PlaceLayer[] {
 				services,
 				'services',
 				provenance.services,
-				max
+				max,
+				[MARKS.session]
 			)
 		);
 	if (nearby.length)
@@ -518,7 +528,8 @@ export function buildLayers(input: LayerInput): PlaceLayer[] {
 				nearby,
 				'charities',
 				provenance.nearbyCharities,
-				max
+				max,
+				[MARKS.nearby]
 			)
 		);
 	if (workspace.length)
@@ -530,7 +541,8 @@ export function buildLayers(input: LayerInput): PlaceLayer[] {
 				workspace,
 				'charities',
 				provenance.registered,
-				Infinity
+				Infinity,
+				workspace.some((i) => i.type === 'focus') ? [MARKS.peer, MARKS.focus] : [MARKS.peer]
 			)
 		);
 

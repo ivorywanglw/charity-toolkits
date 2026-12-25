@@ -11,6 +11,7 @@
 		PolygonLayer
 	} from '#lib/place/types.js';
 	import { loadGeoJson } from '#lib/place/shell/geo.js';
+	import { MARKS, mapKey, markAnchor, markSvg, type Mark } from '#lib/place/shell/marks.js';
 	import {
 		LINE_STATUS_LABEL,
 		categoryColors,
@@ -47,30 +48,36 @@
 	let map: import('leaflet').Map | null = null;
 	let layer: import('leaflet').LayerGroup | null = null;
 	let Lref: typeof import('leaflet') | null = null;
-	let markersById = new Map<string, import('leaflet').CircleMarker>();
+	let markersById = new Map<string, import('leaflet').Marker>();
 	let tileLayers: import('leaflet').TileLayer[] = [];
 
-	const colours = {
-		origin: '#15171c',
-		focus: '#b45309',
-		peer: '#2337c6'
-	} as const;
+	const STACK = { peer: 0, origin: 10_000, focus: 20_000 } as const;
+	const key = $derived(mapKey(points.map((p) => p.kind), placeLayers));
 
 	function leafletApi(mod: typeof import('leaflet')) {
 		return ((mod as unknown as { default?: typeof import('leaflet') }).default ??
 			mod) as typeof import('leaflet');
 	}
 
-	function radiusFor(point: MapPoint) {
-		if (point.kind === 'origin') return 8;
-		if (point.kind === 'focus') return 11;
-		const score = point.score ?? 40;
-		return Math.min(11, 6.5 + score / 22);
+	/** Size across in pixels. A closer match is a little larger. */
+	function sizeFor(point: MapPoint) {
+		if (point.kind !== 'peer') return 28;
+		return Math.min(24, 15 + (point.score ?? 40) / 10);
+	}
+
+	/** One mark on the map. `count` is for a group of places. */
+	function markIcon(mark: Pick<Mark, 'shape' | 'color'>, size: number, className: string, count?: number) {
+		const [x, y] = markAnchor(mark.shape, size);
+		return Lref!.divIcon({
+			className: `map-mark ${className}`,
+			html: markSvg(mark, size, count),
+			iconSize: [size, size],
+			iconAnchor: [x, y],
+			popupAnchor: [0, -y]
+		});
 	}
 
 	function popupHtml(point: MapPoint) {
-		const kindLabel =
-			point.kind === 'focus' ? 'Your charity' : point.kind === 'origin' ? 'Search centre' : 'Peer';
 		const meta: string[] = [];
 		if (point.area) meta.push(escapeHtml(point.area));
 		if (point.distanceKm != null) meta.push(`${point.distanceKm} km`);
@@ -86,7 +93,7 @@
 
 		return `
 			<div class="pm-pop">
-				<span class="pm-kind pm-kind-${point.kind}">${kindLabel}</span>
+				<span class="pm-kind pm-kind-${point.kind}">${MARKS[point.kind].label}</span>
 				<strong class="pm-title">${escapeHtml(point.name)}</strong>
 				${meta.length ? `<p class="pm-meta">${meta.join(' · ')}</p>` : ''}
 				${point.purpose ? `<p class="pm-purpose">${escapeHtml(point.purpose.slice(0, 140))}${point.purpose.length > 140 ? '…' : ''}</p>` : ''}
@@ -115,38 +122,30 @@
 
 		const latLngs: import('leaflet').LatLngExpression[] = [];
 
-		// Soft halo under peers for depth
-		for (const point of points) {
-			if (point.kind !== 'peer') continue;
-			L.circleMarker([point.lat, point.lng], {
-				radius: radiusFor(point) + 5,
-				color: 'transparent',
-				fillColor: colours.peer,
-				fillOpacity: 0.12,
-				interactive: false,
-				weight: 0
-			}).addTo(layer);
-		}
-
 		for (const point of points) {
 			const isActive = activeId != null && activeId === point.id;
-			const marker = L.circleMarker([point.lat, point.lng], {
-				radius: radiusFor(point) + (isActive ? 2.5 : 0),
-				color: '#fff',
-				weight: isActive ? 3 : point.kind === 'origin' ? 2.5 : 2,
-				fillColor: colours[point.kind],
-				fillOpacity: point.kind === 'origin' ? 0.88 : 0.94,
-				opacity: 1,
-				className: `pm-marker pm-marker-${point.kind}${isActive ? ' is-active' : ''}`
+			const marker = L.marker([point.lat, point.lng], {
+				icon: markIcon(
+					MARKS[point.kind],
+					sizeFor(point) + (isActive ? 6 : 0),
+					`pm-marker pm-marker-${point.kind}${isActive ? ' is-active' : ''}`
+				),
+				title: `${MARKS[point.kind].label}: ${point.name}`,
+				// Charities can share an address, so the two marks people look for are drawn on top.
+				zIndexOffset: STACK[point.kind]
 			});
 			marker.bindPopup(popupHtml(point), {
 				className: 'peer-map-popup',
 				maxWidth: 280,
 				offset: [0, -4]
 			});
-			marker.on('click', () => {
+			const select = () => {
 				onSelect?.(point.id);
 				marker.openPopup();
+			};
+			marker.on('click', select);
+			marker.on('keypress', (e) => {
+				if (e.originalEvent.key === 'Enter') select();
 			});
 			marker.addTo(layer);
 			markersById.set(point.id, marker);
@@ -398,13 +397,13 @@
 			for (const g of groups) {
 				if (g.items.length === 1) {
 					const p = g.items[0];
-					L.circleMarker([p.lat, p.lng], {
+					const shape = layer.shapeByCategory?.[p.category] ?? layer.key[0].shape;
+					L.marker([p.lat, p.lng], {
 						pane: PLACE_PANES.points,
-						radius: 5.5,
-						color: '#fff',
-						weight: 1.5,
-						fillColor: colors[p.category],
-						fillOpacity: 0.92
+						icon: markIcon({ shape, color: colors[p.category] }, shape === 'star' ? 24 : 15, 'place-mark'),
+						zIndexOffset: shape === 'star' ? 20_000 : 0,
+						// Hundreds of these would each be a tab stop. The table under the map lists them.
+						keyboard: false
 					})
 						.bindPopup(pointPopupHtml(p, layer), {
 							className: 'peer-map-popup',
@@ -418,11 +417,7 @@
 				const size = clusterSize(n);
 				const cluster = L.marker([g.lat, g.lng], {
 					pane: PLACE_PANES.points,
-					icon: L.divIcon({
-						className: 'place-cluster',
-						html: `<span>${n}</span>`,
-						iconSize: [size, size]
-					}),
+					icon: markIcon(layer.key[0], size, 'place-cluster', n),
 					title: `${n} places in ${layer.title}. Select to zoom in.`,
 					keyboard: true
 				});
@@ -598,11 +593,11 @@
 				role="application"
 				aria-label="Map of your charity and similar peers"
 			></div>
-			{#if points.length}
+			{#if key.length}
 				<div class="map-overlay" aria-hidden="true">
-					<span><i class="swatch focus"></i> Your charity</span>
-					<span><i class="swatch peer"></i> Other charity</span>
-					<span><i class="swatch origin"></i> Postcode</span>
+					{#each key as mark (mark.label)}
+						<span>{@html markSvg(mark, 16)} {mark.label}</span>
+					{/each}
 				</div>
 			{:else if !placeLayers.length}
 				<div class="empty-overlay">
@@ -710,6 +705,7 @@
 		position: absolute;
 		left: 0.7rem;
 		top: 0.7rem;
+		max-width: calc(100% - 1.4rem);
 		z-index: 500;
 		display: flex;
 		flex-wrap: wrap;
@@ -730,25 +726,6 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.32rem;
-	}
-
-	.swatch {
-		display: inline-block;
-		width: 0.55rem;
-		height: 0.55rem;
-		border-radius: 999px;
-		border: 1.5px solid #fff;
-		box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
-	}
-
-	.swatch.origin {
-		background: var(--ink);
-	}
-	.swatch.focus {
-		background: var(--warn);
-	}
-	.swatch.peer {
-		background: var(--accent);
 	}
 
 	:global(.peer-map.leaflet-container) {
@@ -893,19 +870,9 @@
 		padding: 0.35rem 0.55rem;
 	}
 
-	:global(.peer-map .place-cluster) {
-		display: grid;
-		place-items: center;
-		border-radius: 999px;
-		background: var(--ink-2);
-		border: 2px solid #fff;
-		box-shadow:
-			0 0 0 1px rgba(15, 47, 44, 0.18),
-			0 6px 14px rgba(15, 23, 42, 0.16);
-		color: #fff;
-		font-size: var(--text-sm);
-		font-weight: 700;
-		cursor: pointer;
+	:global(.peer-map .map-mark svg) {
+		display: block;
+		overflow: visible;
 	}
 
 	:global(.peer-map-popup .pm-links a) {

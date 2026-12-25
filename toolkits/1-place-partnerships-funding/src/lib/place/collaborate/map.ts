@@ -98,6 +98,7 @@ export async function showPairOnMap(
 		order: 40,
 		provenance: prov,
 		caveat: 'Open Sessions service location, or the centre of a declared borough when none is known. Never a registered address.',
+		key: [{ label: 'Partnership end', shape: 'square', color: COLOR.service_location }],
 		colorByCategory: COLOR,
 		legend: [
 			{ label: 'Service location (Open Sessions)', swatch: 'point', color: COLOR.service_location },
