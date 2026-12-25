@@ -64,7 +64,7 @@ The first command prints every section that changed. A failing test names each q
 
 The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone.
 
-- Safari deletes what a site has saved after [seven days without a click or a key press there](https://webkit.org/tracking-prevention/). Reviews are often a year apart, so save a copy after each visit and restore it at the next one.
+- Safari deletes what a site has saved after [seven days of using Safari](https://webkit.org/tracking-prevention/) without a click or a key press on that site. Reviews are often a year apart, so save a copy after each visit and restore it at the next one.
 - The induction page is laid out to fit one side of A4. Tests count the sheets in Chromium and Firefox, and measure the height in WebKit. Safari before 18.2 ignores the page's own margins, so it may need a second sheet.
 
 ## Limits

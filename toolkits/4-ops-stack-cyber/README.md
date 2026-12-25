@@ -40,7 +40,7 @@ Before `pnpm test:e2e`, run `pnpm exec playwright install chromium firefox webki
 
 The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone.
 
-Safari deletes what a site has saved after [seven days without a click or a key press there](https://webkit.org/tracking-prevention/). Download a backup after each session.
+Safari deletes what a site has saved after [seven days of using Safari](https://webkit.org/tracking-prevention/) without a click or a key press on that site. Download a backup after each session.
 
 ## Not in this version
 
