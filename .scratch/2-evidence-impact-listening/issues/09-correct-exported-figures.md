@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] An unchanged figure keeps its record ID. Today every download gives every record a new ID and replaces nothing.
 - [ ] A changed figure names the record it replaces. Today a reader of two files sees 41 and 42 people, both confirmed.
@@ -20,3 +20,4 @@
 
 - From the review of all four toolkits (shared/08). Rule 4 of the exchange format asks for this, and Toolkits 1, 3 and 4 do it.
 - Tickets 04 ([pull request 20](https://github.com/ivorywanglw/charity-toolkits/pull/20)) and 05 change the same code. Whichever merges second must cover the regrouped figures and the volunteer value.
+- Held by the Toolkit 2 data thread.

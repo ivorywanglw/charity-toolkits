@@ -6,6 +6,7 @@ import {
 	numberCells,
 	rowCells,
 	totalOf,
+	valueOf,
 	type BreakdownFigure,
 	type Figure,
 	type Measure,
@@ -141,6 +142,14 @@ export function buildExchange(
 				continue;
 			}
 			if (withheld.has(figure.id)) continue;
+			if (figure.kind === 'value') {
+				// The file holds the hours and not the rate, so only the report can be quoted.
+				const text = valueText(project, figure, withheld);
+				statement(figure.label, valueOf(figure, sourceOf(figure.sourceId)), 'GBP', [
+					inReport(text)
+				]);
+				continue;
+			}
 			if (isPair(figure)) {
 				const fromReport = inReport(valueText(project, figure, withheld));
 				const part = figures.get(figure.partId) as TotalFigure;
@@ -191,7 +200,7 @@ function printedCells(
 	const printed = new Set<string>();
 	for (const { figureId } of reports.flatMap((report) => report.notes)) {
 		const figure = figures.get(figureId)!;
-		if (isPair(figure)) continue;
+		if (isPair(figure) || figure.kind === 'value') continue;
 		const rows = figure.kind === 'breakdown' ? rowCells(figure) : [figure.cells];
 		for (const cells of rows) {
 			const itemKey = figure.kind === 'breakdown' ? rowKey(figure, cells) : figure.id;

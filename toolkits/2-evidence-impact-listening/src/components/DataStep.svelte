@@ -2,6 +2,7 @@
 	import { app } from '../lib/app.svelte';
 	import { FileProblem } from '../lib/csv';
 	import { exampleProject } from '../lib/example';
+	import { explainRates } from '../lib/figures';
 	import type { FileFinding } from '../lib/identifiers';
 	import { openCsv, type OpenedFile } from '../lib/project';
 	import { checkFile } from '../data/check';
@@ -64,6 +65,11 @@
 		done = `Replaced ${file.opened.source.name}.`;
 		if (lost.length > 0) done += ` Removed ${names(lost.map((f) => f.label))}.`;
 		if (added.length > 0) done += ` New rows that no figure uses yet: ${names(added)}.`;
+		for (const figure of app.figuresFrom(file.opened.source.id)) {
+			if (figure.kind !== 'value') continue;
+			const rates = explainRates(figure, file.opened.source);
+			done += ` Check that the rate still fits: “${figure.label}” is ${rates}.`;
+		}
 	}
 
 	const names = (all: string[]) => all.map((name) => `“${name}”`).join(', ');
@@ -167,7 +173,9 @@
 						<strong>{opened.source.name}</strong> can replace {older.name}.
 					{/if} Your figures move to the same row and column names in the new file.
 					{#if lost.length > 0}
-						{lost.length === 1 ? 'This figure is' : 'These figures are'} not in it, and would be removed:
+						Under those names, it has no usable number for {lost.length === 1
+							? 'this figure'
+							: 'these figures'}, which would be removed:
 						{names(lost.map((f) => f.label))}.
 					{/if}
 				</p>

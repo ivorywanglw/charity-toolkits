@@ -2,12 +2,13 @@ import Ajv from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import schema from 'exchange-format/schema';
 import { describe, expect, it } from 'vitest';
+import type { ValueFigure } from '../src/lib/figures';
 import { exampleProject } from '../src/lib/example';
 import { buildExchange } from '../src/lib/exchange';
 import { templatesInUse, type Project } from '../src/lib/project';
 import { buildReport, figuresShown } from '../src/lib/report';
 import { decideWithheld } from '../src/lib/withholding';
-import { breakdown, project, source, total } from './helpers';
+import { breakdown, cells, project, source, total } from './helpers';
 
 const ajv = new Ajv({ strict: false });
 addFormats(ajv);
@@ -43,6 +44,30 @@ describe('exchange file', () => {
 		const [, from, to] = locator.match(/characters (\d+) to (\d+)/).map(Number);
 		expect([...table.text].slice(from, to).join('')).toBe(quote);
 		expect(quote).toBe('71');
+	});
+
+	it('gives the value of volunteer time as pounds, and quotes only the report for it', () => {
+		const table = source('Month,Volunteer hours\nMay 2026,41\nJune 2026,60', ID);
+		const figure: ValueFigure = {
+			...total('Value', 'B2:B3', 'hours', ID),
+			kind: 'value',
+			measure: 'hours',
+			rates: [{ pounds: 15, basis: 'a rate from Elm Fund, 2026/27', cells: cells('B2:B3') }]
+		};
+		const file = exported(
+			project({
+				sources: [table],
+				reports: ['small-grant-end'],
+				figures: [figure],
+				answers: { story: { text: 'Worth {Value}', figures: [] } }
+			})
+		);
+		const record = find(file, 'metric.value');
+		expect(record).toMatchObject({ value: 1515, unit: 'GBP' });
+		expect(record.evidence).toHaveLength(1);
+		expect(record.evidence[0].quote).toBe('an estimated £1,515');
+		expect(record.evidence[0].locator).toContain('An estimate: 101 hours at £15 an hour');
+		expect(file.sources.map((s: any) => s.kind)).toEqual(['document']);
 	});
 
 	it('never quotes withheld volunteer counts', () => {
