@@ -61,6 +61,11 @@
 			margin-right: 0;
 		}
 
+		/* The words after the name would take a second line. */
+		.site-header:has(> toolkit-display) > .site-name span {
+			display: none;
+		}
+
 		.site-header:has(> toolkit-display) > nav {
 			order: 1;
 		}
@@ -115,6 +120,10 @@
 		min-height: 36px;
 		margin: 0;
 		font-weight: 400;
+	}
+
+	.display-panel input {
+		margin: 0;
 	}
 
 	.display-panel legend {
