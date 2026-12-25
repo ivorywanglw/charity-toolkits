@@ -210,6 +210,46 @@ const FILES: { name: string; csv: string; heading?: number; problems: string[] }
 		problems: ['one_row_per_person']
 	},
 	{
+		name: 'a list of people with nothing in it but words',
+		csv: 'Participant,Age,Ethnicity,Condition\nP001,25-34,White,Asthma\nP002,45-54,Black,None',
+		problems: ['one_row_per_person', 'no_numbers']
+	},
+	{
+		name: 'a register that says who came',
+		csv: 'Name,Attended\nInvented One,Yes\nInvented Two,No',
+		problems: ['one_row_per_person', 'no_numbers']
+	},
+	{
+		name: 'a register with a tick for each date',
+		csv: 'Name,3 Jan 2026,10 Jan 2026\nInvented One,✓,\nInvented Two,✓,✓',
+		problems: ['one_row_per_person', 'no_numbers']
+	},
+	{
+		name: 'a file about one person',
+		csv: 'Name,Age,Gender,Sessions\nInvented One,34,F,3',
+		problems: ['one_row_per_person']
+	},
+	{
+		name: 'clubs under the heading “Name”, which are not people',
+		csv: 'Name,3 Jan 2026,10 Jan 2026\nLunch club,12,15\nWalking group,8,1',
+		problems: []
+	},
+	{
+		name: 'places under the heading “Name”, with a yes or no for each',
+		csv: 'Name,Step-free,Sessions\nInvented Hall,Yes,12\nInvented Library,No,8',
+		problems: []
+	},
+	{
+		name: 'a count under the heading “Participant”',
+		csv: 'Activity,Participant\nLunch club,12\nChoir,25\nArt,40',
+		problems: []
+	},
+	{
+		name: 'one row of totals with a count of members',
+		csv: 'Area,Member number\nNorth,45',
+		problems: []
+	},
+	{
 		name: 'totals by gender and age, which is not a list of people',
 		csv: 'Gender,Age group,People\nWomen,18-64,30\nWomen,65+,41\nMen,18-64,12\nMen,65+,19',
 		problems: []
@@ -245,6 +285,16 @@ describe('totals', () => {
 				'Activity,Sessions\nArt,3\nChoir,4\nSubtotal,7\nYoga,5\nChess,6\nSubtotal,11\nGrand total,18'
 			)
 		).toEqual(['B4 matches', 'B7 matches', 'B8 matches']);
+	});
+
+	it('compares a wrong running subtotal with the nearest sum', () => {
+		const source = open(
+			'Activity,Sessions\nArt,40\nChoir,22\nSub-total,62\nYoga,10\nSub-total,75\nChess,5\nBingo,6'
+		);
+		const wrong = checkFile(source).filter(({ code }) => code === 'total_differs');
+		expect(wrong.map(({ message }) => message)).toEqual([
+			expect.stringContaining('B6 says 75, but the cells it covers add up to 72')
+		]);
 	});
 
 	it('finds the columns a total covers', () => {
