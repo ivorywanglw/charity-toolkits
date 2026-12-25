@@ -46,7 +46,7 @@ Two things protect them:
 1. **Withholding.** Counts of people and attendances from 1 to 4 are shown as `[c]`, and so is any other figure that would let a reader work one out.
 2. **Rounding.** All other numbers of people, attendances and volunteers are rounded to the nearest 5 in everything that leaves the page. Percentages and differences are worked out from the rounded numbers. Every report says so, because rounded rows may not add up to their total. The page still shows you the exact number, and tells you when rounding moves a percentage by more than 2 points.
 
-Withholding has to foresee what a reader will compare, and it misses some cases. Rounding covers those, because 45 and 50 do not say exactly how far apart two counts are. [Ticket 13](../../.scratch/2-evidence-impact-listening/issues/13-round-numbers-of-people.md) has the measurements and the public bodies that do the same. To print exact numbers, set `ROUND_TO` in [`figures.ts`](src/lib/figures.ts) to 1. That removes the second protection.
+Withholding has to foresee what a reader will compare, and it misses some cases. Rounding makes it rare that one of those gives a small number away, because 45 and 50 do not say exactly how far apart two counts are. It does not make it impossible. [Ticket 13](../../.scratch/2-evidence-impact-listening/issues/13-round-numbers-of-people.md) has the measurements and the public bodies that do the same. To print exact numbers, set `ROUND_TO` in [`figures.ts`](src/lib/figures.ts) to 1. That removes the second protection.
 
 What is withheld includes numbers your file already hides, such as `<5`, and rows left out of every figure. A total is recognised by its value, so it is found wherever it is and whatever it is called, even in another file. Rows merged for a funder count as the sum of the rows behind them, so two funders' groups cannot give away the people between them.
 
@@ -54,12 +54,12 @@ This is decided across all the chosen reports together. A report you download, o
 
 Figures can hold up to 500 numbers of people together. More could freeze the page while it works out what to withhold.
 
-This lowers the risk of identifying someone. It does not remove it. Our random attack found nothing in what reports print, which is evidence and not proof.
+This lowers the risk of identifying someone. It does not remove it. Our random attacks found nothing in what most reports print. They did find something when one table splits up rows of another, as below.
 
-In these cases withholding misses something, so **only rounding protects the small number**:
+In these cases withholding misses something, so **only rounding is left, and it does not always hide a group of one**. Say that age groups of 7, 17 and 17 are printed as 5, 15 and 15, and that a second table splits up the first two into 25 women and `[c]` men. The first two are at most 7 and 17, which is 24 people. The women are at least 23. That leaves one man. The page cannot tell from the numbers whether the second table covers the first two groups or the first and the third.
 
 - **A row with a new name and new numbers.** If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. A row that changed in both ways has no match. Keep some names the same, and add a new period as a file of its own.
-- **A table that splits up another.** Girls and boys can split up "Children 60". The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. It does not recognise a table that splits up several rows together, or one that splits up a row whose own number is a little different.
+- **A table that splits up another.** Girls and boys can split up "Children 60". The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. It also recognises a table that splits up several rows together, if only those rows fit and neither table has more than 100 numbers. Otherwise it does not. [Ticket 14](../../.scratch/2-evidence-impact-listening/issues/14-ask-what-a-table-splits-up.md) will ask you.
 - **Two counts that differ by a few people**, when nothing in your file shows that one group is part of the other.
 
 These gaps have no second protection:

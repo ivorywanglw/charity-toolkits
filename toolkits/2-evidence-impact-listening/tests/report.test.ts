@@ -158,6 +158,22 @@ describe('reports', () => {
 			expect(about('{Rate}')).toEqual([]);
 			expect(about('{Few helpers}')[0]!.text).toContain('is 15% in your data');
 		});
+
+		it('and tells the person when it says everyone or no difference, and that is not so', () => {
+			const people = [
+				total('Trained', 'B2', 'volunteers'),
+				total('Joined', 'B3', 'volunteers'),
+				share('Rate', 'Trained', 'Joined'),
+				share('Left', 'Joined', 'Trained', 'difference')
+			];
+			const problems = report({
+				sources: [source('Volunteers,Number\nTrained,98\nJoined,99')],
+				figures: people,
+				answers: { story: answer('{Rate} and {Left}') }
+			}).problems.map(({ text }) => text);
+			expect(problems).toContainEqual(expect.stringContaining('is 99% in your data'));
+			expect(problems).toContainEqual(expect.stringContaining('is 1 in your data'));
+		});
 	});
 
 	it('names both the row and the column of a two-way breakdown', () => {

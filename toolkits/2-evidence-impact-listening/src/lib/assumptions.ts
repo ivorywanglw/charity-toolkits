@@ -5,6 +5,7 @@ import {
 	heading,
 	mostHidden,
 	numberAt,
+	range,
 	readAt,
 	rowLabel,
 	type CellRef,
@@ -61,6 +62,44 @@ const without = (group: Group, ref: CellRef): Group => ({
 	numbers: group.numbers.filter((other) => other !== ref),
 	sum: add([group.sum, -numberAt(group.source, ref)])
 });
+
+/** In a larger table many rows add up to the same number, so a match says little and takes long. */
+const MOST_CELLS = 100;
+
+/** Two or more rows that follow each other, or all rows but one or two. */
+function severalOf(line: Group): Group[] {
+	const { source, numbers } = line;
+	const values = numbers.map((ref) => numberAt(source, ref));
+	const size = numbers.length;
+	const found = new Map<string, number[]>();
+	const keep = (places: number[]) => {
+		if (places.length > 1 && places.length < size) found.set(places.join(), places);
+	};
+	const all = range(0, size);
+	for (const from of all) {
+		for (const to of range(from + 2, size + 1)) keep(range(from, to));
+		for (const other of range(from, size)) keep(all.filter((i) => i !== from && i !== other));
+	}
+	return [...found.values()].map((places) => ({
+		...line,
+		numbers: places.map((i) => numbers[i]!),
+		sum: add(places.map((i) => values[i]!))
+	}));
+}
+
+/** Many numbers are equal by chance, so nothing else may fit the row, and nothing else the group. */
+function withoutRivals<Row extends { names: string[] }>(fits: { row: Row; group: Group }[]) {
+	const byGroup = new Map<Group, Row[]>();
+	const byRow = new Map<Row, Group[]>();
+	for (const { row, group } of fits) {
+		byGroup.set(group, [...(byGroup.get(group) ?? []), row]);
+		byRow.set(row, [...(byRow.get(row) ?? []), group]);
+	}
+	// One row can be there twice, such as in two versions of a file.
+	const isOne = (all: { names: string[] }[]) =>
+		all.every(({ names }) => names.some((name) => all[0]!.names.includes(name)));
+	return fits.filter(({ row, group }) => isOne(byGroup.get(group)!) && isOne(byRow.get(row)!));
+}
 
 interface PublishedSum {
 	sum: ReadonlyMap<string, number>;
@@ -154,6 +193,9 @@ export function findAssumptions(
 		}
 	}
 	for (const { row, group } of splitRows()) assume(group, row.sum, row.value);
+	for (const { row, group } of splitSeveral()) {
+		assume(group, new Map(row.numbers.map((ref) => [keyOf(row.source, ref), 1])), row.sum);
+	}
 	const known = hiddenValues();
 	for (const gap of gaps.filter(({ hidden }) => hidden.length > 0)) assumeHidden(gap, known);
 	for (const [key, value] of hiddenValues()) found.values.set(key, value);
@@ -248,17 +290,37 @@ export function findAssumptions(
 					.filter(({ sum, value }) => couldBeTotal(value, group) && isApart(sum, group))
 					.map((row) => ({ row, group }))
 			);
-			const byGroup = new Map<Group, NamedSum[]>();
-			const byRow = new Map<NamedSum, Group[]>();
-			for (const { row, group } of fits) {
-				byGroup.set(group, [...(byGroup.get(group) ?? []), row]);
-				byRow.set(row, [...(byRow.get(row) ?? []), group]);
-			}
-			// One row can be on show twice, such as in two versions of a file.
-			const isOne = (all: { names: string[] }[]) =>
-				all.every(({ names }) => names.some((name) => all[0]!.names.includes(name)));
-			return fits.filter(({ row, group }) => isOne(byGroup.get(group)!) && isOne(byRow.get(row)!));
+			return withoutRivals(fits);
 		}
+	}
+
+	/**
+	 * A table can split up several rows of another together, such as the areas that boys and girls come
+	 * from, without those of no stated gender. The rows have to follow each other, or be all but one or
+	 * two, and no other rows may fit.
+	 */
+	function splitSeveral(): { row: Group; group: Group }[] {
+		const whole = groups
+			.filter(({ table }) => table.cells.length <= MOST_CELLS)
+			.filter(({ numbers, hidden }) => numbers.length > 1 && hidden.length === 0);
+		const bySum = new Map<number, Group[]>();
+		for (const group of whole) bySum.set(group.sum, [...(bySum.get(group.sum) ?? []), group]);
+		const fits = whole
+			.filter(({ numbers }) => numbers.length > 2)
+			.flatMap((line) => {
+				const bySize = new Map<number, Group[]>();
+				for (const row of severalOf(line)) {
+					bySize.set(row.sum, [...(bySize.get(row.sum) ?? []), row]);
+				}
+				return [...bySize.values()]
+					.filter((rows) => rows.length === 1 && rows[0]!.sum >= minimum)
+					.flatMap(([row]) =>
+						(bySum.get(row!.sum) ?? [])
+							.filter(({ table }) => table !== line.table)
+							.map((group) => ({ row: row!, group }))
+					);
+			});
+		return withoutRivals(fits);
 	}
 
 	function withoutTotal(group: Group): Group[] {

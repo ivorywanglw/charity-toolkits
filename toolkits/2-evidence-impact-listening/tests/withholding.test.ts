@@ -178,6 +178,44 @@ describe('any small group, found by trying every possibility', () => {
 	}, 30_000);
 });
 
+describe('a table that splits up several rows of another together', () => {
+	const shown = (one: string, two: string) => {
+		const sources = [source(one, 'a'), source(two, 'b')];
+		const [first, second] = [one, two].map((text) => text.split('\n').length);
+		const figures = [
+			breakdown('One', `B2:B${first}`, 'people', 'a'),
+			breakdown('Two', `B2:B${second}`, 'people', 'b')
+		];
+		return decideWithheld(project({ sources, figures }), figures);
+	};
+	const areas = 'Area,Boys and girls\nNorth,8\nSouth,8\nEast,5';
+
+	it('gives nobody away who is in neither of them', () => {
+		// 22 less the 21 boys and girls leaves the one of no stated gender, even in rounded numbers.
+		const sources = [
+			source('Group,People\nBoys,13\nGirls,8\nNot stated,1\nTotal,22', 'a'),
+			source(areas, 'b')
+		];
+		const figures = [
+			breakdown('Groups', 'B2:B4', 'people', 'a'),
+			total('All', 'B5', 'people', 'a'),
+			breakdown('Areas', 'B2:B4', 'people', 'b')
+		];
+		expect([...decideWithheld(project({ sources, figures }), figures).keys()]).toContain('All');
+	});
+
+	it('does not give a small part of them away', () => {
+		const ages = 'Age,People\nUnder 18,60\n18 to 64,84\n65 and over,41';
+		const withheld = shown(ages, 'Adults by gender,People\nWomen,122\nMen,3');
+		// 84 and 41 less 122 women would leave the 3 men.
+		expect(withheld.size).toBeGreaterThan(1);
+	});
+
+	it('withholds nothing when no number is small', () => {
+		expect(shown('Group,People\nBoys,13\nGirls,8\nNot stated,6', areas).size).toBe(0);
+	});
+});
+
 describe('reports that were already downloaded', () => {
 	const table = source('Gender,People\nWomen,30\nNB,17\nMen,3\nTotal,50');
 	const rows = breakdown('Gender', 'B2:B4');

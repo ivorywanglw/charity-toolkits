@@ -194,7 +194,9 @@ function roundedAway(project: Project, figure: PairFigure): string | null {
 		typeof shown.value === 'number' &&
 		typeof exact.value === 'number' &&
 		Math.abs(shown.value - exact.value) <= 2;
-	if (isClose || shown.text === exact.text) return null;
+	// “100%” and “0” say everyone and no difference, so being close is not enough.
+	const saysAll = shown.value === 0 || shown.text === '100%';
+	if ((isClose && !saysAll) || shown.text === exact.text) return null;
 	return `“${figure.label}” is ${exact.text} in your data, but this report prints ${shown.text}, because it is worked out from rounded numbers. If that would mislead the funder, give the two numbers instead.`;
 }
 
@@ -494,8 +496,10 @@ function typedNumbers(text: string): Segment[] {
 	return result;
 }
 
-/** Withheld values, and the totals of breakdowns with a gap, which would let a reader subtract. */
-/** Exact numbers that no report prints, because they are withheld or rounded. */
+/**
+ * Exact numbers that no report prints, because they are withheld or rounded. It includes the totals of
+ * breakdowns with a gap, which would let a reader subtract.
+ */
 function privateValues(project: Project, withheld: ReadonlyMap<string, Withheld>): Set<number> {
 	const values = new Set<number>();
 	for (const figure of project.figures) {
