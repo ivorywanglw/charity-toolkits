@@ -3,11 +3,23 @@ import { parseOrgId } from 'identifiers';
 import { RADIUS_OPTIONS, incomeBand, type MapPoint } from '#lib/data/peers.js';
 import { day } from '#lib/format.js';
 import {
-	inferTags, scorePeer, searchWords, sharedWords, sortPeers, tellingWords, type PeerScore
+	inferTags,
+	scorePeer,
+	searchWords,
+	sharedWords,
+	sortPeers,
+	tellingWords,
+	type PeerScore
 } from '#lib/matching/peer-score.js';
 import { normaliseText } from '#lib/matching/terms.js';
 import {
-	REGISTERS, activeRegister, findCharity, searchRegister, type ActiveRegister, type Register, type RegisterCharity,
+	REGISTERS,
+	activeRegister,
+	findCharity,
+	searchRegister,
+	type ActiveRegister,
+	type Register,
+	type RegisterCharity,
 	type RegisterSearch
 } from './register.ts';
 
@@ -16,14 +28,38 @@ export type { MapPoint };
 /** What the register says about the charity that is searching. */
 export type LiveCharity = Pick<
 	RegisterCharity,
-	| 'id' | 'name' | 'number' | 'status' | 'income' | 'accountsTo' | 'website' | 'postcode' | 'area'
-	| 'lat' | 'lng' | 'href' | 'asOf'
+	| 'id'
+	| 'name'
+	| 'number'
+	| 'status'
+	| 'income'
+	| 'accountsTo'
+	| 'website'
+	| 'postcode'
+	| 'area'
+	| 'lat'
+	| 'lng'
+	| 'href'
+	| 'asOf'
 > & { registerName: string; description: string; tags: string[] };
 
 export type PeerMatch = Pick<
 	RegisterCharity,
-	| 'id' | 'name' | 'number' | 'warning' | 'income' | 'accountsTo' | 'website' | 'postcode' | 'area'
-	| 'lat' | 'lng' | 'href' | 'asOf' | 'whoHelps' | 'whatDoes'
+	| 'id'
+	| 'name'
+	| 'number'
+	| 'warning'
+	| 'income'
+	| 'accountsTo'
+	| 'website'
+	| 'postcode'
+	| 'area'
+	| 'lat'
+	| 'lng'
+	| 'href'
+	| 'asOf'
+	| 'whoHelps'
+	| 'whatDoes'
 > & {
 	purpose: string;
 	tags: string[];
@@ -70,7 +106,8 @@ export type PeerSearchInput = {
  */
 const SCHOOL_NAME =
 	/\b(?:p\.?\s*t\.?\s*a\.?|parent[- ]?teacher|parents['’]? (?:and|&) teachers?|parents? and school association|friends of .{0,60}\bschool\b|school (?:pta|association|fund|friends)|pre[- ]?school|preschool|nursery school|infant school|junior school|primary school|secondary school|high school|grammar school|school governors|governors of .{0,60}\bschool\b|playgroup association|parent association|academy (?:trust|school)|free school)\b/i;
-const PARENT_GROUP = /\b(?:p\.?\s*t\.?\s*[af]\.?|parent[- ]?teacher|parents['’]? (?:and|&) teachers?)\b/i;
+const PARENT_GROUP =
+	/\b(?:p\.?\s*t\.?\s*[af]\.?|parent[- ]?teacher|parents['’]? (?:and|&) teachers?)\b/i;
 
 export function isSchoolOrPtaNoise(name: string, about?: string | null) {
 	return (
@@ -144,12 +181,16 @@ export type PeerSearch = {
 const SCHEMES = { ew: 'GB-CHC', sc: 'GB-SC', ni: 'GB-NIC' } as const;
 
 /** A number that cannot belong to the chosen register is looked up in the one whose numbers look like it. */
-function readNumber(typed: string, chosen: Register): { register: Register; number: string } | null {
+function readNumber(
+	typed: string,
+	chosen: Register
+): { register: Register; number: string } | null {
 	// Scotland comes last, because any six digits could be a Scottish number typed without its SC.
 	for (const assumed of [chosen, 'ew', 'ni', 'sc'] as const) {
 		const { id, scheme, part_of } = parseOrgId(`${SCHEMES[assumed]}-${typed}`);
 		const register = (Object.keys(SCHEMES) as Register[]).find((r) => SCHEMES[r] === scheme);
-		if (id && register) return { register, number: (part_of ?? id).slice(SCHEMES[register].length + 1) };
+		if (id && register)
+			return { register, number: (part_of ?? id).slice(SCHEMES[register].length + 1) };
 	}
 	return null;
 }
@@ -161,23 +202,61 @@ const describe = (charity: RegisterCharity) =>
 const CANDIDATES = 100;
 
 /** Charities with every word first. When those run short, charities with any of the words follow. */
-async function search(db: D1Database, active: ActiveRegister, wanted: Omit<RegisterSearch, 'match' | 'limit'>, enough: number) {
-	const ask = (match: 'all' | 'any') => searchRegister(db, active, { ...wanted, match, limit: CANDIDATES });
+async function search(
+	db: D1Database,
+	active: ActiveRegister,
+	wanted: Omit<RegisterSearch, 'match' | 'limit'>,
+	enough: number
+) {
+	const ask = (match: 'all' | 'any') =>
+		searchRegister(db, active, { ...wanted, match, limit: CANDIDATES });
 	const strict = await ask('all');
 	if (strict.total >= enough || wanted.words.length < 2) return strict;
 	const wide = await ask('any');
 	const first = new Set(strict.charities.map((c) => c.id));
-	return { charities: [...strict.charities, ...wide.charities.filter((c) => !first.has(c.id))], total: wide.total };
+	return {
+		charities: [...strict.charities, ...wide.charities.filter((c) => !first.has(c.id))],
+		total: wide.total
+	};
 }
 
-function toPeer(charity: RegisterCharity, you: { text: string; tags: string[]; income: number | null }): PeerMatch {
-	const { id, name, number, warning, income, accountsTo, website, postcode, area, lat, lng, href, asOf } = charity;
+function toPeer(
+	charity: RegisterCharity,
+	you: { text: string; tags: string[]; income: number | null }
+): PeerMatch {
+	const {
+		id,
+		name,
+		number,
+		warning,
+		income,
+		accountsTo,
+		website,
+		postcode,
+		area,
+		lat,
+		lng,
+		href,
+		asOf
+	} = charity;
 	const purpose = describe(charity);
 	const text = [name, purpose, ...charity.whatDoes, ...charity.whoHelps].join(' ');
 	const tags = inferTags(text);
 	const miles = charity.miles === null ? null : Math.round(charity.miles * 10) / 10;
 	return {
-		id, name, number, warning, income, accountsTo, website, postcode, area, lat, lng, href, asOf,
+		id,
+		name,
+		number,
+		warning,
+		income,
+		accountsTo,
+		website,
+		postcode,
+		area,
+		lat,
+		lng,
+		href,
+		asOf,
 		whoHelps: charity.whoHelps,
 		whatDoes: charity.whatDoes,
 		purpose,
@@ -198,15 +277,21 @@ function toPeer(charity: RegisterCharity, you: { text: string; tags: string[]; i
 	};
 }
 
-export async function findPeers(input: PeerSearchInput, db: D1Database | undefined): Promise<PeerSearch> {
+export async function findPeers(
+	input: PeerSearchInput,
+	db: D1Database | undefined
+): Promise<PeerSearch> {
 	const country = input.country ?? 'ew';
-	const radius = RADIUS_OPTIONS.includes(input.radius as (typeof RADIUS_OPTIONS)[number]) ? input.radius! : 5;
+	const radius = RADIUS_OPTIONS.includes(input.radius as (typeof RADIUS_OPTIONS)[number])
+		? input.radius!
+		: 5;
 	const peerLimit = Math.min(28, Math.max(10, Math.round(input.limit ?? 20)));
 
 	const active = await activeRegister(db);
 	const held = active?.registers[country];
 	const asked = input.number ? readNumber(input.number, country) : null;
-	const found = active && asked ? await findCharity(db!, active, asked.register, asked.number) : null;
+	const found =
+		active && asked ? await findCharity(db!, active, asked.register, asked.number) : null;
 	const text = found ? describe(found) : '';
 	const focus: LiveCharity | null = found && {
 		...found,
@@ -221,13 +306,20 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 	const origin =
 		(postcode ? await geocode(postcode) : null) ??
 		(focus && !input.postcode && focus.lat !== null && focus.lng !== null
-			? { lat: focus.lat, lng: focus.lng, postcode: focus.postcode ?? undefined, adminDistrict: focus.area }
+			? {
+					lat: focus.lat,
+					lng: focus.lng,
+					postcode: focus.postcode ?? undefined,
+					adminDistrict: focus.area
+				}
 			: null);
 
 	const typed = input.q?.trim() || (focus?.description ? '' : focus?.name) || '';
 	const telling = tellingWords(typed);
 	const words = typed
-		? telling.length ? telling : normaliseText(typed).split(' ').filter(Boolean)
+		? telling.length
+			? telling
+			: normaliseText(typed).split(' ').filter(Boolean)
 		: searchWords(focus?.description ?? '');
 	// A description shares some word with thousands of charities. The largest of those has little to do
 	// with it, so an order other than the closest match covers only the closest ones.
@@ -244,7 +336,11 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 						register: country,
 						words,
 						// Too few charities there publish a postcode for a distance to leave anyone out.
-						near: origin && { lat: origin.lat, lng: origin.lng, miles: country === 'ni' ? null : radius },
+						near: origin && {
+							lat: origin.lat,
+							lng: origin.lng,
+							miles: country === 'ni' ? null : radius
+						},
 						incomeMin: input.incomeMin,
 						incomeMax: input.incomeMax,
 						hasWebsite: input.hasWebsite,
@@ -313,26 +409,42 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 	}
 
 	const register = REGISTERS[country];
-	const elsewhere = origin?.country && !register.countries.some((c) => c === origin.country) ? origin.country : null;
+	const elsewhere =
+		origin?.country && !register.countries.some((c) => c === origin.country)
+			? origin.country
+			: null;
 	const missing = active && [asked?.register ?? country, country].find((r) => !active.registers[r]);
 	const notices = [
 		!active &&
 			'This copy of the app has no charity register yet, so it cannot look charities up. The README says how to load the registers.',
-		missing && `This copy of the app does not hold ${REGISTERS[missing].name}. Its README says how to load it.`,
-		active && input.number && !asked &&
+		missing &&
+			`This copy of the app does not hold ${REGISTERS[missing].name}. Its README says how to load it.`,
+		active &&
+			input.number &&
+			!asked &&
 			`${input.number} is not a charity number in any part of the UK, so nothing here uses it. Check the number.`,
-		active && asked && !found && !missing &&
+		active &&
+			asked &&
+			!found &&
+			!missing &&
 			`${upper(REGISTERS[asked.register].name)} has no charity with the number ${input.number}, so nothing here uses it. Check the number, or choose another register under More filters.`,
 		found?.status === 'removed' &&
 			`${found.name} was removed from ${REGISTERS[found.register].name}${found.removedOn ? ` on ${day(found.removedOn)}` : ''}. If it changed its legal form, it may have a new number.`,
-		found?.warning && `${upper(REGISTERS[found.register].name)} says that ${found.name} is ${found.warning}.`,
+		found?.warning &&
+			`${upper(REGISTERS[found.register].name)} says that ${found.name} is ${found.warning}.`,
 		elsewhere &&
 			`${origin?.postcode ?? postcode} is in ${elsewhere}, but this search covers ${register.name}. You can change the register under More filters.`,
-		found && found.register !== country && !elsewhere &&
+		found &&
+			found.register !== country &&
+			!elsewhere &&
 			`The number ${found.number} belongs to ${REGISTERS[found.register].name}, but this search covers ${register.name}. You can change the register under More filters.`,
-		held && input.postcode && !origin &&
+		held &&
+			input.postcode &&
+			!origin &&
 			`We could not find the postcode ${input.postcode}${words.length ? ', so these charities come from the whole register' : ''}. Check it and search again.`,
-		held && country === 'ni' && origin?.country === 'Northern Ireland' &&
+		held &&
+			country === 'ni' &&
+			origin?.country === 'Northern Ireland' &&
 			'Few charities in Northern Ireland publish a postcode, so this search covers all of Northern Ireland and gives a distance only where it can.'
 	].filter(Boolean);
 

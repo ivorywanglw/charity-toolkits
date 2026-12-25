@@ -15,17 +15,19 @@ export const sourceOfFeed = (feed: ServiceFeed, readOn: string): ServiceSource =
 });
 
 export function serviceLayer(services: ServiceRecord[], source: ServiceSource): PointLayer | null {
-	const points = services.filter((s) => s.status !== 'closed').flatMap((service) =>
-		service.locations.map((location, i) => ({
-			id: `${service.id}:${i}`,
-			lat: location.lat,
-			lng: location.lng,
-			label: service.name,
-			category: 'Service',
-			detail: [service.organisation, location.label].filter(Boolean).join(', '),
-			href: service.url ?? undefined
-		}))
-	);
+	const points = services
+		.filter((s) => s.status !== 'closed')
+		.flatMap((service) =>
+			service.locations.map((location, i) => ({
+				id: `${service.id}:${i}`,
+				lat: location.lat,
+				lng: location.lng,
+				label: service.name,
+				category: 'Service',
+				detail: [service.organisation, location.label].filter(Boolean).join(', '),
+				href: service.url ?? undefined
+			}))
+		);
 	if (!points.length) return null;
 	return {
 		id: `${SERVICES_OWNER}:points`,

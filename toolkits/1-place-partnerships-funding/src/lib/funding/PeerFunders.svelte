@@ -11,8 +11,8 @@
 <section aria-labelledby="peer-title">
 	<h2 id="peer-title">Who has funded similar charities</h2>
 	<p class="muted">
-		Awards in the last five years to charities like yours, from 360Giving. A past award does not show
-		that a funder is open now, or that you would be eligible.
+		Awards in the last five years to charities like yours, from 360Giving. A past award does not
+		show that a funder is open now, or that you would be eligible.
 	</p>
 	{#if awards.funders.length}
 		<p class="muted">
@@ -37,8 +37,9 @@
 						<ul>
 							{#each funder.evidence as award}
 								<li>
-									{award.recipientName}: {plural(award.grants, 'grant')} worth {money(award.amountGbp)},
-									last in {award.lastYear}
+									{award.recipientName}: {plural(award.grants, 'grant')} worth {money(
+										award.amountGbp
+									)}, last in {award.lastYear}
 								</li>
 							{/each}
 						</ul>
@@ -60,7 +61,9 @@
 		<p>We can only look up past awards for charities with a registered number.</p>
 	{/if}
 	{#if awards.failed}
-		<p class="muted">Records for {plural(awards.failed, 'charity', 'charities')} could not be read.</p>
+		<p class="muted">
+			Records for {plural(awards.failed, 'charity', 'charities')} could not be read.
+		</p>
 	{/if}
 </section>
 

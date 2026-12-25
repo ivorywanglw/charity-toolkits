@@ -38,7 +38,8 @@ const LAD = prov('ons-lad-2021-bgc', {
 	publisher: 'Office for National Statistics (Open Geography Portal)',
 	as_of: '2025-08-11',
 	evidence_type: 'reference_geography',
-	attribution: 'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.'
+	attribution:
+		'Source: Office for National Statistics licensed under the Open Government Licence v.3.0.'
 });
 
 const layer = (title: string, provenance: Provenance, order = 10): LayerManifestEntry =>
@@ -68,7 +69,12 @@ const layer = (title: string, provenance: Provenance, order = 10): LayerManifest
 const FILES: Record<string, unknown> = {
 	'/place/data/geo/provenance.json': [
 		LAD,
-		prov('ons-wd-2026-bgc', { resolution: 'ward', as_of: '2026-05', evidence_type: 'reference_geography', attribution: LAD.attribution })
+		prov('ons-wd-2026-bgc', {
+			resolution: 'ward',
+			as_of: '2026-05',
+			evidence_type: 'reference_geography',
+			attribution: LAD.attribution
+		})
 	],
 	'/place/data/indicators/provenance.json': [
 		prov('ons-census21-ts007', {
@@ -100,7 +106,11 @@ const FILES: Record<string, unknown> = {
 		{ ...LAD, attribution: 'A different wording of the ONS attribution.' }
 	],
 	'/place/data/services/provenance.json': [
-		prov('opensessions-oruk', { licence: 'CC-BY-4.0', resolution: 'point (session venue)', evidence_type: 'directory_listing' }),
+		prov('opensessions-oruk', {
+			licence: 'CC-BY-4.0',
+			resolution: 'point (session venue)',
+			evidence_type: 'directory_listing'
+		}),
 		LAD
 	],
 	'/place/data/charities/provenance.json': [
@@ -109,7 +119,11 @@ const FILES: Record<string, unknown> = {
 			resolution: 'postcode centroid',
 			evidence_type: 'registered_address'
 		}),
-		prov('ukcat-ab48ff3a', { licence: 'CC-BY-4.0', resolution: 'charity', evidence_type: 'modelled_estimate' }),
+		prov('ukcat-ab48ff3a', {
+			licence: 'CC-BY-4.0',
+			resolution: 'charity',
+			evidence_type: 'modelled_estimate'
+		}),
 		prov('place-charities-provision-2026-12-04', { licence: 'OGL-UK-3.0; CC-BY-4.0' }),
 		prov('brand-new-source-2026', { title: 'A source no catalogue entry claims' }),
 		prov('illustrative', { evidence_type: 'illustrative', licence: 'n/a' }),
@@ -139,7 +153,10 @@ const fakeFetch = (files: Record<string, unknown>, calls: string[] = []) =>
 		const url = String(input);
 		calls.push(url);
 		if (!(url in files)) return new Response('not found', { status: 404 });
-		return new Response(JSON.stringify(files[url]), { status: 200, headers: { 'content-type': 'application/json' } });
+		return new Response(JSON.stringify(files[url]), {
+			status: 200,
+			headers: { 'content-type': 'application/json' }
+		});
 	}) as typeof fetch;
 
 const WARDS = prov('ons-wd-2026-bgc', {
@@ -151,7 +168,8 @@ const WARDS = prov('ons-wd-2026-bgc', {
 // Out of draw order on purpose: rows list layers in draw order.
 const PUBLISHED = [layer('Wards (May 2026)', WARDS, 14), layer('London boroughs', LAD, 10)];
 
-const load = (files = FILES) => getPlaceSources({ fetchFn: fakeFetch(files), published: PUBLISHED });
+const load = (files = FILES) =>
+	getPlaceSources({ fetchFn: fakeFetch(files), published: PUBLISHED });
 const byId = (sources: PlaceSource[], id: string) => {
 	const s = sources.find((x) => x.id === id);
 	if (!s) throw new Error(`no row ${id}`);
@@ -171,7 +189,10 @@ describe('getPlaceSources', () => {
 		const sources = await load();
 		const census = byId(sources, 'census-2021');
 		expect(census.status).toBe('live');
-		expect(census.provenance?.map((p) => p.source_id)).toEqual(['ons-census21-ts007', 'ons-census21-ts037']);
+		expect(census.provenance?.map((p) => p.source_id)).toEqual([
+			'ons-census21-ts007',
+			'ons-census21-ts037'
+		]);
 		expect(census.resolution).toBe('MSOA 2021; Local authority (LTLA 2021); LSOA 2021');
 		expect(census.asOf).toBe('2022-12-13 to 2023-01-19');
 		expect(census.attribution).toBe('Source: ONS, Census 2021, via Nomis.');
@@ -180,7 +201,9 @@ describe('getPlaceSources', () => {
 		expect(census.licences).toEqual([{ id: 'OGL-UK-3.0', url: OGL_URL }]);
 
 		const sport = byId(sources, 'sport-england-active-places');
-		expect(sport.licences).toEqual([{ id: 'CC-BY-4.0', url: 'https://www.activeplacespower.com/pages/license' }]);
+		expect(sport.licences).toEqual([
+			{ id: 'CC-BY-4.0', url: 'https://www.activeplacespower.com/pages/license' }
+		]);
 		expect(sport.usedIn).toEqual(['Community assets']);
 		expect(byId(sources, 'open-sessions').usedIn).toEqual(['Service locations']);
 		expect(byId(sources, 'imd-2025').evidenceTypes).toEqual(['composite_index']);
@@ -189,9 +212,17 @@ describe('getPlaceSources', () => {
 	it('merges one source_id seen by several loaders and layers into one record, listing every use', async () => {
 		const ons = byId(await load(), 'ons-geography');
 		expect(ons.status).toBe('live');
-		expect(ons.provenance?.map((p) => p.source_id)).toEqual(['ons-lad-2021-bgc', 'ons-wd-2026-bgc']);
+		expect(ons.provenance?.map((p) => p.source_id)).toEqual([
+			'ons-lad-2021-bgc',
+			'ons-wd-2026-bgc'
+		]);
 		expect(ons.layers).toEqual(['London boroughs', 'Wards (May 2026)']);
-		expect(ons.usedIn).toEqual(['Map layers', 'Area names and lookups', 'Community assets', 'Service locations']);
+		expect(ons.usedIn).toEqual([
+			'Map layers',
+			'Area names and lookups',
+			'Community assets',
+			'Service locations'
+		]);
 		expect(ons.resolution).toBe('Borough (local authority); Ward');
 		expect(ons.asOf).toBe('2025-08-11 to 2026-05');
 		// The first record of each source_id wins: here the published layer's.
@@ -199,19 +230,32 @@ describe('getPlaceSources', () => {
 	});
 
 	it('falls back to the curated attribution when the records disagree', async () => {
-		const published = [layer('London boroughs', LAD), layer('Wards', { ...WARDS, attribution: 'Another statement' })];
-		const ons = byId(await getPlaceSources({ fetchFn: fakeFetch(FILES), published }), 'ons-geography');
-		expect(ons.attribution).toBe(PLACE_SOURCE_CATALOGUE.find((s) => s.id === 'ons-geography')?.attribution);
+		const published = [
+			layer('London boroughs', LAD),
+			layer('Wards', { ...WARDS, attribution: 'Another statement' })
+		];
+		const ons = byId(
+			await getPlaceSources({ fetchFn: fakeFetch(FILES), published }),
+			'ons-geography'
+		);
+		expect(ons.attribution).toBe(
+			PLACE_SOURCE_CATALOGUE.find((s) => s.id === 'ons-geography')?.attribution
+		);
 	});
 
 	it('normalises free-text and combined licence fields', async () => {
 		const sources = await load();
 		const grants = byId(sources, '360giving-grantnav');
-		expect(grants.licences).toEqual([{ id: 'CC-BY-4.0', url: 'https://creativecommons.org/licenses/by/4.0/' }]);
+		expect(grants.licences).toEqual([
+			{ id: 'CC-BY-4.0', url: 'https://creativecommons.org/licenses/by/4.0/' }
+		]);
 		expect(grants.licenceTerms).toBe(
 			'GrantNav is CC BY 4.0, and each of the 2 publishers in this export keeps its own licence. Some are share-alike, so the combined files are shared under CC BY-SA 4.0.'
 		);
-		expect(byId(sources, 'place-charities-provision').licences).toEqual([{ id: 'OGL-UK-3.0' }, { id: 'CC-BY-4.0' }]);
+		expect(byId(sources, 'place-charities-provision').licences).toEqual([
+			{ id: 'OGL-UK-3.0' },
+			{ id: 'CC-BY-4.0' }
+		]);
 		const ccew = byId(sources, 'charity-commission');
 		expect(ccew.licences.map((l) => l.id)).toEqual(['OGL-UK-3.0']);
 		expect(ccew.usedIn).toEqual(['Charities', 'Funders']);
@@ -263,7 +307,9 @@ describe('getPlaceSources', () => {
 		expect(extra.name).toBe('A source no catalogue entry claims');
 		expect(extra.usedFor).toBe('Used in Charities.');
 		expect(sources.some((s) => s.id === 'illustrative')).toBe(false);
-		expect(sources.flatMap((s) => s.provenance ?? []).some((p) => p.evidence_type === 'illustrative')).toBe(false);
+		expect(
+			sources.flatMap((s) => s.provenance ?? []).some((p) => p.evidence_type === 'illustrative')
+		).toBe(false);
 		const live = sources.filter((s) => s.status === 'live');
 		expect(live[live.length - 1].id).toBe('brand-new-source-2026');
 	});
@@ -290,12 +336,16 @@ describe('getPlaceSources', () => {
 describe('buildSources', () => {
 	it('does not mutate the catalogue', () => {
 		const before = JSON.stringify(PLACE_SOURCE_CATALOGUE);
-		buildSources(PLACE_SOURCE_CATALOGUE, [{ usedIn: 'Need indicators', provenance: prov('imd-2025') }]);
+		buildSources(PLACE_SOURCE_CATALOGUE, [
+			{ usedIn: 'Need indicators', provenance: prov('imd-2025') }
+		]);
 		expect(JSON.stringify(PLACE_SOURCE_CATALOGUE)).toBe(before);
 	});
 
 	it('does not match a prefix inside another word', () => {
-		const rows = buildSources(PLACE_SOURCE_CATALOGUE, [{ usedIn: 'Community assets', provenance: prov('odsal-stadium') }]);
+		const rows = buildSources(PLACE_SOURCE_CATALOGUE, [
+			{ usedIn: 'Community assets', provenance: prov('odsal-stadium') }
+		]);
 		expect(rows.find((s) => s.id === 'nhs-ods')?.status).toBe('planned');
 		expect(rows.find((s) => s.id === 'odsal-stadium')?.status).toBe('live');
 	});
@@ -305,7 +355,9 @@ describe('catalogue', () => {
 	const spec = Object.fromEntries(PLACE_SOURCE_CATALOGUE.map((s) => [s.id, s]));
 
 	it('has unique ids and a licence, attribution, use and resolution for every source', () => {
-		expect(new Set(PLACE_SOURCE_CATALOGUE.map((s) => s.id)).size).toBe(PLACE_SOURCE_CATALOGUE.length);
+		expect(new Set(PLACE_SOURCE_CATALOGUE.map((s) => s.id)).size).toBe(
+			PLACE_SOURCE_CATALOGUE.length
+		);
 		for (const s of PLACE_SOURCE_CATALOGUE) {
 			expect(s.licence.id, s.id).toBeTruthy();
 			expect(s.attribution, s.id).toBeTruthy();
@@ -316,9 +368,13 @@ describe('catalogue', () => {
 	});
 
 	it('labels registered addresses, keeps trustees to counts and uses "worth investigating further"', () => {
-		expect(spec['charity-commission'].usedFor).toContain('"Registered address, not a service location"');
+		expect(spec['charity-commission'].usedFor).toContain(
+			'"Registered address, not a service location"'
+		);
 		expect(spec['charity-commission'].usedFor).toMatch(/counts only: no trustee names or IDs/i);
-		expect(spec['charity-registers'].usedFor).toContain('"Registered address, not a service location"');
+		expect(spec['charity-registers'].usedFor).toContain(
+			'"Registered address, not a service location"'
+		);
 		expect(spec['place-charities-provision'].evidenceNote).toContain('worth investigating further');
 	});
 
@@ -346,9 +402,9 @@ describe('helpers', () => {
 		expect(parseLicenceIds('OGL-UK-3.0')).toEqual(['OGL-UK-3.0']);
 		expect(parseLicenceIds('OGL v3.0')).toEqual(['OGL-UK-3.0']);
 		expect(parseLicenceIds('OGL-UK-3.0; CC-BY-4.0')).toEqual(['OGL-UK-3.0', 'CC-BY-4.0']);
-		expect(parseLicenceIds('CC BY-SA 4.0 (GrantNav); original publisher licences retained per publisher')).toEqual([
-			'CC-BY-SA-4.0'
-		]);
+		expect(
+			parseLicenceIds('CC BY-SA 4.0 (GrantNav); original publisher licences retained per publisher')
+		).toEqual(['CC-BY-SA-4.0']);
 		expect(parseLicenceIds('n/a')).toEqual([]);
 		expect(parseLicenceIds('Apache-2.0')).toEqual(['Apache-2.0']);
 	});

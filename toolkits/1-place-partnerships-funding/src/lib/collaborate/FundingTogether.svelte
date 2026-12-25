@@ -45,7 +45,8 @@
 <section aria-labelledby="together-title">
 	<h2 id="together-title">Applying with a partner</h2>
 	<p class="muted">
-		Income limits usually apply to the lead applicant, so who leads can change what you can apply for.
+		Income limits usually apply to the lead applicant, so who leads can change what you can apply
+		for.
 	</p>
 	<div class="pair">
 		<label class="field">
@@ -66,19 +67,27 @@
 			{#each known as row (row.funder.funderId)}
 				<li>
 					<strong>{row.funder.funderName}</strong> has funded
-					{row.partner && row.funder.fundedYou ? 'both of you' : row.partner ? partner.name : you.name}
+					{row.partner && row.funder.fundedYou
+						? 'both of you'
+						: row.partner
+							? partner.name
+							: you.name}
 					before.
 				</li>
 			{/each}
 		</ul>
 	{/if}
 
-	{#if !result.eligible.length}<p>None of the programmes in our list would fit with this lead.</p>{/if}
+	{#if !result.eligible.length}<p>
+			None of the programmes in our list would fit with this lead.
+		</p>{/if}
 	<ul class="programmes">
 		{#each shown as row (row.programme.id)}
 			<li class="card">
 				<a href={row.programme.sourceUrl} target="_blank" rel="noreferrer">{row.programme.title}</a>
-				<p class="muted">{row.programme.funderName ?? row.programme.funderId} · {row.programme.amount}</p>
+				<p class="muted">
+					{row.programme.funderName ?? row.programme.funderId} · {row.programme.amount}
+				</p>
 				<ul class="gate">
 					{#each row.gate as check}
 						<li class={check.status}>
@@ -106,9 +115,14 @@
 			<ul>
 				{#each result.excluded as row (row.programme.id)}
 					<li>
-						<a href={row.programme.sourceUrl} target="_blank" rel="noreferrer">{row.programme.title}</a>
+						<a href={row.programme.sourceUrl} target="_blank" rel="noreferrer">
+							{row.programme.title}
+						</a>
 						(rules last read {day(row.programme.reviewedAt)}):
-						{row.gate.filter((g) => g.status === 'fail').map((g) => g.detail).join(' ')}
+						{row.gate
+							.filter((g) => g.status === 'fail')
+							.map((g) => g.detail)
+							.join(' ')}
 					</li>
 				{/each}
 			</ul>

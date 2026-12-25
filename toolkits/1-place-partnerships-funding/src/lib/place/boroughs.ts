@@ -33,5 +33,5 @@ export const LONDON_BOROUGHS: Borough[] = [
 	{ code: 'E09000030', name: 'Tower Hamlets', lat: 51.51719, lng: -0.03561 },
 	{ code: 'E09000031', name: 'Waltham Forest', lat: 51.59402, lng: -0.01264 },
 	{ code: 'E09000032', name: 'Wandsworth', lat: 51.45135, lng: -0.18643 },
-	{ code: 'E09000033', name: 'Westminster', lat: 51.51389, lng: -0.1613 },
+	{ code: 'E09000033', name: 'Westminster', lat: 51.51389, lng: -0.1613 }
 ];

@@ -6,7 +6,14 @@ import type { LineLayer, PointLayer, PolygonLayer } from '../types.js';
 import { ILLUSTRATIVE } from '../fake.js';
 import { boundaryLayer } from './boundary.js';
 import { buildPlaceContext, toCharityRef } from './context.js';
-import { CATEGORY_PALETTE, categoryColors, clusterSize, gridCluster, lineDash, lineWidth } from './style.js';
+import {
+	CATEGORY_PALETTE,
+	categoryColors,
+	clusterSize,
+	gridCluster,
+	lineDash,
+	lineWidth
+} from './style.js';
 import { layerTable, NO_DATA } from './table.js';
 
 describe('boundaryLayer', () => {
@@ -52,7 +59,15 @@ describe('buildPlaceContext', () => {
 				description: 'Youth work'
 			},
 			peers: [
-				{ id: 'ew-2', name: 'Peer', number: '2', lat: null, lng: null, postcode: null, purpose: 'Food' }
+				{
+					id: 'ew-2',
+					name: 'Peer',
+					number: '2',
+					lat: null,
+					lng: null,
+					postcode: null,
+					purpose: 'Food'
+				}
 			],
 			origin: { lat: 51.52, lng: -0.06, postcode: 'E2 7DG' },
 			query: '  youth  ',
@@ -69,7 +84,15 @@ describe('buildPlaceContext', () => {
 			purpose: 'Youth work'
 		});
 		expect(ctx.peers).toEqual([
-			{ id: 'ew-2', name: 'Peer', number: '2', lat: null, lng: null, postcode: null, purpose: 'Food' }
+			{
+				id: 'ew-2',
+				name: 'Peer',
+				number: '2',
+				lat: null,
+				lng: null,
+				postcode: null,
+				purpose: 'Food'
+			}
 		]);
 		expect(ctx.origin).toEqual({ lat: 51.52, lng: -0.06, postcode: 'E2 7DG' });
 		expect(ctx.purpose).toBe('youth');
@@ -77,7 +100,9 @@ describe('buildPlaceContext', () => {
 	});
 
 	it('handles an idle workspace', () => {
-		expect(buildPlaceContext({ focus: null, peers: undefined, origin: null, radiusMiles: null })).toEqual({
+		expect(
+			buildPlaceContext({ focus: null, peers: undefined, origin: null, radiusMiles: null })
+		).toEqual({
 			focus: null,
 			peers: [],
 			origin: null,
@@ -87,7 +112,9 @@ describe('buildPlaceContext', () => {
 	});
 
 	it('drops non-finite coordinates', () => {
-		expect(toCharityRef({ id: 'a', name: 'A', number: '1', lat: Number.NaN, lng: 2 })).toMatchObject({
+		expect(
+			toCharityRef({ id: 'a', name: 'A', number: '1', lat: Number.NaN, lng: 2 })
+		).toMatchObject({
 			lat: null,
 			lng: 2
 		});

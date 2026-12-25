@@ -24,11 +24,23 @@
 {#snippet text(key: 'orgName' | 'orgNumber' | 'orgPostcode', label: string, max: number)}
 	<label class="field">
 		{label}
-		<input value={settings[key]} maxlength={max} oninput={(e) => set(key, key === 'orgNumber' ? typedNumber(e.currentTarget.value) : e.currentTarget.value.trim())} />
+		<input
+			value={settings[key]}
+			maxlength={max}
+			oninput={(e) =>
+				set(
+					key,
+					key === 'orgNumber' ? typedNumber(e.currentTarget.value) : e.currentTarget.value.trim()
+				)}
+		/>
 	</label>
 {/snippet}
 
-{#snippet choice(key: keyof AppSettings, label: string, options: { value: string | number; label: string }[])}
+{#snippet choice(
+	key: keyof AppSettings,
+	label: string,
+	options: { value: string | number; label: string }[]
+)}
 	<label class="field">
 		{label}
 		<select
@@ -41,9 +53,16 @@
 	</label>
 {/snippet}
 
-{#snippet tick(key: 'excludeSchoolPta' | 'requireWebsite' | 'requireAccounts' | 'draftSummaries', label: string)}
+{#snippet tick(
+	key: 'excludeSchoolPta' | 'requireWebsite' | 'requireAccounts' | 'draftSummaries',
+	label: string
+)}
 	<label class="tick">
-		<input type="checkbox" checked={settings[key]} onchange={(e) => set(key, e.currentTarget.checked)} />
+		<input
+			type="checkbox"
+			checked={settings[key]}
+			onchange={(e) => set(key, e.currentTarget.checked)}
+		/>
 		{label}
 	</label>
 {/snippet}
@@ -64,18 +83,33 @@
 
 	<section class="card">
 		<h2>Search</h2>
-		{@render choice('defaultRadius', 'Distance', RADIUS_OPTIONS.map((r) => ({ value: r, label: `${r} miles` })))}
+		{@render choice(
+			'defaultRadius',
+			'Distance',
+			RADIUS_OPTIONS.map((r) => ({ value: r, label: `${r} miles` }))
+		)}
 		{@render choice('defaultCountry', 'Register', [
 			{ value: 'ew', label: 'England and Wales' },
 			{ value: 'sc', label: 'Scotland' },
 			{ value: 'ni', label: 'Northern Ireland' }
 		])}
-		{@render choice('defaultIncomePreset', 'Size of charity', INCOME_PRESETS.map((p) => ({ value: p.id, label: p.label })))}
+		{@render choice(
+			'defaultIncomePreset',
+			'Size of charity',
+			INCOME_PRESETS.map((p) => ({ value: p.id, label: p.label }))
+		)}
 		{@render choice('defaultRegisteredAfter', 'Registered in the last', [
 			{ value: '', label: 'Any time' },
-			...['1', '3', '5', '10', '20'].map((y) => ({ value: y, label: `${y} year${y === '1' ? '' : 's'}` }))
+			...['1', '3', '5', '10', '20'].map((y) => ({
+				value: y,
+				label: `${y} year${y === '1' ? '' : 's'}`
+			}))
 		])}
-		{@render choice('peerResultLimit', 'Charities to show', [10, 15, 20, 28].map((n) => ({ value: n, label: String(n) })))}
+		{@render choice(
+			'peerResultLimit',
+			'Charities to show',
+			[10, 15, 20, 28].map((n) => ({ value: n, label: String(n) }))
+		)}
 		{@render tick('excludeSchoolPta', 'Leave out schools and parent-teacher associations')}
 		{@render tick('requireWebsite', 'Only charities with a website')}
 		{@render tick('requireAccounts', 'Only charities that have filed accounts')}
@@ -83,7 +117,11 @@
 
 	<section class="card">
 		<h2>Map</h2>
-		{@render choice('defaultMapRegion', 'Start at', MAP_REGIONS.map((r) => ({ value: r.id, label: r.label })))}
+		{@render choice(
+			'defaultMapRegion',
+			'Start at',
+			MAP_REGIONS.map((r) => ({ value: r.id, label: r.label }))
+		)}
 		{@render choice('mapBasemap', 'Background', [
 			{ value: 'modern', label: 'Streets (Esri)' },
 			{ value: 'osm', label: 'OpenStreetMap' }
@@ -104,10 +142,11 @@
 			browser’s site data deletes all of it.
 		</p>
 		<p>
-			Your board and saved workspaces never leave this browser. Our server sees the rest only to answer
-			you: it looks your search up in its own copy of the charity registers and asks Postcodes.io where
-			a postcode is, it summarises your shortlist when you ask, and your amount and country go into a web
-			search when you press that button. The server does not store any of it.
+			Your board and saved workspaces never leave this browser. Our server sees the rest only to
+			answer you: it looks your search up in its own copy of the charity registers and asks
+			Postcodes.io where a postcode is, it summarises your shortlist when you ask, and your amount
+			and country go into a web search when you press that button. The server does not store any of
+			it.
 		</p>
 		{#if confirming}
 			<p>This deletes your board and saved workspaces for good.</p>
@@ -116,7 +155,9 @@
 				<button type="button" onclick={() => (confirming = false)}>Keep it</button>
 			</div>
 		{:else}
-			<button type="button" class="secondary" onclick={() => (confirming = true)}>Delete everything here</button>
+			<button type="button" class="secondary" onclick={() => (confirming = true)}>
+				Delete everything here
+			</button>
 		{/if}
 		<p aria-live="polite">{cleared ? 'Everything has been deleted.' : ''}</p>
 	</section>

@@ -16,15 +16,42 @@ const TWO_OR_MORE = new RegExp(`${START}${VOWELS}${CONSONANTS}${VOWELS}${CONSONA
 const SHORT = new RegExp(`^${CONSONANTS}[aeiouy][^aeiouwxy]$`);
 
 const STEP_2: Record<string, string> = {
-	ational: 'ate', tional: 'tion', enci: 'ence', anci: 'ance', izer: 'ize', logi: 'log', bli: 'ble', alli: 'al',
-	entli: 'ent', eli: 'e', ousli: 'ous', ization: 'ize', ation: 'ate', ator: 'ate', alism: 'al', iveness: 'ive',
-	fulness: 'ful', ousness: 'ous', aliti: 'al', iviti: 'ive', biliti: 'ble'
+	ational: 'ate',
+	tional: 'tion',
+	enci: 'ence',
+	anci: 'ance',
+	izer: 'ize',
+	logi: 'log',
+	bli: 'ble',
+	alli: 'al',
+	entli: 'ent',
+	eli: 'e',
+	ousli: 'ous',
+	ization: 'ize',
+	ation: 'ate',
+	ator: 'ate',
+	alism: 'al',
+	iveness: 'ive',
+	fulness: 'ful',
+	ousness: 'ous',
+	aliti: 'al',
+	iviti: 'ive',
+	biliti: 'ble'
 };
-const STEP_3: Record<string, string> = { icate: 'ic', ative: '', alize: 'al', iciti: 'ic', ical: 'ic', ful: '', ness: '' };
+const STEP_3: Record<string, string> = {
+	icate: 'ic',
+	ative: '',
+	alize: 'al',
+	iciti: 'ic',
+	ical: 'ic',
+	ful: '',
+	ness: ''
+};
 const endings = (list: string[]) => new RegExp(`^(.+?)(${list.join('|')})$`);
 const ENDS_2 = endings(Object.keys(STEP_2));
 const ENDS_3 = endings(Object.keys(STEP_3));
-const ENDS_4 = /^(.+?)(al|ance|ence|er|ic|able|ible|ant|ement|ment|ent|ou|ism|ate|iti|ous|ive|ize|(?<=[st])ion)$/;
+const ENDS_4 =
+	/^(.+?)(al|ance|ence|er|ic|able|ible|ant|ement|ment|ent|ou|ism|ate|iti|ous|ive|ize|(?<=[st])ion)$/;
 
 function swap(word: string, ends: RegExp, to: Record<string, string>): string {
 	const [, stem, ending] = ends.exec(word) ?? [];

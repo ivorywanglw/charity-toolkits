@@ -26,23 +26,69 @@ export const CRITERIA: { key: CriterionKey; label: string; weight: number }[] = 
 
 // Terms are whole words; a trailing * marks a stem. See matching/terms.ts.
 export const SERVICES: Record<string, { label: string; words: string[] }> = {
-	mental_health: { label: 'Mental health', words: ['mental health', 'wellbeing', 'counsell*', 'emotional support', 'anxiety', 'depression'] },
-	employment: { label: 'Employment support', words: ['employment', 'employability', 'job', 'career', 'skills training', 'into work'] },
-	housing: { label: 'Housing support', words: ['housing', 'homeless*', 'tenancy', 'tenancies', 'accommodation', 'rough sleep*'] },
+	mental_health: {
+		label: 'Mental health',
+		words: ['mental health', 'wellbeing', 'counsell*', 'emotional support', 'anxiety', 'depression']
+	},
+	employment: {
+		label: 'Employment support',
+		words: ['employment', 'employability', 'job', 'career', 'skills training', 'into work']
+	},
+	housing: {
+		label: 'Housing support',
+		words: ['housing', 'homeless*', 'tenancy', 'tenancies', 'accommodation', 'rough sleep*']
+	},
 	debt: { label: 'Debt advice', words: ['debt', 'money advice', 'welfare rights'] },
-	food: { label: 'Food provision', words: ['food', 'meal', 'hunger', 'foodbank', 'pantry', 'pantries'] },
-	financial: { label: 'Financial advice', words: ['financial advice', 'financial support', 'financial inclusion', 'benefits advice', 'budgeting', 'money management'] },
-	elderly: { label: 'Elderly care', words: ['older people', 'elderly', 'later life', 'dementia', 'pensioner'] },
+	food: {
+		label: 'Food provision',
+		words: ['food', 'meal', 'hunger', 'foodbank', 'pantry', 'pantries']
+	},
+	financial: {
+		label: 'Financial advice',
+		words: [
+			'financial advice',
+			'financial support',
+			'financial inclusion',
+			'benefits advice',
+			'budgeting',
+			'money management'
+		]
+	},
+	elderly: {
+		label: 'Elderly care',
+		words: ['older people', 'elderly', 'later life', 'dementia', 'pensioner']
+	},
 	transport: { label: 'Community transport', words: ['transport', 'dial a ride'] },
-	disability: { label: 'Disability support', words: ['disab*', 'special needs', 'special educational needs', 'learning difficult*'] },
-	sport: { label: 'Sports activities', words: ['sport', 'sporting', 'football', 'physical activity', 'exercise', 'fitness'] },
-	digital: { label: 'Digital inclusion', words: ['digital inclusion', 'digital skills', 'computer', 'online skills', 'it skills'] },
-	library: { label: 'Libraries', words: ['library', 'libraries', 'reading group', 'reading scheme', 'book club'] },
+	disability: {
+		label: 'Disability support',
+		words: ['disab*', 'special needs', 'special educational needs', 'learning difficult*']
+	},
+	sport: {
+		label: 'Sports activities',
+		words: ['sport', 'sporting', 'football', 'physical activity', 'exercise', 'fitness']
+	},
+	digital: {
+		label: 'Digital inclusion',
+		words: ['digital inclusion', 'digital skills', 'computer', 'online skills', 'it skills']
+	},
+	library: {
+		label: 'Libraries',
+		words: ['library', 'libraries', 'reading group', 'reading scheme', 'book club']
+	},
 	refugee: { label: 'Refugee support', words: ['refugee', 'asylum', 'migrant'] },
-	language: { label: 'Language education', words: ['english language', 'esol', 'language class', 'language lesson', 'literacy'] },
+	language: {
+		label: 'Language education',
+		words: ['english language', 'esol', 'language class', 'language lesson', 'literacy']
+	},
 	youth: { label: 'Youth services', words: ['young people', 'youth', 'teenage*', 'adolescent'] },
-	community_centre: { label: 'Community centres', words: ['community centre', 'community hall', 'community space', 'village hall'] },
-	childcare: { label: 'Childcare', words: ['childcare', 'nursery', 'nurseries', 'pre school', 'preschool', 'creche'] }
+	community_centre: {
+		label: 'Community centres',
+		words: ['community centre', 'community hall', 'community space', 'village hall']
+	},
+	childcare: {
+		label: 'Childcare',
+		words: ['childcare', 'nursery', 'nurseries', 'pre school', 'preschool', 'creche']
+	}
 };
 
 // A short hand-written table, not evidence that these pairs work together well.
@@ -67,13 +113,22 @@ export const BENEFICIARIES: Record<string, string[]> = {
 	'Older people': ['older people', 'elderly', 'later life', 'pensioner'],
 	'Disabled people': ['disab*', 'special needs', 'learning difficult*'],
 	'Refugees & migrants': ['refugee', 'asylum', 'migrant'],
-	'People on low incomes': ['poverty', 'low income', 'disadvantaged', 'deprived', 'hardship', 'hunger'],
+	'People on low incomes': [
+		'poverty',
+		'low income',
+		'disadvantaged',
+		'deprived',
+		'hardship',
+		'hunger'
+	],
 	'People without homes': ['homeless*', 'rough sleep*'],
 	Women: ['women', 'girl', 'mother'],
 	Carers: ['carer', 'caring for']
 };
 
-const SERVICE_WORDS = Object.fromEntries(Object.entries(SERVICES).map(([key, s]) => [key, s.words]));
+const SERVICE_WORDS = Object.fromEntries(
+	Object.entries(SERVICES).map(([key, s]) => [key, s.words])
+);
 
 export function detectServices(text: string): string[] {
 	return findTerms(text, SERVICE_WORDS);
@@ -138,7 +193,9 @@ function beneficiaryFinding(you: Org, peer: Org): Finding {
 	const both = yours.filter((b) => theirs.includes(b));
 	return {
 		value: overlapLevel(both.length),
-		reason: both.length ? `Both mention: ${both.join(', ')}.` : 'The descriptions name different groups.'
+		reason: both.length
+			? `Both mention: ${both.join(', ')}.`
+			: 'The descriptions name different groups.'
 	};
 }
 
@@ -162,7 +219,11 @@ function complementFinding(you: Org, peer: Org): Finding {
 	return {
 		value: pairs.length ? 1 : 0,
 		reason: pairs.length
-			? pairs.map((c) => `${SERVICES[c.mine].label} with ${SERVICES[c.theirs].label} (${c.collaboration})`).join('; ')
+			? pairs
+					.map(
+						(c) => `${SERVICES[c.mine].label} with ${SERVICES[c.theirs].label} (${c.collaboration})`
+					)
+					.join('; ')
 			: 'No pair of services from our list of pairs that often fit together.'
 	};
 }
@@ -174,7 +235,8 @@ function missionFinding(fit: number | null | undefined): Finding {
 
 function needFinding(need: Org['need']): Finding {
 	if (!need) return { value: null, reason: 'No area data has been checked for this pair.' };
-	if (need.level === null) return { value: null, reason: need.reason ?? 'The area data cannot support a level.' };
+	if (need.level === null)
+		return { value: null, reason: need.reason ?? 'The area data cannot support a level.' };
 	return { value: need.level, reason: need.evidence.join(' ') };
 }
 

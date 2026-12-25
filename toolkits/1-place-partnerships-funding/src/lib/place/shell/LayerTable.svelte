@@ -35,7 +35,9 @@
 		};
 	});
 
-	const waiting = $derived(layer.kind === 'polygon' && !layer.data && Boolean(layer.url) && !fc && !loadError);
+	const waiting = $derived(
+		layer.kind === 'polygon' && !layer.data && Boolean(layer.url) && !fc && !loadError
+	);
 	const table = $derived(layerTable(layer, fc));
 	const filtered = $derived.by(() => {
 		const q = filter.trim().toLowerCase();
@@ -62,7 +64,9 @@
 		<div class="scroll">
 			<table>
 				<caption>
-					{layer.title}: {filtered.length.toLocaleString('en-GB')} row{filtered.length === 1 ? '' : 's'}
+					{layer.title}: {filtered.length.toLocaleString('en-GB')} row{filtered.length === 1
+						? ''
+						: 's'}
 					{#if filtered.length > MAX_ROWS}(first {MAX_ROWS} shown, filter to narrow){/if}
 				</caption>
 				<thead>
@@ -74,7 +78,11 @@
 					{#each shown as row}
 						<tr>
 							{#each row as cell, i}
-								{#if i === 0}<th scope="row">{cell}</th>{:else}<td class:no-data={cell === 'No data'}>{cell}</td>{/if}
+								{#if i === 0}<th scope="row">{cell}</th>{:else}<td
+										class:no-data={cell === 'No data'}
+									>
+										{cell}
+									</td>{/if}
 							{/each}
 						</tr>
 					{/each}

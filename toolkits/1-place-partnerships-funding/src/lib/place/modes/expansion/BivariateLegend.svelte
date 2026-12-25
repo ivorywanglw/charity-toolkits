@@ -51,7 +51,8 @@
 	</div>
 	<div class="keys">
 		<p class="key">
-			<span class="cell candidate" style:background={BIVARIATE_COLORS[2][0]} aria-hidden="true"></span>
+			<span class="cell candidate" style:background={BIVARIATE_COLORS[2][0]} aria-hidden="true"
+			></span>
 			Higher need, lower provision: worth investigating further
 		</p>
 		<p class="key">
@@ -68,18 +69,20 @@
 		</p>
 	</div>
 	<figcaption class="breaks">
-			Classes are thirds (tertiles) across London boroughs with data.
-			{#if needBreaks}
-				{indicator.label}: lower up to {formatNeedValue(needBreaks[0], indicator)}, middle up to
-				{formatNeedValue(needBreaks[1], indicator)}, higher above.
-			{/if}
-			{#if provisionBreaks}
-				{provisionLabel} per 10,000 residents: lower up to {formatPer10k(provisionBreaks[0])}, middle up to
-				{formatPer10k(provisionBreaks[1])}, higher above.
-			{/if}
-			{#if indicator.higherIsWorse === null}
-				{indicator.label} is context, not a measure of need in itself: "higher need" here means a higher value.
-			{/if}
+		Classes are thirds (tertiles) across London boroughs with data.
+		{#if needBreaks}
+			{indicator.label}: lower up to {formatNeedValue(needBreaks[0], indicator)}, middle up to
+			{formatNeedValue(needBreaks[1], indicator)}, higher above.
+		{/if}
+		{#if provisionBreaks}
+			{provisionLabel} per 10,000 residents: lower up to {formatPer10k(provisionBreaks[0])}, middle
+			up to
+			{formatPer10k(provisionBreaks[1])}, higher above.
+		{/if}
+		{#if indicator.higherIsWorse === null}
+			{indicator.label} is context, not a measure of need in itself: "higher need" here means a higher
+			value.
+		{/if}
 	</figcaption>
 </figure>
 

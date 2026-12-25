@@ -12,7 +12,9 @@ const programmes = validateOpportunities(catalogue);
 async function holdsAwards(): Promise<boolean> {
 	try {
 		const db = env.DB as D1Database | undefined;
-		return Boolean(await db?.prepare("SELECT 1 FROM grant_library_meta WHERE key = 'active'").first());
+		return Boolean(
+			await db?.prepare("SELECT 1 FROM grant_library_meta WHERE key = 'active'").first()
+		);
 	} catch {
 		return false;
 	}

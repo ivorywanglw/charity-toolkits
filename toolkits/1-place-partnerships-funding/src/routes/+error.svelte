@@ -14,7 +14,9 @@
 			: 'The connection may have dropped. Your shortlist and funding board are still saved in this browser.'}
 	</p>
 	<p>
-		{#if !missing}<a class="btn accent" href={page.url.href} data-sveltekit-reload>Try again</a>{/if}
+		{#if !missing}<a class="btn accent" href={page.url.href} data-sveltekit-reload>
+				Try again
+			</a>{/if}
 		<a class="btn" href="/">Start from Funding</a>
 	</p>
 </main>

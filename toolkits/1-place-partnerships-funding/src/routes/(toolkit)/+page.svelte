@@ -3,7 +3,12 @@
 	import FundingTogether from '#lib/collaborate/FundingTogether.svelte';
 	import AwardSearch from '#lib/funding/AwardSearch.svelte';
 	import Board from '#lib/funding/Board.svelte';
-	import { matchProgrammes, strictestAnswer, type MatchCategory, type ProgrammeMatch } from '#lib/funding/matching.js';
+	import {
+		matchProgrammes,
+		strictestAnswer,
+		type MatchCategory,
+		type ProgrammeMatch
+	} from '#lib/funding/matching.js';
 	import { funderFacts, type FunderFacts } from '#lib/place/real/funders.js';
 	import { peerAwards, type PeerAwards } from '#lib/funding/peer-awards.js';
 	import PeerFunders from '#lib/funding/PeerFunders.svelte';
@@ -27,7 +32,10 @@
 	const TABS = $derived([
 		{ id: 'programmes', label: 'Programmes' },
 		...(data.awardsHeld || tab === 'awards' ? [{ id: 'awards', label: 'Past awards' }] : []),
-		{ id: 'board', label: `Your board${workspace.board.length ? ` (${workspace.board.length})` : ''}` }
+		{
+			id: 'board',
+			label: `Your board${workspace.board.length ? ` (${workspace.board.length})` : ''}`
+		}
 	]);
 
 	const now = $derived(new Date(data.now));
@@ -47,7 +55,9 @@
 	let awards = $state.raw<PeerAwards | null>(null);
 	$effect(() => {
 		const { result, shortlist } = workspace;
-		const peers = [...new Map([...(result?.peers ?? []), ...shortlist].map((p) => [p.id, p])).values()];
+		const peers = [
+			...new Map([...(result?.peers ?? []), ...shortlist].map((p) => [p.id, p])).values()
+		];
 		let current = true;
 		if (!peers.length) awards = null;
 		else
@@ -62,21 +72,44 @@
 	/** Each funder's usual award. The page works without it, so a failure only drops the prompt. */
 	let facts = $state.raw<Map<string, FunderFacts>>();
 	$effect(() => {
-		if (project.amount !== null && !facts) funderFacts().then((found) => (facts = found), () => {});
+		if (project.amount !== null && !facts)
+			funderFacts().then(
+				(found) => (facts = found),
+				() => {}
+			);
 	});
 
 	const outcome = $derived.by((): { matches: ProgrammeMatch[]; error: string } => {
 		try {
-			return { matches: matchProgrammes(data.programmes, project, now, awards?.funders, facts), error: '' };
+			return {
+				matches: matchProgrammes(data.programmes, project, now, awards?.funders, facts),
+				error: ''
+			};
 		} catch (error) {
 			return { matches: [], error: (error as Error).message };
 		}
 	});
 	const GROUPS: { id: MatchCategory; title: string; hint: string }[] = [
-		{ id: 'shortlist', title: 'Could fit', hint: 'Every rule we could check fits. Read the funder’s page before you apply.' },
-		{ id: 'check', title: 'To check', hint: 'Nothing rules these out yet, but at least one rule needs a person to check it.' },
-		{ id: 'unlikely', title: 'Probably not', hint: 'These seem to break a rule, or did when we last read it. Check before you spend time on them.' },
-		{ id: 'not-fit', title: 'Ruled out', hint: 'These are closed or break a rule we read recently.' }
+		{
+			id: 'shortlist',
+			title: 'Could fit',
+			hint: 'Every rule we could check fits. Read the funder’s page before you apply.'
+		},
+		{
+			id: 'check',
+			title: 'To check',
+			hint: 'Nothing rules these out yet, but at least one rule needs a person to check it.'
+		},
+		{
+			id: 'unlikely',
+			title: 'Probably not',
+			hint: 'These seem to break a rule, or did when we last read it. Check before you spend time on them.'
+		},
+		{
+			id: 'not-fit',
+			title: 'Ruled out',
+			hint: 'These are closed or break a rule we read recently.'
+		}
 	];
 	const groups = $derived(
 		GROUPS.map((g) => ({ ...g, matches: outcome.matches.filter((m) => m.category === g.id) }))
@@ -84,16 +117,28 @@
 	const strictest = $derived(strictestAnswer(outcome.matches));
 	const stale = $derived(outcome.matches.filter((m) => m.currentStatus === 'needs-review'));
 	const lastRead = $derived(
-		stale.map((m) => m.programme.reviewedAt).sort().at(-1) ?? ''
+		stale
+			.map((m) => m.programme.reviewedAt)
+			.sort()
+			.at(-1) ?? ''
 	);
 	const staleNote = $derived(
 		stale.length === 1
 			? `It was last read on ${day(lastRead)}, and funders open and close often. So it is not confirmed as open.`
 			: `They were last read on ${day(lastRead)} or earlier, and funders open and close often. So ${stale.length === outcome.matches.length ? 'nothing here' : 'none of them'} is confirmed as open.`
 	);
-	const you = $derived({ name: focus?.name ?? 'Your charity', purpose, income: project.annualIncome });
+	const you = $derived({
+		name: focus?.name ?? 'Your charity',
+		purpose,
+		income: project.annualIncome
+	});
 	const partners = $derived(
-		workspace.shortlist.map((p) => ({ id: p.id, name: p.name, purpose: describePeer(p), income: p.income }))
+		workspace.shortlist.map((p) => ({
+			id: p.id,
+			name: p.name,
+			purpose: describePeer(p),
+			income: p.income
+		}))
 	);
 </script>
 
@@ -102,8 +147,8 @@
 {#if data.searched || tab !== 'programmes'}
 	<h1>Rule out the wrong funders first</h1>
 	<p class="lead">
-		We compare what you need funded with each programme’s published rules, show which rule fails, and
-		leave the rest for you to verify.
+		We compare what you need funded with each programme’s published rules, show which rule fails,
+		and leave the rest for you to verify.
 	</p>
 {/if}
 
@@ -114,7 +159,9 @@
 </nav>
 
 {#if tab === 'board'}
-	{#if workspace.ready}<Board programmes={data.programmes} />{:else}<p class="muted">Opening your board…</p>{/if}
+	{#if workspace.ready}<Board programmes={data.programmes} />{:else}<p class="muted">
+			Opening your board…
+		</p>{/if}
 {:else if tab === 'awards' && data.awards}
 	<AwardSearch {...data.awards} />
 {:else}
@@ -127,7 +174,8 @@
 				<p class="summary" aria-live="polite">
 					{plural(outcome.matches.length, 'programme')} in our list:
 					{#each groups as group, i (group.id)}
-						{i ? ', ' : ''}<strong>{group.matches.length}</strong> {group.title.toLowerCase()}{/each}.
+						{i ? ', ' : ''}<strong>{group.matches.length}</strong>
+						{group.title.toLowerCase()}{/each}.
 					{#if strictest}
 						The answer that removes the most is “{strictest.answer}”: {strictest.removed}.
 						{strictest.alone
@@ -138,7 +186,10 @@
 				{#if stale.length}
 					<p class="notice">
 						<strong>
-							{stale.length === outcome.matches.length ? 'All these rules need' : `${plural(stale.length, 'programme')} below ${stale.length === 1 ? 'needs' : 'need'}`} a fresh check.
+							{stale.length === outcome.matches.length
+								? 'All these rules need'
+								: `${plural(stale.length, 'programme')} below ${stale.length === 1 ? 'needs' : 'need'}`}
+							a fresh check.
 						</strong>
 						{staleNote}
 					</p>
@@ -146,7 +197,9 @@
 				{#each groups as group (group.id)}
 					{#if group.matches.length}
 						<details open={group.id === 'shortlist' || group.id === 'check'}>
-							<summary><h2>{group.title} <span class="muted">({group.matches.length})</span></h2></summary>
+							<summary>
+								<h2>{group.title} <span class="muted">({group.matches.length})</span></h2>
+							</summary>
 							<p class="muted">{group.hint}</p>
 							<div class="rows">
 								{#each group.matches as match (match.programme.id)}<ProgrammeRow {match} />{/each}

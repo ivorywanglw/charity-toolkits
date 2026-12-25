@@ -97,7 +97,11 @@ export function charityNumber(charityId: string): number | null {
  */
 export function awardId(charity: string): string | null {
 	const text = charity.trim().toUpperCase();
-	const register = /^SC\d{6}$/.test(text) ? 'GB-SC-' : /^(NIC)?1\d{5}$/.test(text) ? 'GB-NIC-' : 'GB-CHC-';
+	const register = /^SC\d{6}$/.test(text)
+		? 'GB-SC-'
+		: /^(NIC)?1\d{5}$/.test(text)
+			? 'GB-NIC-'
+			: 'GB-CHC-';
 	const parsed = parseOrgId(/^(SC|NIC)?\d+$/.test(text) ? register + text : text);
 	const id = parsed.part_of ?? parsed.id;
 	return id && REGISTERS.includes(parsed.scheme ?? '') ? id : null;
@@ -111,7 +115,9 @@ export async function awardWindow(fetchFn: typeof fetch = fetch): Promise<AwardW
 }
 
 /** Facts about every funder with a recent award to a charity, by identifier. */
-export async function funderFacts(fetchFn: typeof fetch = fetch): Promise<Map<string, FunderFacts>> {
+export async function funderFacts(
+	fetchFn: typeof fetch = fetch
+): Promise<Map<string, FunderFacts>> {
 	return new Map((await load<FunderFacts[]>('funders.json', fetchFn)).map((f) => [f.id, f]));
 }
 

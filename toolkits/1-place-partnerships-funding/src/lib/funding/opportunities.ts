@@ -2,8 +2,10 @@ import { validateConditions, type ProgrammeConditions } from './programme-condit
 /** What the funder said about new applications when the page was last reviewed. */
 const statuses = ['open', 'closed', 'paused', 'invitation-only', 'upcoming', 'unknown'] as const;
 const isDate = (value: unknown): value is string =>
-	typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-	Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+	typeof value === 'string' &&
+	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+	Number.isFinite(Date.parse(value)) &&
+	new Date(value).toISOString().slice(0, 10) === value;
 
 /** Programme-level facts reviewed against an official source; not scraped predictions. */
 export interface Opportunity {
@@ -35,8 +37,7 @@ export function validateOpportunities(raw: unknown): Opportunity[] {
 		ids.add(p.id);
 		if (p.funderName !== undefined && (typeof p.funderName !== 'string' || !p.funderName.trim()))
 			throw new Error('Invalid funder name.');
-		if (!statuses.includes(p.status))
-			throw new Error('Invalid status.');
+		if (!statuses.includes(p.status)) throw new Error('Invalid status.');
 		if (!isDate(p.reviewedAt)) throw new Error('Invalid review date.');
 		if (!Number.isInteger(p.reviewWithinDays) || p.reviewWithinDays < 1 || p.reviewWithinDays > 30)
 			throw new Error('Review interval must be 1–30 days.');
@@ -51,7 +52,8 @@ export function validateOpportunities(raw: unknown): Opportunity[] {
 		)
 			throw new Error('Deadline must be a UTC timestamp or null.');
 		for (const quote of p.quotes ?? []) {
-			if (typeof quote?.text !== 'string' || !quote.text.trim()) throw new Error('A quotation needs text.');
+			if (typeof quote?.text !== 'string' || !quote.text.trim())
+				throw new Error('A quotation needs text.');
 			if (quote.url !== undefined && new URL(quote.url).protocol !== 'https:')
 				throw new Error('A quotation needs an HTTPS page.');
 		}

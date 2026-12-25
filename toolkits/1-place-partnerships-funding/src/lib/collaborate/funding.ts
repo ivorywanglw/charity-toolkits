@@ -3,7 +3,11 @@
 // heuristic alignment score (0 / 0.5 / 1 per criterion, weighted 50/30/20). Never combined
 // with the partnership score. See docs/specs/collaboration-suggestions.md.
 
-import { opportunityLabels, opportunityStatus, type Opportunity } from '../funding/opportunities.ts';
+import {
+	opportunityLabels,
+	opportunityStatus,
+	type Opportunity
+} from '../funding/opportunities.ts';
 import type { Country } from '../funding/programme-conditions.ts';
 import { purposeOverlap } from '../funding/purpose.ts';
 import { detectBeneficiaries, detectServices, type Level } from './match.ts';
@@ -28,7 +32,11 @@ export interface AlignmentPart {
 }
 
 const money = (n: number) =>
-	new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 }).format(n);
+	new Intl.NumberFormat('en-GB', {
+		style: 'currency',
+		currency: 'GBP',
+		maximumFractionDigits: 0
+	}).format(n);
 
 function programmeText(p: Opportunity) {
 	return [p.title, p.eligibility, ...(p.conditions?.focus ?? [])].join(' ');
@@ -65,7 +73,13 @@ export function eligibility(
 	checks.push({
 		key: 'area',
 		label: `Area (${country})`,
-		status: !countries ? 'unknown' : !countries.includes(country) ? 'fail' : rules?.area ? 'unknown' : 'pass',
+		status: !countries
+			? 'unknown'
+			: !countries.includes(country)
+				? 'fail'
+				: rules?.area
+					? 'unknown'
+					: 'pass',
 		detail: rules?.area
 			? `Only funds work in ${rules.area.name}.`
 			: countries
@@ -110,7 +124,11 @@ export function eligibility(
 	// Rules from an old review can neither pass nor rule out a programme, but they are worth showing.
 	return checks.map((check) =>
 		check.key !== 'open' && check.status !== 'unknown'
-			? { ...check, status: 'unknown', detail: `Check again. When we last read the rules: ${check.detail}` }
+			? {
+					...check,
+					status: 'unknown',
+					detail: `Check again. When we last read the rules: ${check.detail}`
+				}
 			: check
 	);
 }
@@ -129,7 +147,9 @@ export function alignment(p: Opportunity, a: PairMember, b: PairMember) {
 			label: 'Objectives',
 			weight: 0.5,
 			value: objectives,
-			detail: overlap.terms.length ? `Shared terms: ${overlap.terms.slice(0, 6).join(', ')}` : 'No shared terms'
+			detail: overlap.terms.length
+				? `Shared terms: ${overlap.terms.slice(0, 6).join(', ')}`
+				: 'No shared terms'
 		},
 		{
 			label: 'Beneficiaries',
@@ -141,7 +161,9 @@ export function alignment(p: Opportunity, a: PairMember, b: PairMember) {
 			label: 'Activities',
 			weight: 0.2,
 			value: activities,
-			detail: svc.length ? `${svc.length} matching activit${svc.length === 1 ? 'y' : 'ies'}` : 'No matching activity'
+			detail: svc.length
+				? `${svc.length} matching activit${svc.length === 1 ? 'y' : 'ies'}`
+				: 'No matching activity'
 		}
 	];
 	const total = Math.round(parts.reduce((s, x) => s + x.weight * x.value, 0) * 1000) / 10;

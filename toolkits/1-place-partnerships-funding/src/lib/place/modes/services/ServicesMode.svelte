@@ -90,7 +90,8 @@
 			source = { name: file.name, url: '', readOn: today };
 		} catch (cause) {
 			result = null;
-			error = cause instanceof SyntaxError ? 'This file is not valid JSON.' : (cause as Error).message;
+			error =
+				cause instanceof SyntaxError ? 'This file is not valid JSON.' : (cause as Error).message;
 		}
 	}
 
@@ -127,8 +128,8 @@
 		<p class="muted">This directory has no word search, so you can only page through it.</p>
 	{/if}
 	<p class="muted">
-		These {SERVICE_FEEDS.length} directories met the national standard on {day(FEEDS_CHECKED_ON)}. If your
-		area is not covered, there is no feed here. It does not mean there are no services.
+		These {SERVICE_FEEDS.length} directories met the national standard on {day(FEEDS_CHECKED_ON)}.
+		If your area is not covered, there is no feed here. It does not mean there are no services.
 	</p>
 	<label class="file">
 		Or open a directory file you have (Open Referral UK v3, JSON). It stays in your browser.
@@ -140,8 +141,12 @@
 		{#if error}<p class="error">{error}</p>{/if}
 		{#if result && source}
 			<p>
-				{result.totalItems === null ? 'Services' : plural(result.totalItems, 'service')} in {source.name}{place.params.service && feed?.searchParam ? ` for “${place.params.service}”` : ''}.
-				Page {result.page}{result.totalPages === null ? '' : ` of ${Math.max(1, result.totalPages)}`}.
+				{result.totalItems === null ? 'Services' : plural(result.totalItems, 'service')} in {source.name}{place
+					.params.service && feed?.searchParam
+					? ` for “${place.params.service}”`
+					: ''}. Page {result.page}{result.totalPages === null
+					? ''
+					: ` of ${Math.max(1, result.totalPages)}`}.
 				{#if leftOut.length}Left out of this page: {leftOut.join(', ')}.{/if}
 			</p>
 		{/if}
@@ -155,26 +160,53 @@
 					<h4>{service.name}</h4>
 					{#if service.organisation}<p class="muted">{service.organisation}</p>{/if}
 					<p>
-						<span class="tag" class:accent={checked.level === 'recent'} class:warn={checked.level === 'old' || checked.level === 'unknown'}>
+						<span
+							class="tag"
+							class:accent={checked.level === 'recent'}
+							class:warn={checked.level === 'old' || checked.level === 'unknown'}
+						>
 							{checked.label}
 						</span>
-						{#if service.status !== 'active'}<span class="tag warn">{service.status === 'closed' ? 'Closed' : 'Temporarily closed'}</span>{/if}
+						{#if service.status !== 'active'}<span class="tag warn">
+								{service.status === 'closed' ? 'Closed' : 'Temporarily closed'}
+							</span>{/if}
 					</p>
 					{#if service.alert}<p class="notice">{service.alert}</p>{/if}
 					{#if service.description}<p class="description">{service.description}</p>{/if}
 					<dl>
-						{#each [['Where', [...new Set(service.locations.map((l) => l.label))].slice(0, 3).join('; ') || service.areas.join(', ')], ['Who for', service.who], ['When', service.when], ['Cost', service.cost]] as [term, value]}
-							{#if value}<div><dt>{term}</dt><dd>{value}</dd></div>{/if}
+						{#each [['Where', [...new Set(service.locations.map((l) => l.label))]
+									.slice(0, 3)
+									.join('; ') || service.areas.join(', ')], ['Who for', service.who], ['When', service.when], ['Cost', service.cost]] as [term, value]}
+							{#if value}<div>
+									<dt>{term}</dt>
+									<dd>{value}</dd>
+								</div>{/if}
 						{/each}
 					</dl>
-					{#if service.missing.length}<p class="muted">The directory does not say: {service.missing.join(', ')}.</p>{/if}
+					{#if service.missing.length}<p class="muted">
+							The directory does not say: {service.missing.join(', ')}.
+						</p>{/if}
 					{#if service.status === 'closed'}
 						<p>The directory marks this service as closed, so we show no way to contact it.</p>
 					{:else}
 						<p class="contact">
-							{#if service.phone}<a class="btn secondary" href="tel:{service.phone.replace(/[^\d+]/g, '')}">Call {service.phone}</a>{/if}
-							{#if service.email}<a class="btn secondary" href="mailto:{service.email}">Email</a>{/if}
-							{#if service.url}<a class="btn secondary" href={service.url} target="_blank" rel="noreferrer">Website</a>{/if}
+							{#if service.phone}<a
+									class="btn secondary"
+									href="tel:{service.phone.replace(/[^\d+]/g, '')}"
+								>
+									Call {service.phone}
+								</a>{/if}
+							{#if service.email}<a class="btn secondary" href="mailto:{service.email}">
+									Email
+								</a>{/if}
+							{#if service.url}<a
+									class="btn secondary"
+									href={service.url}
+									target="_blank"
+									rel="noreferrer"
+								>
+									Website
+								</a>{/if}
 						</p>
 					{/if}
 					<p class="muted">
@@ -182,10 +214,13 @@
 							{@const report = reportLink(feed, service)}
 							Listing published by {feed.publisher}.
 							{#if report}
-								<a href={report}>Report a problem<span class="sr-only"> with {service.name}</span></a>
+								<a href={report}>
+									Report a problem<span class="sr-only"> with {service.name}</span>
+								</a>
 								in an email from you to them.
 							{:else}
-								It gives no address for reporting a problem. Tell the organisation that runs the service.
+								It gives no address for reporting a problem. Tell the organisation that runs the
+								service.
 							{/if}
 						{:else}
 							Listing from {source?.name}. The file does not say where to report a problem.
@@ -197,8 +232,17 @@
 	{/if}
 	{#if feed && (pages === null || (pages && pages > 1))}
 		<nav aria-label="Pages of services">
-			<button type="button" class="secondary" disabled={wanted <= 1} onclick={() => wanted--}>Previous</button>
-			<button type="button" class="secondary" disabled={pages !== null && wanted >= pages} onclick={() => wanted++}>Next</button>
+			<button type="button" class="secondary" disabled={wanted <= 1} onclick={() => wanted--}>
+				Previous
+			</button>
+			<button
+				type="button"
+				class="secondary"
+				disabled={pages !== null && wanted >= pages}
+				onclick={() => wanted++}
+			>
+				Next
+			</button>
 		</nav>
 	{/if}
 </div>

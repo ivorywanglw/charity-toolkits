@@ -30,5 +30,8 @@ export const aboutSections: AboutSection[] = Object.values(
 	.sort(byOrder);
 
 export const publishedLayers: LayerManifestEntry[] = Object.values(
-	import.meta.glob<LayerManifestEntry>('./published/layers/*.json', { eager: true, import: 'default' })
+	import.meta.glob<LayerManifestEntry>('./published/layers/*.json', {
+		eager: true,
+		import: 'default'
+	})
 ).sort((a, b) => a.order - b.order);

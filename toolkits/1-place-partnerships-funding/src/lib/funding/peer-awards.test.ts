@@ -15,7 +15,9 @@ const files: Record<string, unknown> = {
 	]
 };
 const served = (async (url: string) =>
-	url in files ? new Response(JSON.stringify(files[url])) : new Response('', { status: 404 })) as unknown as typeof fetch;
+	url in files
+		? new Response(JSON.stringify(files[url]))
+		: new Response('', { status: 404 })) as unknown as typeof fetch;
 
 beforeEach(clearFundersCache);
 
@@ -35,7 +37,12 @@ it('adds up awards to charities on different registers, and passes on what the r
 	expect(result).toMatchObject({ peersChecked: 2, peersWithAwards: 2, failed: 0 });
 	expect(result.funders).toHaveLength(1);
 	expect(result.funders[0]).toMatchObject({
-		funderName: 'Example Trust', peerCount: 2, grants: 3, amountGbp: 350, lastYear: 2026, fundedYou: true,
+		funderName: 'Example Trust',
+		peerCount: 2,
+		grants: 3,
+		amountGbp: 350,
+		lastYear: 2026,
+		fundedYou: true,
 		caution: 'This charity left the register on 1 Mar 2026.'
 	});
 });

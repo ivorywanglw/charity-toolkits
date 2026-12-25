@@ -3,7 +3,12 @@
  * all three UK registers. The rest covers London charities on the England and Wales register, so other
  * pairs come back empty instead of guessed.
  */
-import { commonFunders, communityNeed, sharedBoroughs, sharedTrusteeCount } from '#lib/place/collaborate/inputs.js';
+import {
+	commonFunders,
+	communityNeed,
+	sharedBoroughs,
+	sharedTrusteeCount
+} from '#lib/place/collaborate/inputs.js';
 import { provenance as charitiesProvenance } from '#lib/place/real/charities.js';
 import type { Org } from '../collaborate/match.ts';
 import { day, plural } from '../format.ts';
@@ -74,15 +79,23 @@ export async function compareTrustees(charities: Charity[]): Promise<TrusteeChec
 
 export function describeLink({ count, sameName }: Pick<TrusteeLink, 'count' | 'sameName'>): string {
 	const names = `${plural(sameName, count ? 'more person' : 'person', count ? 'more people' : 'people')} with the same name, who may not be the same person`;
-	return [count ? plural(count, 'trustee') : '', sameName ? names : ''].filter(Boolean).join(', and ');
+	return [count ? plural(count, 'trustee') : '', sameName ? names : '']
+		.filter(Boolean)
+		.join(', and ');
 }
 
 /** The comparison for one charity, in a sentence for the spreadsheet. */
-export function trusteeNote(id: string, check: TrusteeCheck | null, names: Map<string, string>): string {
+export function trusteeNote(
+	id: string,
+	check: TrusteeCheck | null,
+	names: Map<string, string>
+): string {
 	if (!check?.compared.includes(id)) return 'Not compared';
 	const links = check.links
 		.filter((l) => l.a === id || l.b === id)
-		.map((l) => `${describeLink(l)}, with ${names.get(l.a === id ? l.b : l.a) ?? 'another charity'}`);
+		.map(
+			(l) => `${describeLink(l)}, with ${names.get(l.a === id ? l.b : l.a) ?? 'another charity'}`
+		);
 	return `${links.join('; ') || 'None found'} (${day(check.asOf)})`;
 }
 

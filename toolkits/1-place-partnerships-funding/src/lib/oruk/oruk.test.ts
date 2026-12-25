@@ -63,7 +63,10 @@ describe('readService', () => {
 		expect(readService({ id: 'a', name: 'Advice' })).toBe('no-contact');
 		expect(readService({ id: 'a', name: 'Advice', url: 'javascript:alert(1)' })).toBe('no-contact');
 		for (const status of ['inactive', 'Defunct'])
-			expect(readService({ ...full, status })).toMatchObject({ name: 'Lunch club', status: 'closed' });
+			expect(readService({ ...full, status })).toMatchObject({
+				name: 'Lunch club',
+				status: 'closed'
+			});
 	});
 
 	it('does not put an unknown location at 0,0', () => {
@@ -105,7 +108,9 @@ describe('reportLink', () => {
 	it('writes to the publisher of the data, with only what is wrong already named', () => {
 		const link = new URL(reportLink(feed, readService(full) as ServiceRecord)!);
 		expect(link.protocol + link.pathname).toBe('mailto:directory@shropshire.gov.uk');
-		expect(link.searchParams.get('subject')).toBe('Shropshire Council: problem with the listing “Lunch club”');
+		expect(link.searchParams.get('subject')).toBe(
+			'Shropshire Council: problem with the listing “Lunch club”'
+		);
 		expect(link.searchParams.get('body')).toContain(
 			'Directory: Shropshire Council (shropshire.openplace.directory)\nListing: Lunch club\nOrganisation: Elm Street Centre\nRecord: s1\n'
 		);
@@ -122,7 +127,13 @@ describe('reportLink', () => {
 
 describe('loadServicePage', () => {
 	const feed: ServiceFeed = {
-		id: 'f', name: 'Feed', covers: '', baseUrl: 'https://feed.example/v3', searchParam: 'text', publisher: 'A council', reportTo: null
+		id: 'f',
+		name: 'Feed',
+		covers: '',
+		baseUrl: 'https://feed.example/v3',
+		searchParam: 'text',
+		publisher: 'A council',
+		reportTo: null
 	};
 	const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -149,15 +160,24 @@ describe('loadServicePage', () => {
 	});
 	it('does not send a search to a feed that would ignore it', async () => {
 		let asked = '';
-		await loadServicePage({ ...feed, searchParam: null }, { search: 'lunch', page: 2 }, async (input) => {
-			asked = String(input);
-			return reply({ contents: [] });
-		});
+		await loadServicePage(
+			{ ...feed, searchParam: null },
+			{ search: 'lunch', page: 2 },
+			async (input) => {
+				asked = String(input);
+				return reply({ contents: [] });
+			}
+		);
 		expect(asked).toBe('https://feed.example/v3/services?page=2&per_page=20');
 	});
 	it('gives no total when the feed only links to the next page', async () => {
 		const page = await loadServicePage(feed, { search: '', page: 1 }, async () =>
-			reply({ contents: [full], total_items: 1, total_pages: 1, nextUrl: 'https://feed.example/next' })
+			reply({
+				contents: [full],
+				total_items: 1,
+				total_pages: 1,
+				nextUrl: 'https://feed.example/next'
+			})
 		);
 		expect([page.totalItems, page.totalPages]).toEqual([null, null]);
 	});
@@ -174,7 +194,10 @@ describe('freshness', () => {
 		freshness({ assuredOn, modifiedOn }, now).level;
 	it('goes by the date somebody checked', () => {
 		expect([level('2026-10-01'), level('2026-02-01'), level('2020-01-01'), level(null)]).toEqual([
-			'recent', 'ageing', 'old', 'unknown'
+			'recent',
+			'ageing',
+			'old',
+			'unknown'
 		]);
 	});
 	it('never calls a record recent because it changed', () => {

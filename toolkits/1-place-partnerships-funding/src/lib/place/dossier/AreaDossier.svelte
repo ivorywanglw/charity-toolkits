@@ -13,7 +13,12 @@
 
 	let { area }: { area: SelectedArea } = $props();
 
-	const LEVEL = { borough: 'Borough', ward: 'Ward', msoa: 'Neighbourhood (MSOA)', lsoa: 'Neighbourhood (LSOA)' };
+	const LEVEL = {
+		borough: 'Borough',
+		ward: 'Ward',
+		msoa: 'Neighbourhood (MSOA)',
+		lsoa: 'Neighbourhood (LSOA)'
+	};
 	let asTable = $state(false);
 	let failed = $state(false);
 	let figures = $state.raw<AreaFigures | null>(null);
@@ -61,86 +66,101 @@
 			<p class="hint">{LEVEL[area.level]} · {area.code}</p>
 		</div>
 		<div class="view" role="group" aria-label="Show figures as">
-			<button type="button" class="toggle" aria-pressed={!asTable} onclick={() => (asTable = false)}>Summary</button>
-			<button type="button" class="toggle" aria-pressed={asTable} onclick={() => (asTable = true)}>Table</button>
+			<button
+				type="button"
+				class="toggle"
+				aria-pressed={!asTable}
+				onclick={() => (asTable = false)}
+			>
+				Summary
+			</button>
+			<button type="button" class="toggle" aria-pressed={asTable} onclick={() => (asTable = true)}>
+				Table
+			</button>
 		</div>
 		<button type="button" onclick={() => (place.selectedArea = null)}>Close</button>
 	</header>
-		<div aria-live="polite" aria-busy={loading}>
-			{#if failed}
-				<p class="error">Figures could not be loaded. Try again in a moment.</p>
-			{:else if loading}
-				<p class="hint">Loading figures…</p>
-			{:else if story && figures}
-				<p class="intro">{story.intro}</p>
+	<div aria-live="polite" aria-busy={loading}>
+		{#if failed}
+			<p class="error">Figures could not be loaded. Try again in a moment.</p>
+		{:else if loading}
+			<p class="hint">Loading figures…</p>
+		{:else if story && figures}
+			<p class="intro">{story.intro}</p>
 
-				{#if story.sentences.length && !asTable}
-					<ul class="sentences">
-						{#each story.sentences as s (s.indicatorId)}
-							<li>
-								<p>{s.text}</p>
-								<p class="period">Period: {s.period}</p>
-								<ProvenanceNote provenance={s.provenance} />
-							</li>
-						{/each}
-					</ul>
-				{:else if story.sentences.length && figures.borough}
-					<div class="table-wrap">
-						<table>
-							<caption>
-								Figures for {areaHeading}{subBorough ? `, ${figures.borough.name}` : ''} and London
-							</caption>
-							<thead>
+			{#if story.sentences.length && !asTable}
+				<ul class="sentences">
+					{#each story.sentences as s (s.indicatorId)}
+						<li>
+							<p>{s.text}</p>
+							<p class="period">Period: {s.period}</p>
+							<ProvenanceNote provenance={s.provenance} />
+						</li>
+					{/each}
+				</ul>
+			{:else if story.sentences.length && figures.borough}
+				<div class="table-wrap">
+					<table>
+						<caption>
+							Figures for {areaHeading}{subBorough ? `, ${figures.borough.name}` : ''} and London
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Indicator</th>
+								<th scope="col">{areaHeading}</th>
+								{#if subBorough}<th scope="col">{figures.borough.name}</th>{/if}
+								<th scope="col">London</th>
+								<th scope="col">Source</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each figures.figures as f (f.indicatorId)}
+								{@const a = cell(f.area, f.unit)}
+								{@const b = cell(f.borough, f.unit)}
+								{@const l = cell(f.london, f.unit)}
 								<tr>
-									<th scope="col">Indicator</th>
-									<th scope="col">{areaHeading}</th>
-									{#if subBorough}<th scope="col">{figures.borough.name}</th>{/if}
-									<th scope="col">London</th>
-									<th scope="col">Source</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each figures.figures as f (f.indicatorId)}
-									{@const a = cell(f.area, f.unit)}
-									{@const b = cell(f.borough, f.unit)}
-									{@const l = cell(f.london, f.unit)}
-									<tr>
-										<th scope="row">
-											{f.label}<span class="base">of {f.base} · {f.period}</span>
-										</th>
-										<td>
-											{#if a}
-												{a.rate}<span class="parts">{a.parts}</span>
-											{:else}
-												<span class="nodata">No data</span>
-												{#if gapLabel(f.areaGap)}<span class="parts">{gapLabel(f.areaGap)}</span>{/if}
-											{/if}
-										</td>
-										{#if subBorough}
-											<td>
-												{#if b}{b.rate}<span class="parts">{b.parts}</span>{:else}<span class="nodata">No data</span>{/if}
-											</td>
+									<th scope="row">
+										{f.label}<span class="base">of {f.base} · {f.period}</span>
+									</th>
+									<td>
+										{#if a}
+											{a.rate}<span class="parts">{a.parts}</span>
+										{:else}
+											<span class="nodata">No data</span>
+											{#if gapLabel(f.areaGap)}<span class="parts">{gapLabel(f.areaGap)}</span>{/if}
 										{/if}
+									</td>
+									{#if subBorough}
 										<td>
-											{#if l}{l.rate}<span class="parts">{l.parts}</span>{:else}<span class="nodata">No data</span>{/if}
+											{#if b}{b.rate}<span class="parts">{b.parts}</span>{:else}<span
+													class="nodata"
+												>
+													No data
+												</span>{/if}
 										</td>
-										<td><ProvenanceNote provenance={f.provenance} /></td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{/if}
-
-				<details class="limits">
-					<summary>Before relying on this</summary>
-					<ul>
-						{#each story.limitations as item}<li>{item}</li>{/each}
-					</ul>
-				</details>
+									{/if}
+									<td>
+										{#if l}{l.rate}<span class="parts">{l.parts}</span>{:else}<span class="nodata">
+												No data
+											</span>{/if}
+									</td>
+									<td><ProvenanceNote provenance={f.provenance} /></td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 			{/if}
-		</div>
-		<LocalList {area} />
+
+			<details class="limits">
+				<summary>Before relying on this</summary>
+				<ul>
+					{#each story.limitations as item}<li>{item}</li>{/each}
+				</ul>
+			</details>
+		{/if}
+	</div>
+	<LocalList {area} />
 </article>
 
 <style>

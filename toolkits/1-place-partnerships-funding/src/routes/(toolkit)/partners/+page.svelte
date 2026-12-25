@@ -2,7 +2,12 @@
 	import { downloadFile } from '#lib/client/download.js';
 	import { compare, comparisonCsv, type You } from '#lib/partners/compare.js';
 	import DraftSummary from '#lib/partners/DraftSummary.svelte';
-	import { pairEvidence, trusteeNote, type PairEvidence, type TrusteeCheck } from '#lib/partners/evidence.js';
+	import {
+		pairEvidence,
+		trusteeNote,
+		type PairEvidence,
+		type TrusteeCheck
+	} from '#lib/partners/evidence.js';
 	import FactTable from '#lib/partners/FactTable.svelte';
 	import PeerList from '#lib/partners/PeerList.svelte';
 	import Trustees from '#lib/partners/Trustees.svelte';
@@ -30,7 +35,9 @@
 		let current = true;
 		evidence = {};
 		if (from)
-			Promise.all(peers.map(async (peer) => [peer.id, await pairEvidence(from, peer)] as const)).then((pairs) => {
+			Promise.all(
+				peers.map(async (peer) => [peer.id, await pairEvidence(from, peer)] as const)
+			).then((pairs) => {
 				if (current) evidence = Object.fromEntries(pairs);
 			});
 		return () => {
@@ -40,7 +47,10 @@
 
 	let trustees = $state.raw<TrusteeCheck | null>(null);
 	const names = $derived(
-		new Map([...(you.id ? [[you.id, you.name] as const] : []), ...workspace.shortlist.map((p) => [p.id, p.name] as const)])
+		new Map([
+			...(you.id ? [[you.id, you.name] as const] : []),
+			...workspace.shortlist.map((p) => [p.id, p.name] as const)
+		])
 	);
 	const rows = $derived(
 		workspace.shortlist
@@ -63,8 +73,8 @@
 
 <h1>Compare possible partners</h1>
 <p class="lead">
-	Put up to {MAX_SHORTLIST} charities side by side. The table gathers what public records say and marks what
-	they leave out. It cannot tell you whether a charity wants a partner.
+	Put up to {MAX_SHORTLIST} charities side by side. The table gathers what public records say and marks
+	what they leave out. It cannot tell you whether a charity wants a partner.
 </p>
 
 {#if rows.length}
@@ -75,7 +85,10 @@
 			<button type="button" onclick={() => (workspace.shortlist = [])}>Clear</button>
 		</div>
 		{#if !you.text}
-			<p class="notice">Add an issue or your charity number above. Without one there is nothing to compare these charities with.</p>
+			<p class="notice">
+				Add an issue or your charity number above. Without one there is nothing to compare these
+				charities with.
+			</p>
 		{/if}
 		<FactTable {rows} {you} {evidence} />
 		<Trustees own={focus} shortlist={rows.map((r) => r.peer)} bind:check={trustees} />
@@ -88,14 +101,22 @@
 <section aria-labelledby="results-title">
 	<h2 id="results-title">Charities like yours</h2>
 	{#if !data.searched}
-		<p class="card">Search above by issue, postcode or your charity number to find charities to compare.</p>
+		<p class="card">
+			Search above by issue, postcode or your charity number to find charities to compare.
+		</p>
 	{:else if result?.peers.length}
 		<PeerList {result} sort={data.filters.sort} />
 	{:else if workspace.searching}
 		<p class="card muted">Searching the charity register…</p>
 	{:else if result && !result.searchError}
 		<p class="card">
-			No charity matches. Try fewer words, a wider distance{data.filters.size === 'any' ? '' : ', any size'}{data.filters.hasWebsite || data.filters.hasAccounts || data.filters.registeredAfter ? ', or fewer of the extra filters' : ''}.
+			No charity matches. Try fewer words, a wider distance{data.filters.size === 'any'
+				? ''
+				: ', any size'}{data.filters.hasWebsite ||
+			data.filters.hasAccounts ||
+			data.filters.registeredAfter
+				? ', or fewer of the extra filters'
+				: ''}.
 		</p>
 	{/if}
 </section>

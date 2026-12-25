@@ -26,7 +26,10 @@ export type LayerManifestEntry = {
 };
 
 /** Turn a published polygon manifest entry into a map layer. */
-export function polygonLayerFromManifest(entry: LayerManifestEntry, extra: Partial<PolygonLayer> = {}): PolygonLayer {
+export function polygonLayerFromManifest(
+	entry: LayerManifestEntry,
+	extra: Partial<PolygonLayer> = {}
+): PolygonLayer {
 	return {
 		id: entry.id,
 		title: entry.title,

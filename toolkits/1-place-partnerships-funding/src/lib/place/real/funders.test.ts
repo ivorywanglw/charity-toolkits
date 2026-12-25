@@ -16,7 +16,10 @@ const COLUMNS = ['funder_id', 'awards_5y', 'gbp_5y', 'last_year'];
 
 /** A tiny copy in the published file shapes. */
 const FILES: Record<string, unknown> = {
-	'/funding/index.json': { as_of: '2026-12-25', window: { start: '2021-12-26', end: '2026-12-25' } },
+	'/funding/index.json': {
+		as_of: '2026-12-25',
+		window: { start: '2021-12-26', end: '2026-12-25' }
+	},
 	'/funding/funders.json': [
 		{ id: 'GB-CHC-1035628', name: 'City Bridge Foundation' },
 		{ id: 'GB-GOR-PB188', name: 'The National Lottery Community Fund' }
@@ -74,7 +77,8 @@ describe('identifiers', () => {
 		expect(awardId('NIC100123')).toBe('GB-NIC-100123');
 		// A linked charity's awards are counted under its main charity.
 		expect(awardId('GB-CHC-219432-49')).toBe('GB-CHC-219432');
-		for (const other of ['GB-COH-01234567', 'not-a-charity', '205', '']) expect(awardId(other)).toBeNull();
+		for (const other of ['GB-COH-01234567', 'not-a-charity', '205', ''])
+			expect(awardId(other)).toBeNull();
 	});
 
 	it('finds the file from the last two digits', () => {
@@ -146,7 +150,9 @@ it('lists the funders that two charities have in common, across registers', asyn
 
 it('gives the dates, facts, publishers and sources', async () => {
 	expect(await awardWindow(fakeFetch)).toEqual({ start: '2021-12-26', end: '2026-12-25' });
-	expect((await funderFacts(fakeFetch)).get('GB-GOR-PB188')?.name).toBe('The National Lottery Community Fund');
+	expect((await funderFacts(fakeFetch)).get('GB-GOR-PB188')?.name).toBe(
+		'The National Lottery Community Fund'
+	);
 	expect(await publisherCount(fakeFetch)).toBe(1);
 	expect((await provenance(fakeFetch))[0].source_id).toBe('grantnav-uk');
 });

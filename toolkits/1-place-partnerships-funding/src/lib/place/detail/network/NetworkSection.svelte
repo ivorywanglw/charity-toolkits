@@ -112,8 +112,8 @@
 
 {#snippet status(s: EdgeStatus)}
 	<span class="status" title={STATUS_HELP[s]}>
-		<svg width="18" height="6" aria-hidden="true"
-			><line
+		<svg width="18" height="6" aria-hidden="true">
+			<line
 				x1="1"
 				y1="3"
 				x2="17"
@@ -122,8 +122,8 @@
 				stroke-width="2"
 				stroke-dasharray={STATUS_DASH[s] || undefined}
 				stroke-linecap={s === 'inferred' ? 'round' : 'butt'}
-			/></svg
-		>{STATUS_LABELS[s]}
+			/>
+		</svg>{STATUS_LABELS[s]}
 	</span>
 {/snippet}
 
@@ -158,8 +158,8 @@
 	</header>
 
 	<p class="caveat" role="note">
-		Connections are leads worth investigating further. They do not imply trust, endorsement, acquaintance or
-		preferential access to funding.
+		Connections are leads worth investigating further. They do not imply trust, endorsement,
+		acquaintance or preferential access to funding.
 	</p>
 
 	{#if !peers.length}
@@ -170,20 +170,32 @@
 		<p class="empty">Loading connections…</p>
 	{:else}
 		<p class="muted small">
-			Shared trustees are shown as counts only; trustee names and IDs are never shown. Trustee links describe
-			current appointments in the Charity Commission register of {current.trusteesAsOf}, matched on the register's
-			trustee ID or, with lower confidence, on trustee name. Common funders are organisations with 360Giving grants
-			to both charities {periodText(current.period)}; funders that do not publish to 360Giving are not covered.
+			Shared trustees are shown as counts only; trustee names and IDs are never shown. Trustee links
+			describe current appointments in the Charity Commission register of {current.trusteesAsOf},
+			matched on the register's trustee ID or, with lower confidence, on trustee name. Common
+			funders are organisations with 360Giving grants to both charities {periodText(
+				current.period
+			)}; funders that do not publish to 360Giving are not covered.
 		</p>
 
 		<div class="toolbar">
 			<div class="seg" role="group" aria-label="Network view">
-				<button type="button" class:on={view === 'graph'} aria-pressed={view === 'graph'} onclick={() => (view = 'graph')}
-					>Graph</button
+				<button
+					type="button"
+					class:on={view === 'graph'}
+					aria-pressed={view === 'graph'}
+					onclick={() => (view = 'graph')}
 				>
-				<button type="button" class:on={view === 'table'} aria-pressed={view === 'table'} onclick={() => (view = 'table')}
-					>Table</button
+					Graph
+				</button>
+				<button
+					type="button"
+					class:on={view === 'table'}
+					aria-pressed={view === 'table'}
+					onclick={() => (view = 'table')}
 				>
+					Table
+				</button>
 			</div>
 			<label class="map-toggle" class:disabled={!canMap}>
 				<input type="checkbox" bind:checked={showOnMap} disabled={!canMap} />
@@ -192,13 +204,16 @@
 		</div>
 
 		{#if !canMap}
-			<p class="muted small">This charity has no location, so its connections cannot be drawn on the map.</p>
+			<p class="muted small">
+				This charity has no location, so its connections cannot be drawn on the map.
+			</p>
 		{:else if showOnMap}
 			<p class="muted small map-note">
-				Lines join registered addresses (Registered address, not a service location). Line width shows the count;
-				second-degree connections are not drawn.
+				Lines join registered addresses (Registered address, not a service location). Line width
+				shows the count; second-degree connections are not drawn.
 				{#if unmapped}
-					{unmapped} directly connected {unmapped === 1 ? 'charity has' : 'charities have'} no location and
+					{unmapped} directly connected {unmapped === 1 ? 'charity has' : 'charities have'} no location
+					and
 					{unmapped === 1 ? 'is' : 'are'} not drawn.
 				{/if}
 			</p>
@@ -217,16 +232,18 @@
 				<NetworkGraph result={current} {refs} centreName={charity.name} />
 			{:else}
 				<p class="empty">
-					No connections found with charities in this peer set. The table view shows which charities have no data.
+					No connections found with charities in this peer set. The table view shows which charities
+					have no data.
 				</p>
 			{/if}
 		{:else}
 			<div class="table-wrap">
 				<table>
 					<caption>
-						Direct connections with charities in this peer set, listed alphabetically. 0 means none found. No data
-						means a source does not cover one of the two charities: for trustees, it is not a London charity in the
-						register extract; for funders, 360Giving has no grant to it.
+						Direct connections with charities in this peer set, listed alphabetically. 0 means none
+						found. No data means a source does not cover one of the two charities: for trustees, it
+						is not a London charity in the register extract; for funders, 360Giving has no grant to
+						it.
 					</caption>
 					<thead>
 						<tr>
@@ -240,7 +257,9 @@
 						{#each rows as row (row.id)}
 							<tr>
 								<th scope="row">
-									{#if row.href}<a href={row.href} target="_blank" rel="noreferrer">{row.name}</a>{:else}{row.name}{/if}
+									{#if row.href}<a href={row.href} target="_blank" rel="noreferrer">
+											{row.name}
+										</a>{:else}{row.name}{/if}
 									<span class="sub">#{row.number}</span>
 								</th>
 								<td>
@@ -261,8 +280,9 @@
 									{/if}
 								</td>
 								<td>
-									{#if row.hasLocation}<span class="sub">Registered address, not a service location</span
-										>{:else}<span class="nodata">{NO_DATA}</span>{/if}
+									{#if row.hasLocation}<span class="sub">
+											Registered address, not a service location
+										</span>{:else}<span class="nodata">{NO_DATA}</span>{/if}
 								</td>
 							</tr>
 						{/each}
@@ -274,11 +294,14 @@
 				<div class="table-wrap">
 					<table>
 						<caption>
-							Second-degree connections: charities linked to this charity through a directly connected charity.
-							Outside the peer set, only shared trustees are followed.
+							Second-degree connections: charities linked to this charity through a directly
+							connected charity. Outside the peer set, only shared trustees are followed.
 							{#if current.outsideNotShown}
-								{current.outsideNotShown} more {current.outsideNotShown === 1 ? 'charity' : 'charities'} outside this
-								peer set {current.outsideNotShown === 1 ? 'is' : 'are'} connected this way and not listed.
+								{current.outsideNotShown} more {current.outsideNotShown === 1
+									? 'charity'
+									: 'charities'} outside this peer set {current.outsideNotShown === 1
+									? 'is'
+									: 'are'} connected this way and not listed.
 							{/if}
 						</caption>
 						<thead>
@@ -298,9 +321,15 @@
 									</th>
 									<td>{row.viaName}</td>
 									<td>
-										<span class="type-dot" style="--c: {TYPE_COLORS[row.edge.type]}" aria-hidden="true"></span>
+										<span
+											class="type-dot"
+											style="--c: {TYPE_COLORS[row.edge.type]}"
+											aria-hidden="true"
+										></span>
 										{countText(row.edge.type, row.edge.count)}
-										{#if row.edge.method}<span class="method">{METHOD_LABELS[row.edge.method]}</span>{/if}
+										{#if row.edge.method}<span class="method">
+												{METHOD_LABELS[row.edge.method]}
+											</span>{/if}
 										{@render funderList(row.edge)}
 									</td>
 									<td>
