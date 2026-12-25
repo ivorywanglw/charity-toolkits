@@ -2,7 +2,6 @@ import { codePoints } from './csv';
 import {
 	breakdownRows,
 	isPair,
-	isProtected,
 	numberCells,
 	totalOf,
 	type Figure,
@@ -10,9 +9,10 @@ import {
 	type TotalFigure
 } from './figures';
 import type { Approval, Project } from './project';
-import { basisText, rowKey, valueText, type Report } from './report';
+import { basisText, valueText, type Report } from './report';
 import type { Withheld } from './suppression';
-import { cellAt, cellName, type CellRef, type Source } from './table';
+import { cellAt, cellName, read, type CellRef, type Source } from './table';
+import { countsPeople, rowKey } from './withholding';
 
 /**
  * Writes the shared pilos.exchange/0.1 file (see packages/exchange-format). It describes only what
@@ -50,6 +50,9 @@ export function buildExchange(
 		withheld
 	);
 	const quoted = new Set<string>();
+	const isSafe = (source: Source) =>
+		withheld.size === 0 && !hasSmallNumber(source, project.minimum);
+	const quote = (source: Source, cell: CellRef) => evidenceFrom(source, cell, isSafe(source));
 	const done = new Set<string>();
 	const sources: object[] = [];
 	const records: object[] = [];
@@ -122,7 +125,7 @@ export function buildExchange(
 			const source = sourceOf(figure.sourceId);
 			const cells = numberCells(figure, source);
 			const canQuote =
-				!isProtected(figure) || cells.every((cell) => printed.has(key(source, cell)));
+				!countsPeople(figure) || cells.every((cell) => printed.has(key(source, cell)));
 			if (canQuote) quoted.add(source.id);
 			const amount = totalOf(figure, source);
 			statement(
@@ -147,9 +150,7 @@ export function buildExchange(
 					kind: 'spreadsheet',
 					title: source.name,
 					url: null,
-					// Someone who knew every other cell could use the fingerprint to test guesses at a
-					// withheld one, so it is left out whenever something is withheld.
-					sha256: withheld.size === 0 ? source.sha256 : null
+					sha256: isSafe(source) ? source.sha256 : null
 				})),
 			...sources
 		],
@@ -180,14 +181,28 @@ function printedCells(
 	return printed;
 }
 
+/**
+ * A fingerprint lets someone who knows the other cells test guesses at a small one. The positions of
+ * the cells either side show how many digits it has. Both are left out if the file has a small number.
+ */
+function hasSmallNumber(source: Source, minimum: number): boolean {
+	return source.rows.flat().some((cell) => {
+		const reading = read(cell.value);
+		return (
+			reading.kind === 'withheld' ||
+			(reading.kind === 'number' && reading.value > 0 && reading.value < minimum)
+		);
+	});
+}
+
 /** Positions count characters in the decoded file, from 0, with the end not included. */
-function quote(source: Source, ref: CellRef): Evidence {
+function evidenceFrom(source: Source, ref: CellRef, withPosition: boolean): Evidence {
 	const { start, end } = cellAt(source, ref)!;
 	const from = codePoints(source.text, start);
 	const to = codePoints(source.text, end);
 	return {
 		source_id: source.id,
-		locator: `${cellName(ref)} (characters ${from} to ${to})`,
+		locator: withPosition ? `${cellName(ref)} (characters ${from} to ${to})` : cellName(ref),
 		quote: source.text.slice(start, end)
 	};
 }

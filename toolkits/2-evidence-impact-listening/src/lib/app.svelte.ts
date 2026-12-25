@@ -7,7 +7,10 @@ import {
 	type Answer,
 	type Project
 } from './project';
-import { buildReport, decideWithheld, figuresShown, rowKey, type Report } from './report';
+import { planReplacement } from './replace';
+import { buildReport, figuresShown, type Report } from './report';
+import type { Source } from './table';
+import { decideWithheld, recordPublished, rowKey } from './withholding';
 import type { Question, Template } from './templates';
 import { answerFor, answerKey } from './report';
 
@@ -30,6 +33,7 @@ class App {
 			this.shown.map((figure) => figure.id),
 			this.project.figures,
 			this.project.minimum,
+			this.project.published,
 			this.project.sources.map((source) => [source.id, source.headingRow, source.labelCol])
 		])
 	);
@@ -56,8 +60,41 @@ class App {
 		return this.project.figures.filter((f) => !isPair(f) && f.sourceId === sourceId);
 	}
 
+	planReplacement(sourceId: string, next: Source) {
+		const project = $state.snapshot(this.project) as Project;
+		return planReplacement(project, $state.snapshot(this.source(sourceId)) as Source, next);
+	}
+
+	/** Puts a newer version of a file in place, and keeps every figure that is still in it. */
+	replaceSource(sourceId: string, next: Source) {
+		const plan = this.planReplacement(sourceId, next);
+		for (const { id } of plan.lost) this.removeFigure(id);
+		this.project.sources = this.project.sources.map((s) => (s.id === sourceId ? next : s));
+		this.project.figures = plan.figures;
+		this.project.published = plan.published;
+	}
+
+	/** A download or a copied answer may be sent, so from now on its numbers count as public. */
+	markPublished(report: Report) {
+		const { templateId, title, notes } = report;
+		const record = recordPublished(
+			$state.snapshot(this.project) as Project,
+			{ templateId, title, figureIds: notes.map((note) => note.figureId) },
+			this.withheld
+		);
+		const isSame = (other: typeof record) =>
+			other.templateId === templateId &&
+			JSON.stringify(other.items) === JSON.stringify(record.items);
+		if (!this.project.published.some(isSame)) this.project.published.push(record);
+	}
+
 	removeSource(sourceId: string) {
 		for (const figure of this.figuresFrom(sourceId)) this.removeFigure(figure.id);
+		for (const report of this.project.published) {
+			const left = report.figures.filter((f) => isPair(f) || f.sourceId !== sourceId);
+			const ids = new Set(left.map((f) => f.id));
+			report.figures = left.filter((f) => !isPair(f) || (ids.has(f.partId) && ids.has(f.wholeId)));
+		}
 		this.project.sources = this.project.sources.filter((source) => source.id !== sourceId);
 	}
 

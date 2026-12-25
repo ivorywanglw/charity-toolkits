@@ -26,9 +26,10 @@ export function decode(bytes: Uint8Array): string {
 			'This file is larger than 1 MB. Use a summary table of totals, not a list of records.'
 		);
 	}
-	if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+	// Newer spreadsheets (.xlsx, .ods, .numbers) start with “PK”, and older Excel files with D0 CF.
+	if ((bytes[0] === 0x50 && bytes[1] === 0x4b) || (bytes[0] === 0xd0 && bytes[1] === 0xcf)) {
 		throw new FileProblem(
-			'This is an Excel workbook. In Excel, open the sheet with your totals, choose File, then Save As, and pick “CSV UTF-8”. Then add that file here.'
+			'This is a spreadsheet, not a CSV file. Open the sheet with your totals, choose File, then Save As (or Export), and pick CSV. In Excel, pick “CSV UTF-8”. Then add that file here.'
 		);
 	}
 	if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);

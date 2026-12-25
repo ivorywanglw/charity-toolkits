@@ -4,6 +4,7 @@ import { isPair, type Figure } from './figures';
 import { guessHeadingRow, guessLabelCol, listsPeople } from '../data/check';
 import type { Source } from './table';
 import { TEMPLATES, type Template } from './templates';
+import type { Published } from './withholding';
 
 export interface Answer {
 	/** Figures are written into the text as {label}. */
@@ -36,6 +37,8 @@ export interface Project {
 	/** Answers for one funder only, by “template/question”. */
 	overrides: Record<string, Answer>;
 	approvals: Record<string, Approval>;
+	/** Reports that were downloaded or copied, and so can no longer be changed. */
+	published: Published[];
 }
 
 export const LOWEST_MINIMUM = 5;
@@ -52,7 +55,8 @@ export function emptyProject(): Project {
 		custom: [],
 		answers: {},
 		overrides: {},
-		approvals: {}
+		approvals: {},
+		published: []
 	};
 }
 
@@ -147,10 +151,10 @@ function assertComplete(project: Project) {
 		ok([source.id, source.name, source.sha256].every((v) => typeof v === 'string'));
 		ok([source.headingRow, source.labelCol].every((n) => Number.isInteger(n) && n >= 0));
 	}
-	for (const figure of project.figures) {
+	const checkFigure = (figure: Figure, among: Map<string, Figure>) => {
 		ok(typeof figure.label === 'string');
 		if (isPair(figure)) {
-			ok(ids.get(figure.partId)?.kind === 'total' && ids.get(figure.wholeId)?.kind === 'total');
+			ok(among.get(figure.partId)?.kind === 'total' && among.get(figure.wholeId)?.kind === 'total');
 		} else {
 			const source = sources.get(figure.sourceId);
 			ok((figure.kind === 'total' || figure.kind === 'breakdown') && source !== undefined);
@@ -159,7 +163,8 @@ function assertComplete(project: Project) {
 					figure.cells.every((c) => source!.rows[c.row]?.[c.col] !== undefined)
 			);
 		}
-	}
+	};
+	project.figures.forEach((figure) => checkFigure(figure, ids));
 	const templates = new Set([...TEMPLATES, ...project.custom].map((t) => t.id));
 	ok(project.reports.every((id) => templates.has(id)));
 	for (const template of project.custom) {
@@ -170,5 +175,11 @@ function assertComplete(project: Project) {
 	}
 	ok(isRecord(project.answers) && Object.values(project.answers).every(isAnswer));
 	ok(isRecord(project.overrides) && Object.values(project.overrides).every(isAnswer));
-	ok(isRecord(project.approvals));
+	ok(isRecord(project.approvals) && Array.isArray(project.published));
+	for (const report of project.published) {
+		ok([report.id, report.title, report.at].every((v) => typeof v === 'string'));
+		ok(isRecord(report.items) && Array.isArray(report.figures));
+		const figures = new Map(report.figures.map((figure) => [figure.id, figure]));
+		report.figures.forEach((figure) => checkFigure(figure, figures));
+	}
 }

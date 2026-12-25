@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { exampleProject } from '../src/lib/example';
 import { loadProject, saveProject, type Project } from '../src/lib/project';
-import {
-	buildReport,
-	decideWithheld,
-	figuresShown,
-	valueText,
-	withheldNote
-} from '../src/lib/report';
+import { buildReport, figuresShown, valueText, withheldNote } from '../src/lib/report';
+import { decideWithheld } from '../src/lib/withholding';
 import { TEMPLATES, TOPICS, templateFromLines } from '../src/lib/templates';
 import { breakdown, project, share, source, total } from './helpers';
 

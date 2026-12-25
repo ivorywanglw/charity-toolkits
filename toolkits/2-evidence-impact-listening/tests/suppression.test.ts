@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Figure } from '../src/lib/figures';
-import { decideWithheld } from '../src/lib/report';
+import { decideWithheld } from '../src/lib/withholding';
 import type { Source } from '../src/lib/table';
 import { breakdown, project, share, source, total } from './helpers';
 
