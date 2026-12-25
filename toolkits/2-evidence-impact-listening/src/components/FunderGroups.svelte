@@ -29,10 +29,10 @@
 	></textarea>
 </label>
 {#if totals.length > 0}
-	<p class="soft">“{totals[0]}” is not a group. Add the total as a figure of its own.</p>
+	<p class="muted">“{totals[0]}” is not a group. Add the total as a figure of its own.</p>
 {/if}
 {#if by === 'ethnicity' && wanted.length === 0}
-	<button class="link" onclick={() => (text = ETHNIC_HEADINGS.join('\n'))}>
+	<button class="link-button" onclick={() => (text = ETHNIC_HEADINGS.join('\n'))}>
 		Use the five headings from the Census
 	</button>
 {/if}
@@ -41,7 +41,7 @@
 	{#each grouping.asked as { name, part, why, answer } (part)}
 		<label>
 			Where does “{name}” belong?
-			<span class="soft why">{why}</span>
+			<span class="muted why">{why}</span>
 			<select
 				value={answer ?? ''}
 				onchange={(event) => (placed = new Map([...placed, [part, event.currentTarget.value]]))}
@@ -54,7 +54,7 @@
 	{/each}
 	{#if grouping.problem}<p class="notice">{grouping.problem}</p>{/if}
 	{#if nextTime.length > 0}
-		<p class="soft">
+		<p class="muted">
 			To fill every group next time, count people in these ages: {nextTime.join(', ')}.
 		</p>
 	{/if}

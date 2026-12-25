@@ -1,177 +1,63 @@
+@import 'toolkit-style';
+
 /*
- * One visual idea runs through the tool: a highlighter. Yellow always means “this number comes from
- * this cell”, in the table, in the answers and in the source panel. Nothing else is yellow.
+ * One visual idea runs through the tool: a highlighter. The shared yellow (--source) always means
+ * “this number comes from this cell”, in the table, in the answers and in the source panel. Nothing
+ * else is yellow. Below is only what this toolkit adds to the shared style.
  */
 :root {
-	--ink: #16242e;
-	--ink-soft: #4b5b66;
-	--paper: #ffffff;
-	--desk: #f1f4f5;
-	--line: #d3dbdf;
-	--line-strong: #8b9aa4;
-	--brand: #17384f;
-	--brand-hover: #245473;
-	--link: #1b5c86;
-	--mark: #ffe48a;
-	--mark-strong: #f4c430;
-	--stop: #a5281b;
-	--stop-soft: #fbecea;
-	--check: #7a4b00;
-	--check-soft: #fbf3e4;
-	--good: #1d6340;
-	--radius: 5px;
-
-	color: var(--ink);
-	background: var(--desk);
-	font-family: 'Source Sans 3', 'Segoe UI', sans-serif;
-	font-size: 17px;
-	line-height: 1.5;
+	--tint: var(--tint-aqua);
+	--source-strong: #e0b000;
 }
 
-*,
-*::before,
-*::after {
-	box-sizing: border-box;
+/* In the shared layer, so that a shared class such as .notice keeps its own spacing. */
+@layer toolkit-style {
+	h2,
+	h3,
+	h4,
+	p,
+	ul,
+	ol,
+	dl,
+	dd {
+		margin: 0;
+		padding: 0;
+	}
+
+	ul,
+	ol {
+		list-style: none;
+	}
 }
 
-body {
-	margin: 0;
-}
-
-h1,
-h2,
-h3,
-p,
-ul,
-ol,
-dl,
-dd,
-fieldset {
-	margin: 0;
-	padding: 0;
-}
-
-ul,
-ol {
-	list-style: none;
-}
-
-h1,
-h2,
-h3 {
-	line-height: 1.25;
-	text-wrap: balance;
-}
-
-h2 {
-	font-size: 1.6rem;
-}
-
-h3 {
-	font-size: 1.12rem;
-}
-
-fieldset {
-	min-width: 0;
-	border: 0;
-}
-
-a {
-	color: var(--link);
-}
-
-:focus-visible {
-	outline: 3px solid var(--link);
-	outline-offset: 2px;
-}
-
-button,
-.button {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 2.6rem;
-	padding: 0.4rem 1rem;
-	border: 1px solid var(--brand);
-	border-radius: var(--radius);
-	background: var(--brand);
-	color: #fff;
-	font: inherit;
-	font-weight: 600;
-	cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-	background: var(--brand-hover);
-}
-
-button:disabled {
-	border-color: var(--line);
-	background: var(--line);
-	color: var(--ink-soft);
-	cursor: not-allowed;
-}
-
-button.quiet {
-	border-color: var(--line-strong);
-	background: var(--paper);
-	color: var(--brand);
-}
-
-button.quiet:hover:not(:disabled) {
-	background: var(--desk);
-}
-
-button.link {
-	min-height: 0;
-	padding: 0.15rem 0;
-	border: 0;
-	background: none;
-	color: var(--link);
-	text-decoration: underline;
-	text-underline-offset: 0.15em;
-}
-
-button.link:hover:not(:disabled) {
-	background: none;
-	color: var(--brand);
-	text-decoration-thickness: 2px;
+/* The heading of a step is this page's title. */
+.intro h2 {
+	font-family: var(--font-title);
+	font-size: var(--text-title);
+	font-weight: 700;
 }
 
 label,
 .label {
-	font-weight: 600;
+	font-weight: 500;
 }
 
 input:not([type='checkbox'], [type='radio'], [type='file']),
 select,
 textarea {
 	display: block;
-	width: 100%;
-	min-height: 2.6rem;
 	margin-top: 0.3rem;
-	padding: 0.45rem 0.6rem;
-	border: 1px solid var(--line-strong);
-	border-radius: var(--radius);
-	background: var(--paper);
-	color: inherit;
-	font: inherit;
 	font-weight: 400;
 }
 
 textarea {
 	min-height: 6rem;
 	field-sizing: content;
-	resize: vertical;
 }
 
 input[type='checkbox'],
 input[type='radio'] {
-	flex: none;
-	width: 1.25rem;
-	height: 1.25rem;
 	margin: 0.12rem 0 0;
-	accent-color: var(--brand);
 }
 
 .choice {
@@ -183,12 +69,9 @@ input[type='radio'] {
 	cursor: pointer;
 }
 
-.soft {
-	color: var(--ink-soft);
-}
-
 .stack {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
 	align-content: start;
 }
@@ -200,47 +83,6 @@ input[type='radio'] {
 	align-items: center;
 }
 
-.sheet {
-	padding: 1.5rem;
-	border: 1px solid var(--line);
-	border-radius: var(--radius);
-	background: var(--paper);
-}
-
-.notice {
-	padding: 0.75rem 1rem;
-	border-left: 4px solid var(--check);
-	background: var(--check-soft);
-}
-
-.notice.stop {
-	border-color: var(--stop);
-	background: var(--stop-soft);
-}
-
-mark,
-.mark {
-	padding: 0 0.2em;
-	border-radius: 2px;
-	background: var(--mark);
-	color: var(--ink);
-}
-
 .number {
 	font-variant-numeric: tabular-nums;
-}
-
-.sr-only {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
-@media (max-width: 700px) {
-	.sheet {
-		padding: 1rem;
-	}
 }

@@ -20,7 +20,9 @@
 	<ReportCheck report={app.reports.get(template.id)!} />
 {:else}
 	<p class="notice">
-		Choose at least one report first. <button class="link" onclick={onedit}>Go to step 3</button>
+		Choose at least one report first. <button class="link-button" onclick={onedit}>
+			Go to step 3
+		</button>
 	</p>
 {/each}
 
@@ -40,7 +42,7 @@
 {/if}
 
 {#if app.project.published.length > 0}
-	<section class="sheet stack sent" aria-labelledby="sent-title">
+	<section class="card stack sent" aria-labelledby="sent-title">
 		<h3 id="sent-title">Reports that count as sent</h3>
 		<p>
 			You downloaded or copied from these, so their numbers may be public. Later reports withhold
@@ -51,8 +53,8 @@
 			{#each app.project.published as report (report.id)}
 				<li class="row">
 					<span>{report.title}, {when(report.at)}</span>
-					<button class="link" onclick={() => app.forgetSent(report.id)}>
-						Nobody else has it, so ignore it<span class="sr-only">: {report.title}</span>
+					<button class="link-button" onclick={() => app.forgetSent(report.id)}>
+						Nobody else has it, so ignore it<span class="visually-hidden">: {report.title}</span>
 					</button>
 				</li>
 			{/each}
@@ -61,6 +63,7 @@
 {/if}
 
 <style>
+	details,
 	.sent {
 		margin-top: 1.5rem;
 	}

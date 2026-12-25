@@ -104,5 +104,6 @@ export default defineConfig({
 		chunkSizeWarningLimit: 900
 	},
 	optimizeDeps: { exclude: ['@myriaddreamin/typst.ts', '@myriaddreamin/typst-ts-web-compiler'] },
+	server: { fs: { allow: ['../../packages/toolkit-style'] } },
 	test: { include: ['tests/**/*.test.ts'] }
 });

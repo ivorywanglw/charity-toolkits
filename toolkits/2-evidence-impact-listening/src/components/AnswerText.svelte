@@ -8,7 +8,7 @@
 
 {#snippet value(id: string, label: string, text: string)}
 	<button
-		class={['link', { withheld: text === WITHHELD }]}
+		class={['link-button', { withheld: text === WITHHELD }]}
 		onclick={() => (app.tracing = id)}
 		aria-label={`${text === WITHHELD ? 'Number withheld' : text}. Show where “${label}” comes from`}
 	>
@@ -34,7 +34,9 @@
 		<table>
 			<caption>
 				{figure.label}
-				<button class="link" onclick={() => (app.tracing = figure.figureId)}>Show source</button>
+				<button class="link-button" onclick={() => (app.tracing = figure.figureId)}>
+					Show source
+				</button>
 			</caption>
 			<tbody>
 				{#each figure.rows as row, i (i)}
@@ -57,15 +59,15 @@
 		margin-top: 0.6rem;
 	}
 
-	button.link {
+	button.link-button {
 		display: inline;
 		padding: 0;
 		font-weight: 600;
-		text-decoration-color: var(--mark-strong);
+		text-decoration-color: var(--source-strong);
 	}
 
 	button:hover mark {
-		background: var(--mark-strong);
+		background: var(--source-strong);
 	}
 
 	.withheld mark,
@@ -74,12 +76,12 @@
 	}
 
 	.typed {
-		text-decoration: underline wavy var(--check);
+		text-decoration: underline wavy var(--warn);
 		text-underline-offset: 0.2em;
 	}
 
 	.unknown {
-		color: var(--stop);
+		color: var(--bad);
 	}
 
 	table {
@@ -93,7 +95,7 @@
 		font-weight: 600;
 	}
 
-	caption button.link {
+	caption button.link-button {
 		margin-left: 0.5rem;
 		font-weight: 400;
 	}

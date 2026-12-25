@@ -45,7 +45,7 @@
 <section class="question" aria-labelledby={`${key}-prompt`}>
 	<div class="write">
 		<h3 id={`${key}-prompt`}>{question.prompt}</h3>
-		{#if question.hint}<p class="soft">{question.hint}</p>{/if}
+		{#if question.hint}<p class="muted">{question.hint}</p>{/if}
 		{#if isCustom}
 			<label class="reuse">
 				Use the same answer as
@@ -63,14 +63,17 @@
 		{#if own}
 			<p class="shared">
 				Only for this report.
-				<button class="link" onclick={() => delete app.project.overrides[key]}>
+				<button class="link-button" onclick={() => delete app.project.overrides[key]}>
 					Go back to the shared answer
 				</button>
 			</p>
 		{:else if shared.length > 0}
 			<p class="shared">
 				Also used in {shared.map((t) => t.name).join(' and ')}.
-				<button class="link" onclick={() => (app.project.overrides[key] = $state.snapshot(answer))}>
+				<button
+					class="link-button"
+					onclick={() => (app.project.overrides[key] = $state.snapshot(answer))}
+				>
 					Write a different answer here
 				</button>
 			</p>
@@ -108,7 +111,7 @@
 					<li>
 						{app.figure(id)?.label}
 						<button
-							class="link"
+							class="link-button"
 							aria-label={`Remove ${app.figure(id)?.label} from this answer`}
 							onclick={() =>
 								app.edit(template, question, { figures: answer.figures.filter((f) => f !== id) })}
@@ -121,11 +124,11 @@
 		{/if}
 	</div>
 	<div class="preview">
-		<p class="soft count">
+		<p class="muted count">
 			What the funder sees
 			{#if shown.plain}<span>{shown.plain.length.toLocaleString('en-GB')} characters</span>{/if}
 		</p>
-		{#if shown.plain}<AnswerText answer={shown} />{:else}<p class="soft">Nothing yet.</p>{/if}
+		{#if shown.plain}<AnswerText answer={shown} />{:else}<p class="muted">Nothing yet.</p>{/if}
 	</div>
 </section>
 
