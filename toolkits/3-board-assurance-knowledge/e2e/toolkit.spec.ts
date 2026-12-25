@@ -183,6 +183,8 @@ test('keeps no words of a removed document, and can still withdraw its records',
 		'withdrawn'
 	]);
 	expect(JSON.stringify(file)).not.toContain('Grievance');
+	expect(file.records.every((record: { evidence: [] }) => record.evidence.length === 0)).toBe(true);
+	await expect(page.getByText('the next file withdraws its records')).toBeVisible();
 });
 
 /** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */

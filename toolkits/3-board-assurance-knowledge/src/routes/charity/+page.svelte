@@ -282,7 +282,8 @@
 			<p>
 				This makes a file in <code>pilos.exchange</code>, the format that the toolkits in this set
 				share. It holds each document’s title, type, summary, owner role and review dates. The file
-				downloads to your computer and is sent nowhere.
+				downloads to your computer and is sent nowhere. If you remove a document that you have
+				already exported, the next file withdraws its records and repeats nothing from them.
 			</p>
 			{#if !canExport(charity.data)}
 				<p class="notice">

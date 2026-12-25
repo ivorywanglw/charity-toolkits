@@ -38,7 +38,8 @@ interface Statement {
 	kind: 'statement';
 	subject: string;
 	attribute: string;
-	value: string;
+	/** Null once withdrawn. */
+	value: string | null;
 	unit: null;
 	as_of: string | null;
 }
@@ -50,7 +51,7 @@ interface Commitment {
 	antecedent: null;
 	consequent: string | null;
 	due_text: string | null;
-	due_date: string;
+	due_date: string | null;
 }
 
 interface ChainEvent {
@@ -113,12 +114,12 @@ const subjectOf = (itemId: string) => `document:${itemId}`;
 function statement(
 	itemId: string,
 	attribute: string,
-	value: string,
+	value: string | null,
 	as_of: string | null
 ): Pick<Draft, 'content' | 'outline'> {
 	return {
 		content: { kind: 'statement', subject: subjectOf(itemId), attribute, value, unit: null, as_of },
-		outline: { kind: 'statement', attribute, value, as_of }
+		outline: { kind: 'statement', attribute }
 	};
 }
 
@@ -148,7 +149,6 @@ function draftsFor(item: Item, party: (post: string | null) => Party): Draft[] {
 	}
 
 	if (item.plannedMonth !== null) {
-		const due_date = lastDayOf(item.plannedMonth);
 		const round = item.history.length;
 		drafts.push({
 			// One commitment for each round of review, so next year's does not replace this year's.
@@ -160,10 +160,10 @@ function draftsFor(item: Item, party: (post: string | null) => Party): Draft[] {
 				antecedent: null,
 				consequent: `Review “${item.title}”.`,
 				due_text: `By the end of ${formatMonth(item.plannedMonth)}`,
-				due_date
+				due_date: lastDayOf(item.plannedMonth)
 			},
 			evidence: [title, { locator: 'Planned month', quote: item.plannedMonth }],
-			outline: { kind: 'commitment', due_date, round }
+			outline: { kind: 'commitment', round }
 		});
 	}
 	return drafts;
@@ -185,10 +185,9 @@ function completion(key: string, commitment_id: string, event_date: string): Dra
 	};
 }
 
-/** What is left to say of a record once the words behind it are gone. */
+/** Says which record has gone and repeats nothing that it held. */
 function withdrawnContent(itemId: string, outline: Exclude<Outline, { kind: 'chain_event' }>) {
-	if (outline.kind === 'statement')
-		return statement(itemId, outline.attribute, outline.value, outline.as_of).content;
+	if (outline.kind === 'statement') return statement(itemId, outline.attribute, null, null).content;
 	return {
 		kind: 'commitment',
 		debtor: null,
@@ -196,7 +195,7 @@ function withdrawnContent(itemId: string, outline: Exclude<Outline, { kind: 'cha
 		antecedent: null,
 		consequent: null,
 		due_text: null,
-		due_date: outline.due_date
+		due_date: null
 	} satisfies Commitment;
 }
 
@@ -215,7 +214,7 @@ function hashOf(value: unknown): string {
 
 /**
  * An exported record is never edited. If it has changed since the last export, the new one points
- * back to it. If it has gone, a withdrawn one without its words does. A planned review that was
+ * back to it. If it has gone, an empty withdrawn one does. A planned review that was
  * carried out is followed by a completion instead, and is not sent again.
  */
 export function buildExchange(
@@ -305,9 +304,7 @@ export function buildExchange(
 						confirmedAt: null,
 						hash: ''
 					};
-		write(withdrawn, withdrawnContent(itemId, outline), [
-			{ locator: null, quote: 'Removed from the register' }
-		]);
+		write(withdrawn, withdrawnContent(itemId, outline), []);
 	}
 
 	return {

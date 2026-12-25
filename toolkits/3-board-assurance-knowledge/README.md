@@ -56,7 +56,7 @@ The first command prints every section that changed. A failing test names each q
 
 - Records hold the names of documents and roles, never people. The forms refuse an owner that looks like an email address, a phone number or a titled name. They cannot recognise every name.
 - The export uses [`pilos.exchange/0.1`](../../packages/exchange-format). It downloads a file and sends nothing. Every record is marked private to the charity.
-- A changed record points back to the version it replaces. A finished review is exported as a claim that the planned one is complete. A removed document is exported once more as withdrawn, without its words. The browser remembers ids and a hash of what was exported, never the text.
+- A changed record points back to the version it replaces. A finished review is exported as a claim that the planned one is complete. The records of a removed document are exported again as withdrawn, with no evidence and no values. The browser remembers ids and a hash of what was exported, never the text.
 
 ## Limits
 
