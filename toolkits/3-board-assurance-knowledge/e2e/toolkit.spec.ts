@@ -256,43 +256,61 @@ test('sends new versions after a restore that had to change the file, and only t
 	expect(await changedAfter(JSON.stringify(data, null, 2))).toEqual([true]);
 });
 
-test('leaves a damaged copy in place when there is no room to set it aside', async ({ page }) => {
-	await page.addInitScript(() => {
-		const { setItem } = Storage.prototype;
-		Storage.prototype.setItem = function (key, value) {
-			if (key.endsWith('/unreadable')) throw new DOMException('Full', 'QuotaExceededError');
-			setItem.call(this, key, value);
-		};
-	});
-	const damaged = '{"title":"Our words","hash":"0123456789abcdef"';
-	await saveCopy(page, damaged);
-	await page.goto('/about/');
-	await expect(page.getByRole('alert')).toContainText('cannot be read');
-	expect(await page.evaluate(() => localStorage.getItem('board-toolkit/1'))).toBe(damaged);
-});
-
-test('keeps a damaged copy when the browser is full, and somebody types', async ({ page }) => {
+test('keeps a damaged copy when the browser is full, until somebody discards it', async ({
+	page,
+	context
+}) => {
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 	page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-	const damaged = `{"${'our words '.repeat(2000)}`;
+	const damaged = `{"hash":"0123456789abcdef","${'our words '.repeat(2000)}`;
 	await saveCopy(page, damaged);
-	await page.evaluate(() => {
-		for (let size = 1024 * 1024; size >= 64; size /= 2) {
+	const left = await page.evaluate(() => {
+		let filler = '';
+		for (let size = 8 * 1024 * 1024; size >= 1; size /= 2) {
 			try {
-				for (let i = 0; ; i += 1) localStorage.setItem(`filler/${size}/${i}`, 'x'.repeat(size));
+				localStorage.setItem('filler', filler + 'x'.repeat(size));
+				filler += 'x'.repeat(size);
 			} catch {
-				// No room for one more of this size, so try a smaller one.
+				// No room for this much more, so try half.
 			}
 		}
+		try {
+			localStorage.setItem('y', '');
+			return 'room for more';
+		} catch {
+			return 'nothing';
+		}
 	});
+	expect(left).toBe('nothing');
+
+	const other = await context.newPage();
+	await other.goto('/about/');
 	await page.goto('/charity/');
-	await expect(page.getByRole('alert')).toContainText('cannot be read');
+	const alert = page.getByRole('alert');
+	await expect(alert).toContainText('Nothing is saved until you download that copy');
+	const events = page.evaluate(
+		() =>
+			new Promise((resolve) => {
+				let count = 0;
+				addEventListener('storage', () => (count += 1));
+				setTimeout(() => resolve(count), 500);
+			})
+	);
 	await page.getByLabel('Name').fill('New name');
+	expect(await events).toBe(0);
+	await expect(alert).toContainText('Nothing is saved until you download that copy');
+	await other.close();
+
 	await page.reload();
 	const download = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Download the unreadable copy' }).click();
 	expect(await readFile(await (await download).path(), 'utf8')).toBe(damaged);
+	await page.getByLabel('Name').fill('New name');
+	await page.getByRole('button', { name: 'Discard it' }).click();
+	await expect(alert).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByLabel('Name')).toHaveValue('New name');
 	expect(errors).toEqual([]);
 });
 
