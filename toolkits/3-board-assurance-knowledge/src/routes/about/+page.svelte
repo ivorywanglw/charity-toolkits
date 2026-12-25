@@ -105,6 +105,10 @@
 			What you type stays in your browser. The site has no login, no tracking and no server that
 			receives it. Do not enter names, casework or criminal record details: nothing here needs them.
 		</p>
+		<p>
+			Some browsers delete saved work after about a week without a visit, so
+			<a href="{resolve('/charity')}#your-copy">save a copy</a> before you leave.
+		</p>
 	</section>
 </div>
 

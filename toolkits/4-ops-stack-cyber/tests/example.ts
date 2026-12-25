@@ -8,6 +8,8 @@ export function exampleState(): State {
 	return {
 		version: 1,
 		charity: 'Riverside Food Bank (invented)',
+		charityNumber: '',
+		register: '',
 		suppliers: [
 			{
 				id: '11111111-1111-4111-8111-111111111111',

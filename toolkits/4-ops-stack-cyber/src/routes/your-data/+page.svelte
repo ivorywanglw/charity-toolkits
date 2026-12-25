@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { readCharityNumber, registers } from '#lib/charity-number.ts';
 	import { today } from '#lib/dates.ts';
 	import { download } from '#lib/download.ts';
 	import { buildExchange, exportProblems, personalDetailsIn } from '#lib/exchange.ts';
@@ -64,15 +65,23 @@
 	}
 
 	let charityInput = $state<HTMLInputElement>();
+	let numberInput = $state<HTMLInputElement>();
+	let registerInput = $state<HTMLSelectElement>();
 	let roleInput = $state<HTMLInputElement>();
 	let triedToExport = $state(false);
 	const problems = $derived(triedToExport ? exportProblems(store.data, role) : {});
+	const number = $derived(readCharityNumber(store.data.charityNumber, store.data.register));
 	const details = $derived(personalDetailsIn(store.data));
 
 	function exportRecords() {
 		triedToExport = true;
-		if (problems.charity || problems.role) {
-			(problems.charity ? charityInput : roleInput)?.focus();
+		const wrong =
+			(problems.charity && charityInput) ||
+			(problems.number && numberInput) ||
+			(problems.register && registerInput) ||
+			(problems.role && roleInput);
+		if (wrong) {
+			wrong.focus();
 			return;
 		}
 		triedToExport = false;
@@ -93,8 +102,9 @@
 	Everything you type is kept in this browser, on this device. We have no copy and can’t recover it.
 </p>
 <p>
-	Clearing your browser’s history can delete it, and anyone who uses this browser can see it.
-	Download a backup after each session, and keep it where your charity keeps its private files.
+	<strong>Some browsers delete saved work after about a week without a visit.</strong> Clearing your browser’s
+	history can delete it too, and anyone who uses this browser can see it. Download a backup after each
+	session, and keep it where your charity keeps its private files.
 </p>
 
 {#if store.ready}
@@ -156,6 +166,41 @@
 		/>
 		<span class="error" id="charity-error">{problems.charity}</span>
 	</p>
+	<p>
+		<label for="number">Your charity’s number (optional)</label>
+		<span class="hint" id="number-hint">
+			It shows anyone who holds files from several toolkits that they come from the same charity.
+			Use the number on the charity register, not a company number.
+		</span>
+		<input
+			id="number"
+			class="short"
+			bind:this={numberInput}
+			bind:value={store.data.charityNumber}
+			maxlength={LIMITS.name}
+			autocomplete="off"
+			aria-invalid={problems.number ? 'true' : undefined}
+			aria-describedby="number-error number-hint"
+		/>
+		<span class="error" id="number-error">{problems.number}</span>
+	</p>
+	{#if number.askRegister}
+		<p>
+			<label for="register">Which register is it from?</label>
+			<select
+				id="register"
+				class="short"
+				bind:this={registerInput}
+				bind:value={store.data.register}
+				aria-invalid={problems.register ? 'true' : undefined}
+				aria-describedby="register-error"
+			>
+				<option value="">Choose a register</option>
+				{#each registers as { id, name } (id)}<option value={id}>{name}</option>{/each}
+			</select>
+			<span class="error" id="register-error">{problems.register}</span>
+		</p>
+	{/if}
 	<label for="role">Your role, if you have checked these records (optional)</label>
 	<span class="hint" id="role-hint">
 		For example, Treasurer. Don’t enter your name. Without a role, records are marked as unchecked.

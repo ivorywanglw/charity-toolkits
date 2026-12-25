@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { State } from '../src/lib/state';
 import { exampleState } from '../tests/example';
+import { test } from './print';
 
 async function withData(page: Page, state: State) {
 	const saved = JSON.stringify(state);
@@ -23,6 +24,16 @@ test('checks a supplier from first visit to trustee summary', async ({ page }) =
 	await page.getByRole('button', { name: 'Add supplier' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Larkspur IT');
 	await expect(page.getByLabel('Email to Larkspur IT')).toHaveValue(/6\. If we leave you/);
+
+	const warning = page.getByText('Waiting for a reply? Some browsers delete saved work');
+	await expect(warning.getByRole('link', { name: 'Download a backup' })).toHaveAttribute(
+		'href',
+		/your-data/,
+	);
+	const desktop = page.viewportSize()!;
+	await page.setViewportSize({ width: 390, height: 664 });
+	await expect(warning).toBeInViewport({ ratio: 1 });
+	await page.setViewportSize(desktop);
 
 	const backups = page.getByRole('region', { name: /test restoring our data/ });
 	await backups.getByLabel('What did they say?').fill('We back up every night.');
@@ -74,7 +85,7 @@ test('lists software by hand and from a spreadsheet', async ({ page }) => {
 });
 
 test('walks through a suspicious message with the keyboard and saves nothing', async ({ page }) => {
-	await page.goto('/scam/');
+	await page.goto('/scam/', { waitUntil: 'networkidle' });
 	const answers = [
 		/^Pay money/,
 		/^No, it came/,
@@ -103,7 +114,7 @@ test('walks through a suspicious message with the keyboard and saves nothing', a
 });
 
 test('a double-click does not answer the next question', async ({ page }) => {
-	await page.goto('/scam/');
+	await page.goto('/scam/', { waitUntil: 'networkidle' });
 	const option = page.getByRole('button', { name: 'Open a link, attachment or QR code' });
 	await option.dblclick({ delay: 20 });
 	await expect(page.getByText('Question 2 of 6')).toBeVisible();
@@ -233,6 +244,51 @@ test('an export names the charity and nobody else', async ({ page }) => {
 	const file = JSON.parse(String(await readFile(await (await downloading).path())));
 	expect(file.owner.name).toBe('Riverside Food Bank');
 	expect(file.records[0].confirmed_by).toBe('Treasurer');
+});
+
+test('an export gives the charity’s number, and asks which register it is from', async ({
+	page,
+}) => {
+	await withExampleData(page);
+	await page.goto('/your-data/');
+	let downloads = 0;
+	page.on('download', () => (downloads += 1));
+	const button = page.getByRole('button', { name: 'Export records' });
+	async function read() {
+		const downloading = page.waitForEvent('download');
+		await button.click();
+		return JSON.parse(String(await readFile(await (await downloading).path())));
+	}
+	const promise = (file: { records: { kind: string }[] }) =>
+		file.records.find(({ kind }) => kind === 'commitment');
+	const first = await read();
+	expect(first.owner.org_id).toBeNull();
+
+	const number = page.getByLabel('Your charity’s number (optional)');
+	const register = page.getByLabel('Which register is it from?');
+	await expect(register).toBeHidden();
+	await number.fill('1234567');
+	await button.click();
+	await expect(register).toBeFocused();
+	await expect(register).toHaveAccessibleDescription(/Choose the register/);
+	await register.selectOption('Scottish Charity Regulator (OSCR)');
+	await button.click();
+	await expect(number).toBeFocused();
+	await expect(number).toHaveAccessibleDescription(/can’t be a Scottish charity number/);
+	expect(downloads).toBe(1);
+
+	await register.selectOption('Charity Commission for England and Wales');
+	await page.reload();
+	const second = await read();
+	expect(second.owner.org_id).toBe('GB-CHC-1234567');
+	expect(promise(second)).toMatchObject({
+		creditor: second.owner,
+		supersedes: (promise(first) as unknown as { id: string }).id,
+	});
+
+	await number.fill('SC012345');
+	await expect(register).toBeHidden();
+	expect((await read()).owner.org_id).toBe('GB-SC-SC012345');
 });
 
 test('an unchanged fact keeps its id after a reload and after a restore', async ({ page }) => {
@@ -367,6 +423,17 @@ test('ships the licence notices with the site', async ({ page, request }) => {
 	for (const words of ['Mark Simpkins', 'SIL OPEN FONT LICENSE', 'Papa Parse', 'SvelteKit']) {
 		expect(notices).toContain(words);
 	}
+});
+
+test('prints the trustee summary without the controls', async ({ page, print, browserName }) => {
+	await withExampleData(page);
+	await page.goto('/summary/');
+	const button = page.getByRole('button', { name: 'Print or save as PDF' });
+	expect(await print(page, button)).toBe(browserName === 'webkit' ? undefined : 1);
+	await page.emulateMedia({ media: 'print' });
+	await expect(button).toBeHidden();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Software' })).toBeVisible();
 });
 
 test('shows a change made in another tab', async ({ context }) => {
