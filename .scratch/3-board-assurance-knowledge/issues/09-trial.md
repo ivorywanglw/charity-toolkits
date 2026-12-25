@@ -2,7 +2,7 @@
 
 **What to build:** Trustees bring a decision that is really on their agenda and find what they must do, what is expected and what is theirs to decide.
 
-**Blocked by:** 01, 02, 03, shared/09
+**Blocked by:** 01, 02, 03, shared/10
 
 **Status:** ready-for-human
 
