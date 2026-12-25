@@ -5,13 +5,11 @@ This repository holds several works under different licences. The `LICENSE` file
 | Path | Licence |
 | --- | --- |
 | `toolkits/1-place-partnerships-funding/` | AGPL-3.0-or-later |
-| `toolkits/2-evidence-impact-listening/` | Apache-2.0 (provisional) |
-| `toolkits/3-board-assurance-knowledge/` | Apache-2.0 (provisional) |
-| `toolkits/4-ops-stack-cyber/` | Apache-2.0 (provisional) |
-| `packages/*/` | Apache-2.0 (provisional) |
-| Files at the root, `scripts/` and `.github/` | Apache-2.0 (provisional) |
-
-"Provisional" means the maintainer has not yet made the final choice for new code.
+| `toolkits/2-evidence-impact-listening/` | Apache-2.0 |
+| `toolkits/3-board-assurance-knowledge/` | Apache-2.0 |
+| `toolkits/4-ops-stack-cyber/` | Apache-2.0 |
+| `packages/*/` | Apache-2.0 |
+| Files at the root, `scripts/` and `.github/` | Apache-2.0 |
 
 ## Which way code may flow
 
