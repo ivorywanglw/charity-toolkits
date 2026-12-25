@@ -58,7 +58,7 @@ function parseProfile(value: unknown): Profile {
 	if (!isRecord(value)) return { ...EMPTY_CHARITY.profile };
 	return {
 		name: text(value.name, LIMITS.name),
-		number: /^\d{1,8}$/.test(String(value.number)) ? String(value.number) : '',
+		number: text(value.number, LIMITS.number),
 		purposes: text(value.purposes, LIMITS.purposes),
 		structure: isKeyOf(STRUCTURE_LABELS, value.structure) ? (value.structure as Structure) : null,
 		registered: typeof value.registered === 'boolean' ? value.registered : null,
@@ -100,6 +100,19 @@ function parseItem(value: unknown): Item | null {
 	};
 }
 
+const startsWithZero = ({ number }: Profile) => number.startsWith('0');
+
+/**
+ * An earlier version dropped the 0 and exported what was left as the charity's number. Only a
+ * planned review names the charity. `zeroRefused` in what we save says that this has been done.
+ */
+const reviewsChanged = (log: ExportLog): ExportLog => ({
+	...log,
+	entries: log.entries.map((entry) =>
+		entry.outline.kind === 'commitment' ? { ...entry, changed: true } : entry
+	)
+});
+
 /** Refuses the whole file rather than drop an item without saying so. */
 export function parseCharity(value: unknown): ParseResult {
 	if (!isRecord(value) || value.format !== FILE_FORMAT) {
@@ -136,15 +149,18 @@ export function parseCharity(value: unknown): ParseResult {
 		if (lost > 0)
 			notes.push(`“${item.title}”: recorded reviews that cannot be read were left out: ${lost}.`);
 	}
+	const profile = parseProfile(value.profile);
+	const exportLog = parseExportLog(value.exportLog);
 	return {
 		ok: true,
 		data: {
-			profile: parseProfile(value.profile),
+			profile,
 			items,
 			monthlyCapacity:
 				wholeNumber(value.monthlyCapacity, 1, LIMITS.monthlyCapacity) ??
 				EMPTY_CHARITY.monthlyCapacity,
-			exportLog: parseExportLog(value.exportLog)
+			exportLog:
+				startsWithZero(profile) && !value.zeroRefused ? reviewsChanged(exportLog) : exportLog
 		},
 		notes
 	};
@@ -159,5 +175,6 @@ export function parseCharityJson(json: string): ParseResult {
 }
 
 export function toJson(data: SavedCharity): string {
-	return JSON.stringify({ format: FILE_FORMAT, ...data }, null, 2);
+	const mark = startsWithZero(data.profile) ? { zeroRefused: true } : {};
+	return JSON.stringify({ format: FILE_FORMAT, ...data, ...mark }, null, 2);
 }

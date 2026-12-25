@@ -12,7 +12,7 @@ import {
 	type ExchangeRecord
 } from '#lib/charity/exchange.js';
 import { exampleCharity } from '#lib/charity/example.js';
-import { parseCharityJson } from '#lib/charity/parse.js';
+import { FILE_FORMAT, parseCharityJson, toJson, type SavedCharity } from '#lib/charity/parse.js';
 import type { CharityData, Item } from '#lib/charity/types.js';
 import { item, TODAY } from './helpers.js';
 
@@ -212,7 +212,7 @@ describe('buildExchange', () => {
 
 		/** Reads a file as the page does. */
 		const restore = (file: object) => {
-			const result = parseCharityJson(JSON.stringify({ format: 'board-toolkit/1', ...file }));
+			const result = parseCharityJson(JSON.stringify({ format: FILE_FORMAT, ...file }));
 			if (!result.ok) throw new Error(result.error);
 			return { ...result.data, exportLog: noteRepairs(file, result.data) };
 		};
@@ -258,9 +258,40 @@ describe('buildExchange', () => {
 		const owner = (number: string, registered: boolean | null = true) =>
 			run({ ...example, profile: { ...example.profile, number, registered } }).file.owner.org_id;
 		expect(owner('1069833')).toBe('GB-CHC-1069833');
+		expect(owner('1,069,833')).toBe('GB-CHC-1069833');
 		expect(owner('123')).toBeNull();
+		expect(owner('01234567')).toBeNull();
+		expect(owner('SC212345')).toBeNull();
 		expect(owner('')).toBeNull();
 		expect(owner('1069833', false)).toBeNull();
+	});
+
+	it('replaces reviews once if an earlier version read their charity from a company number', () => {
+		const { log } = run(example);
+		const reload = (text: string) => {
+			const result = parseCharityJson(text);
+			if (!result.ok) throw new Error(result.error);
+			return result.data;
+		};
+		const kinds = ({ exportLog }: SavedCharity) =>
+			new Set(exportLog.entries.filter((e) => e.changed).map((e) => e.outline.kind));
+		const savedBefore = (number: string) =>
+			JSON.stringify({
+				format: FILE_FORMAT,
+				...example,
+				profile: { ...example.profile, number },
+				exportLog: log
+			});
+		expect(kinds(reload(savedBefore('1234567')))).toEqual(new Set());
+
+		// Only a planned review names the charity.
+		const first = reload(savedBefore('01234567'));
+		expect(kinds(first)).toEqual(new Set(['commitment']));
+		// Not yet exported, so still to do after another reload.
+		expect(kinds(reload(toJson(first)))).toEqual(new Set(['commitment']));
+
+		const next = run(first, { data: first, log: first.exportLog });
+		expect(kinds(reload(toJson({ ...first, exportLog: next.log })))).toEqual(new Set());
 	});
 
 	it('needs a name and a document', () => {

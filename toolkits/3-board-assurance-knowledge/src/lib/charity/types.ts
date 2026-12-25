@@ -6,7 +6,7 @@ export type IncomeBand = 'up-to-10k' | '10k-to-25k' | 'over-25k';
 /** null means "not said yet", which is different from "no". */
 export interface Profile {
 	name: string;
-	/** Charity Commission number, digits only. */
+	/** Charity Commission number, as typed. See number.ts. */
 	number: string;
 	purposes: string;
 	structure: Structure | null;
@@ -100,6 +100,7 @@ export const INCOME_LABELS: Record<IncomeBand, string> = {
 /** The longest text of each kind that still lets a full induction page fit on one side of A4. */
 export const LIMITS = {
 	name: 120,
+	number: 30,
 	purposes: 240,
 	title: 80,
 	says: 120,
