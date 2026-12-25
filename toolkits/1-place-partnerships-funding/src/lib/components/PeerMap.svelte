@@ -210,10 +210,18 @@
 		if (region) flyToBounds(region.bounds);
 	}
 
-	/** The key lies over the top left of the map. A pop-up opens below it, or it would be covered. */
+	/** The key and the credits lie over the map. A pop-up fits between them, and scrolls if it is tall. */
 	function clearOfKey({ popup }: import('leaflet').PopupEvent) {
-		if (!keyEl) return;
-		popup.options.autoPanPaddingTopLeft = [5, keyEl.offsetTop + keyEl.offsetHeight + 5];
+		const box = popup.getElement();
+		const content = box?.querySelector<HTMLElement>('.leaflet-popup-content');
+		if (!map || !box || !content) return;
+		const top = keyEl ? keyEl.offsetTop + keyEl.offsetHeight + 5 : 5;
+		const bottom = map.attributionControl.getContainer()!.offsetHeight + 5;
+		const frame =
+			box.offsetHeight + parseFloat(getComputedStyle(box).marginBottom) - content.offsetHeight;
+		popup.options.maxHeight = Math.max(120, map.getSize().y - top - bottom - frame);
+		popup.options.autoPanPaddingTopLeft = [5, top];
+		popup.options.autoPanPaddingBottomRight = [5, bottom];
 		popup.update();
 	}
 

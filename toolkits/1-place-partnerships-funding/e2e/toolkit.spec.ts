@@ -698,25 +698,41 @@ test('an area on the map has the colour that the key shows for it', async ({ pag
 	}
 });
 
-test('the pop-up of a mark never opens behind the key', async ({ page }) => {
-	await page.goto(`/area?${SEARCH}&layers=peers`, { waitUntil: 'networkidle' });
+test('the pop-up of a mark opens whole between the key and the credits', async ({ page }) => {
+	test.setTimeout(60_000);
 	const key = page.locator('.map-overlay');
+	const credits = page.locator('.leaflet-control-attribution');
 	const popup = page.locator('.leaflet-popup-content-wrapper');
 	const marks = page.locator('.pm-marker');
-	for (const width of [1440, 375]) {
-		await page.setViewportSize({ width, height: 960 });
+	for (const [width, height, easier] of [
+		[1440, 960, false],
+		[375, 667, false],
+		[375, 667, true]
+	] as const) {
+		await page.setViewportSize({ width, height });
+		await page.goto(`/area?${SEARCH}&layers=peers`);
+		await page.evaluate(
+			(easy) => localStorage.setItem('toolkit-display', JSON.stringify({ easy })),
+			easier
+		);
+		await page.reload({ waitUntil: 'networkidle' });
 		for (let i = 0; i < (await marks.count()); i++) {
 			await marks.nth(i).focus();
 			await page.keyboard.press('Enter');
 			await expect(async () => {
 				await expect(popup).toHaveCount(1);
-				const [shown, covering] = [await popup.boundingBox(), await key.boundingBox()];
-				expect(shown!.y, `mark ${i} at ${width}`).toBeGreaterThanOrEqual(
-					covering!.y + covering!.height
+				const [shown, above, below] = await Promise.all(
+					[popup, key, credits].map((part) => part.boundingBox())
 				);
+				const mark = `mark ${i} at ${width}${easier ? ', easier to read' : ''}`;
+				expect(shown!.y, mark).toBeGreaterThanOrEqual(above!.y + above!.height);
+				expect(shown!.y + shown!.height, mark).toBeLessThanOrEqual(below!.y);
 			}).toPass({ timeout: 4000 });
 		}
 	}
+	const link = popup.getByRole('link', { name: 'Register profile' });
+	await link.focus();
+	await expect(link).toBeInViewport({ ratio: 1 });
 });
 
 test('the network opens as a drawing on a computer and as a table on a phone', async ({ page }) => {
