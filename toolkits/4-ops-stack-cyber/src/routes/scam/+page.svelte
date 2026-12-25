@@ -165,7 +165,7 @@
 		<CopyText label="Note for your manager" text={handover(complete, advice)} />
 	{/if}
 	<div class="row again">
-		<button class="btn quiet" onclick={restart}>Check another message</button>
+		<button class="button" onclick={restart}>Check another message</button>
 	</div>
 {/if}
 
@@ -239,7 +239,7 @@
 	.option {
 		min-height: 52px;
 		padding: 12px 16px;
-		border: 2px solid var(--field);
+		border: 2px solid var(--line-strong);
 		border-radius: var(--radius);
 		background: var(--surface);
 		color: var(--ink);
@@ -248,22 +248,22 @@
 		cursor: pointer;
 	}
 	.option:hover {
-		border-color: var(--brand);
-		background: var(--tint);
+		border-color: var(--accent);
+		background: var(--accent-soft);
 	}
 	.verdict {
-		border-width: 2px;
+		border: 2px solid var(--line-strong);
 	}
 	.verdict ul {
 		margin-bottom: 0;
 	}
 	.verdict.concern {
-		border-color: var(--concern);
-		background: var(--concern-bg);
+		border-color: var(--bad);
+		background: var(--bad-soft);
 	}
 	.verdict.unsure {
-		border-color: var(--unsure);
-		background: var(--unsure-bg);
+		border-color: var(--warn);
+		background: var(--warn-soft);
 	}
 	li {
 		margin-bottom: 8px;

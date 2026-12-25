@@ -57,7 +57,7 @@
 	}
 </script>
 
-<section class="panel card stack accounts" aria-labelledby="{uid}-heading">
+<section class="card stack accounts" aria-labelledby="{uid}-heading">
 	<h2 id="{uid}-heading">Do this year’s accounts need an examination or an audit?</h2>
 	<div class="questions">
 		<div class="field">

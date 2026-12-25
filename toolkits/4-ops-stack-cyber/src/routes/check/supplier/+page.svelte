@@ -91,8 +91,8 @@
 	</details>
 
 	<div class="row end">
-		<a class="btn" href={resolve('/summary')}>See the trustee summary</a>
-		<button class="btn danger" onclick={remove}>Delete this supplier</button>
+		<a class="button primary" href={resolve('/summary')}>See the trustee summary</a>
+		<button class="button danger" onclick={remove}>Delete this supplier</button>
 	</div>
 {:else if store.ready && id !== null}
 	<h1>We can’t find that supplier</h1>
@@ -108,7 +108,7 @@
 <style>
 	summary {
 		cursor: pointer;
-		font-weight: 700;
+		font-weight: 600;
 		font-size: 1.1rem;
 		min-height: 28px;
 	}
@@ -128,7 +128,6 @@
 	.check input {
 		width: 20px;
 		height: 20px;
-		accent-color: var(--brand);
 	}
 	.end {
 		margin-top: 32px;

@@ -59,7 +59,7 @@
 {#if placed.length > 0 || plan.unplaced.length > 0}
 	<section class="stack" aria-labelledby="{uid}-heading">
 		<h2 id="{uid}-heading">Spread the reviews over the year</h2>
-		<p class="lede">
+		<p class="lead">
 			{#if crowded.length > 0}
 				Left alone, too many reviews land in {crowded
 					.map(({ month }) => formatMonth(month))
@@ -106,7 +106,7 @@
 			{/if}
 		</p>
 
-		<ol class="panel months">
+		<ol class="card months">
 			{#each plan.months as { month, plannedEffort, reviews } (month)}
 				<li>
 					<h3>{formatMonth(month)}</h3>

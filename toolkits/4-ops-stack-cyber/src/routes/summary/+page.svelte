@@ -18,7 +18,7 @@
 	{#if store.ready}
 		<p class="lead">There is nothing to show yet.</p>
 		<p>
-			<a class="btn" href={resolve('/check')}>Check your IT supplier</a>
+			<a class="button primary" href={resolve('/check')}>Check your IT supplier</a>
 		</p>
 	{/if}
 {:else}
@@ -27,7 +27,7 @@
 			<label for="charity">Your charity’s name</label>
 			<input id="charity" bind:value={store.data.charity} maxlength={LIMITS.name} />
 		</div>
-		<button class="btn" onclick={() => window.print()}>Print or save as PDF</button>
+		<button class="button primary" onclick={() => window.print()}>Print or save as PDF</button>
 	</div>
 
 	<h1>IT check-up{store.data.charity ? `: ${store.data.charity}` : ''}</h1>

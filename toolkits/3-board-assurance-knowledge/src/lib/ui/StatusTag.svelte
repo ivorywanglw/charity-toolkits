@@ -12,7 +12,7 @@
 		padding: 0.05rem 0.45rem;
 		border-radius: 3px;
 		font-size: 0.875rem;
-		font-weight: 650;
+		font-weight: 600;
 	}
 
 	.overdue {

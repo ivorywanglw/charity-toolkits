@@ -29,5 +29,6 @@ export default defineConfig({
 	],
 	// The name that e2e/plain-http.spec.ts uses for a host without HTTPS.
 	preview: { allowedHosts: ['board.test'] },
+	server: { fs: { allow: ['../../packages/toolkit-style'] } },
 	test: { include: ['tests/**/*.test.ts'] }
 });
