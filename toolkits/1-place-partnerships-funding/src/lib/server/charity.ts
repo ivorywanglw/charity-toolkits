@@ -376,11 +376,16 @@ async function searchOpenCharities(input: {
 			results?: OcSearchHit[];
 			count?: number;
 			error?: string | null;
+			postcode_error?: string | null;
 		};
 		return {
 			results: data.results ?? [],
 			count: data.count ?? 0,
-			error: data.error ?? null
+			error:
+				data.error ??
+				(data.postcode_error
+					? 'We could not find that postcode, so these charities come from the whole register. Check the postcode and search again.'
+					: null)
 		};
 	} catch {
 		return { results: [], count: 0, error: 'The charity register (OpenCharities) did not answer. Try again, or search a smaller area.' };
@@ -429,7 +434,6 @@ export type PeerSearch = {
 	peers: PeerMatch[];
 	origin: GeoPoint | null;
 	mapPoints: MapPoint[];
-	note: string;
 	tagsUsed: string[];
 	totalCount: number;
 	searchError: string | null;
@@ -518,7 +522,7 @@ export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 		const geo = key ? geoMap.get(key) : undefined;
 		const lat = geo?.lat ?? null;
 		const lng = geo?.lng ?? null;
-		let distanceMiles = hit.distance_miles ?? null;
+		let distanceMiles = hit.distance_miles == null ? null : Math.round(hit.distance_miles * 10) / 10;
 		if (
 			distanceMiles == null &&
 			origin &&
@@ -614,19 +618,11 @@ export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 		});
 	}
 
-	const place = origin?.adminDistrict || postcode;
-	const note = focusResolved
-		? `Peers like ${focusResolved.name}${place ? ` near ${place}` : ''} · OpenCharities register search (${radius} mi)`
-		: searchQ
-			? `Peers for “${searchQ}”${place ? ` near ${place}` : ''} · ${search.count} register hits`
-			: 'Add a purpose, charity number or postcode to search the register.';
-
 	return {
 		focus: focusResolved,
 		peers,
 		origin,
 		mapPoints,
-		note,
 		tagsUsed: tags,
 		totalCount: search.count,
 		searchError: search.error
