@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { parseOrgId } from 'identifiers';
+	import { personalDataIn } from 'record-helpers';
 	import { version } from '../../../package.json';
 	import { exampleCharity } from '#lib/charity/example.js';
 	import { allChanged, buildExchange, canExport } from '#lib/charity/exchange.js';
 	import { cleanItem } from '#lib/charity/clean.js';
 	import { parseCharityJson, toJson } from '#lib/charity/parse.js';
-	import { personalDataIn } from '#lib/charity/personal-data.js';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import {
 		INCOME_LABELS,

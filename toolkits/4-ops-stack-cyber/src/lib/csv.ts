@@ -1,8 +1,8 @@
 /** Reads a charity's own software spreadsheet. The file is read in the browser and not sent anywhere. */
 import Papa from 'papaparse';
+import { newId } from 'record-helpers';
 import { parseUkDate } from './dates';
 import { listOf } from './format';
-import { newId } from './new-id';
 import { findOddities } from './software';
 import { LIMITS, type Tool } from './state';
 import { library, sameName, type FunctionId } from './tech-library';

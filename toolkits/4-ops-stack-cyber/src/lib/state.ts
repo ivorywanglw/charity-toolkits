@@ -3,9 +3,8 @@
  * Saved data can come from an older version of the site or a hand-edited backup file, so nothing
  * is trusted until `parseState` has rebuilt it field by field.
  */
+import { newId, personalDataIn } from 'record-helpers';
 import { isIsoDate } from './dates';
-import { newId } from './new-id';
-import { personalDataIn } from './personal-data';
 import { isFunctionId, type FunctionId } from './tech-library';
 
 export type Verdict = 'good' | 'unsure' | 'concern';

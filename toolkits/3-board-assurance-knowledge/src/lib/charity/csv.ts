@@ -1,6 +1,6 @@
 /** Reads and writes the document list as CSV, so that a charity can start from the list it has. */
 import Papa from 'papaparse';
-import { newId as randomId } from '../new-id.js';
+import { newId as randomId } from 'record-helpers';
 import { isDate } from '../reviews/dates.js';
 import { TOPICS, topicById } from '../rules/topics.js';
 import { lowerFirst } from '../ui/text.js';
