@@ -54,8 +54,16 @@ interface Group {
 	sum: number;
 	/** What the file calls this row or column. */
 	names: string[];
+	/** For a column, the heading over the names of its rows, which can say whom it splits up. */
+	splits?: string;
 	table: { source: Source; cells: CellRef[] };
 }
+
+const without = (group: Group, ref: CellRef): Group => ({
+	...group,
+	numbers: group.numbers.filter((other) => other !== ref),
+	sum: add([group.sum, -numberAt(group.source, ref)])
+});
 
 interface PublishedSum {
 	sum: ReadonlyMap<string, number>;
@@ -77,7 +85,9 @@ export function findAssumptions(
 	names: NamesOf = ownNames
 ): Assumptions {
 	const found: Assumptions = { equations: [], values: new Map(), secret: new Set() };
-	const groups = sources.flatMap((source) => groupsIn(source, names));
+	const all = sources.flatMap((source) => groupsIn(source, names));
+	// A line that ends in its own total, under any name, is also a line without it.
+	const groups = [...all, ...all.flatMap(withoutTotal)];
 
 	for (const source of sources) {
 		for (const { total, parts, without, stated, added, matches } of checkTotals(source)) {
@@ -90,27 +100,30 @@ export function findAssumptions(
 			found.values.set(keyOf(source, total), stated);
 		}
 	}
-	const gaps = sources.flatMap(leftOut);
+	const gaps = [
+		...sources.flatMap((source) => leftOut(source, names)),
+		...groups.flatMap((split) => groups.flatMap((row) => leftOutOf(split, row)))
+	];
 	const cells = gaps.length > 0 ? cellsByName(sources, names) : new Map<string, Place[]>();
-	for (const { source, total, parts, others } of gaps) {
-		const all = keyOf(source, total);
-		const isAcross = parts.every(({ row }) => row === total.row);
-		// Two versions of a file can share the total and leave out different people.
-		const rest = `${cellKey(source, total)}:${isAcross ? 'row' : 'column'}`;
-		const sum = new Map(parts.map((ref) => [keyOf(source, ref), 1])).set(all, -1);
+	for (const { total, parts, others, rest, names, certain } of gaps) {
+		const sum = new Map<string, number>();
+		const count = ({ source, ref }: Place, times: number) => {
+			const key = keyOf(source, ref);
+			sum.set(key, (sum.get(key) ?? 0) + times);
+			found.values.set(key, numberAt(source, ref));
+		};
+		for (const place of parts) count(place, 1);
+		for (const place of total) count(place, -1);
 		if (others > 0) sum.set(rest, 1);
-		found.equations.push({ sum, value: 0, certain: true });
-		for (const ref of [total, ...parts]) {
-			found.values.set(keyOf(source, ref), numberAt(source, ref));
-		}
+		found.equations.push({ sum, value: 0, certain });
 		if (others === 0) continue;
 		found.values.set(rest, others);
-		const called = isAcross ? names.rows(source, total.row) : names.cols(source, total.col);
 		// Another file can have them under the same name, such as last year's column of women.
-		for (const other of new Set(called.flatMap((name) => cells.get(name) ?? []))) {
-			if (other.source === source || numberAt(other.source, other.ref) !== others) continue;
+		for (const other of new Set(names.flatMap((name) => cells.get(name) ?? []))) {
+			const isInside = [...total, ...parts].some(({ source }) => source === other.source);
+			if (isInside || numberAt(other.source, other.ref) !== others) continue;
 			const key = keyOf(other.source, other.ref);
-			if (key === all) continue;
+			if (sum.has(key)) continue;
 			found.values.set(key, others);
 			found.equations.push({ sum: new Map([[rest, 1]]).set(key, -1), value: 0 });
 		}
@@ -129,11 +142,7 @@ export function findAssumptions(
 	for (const group of groups) {
 		for (const candidate of group.numbers) {
 			const value = numberAt(group.source, candidate);
-			const others = {
-				...group,
-				numbers: group.numbers.filter((ref) => ref !== candidate),
-				sum: add([group.sum, -value])
-			};
+			const others = without(group, candidate);
 			if (!couldBeTotal(value, others)) continue;
 			const key = keyOf(group.source, candidate);
 			found.values.set(key, value);
@@ -210,6 +219,12 @@ export function findAssumptions(
 		}
 	}
 
+	function withoutTotal(group: Group): Group[] {
+		const isTotal = (ref: CellRef) =>
+			couldBeTotal(numberAt(group.source, ref), without(group, ref));
+		return group.numbers.filter(isTotal).map((ref) => without(group, ref));
+	}
+
 	function couldBeTotal(
 		value: number,
 		{ source, numbers, hidden, sum }: Pick<Group, 'source' | 'numbers' | 'hidden' | 'sum'>
@@ -245,11 +260,23 @@ export function findAssumptions(
 	}
 }
 
+/** People whom a total covers and none of these parts do. */
+interface Gap {
+	total: Place[];
+	parts: Place[];
+	others: number;
+	/** Stands for them in the equations. */
+	rest: string;
+	/** What the row or column with the total is called. */
+	names: string[];
+	certain: boolean;
+}
+
 /**
  * A total can cover people who are in no group of the table. With 12 women in a total of 16, the
  * other 4 are as easy to find as if they had a column. An empty cell beside its total is the same.
  */
-function leftOut(source: Source) {
+function leftOut(source: Source, { rows, cols }: NamesOf): Gap[] {
 	const checks = checkTotals(source)
 		.filter(({ matches }) => !matches)
 		.map(({ total, parts }) => ({ total, parts }));
@@ -269,8 +296,41 @@ function leftOut(source: Source) {
 		const isPlain = readings.every((r) => r.kind === 'number' && r.unit === null);
 		if (parts.length === 0 || !isPlain) return [];
 		const others = add([numberAt(source, total), ...parts.map((ref) => -numberAt(source, ref))]);
-		return others >= 0 ? [{ source, total, parts, others }] : [];
+		if (others < 0) return [];
+		const isAcross = parts.every(({ row }) => row === total.row);
+		return [
+			{
+				total: [{ source, ref: total }],
+				parts: parts.map((ref) => ({ source, ref })),
+				others,
+				// Two versions of a file can share the total and leave out different people.
+				rest: `${cellKey(source, total)}:${isAcross ? 'row' : 'column'}`,
+				names: isAcross ? rows(source, total.row) : cols(source, total.col),
+				certain: true
+			}
+		];
 	});
+}
+
+/** A table headed “Children” can count more children than the row of that name in another table. */
+function leftOutOf(split: Group, row: Group): Gap[] {
+	const { splits } = split;
+	const others = add([split.sum, -row.sum]);
+	if (splits === undefined || splits === '' || row.splits !== undefined) return [];
+	if (row.source === split.source || !row.names.includes(splits) || others <= 0) return [];
+	if (row.numbers.length === 0 || row.hidden.length + split.hidden.length > 0) return [];
+	const placesOf = ({ source, numbers }: Group) => numbers.map((ref) => ({ source, ref }));
+	const rest = `${cellKey(row.source, row.numbers[0]!)}:${split.source.id}`;
+	return [
+		{
+			total: placesOf(split),
+			parts: placesOf(row),
+			others,
+			rest,
+			names: row.names,
+			certain: false
+		}
+	];
 }
 
 interface Place {
@@ -354,13 +414,15 @@ function groupsIn(source: Source, { rows: rowNames, cols: colNames }: NamesOf): 
 			// A row or column of totals has a total of its own, which can have any name too.
 			...table.numbers.map((col) => ({
 				cells: [...unread, ...rows].map((row) => ({ row, col })),
-				names: [...colNames(source, col), ...ownNames.cols(source, source.labelCol)]
+				names: [...colNames(source, col), ...ownNames.cols(source, source.labelCol)],
+				splits: ownNames.cols(source, source.labelCol)[0]
 			})),
 			...table.rows.map((row) => ({
 				cells: table.numbers.filter(isPart).map((col) => ({ row, col })),
-				names: rowNames(source, row)
+				names: rowNames(source, row),
+				splits: undefined
 			}))
-		].map(({ cells, names }): Group => {
+		].map(({ cells, names, splits }): Group => {
 			const plain = cells.filter((ref) => {
 				const reading = readAt(source, ref);
 				return reading.kind === 'number' && reading.unit === null;
@@ -369,6 +431,7 @@ function groupsIn(source: Source, { rows: rowNames, cols: colNames }: NamesOf): 
 				source,
 				table: whole,
 				names,
+				splits,
 				numbers: plain,
 				hidden: cells.filter((ref) => readAt(source, ref).kind === 'withheld'),
 				sum: add(plain.map((ref) => numberAt(source, ref)))

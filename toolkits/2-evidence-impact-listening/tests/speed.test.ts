@@ -35,9 +35,9 @@ const timed = <T>(work: () => T): [T, number] => {
 };
 
 it('takes a few seconds at most for many rows, also after the file was corrected', () => {
-	const figures = everything(149, 3);
+	const figures = everything(124, 3);
 	expect(countNumbers(figures)).toBe(MOST_NUMBERS);
-	const work = project({ sources: [source(table(149, 3, 23))], figures });
+	const work = project({ sources: [source(table(124, 3, 23))], figures });
 	const [withheld, first] = timed(() => decideWithheld(work, figures));
 	expect(first).toBeLessThan(LONGEST);
 
@@ -46,14 +46,14 @@ it('takes a few seconds at most for many rows, also after the file was corrected
 		{ templateId: 't', title: 'A', figureIds: figures.map(({ id }) => id) },
 		withheld
 	);
-	const { project: after } = replaceFile(sent, 's1', source(table(149, 3, 23, 1), 's2'));
+	const { project: after } = replaceFile(sent, 's1', source(table(124, 3, 23, 1), 's2'));
 	expect(after.figures).toHaveLength(figures.length);
 	const [, second] = timed(() => decideWithheld(after, after.figures));
 	expect(second).toBeLessThan(LONGEST);
 });
 
 it('takes a few seconds at most when the same small rows are merged in three ways', () => {
-	const rows = 270;
+	const rows = 225;
 	const merged = [(i: number) => i % 7, (i: number) => Math.floor(i / 9), (i: number) => i % 11];
 	const figures = [
 		...everything(rows, 1),

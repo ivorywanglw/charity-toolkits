@@ -571,7 +571,7 @@ test('says when figures hold too many numbers of people', async ({ page }) => {
 		await panel.getByRole('button', { name: 'Add figure' }).click();
 	}
 	await choose('D');
-	await expect(panel).toContainText('up to 600 numbers of people, and they have 500 now');
+	await expect(panel).toContainText('up to 500 numbers of people, and they have 500 now');
 	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeDisabled();
 });
 

@@ -45,14 +45,13 @@ Counts of people and attendances from 1 to 4 are shown as `[c]`. So are any othe
 
 This is decided across all the chosen reports together. A report you download, or copy an answer from, counts as sent. Its numbers cannot be taken back, so later reports withhold whatever would combine with them. If nobody else has seen it, you can tell the page to ignore it. The minimum can be raised to 10 and cannot be lowered. Zeros are shown. Volunteers are protected in breakdowns, not as a single total. If you replace or remove a file that a sent report used, the old file stays in your saved work, so that its numbers still count.
 
-Figures can hold up to 600 numbers of people together. More could freeze the page while it works out what to withhold.
+Figures can hold up to 500 numbers of people together. More could freeze the page while it works out what to withhold.
 
 This lowers the risk of identifying someone. It does not remove it, and these gaps remain:
 
 - The record of sent reports is in your saved work file. If you start again without that file, or send numbers another way, the page cannot know.
-- If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. It cannot match them if every row has a new name and the columns are different ones too. Then a new report can give away a small number that the old one withheld. Keep some names the same, and add a new period as a file of its own.
-- A table can split up one row of another, as girls and boys split up “Children 60”. The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. Otherwise it does not.
-- If one table leaves out a few people whom another counts, the difference is not protected.
+- If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. If every row has a new name and the numbers have changed as well, it finds no match, and a new report can give away a small number that the old one withheld. Keep some names the same, and add a new period as a file of its own.
+- A table can split up one row of another, as girls and boys split up "Children 60". The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. Otherwise it does not.
 - When two counts differ by fewer than the minimum, the page asks whether one group is part of the other. It cannot tell by itself unless your file shows it.
 - Numbers and small groups typed by hand are flagged for a person to check, not withheld.
 - Money or hours shown beside a withheld count can hint at its size.

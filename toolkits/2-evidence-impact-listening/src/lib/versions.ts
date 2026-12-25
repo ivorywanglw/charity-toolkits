@@ -1,5 +1,5 @@
-import { readTables } from '../data/check';
-import { columnCount, heading, range, readAt, type CellRef, type Source } from './table';
+import { isTotalName, readTables } from '../data/check';
+import { add, columnCount, heading, range, readAt, type CellRef, type Source } from './table';
 
 /**
  * Finds the same cells in two versions of a file. Figures move by name only, because a person has
@@ -30,6 +30,12 @@ export function matchByContent(
 	compare: Compare = howFar,
 	last = false
 ): Match {
+	const { rows, cols } = matchLines(from, to, compare, last);
+	for (const [x, y] of cols) if (x === OTHERS || y === OTHERS) cols.delete(x);
+	return matchOf(rows, cols);
+}
+
+function matchLines(from: Source, to: Source, compare: Compare, last = false) {
 	const rows = matchNames(rowNames(from), rowNames(to));
 	const cols = matchNames(colNames(from), colNames(to));
 	const [a, b] = [gridOf(from), gridOf(to)];
@@ -47,7 +53,7 @@ export function matchByContent(
 	matchNumbers(rows, a.rows, inOrder(b.rows), (x, y) =>
 		compare(sameCols.map(([p, q]) => [a.at(x, p), b.at(y, q)]))
 	);
-	return matchOf(rows, cols);
+	return { rows, cols };
 }
 
 type Pairs = [number | null, number | null][];
@@ -95,12 +101,13 @@ export function areVersions(a: Source, b: Source, bothInUse: boolean): boolean {
 	const smaller = Math.min(cells.rows.length, others.rows.length);
 	if (!bothInUse && smaller > 0 && shared * 2 >= smaller) return true;
 
-	const match = matchByContent(a, b);
+	const { rows, cols } = matchLines(a, b, howFar);
+	const { cell } = matchOf(rows, cols);
 	let [all, equal] = [0, 0];
 	for (const row of cells.rows) {
 		for (const col of cells.cols) {
 			const value = cells.at(row, col);
-			const to = match.cell({ row, col });
+			const to = cell({ row, col });
 			if (value === null || !to) continue;
 			all += 1;
 			if (others.at(to.row, to.col) === value) equal += 1;
@@ -120,6 +127,12 @@ function matchOf(rows: Lines, cols: Lines): Match {
 	return { rows, cols, cell };
 }
 
+/**
+ * Stands for a column of the people that a total covers and no other column shows. If a newer file
+ * has only them, under new names, this is all that the two files have in common.
+ */
+const OTHERS = -1;
+
 interface Grid {
 	rows: number[];
 	cols: number[];
@@ -129,13 +142,25 @@ interface Grid {
 /** The rows and columns that hold numbers. */
 function gridOf(source: Source): Grid {
 	const { tables } = readTables(source);
+	const at = (row: number, col: number) => {
+		const reading = readAt(source, { row, col });
+		return reading.kind === 'number' ? reading.value : null;
+	};
+	const others = new Map<number, number>();
+	for (const { rows, numbers, totalCols } of tables) {
+		const total = numbers.findLast((col) => isTotalName(heading(source, col)));
+		if (total === undefined) continue;
+		const covered = totalCols.get(total) ?? numbers.filter((col) => col < total);
+		for (const row of rows) {
+			const parts = covered.map((col) => at(row, col) ?? 0);
+			others.set(row, add([at(row, total) ?? 0, ...parts.map((part) => -part)]));
+		}
+	}
+	const hasOthers = [...others.values()].some((number) => number > 0);
 	return {
 		rows: tables.flatMap((table) => table.rows),
-		cols: [...new Set(tables.flatMap((table) => table.numbers))],
-		at(row, col) {
-			const reading = readAt(source, { row, col });
-			return reading.kind === 'number' ? reading.value : null;
-		}
+		cols: [...new Set(tables.flatMap((table) => table.numbers)), ...(hasOthers ? [OTHERS] : [])],
+		at: (row, col) => (col === OTHERS ? (others.get(row) ?? null) : at(row, col))
 	};
 }
 

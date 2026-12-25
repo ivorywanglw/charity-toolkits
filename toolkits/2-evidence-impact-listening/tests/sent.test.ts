@@ -139,6 +139,19 @@ describe('a file that changed after a report was sent', () => {
 		expect(decideWithheld({ ...after, figures: [men] }, [men]).size).toBe(1);
 	});
 
+	it('tells renamed rows with the same number apart by the people their totals leave out', () => {
+		// Found by random attack. Three areas have 4 men, and only area A leaves nobody out.
+		const old = source('Area,Women,Men\nA,0,1\nB,14,4\nC,2,138\nD,53,4\nE,12,4', 'old');
+		const women = breakdown('Women', 'B4:B6', 'people', 'old');
+		const work = send(project({ sources: [old] }), women);
+		const renamed =
+			'Area,Men,Unknown,Total\nC2,138,124,264\nA2,1,4,5\nD2,4,148,205\nB2,4,113,131\nE2,4,104,120';
+		const { project: after } = replaceFile(work, 'old', source(renamed, 'new'));
+		// 205 less 148 and the 53 women in area D is 4 men.
+		const others = breakdown('Others', 'C4:D4', 'people', 'new');
+		expect(decideWithheld({ ...after, figures: [others] }, [others]).size).toBe(1);
+	});
+
 	it('counts a row as complete when its total leaves nobody out', () => {
 		const table = source('Age,Women,Total\nChildren,72,72\nAdults,1,3');
 		const figures = [total('Women', 'B2:B3'), total('All', 'C2:C3')];
@@ -153,6 +166,16 @@ describe('a file that changed after a report was sent', () => {
 		const { project: after } = replaceFile(work, 'old', next);
 		const groups = breakdown('Groups', 'B2:B4', 'people', 'new');
 		expect(decideWithheld({ ...after, figures: [groups] }, [groups]).size).toBe(3);
+	});
+
+	it('keeps it hidden when the new file has only new names, for people the old one left out', () => {
+		// The men of the old file are its totals less the women.
+		const old = source('Age,Women,Total\n0-10,2,40\n11-15,14,39\n16-17,20,28', 'old');
+		const work = send(project({ sources: [old] }), breakdown('T', 'C2:C4', 'people', 'old'));
+		const next = source('Group,Boys\nTeens,25\nOlder teens,8\nChildren,38', 'new');
+		const boys = breakdown('Boys', 'B2:B4', 'people', 'new');
+		const { project: after } = replaceFile(work, 'old', next);
+		expect([...decideWithheld({ ...after, figures: [boys] }, [boys]).keys()]).toEqual(['Boys:3:1']);
 	});
 
 	it('does not mix up another month with the same names', () => {
@@ -211,6 +234,30 @@ describe('a row that another table splits up', () => {
 			const text = 'Age,North,Total\nChildren,20,60\nAdults,20,85\nTotal,40,145';
 			expect(beside(text, 'C3:C4')).toBe(1);
 		});
+	});
+
+	it('gives away the people whom only that table counts', () => {
+		const women = 'Age,Women\nChildren,47\nAdults,20';
+		const figures = [
+			breakdown('Women', 'B2:B3', 'people', 'ages'),
+			total('Children', 'B2:B3', 'people', 'split')
+		];
+		const split = source('Children,People\nNorth,30\nSouth,21', 'split');
+		const work = project({ sources: [source(women, 'ages'), split], figures });
+		// 51 children less 47 girls is 4 others.
+		expect(decideWithheld(work, figures).size).toBe(1);
+	});
+
+	it('is found beside a total of its own under another name', () => {
+		const ages = source('Age,Women,Men,Altogether\nChildren,4,38,42\nAdults,96,53,149', 'ages');
+		const split = source('Kind,People\nA,30\nB,12', 'split');
+		const figures = [
+			breakdown('Men', 'C2:C3', 'people', 'ages'),
+			total('All', 'B2:B3', 'people', 'split')
+		];
+		// The 42 in the other table less 38 boys is 4 girls.
+		const work = project({ sources: [ages, split], figures });
+		expect(decideWithheld(work, figures).size).toBe(1);
 	});
 
 	it('is found when its file has been renamed since and has other columns', () => {

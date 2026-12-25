@@ -99,7 +99,7 @@ const sumOfNumbers = (facts: Facts, figure: TotalFigure | BreakdownFigure) => {
 };
 
 /** With more than this, working out what to withhold would freeze the page for many seconds. */
-export const MOST_NUMBERS = 600;
+export const MOST_NUMBERS = 500;
 
 /** How many numbers of people the figures hold, each of which might have to be withheld. */
 export const countNumbers = (figures: Figure[]) =>

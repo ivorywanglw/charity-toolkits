@@ -125,9 +125,15 @@ export function decide(
 	let current = reader.given(withheld);
 	for (let changed = true; changed || !exact;) {
 		exact ||= !changed;
-		changed = false;
 		// Each number withheld can leave a new small group behind, so look again until none is left.
-		for (const target of [...targets, ...remainders(current)]) {
+		changed = hide(targets) || hide(remainders(current));
+	}
+	return withheld;
+
+	/** Withholds more until the reader knows none of these. Says whether it had to. */
+	function hide(targets: Target[]): boolean {
+		let changed = false;
+		for (const target of targets) {
 			if (!current.knows(target, exact) || alreadySent.knows(target, exact, false)) continue;
 			const next = chooseNext(target);
 			if (!next) continue;
@@ -135,8 +141,8 @@ export function decide(
 			current = next.reader;
 			changed = true;
 		}
+		return changed;
 	}
-	return withheld;
 
 	/** Someone who has everything on show except what is withheld, and makes these assumptions. */
 	function readerOf(assumptions: Equation[]) {
