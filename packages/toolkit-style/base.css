@@ -15,6 +15,7 @@
 
 	body {
 		margin: 0;
+		caret-color: var(--accent);
 		overflow-wrap: break-word;
 	}
 
@@ -39,6 +40,11 @@
 
 	h3 {
 		font-size: var(--text-lg);
+	}
+
+	p,
+	li {
+		text-wrap: pretty;
 	}
 
 	a {
@@ -75,6 +81,23 @@
 		background: var(--surface);
 	}
 
+	input[type='file'] {
+		max-width: 100%;
+	}
+
+	::file-selector-button {
+		min-height: var(--target);
+		margin-right: var(--space-3);
+		padding: 0.4rem 1rem;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--ink);
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
+	}
+
 	textarea {
 		resize: vertical;
 	}
@@ -107,6 +130,7 @@
 	table {
 		width: 100%;
 		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
 	}
 
 	th,
@@ -143,6 +167,10 @@
 		color: var(--ink);
 	}
 
+	.print-only {
+		display: none;
+	}
+
 	@media print {
 		:root {
 			--ground: #fff;
@@ -150,7 +178,11 @@
 		}
 
 		.no-print {
-			display: none;
+			display: none !important;
+		}
+
+		.print-only {
+			display: revert;
 		}
 	}
 }
