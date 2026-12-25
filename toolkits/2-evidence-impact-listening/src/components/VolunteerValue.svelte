@@ -8,7 +8,7 @@
 		type PricedHours,
 		type TotalFigure
 	} from '../lib/figures';
-	import { personalDetailIn } from '../lib/identifiers';
+	import { findInText } from '../lib/identifiers';
 	import { read } from '../lib/table';
 	import {
 		atFunderRate,
@@ -43,7 +43,8 @@
 	const pounds = $derived(
 		rate.kind === 'number' && rate.unit !== '%' && isRate(rate.value) ? rate.value : null
 	);
-	const personal = $derived(personalDetailIn(rateFrom));
+	/** Names are fine here, because many funders are named after a person. */
+	const personal = $derived(findInText(rateFrom)[0]?.what);
 
 	/** The year of each cell that the file does not date, by the day it began. */
 	let answers = $state.raw<ReadonlyMap<string, string>>(new Map());

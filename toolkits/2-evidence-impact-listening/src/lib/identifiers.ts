@@ -80,7 +80,7 @@ export function findInText(text: string): Finding[] {
 	).map(({ what, level }) => ({ what, level }));
 }
 
-/** For a box that asks for a role or an organisation, where “Dr Jane Smith” is wrong as well. */
+/** For a box that asks for a role, where “Dr Jane Smith” is wrong as well. */
 export const personalDetailIn = (text: string): string | null =>
 	findInText(text)[0]?.what ?? personalDataIn(text);
 

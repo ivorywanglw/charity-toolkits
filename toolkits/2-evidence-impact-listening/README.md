@@ -61,7 +61,7 @@ This lowers the risk of identifying someone. It does not remove it, and these ga
 
 ### Correcting a data file
 
-When you download a report's figures as data again, the new file says what has changed since the last one. A figure that still says the same keeps its record. A changed one names the record it replaces. When you replace a file, all its figures get new records, because their source is now the new file.
+When you download a report's figures as data again, the new file says what has changed since the last one. A figure that still says the same keeps its record. A changed one names the record it replaces. When you replace a file, a record that quotes one of its cells is replaced even if the number is the same, because its source is now the new file.
 
 A figure that you took out and one that is now withheld are both marked as withdrawn, in the same words. If another report also gave the figure, taking it out of one report does not withdraw it.
 

@@ -193,7 +193,7 @@ test('puts a value on volunteer hours, at a funder’s rate or the legal minimum
 	await expect(panel.getByRole('radio', { name: 'One the funder gives' })).toBeChecked();
 	await panel.getByLabel('Pounds an hour').fill('15');
 	await expect(addValue).toBeDisabled();
-	await panel.getByLabel('Where the rate comes from').fill('Elm Fund guidance, 2026');
+	await panel.getByLabel('Where the rate comes from').fill('Sir Halley Stewart Trust, 2026');
 	await expect(panel.getByText('£4,500')).toBeVisible();
 	await addValue.click();
 	await expect(panel.getByText('Added “Value of volunteer time”.')).toBeVisible();
