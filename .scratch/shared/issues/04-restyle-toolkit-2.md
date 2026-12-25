@@ -6,10 +6,10 @@
 
 **Status:** claimed
 
-- [ ] Yellow still marks only a value taken from a spreadsheet cell. A withheld number is neither yellow nor red.
-- [ ] The notice that blocks a download differs from the one that only asks for a look by more than colour.
-- [ ] Fonts inside the Word and PDF reports do not change.
-- [ ] Wording and logic do not change, and all existing tests pass.
+- [x] Yellow still marks only a value taken from a spreadsheet cell. A withheld number is neither yellow nor red.
+- [x] The notice that blocks a download differs from the one that only asks for a look by more than colour.
+- [x] Fonts inside the Word and PDF reports do not change.
+- [x] Wording and logic do not change, and all existing tests pass.
 - [ ] Toolkit 2's builder has checked the change.
 
 ## Comments

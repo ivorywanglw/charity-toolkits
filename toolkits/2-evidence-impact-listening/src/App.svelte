@@ -6,6 +6,7 @@
 	import DataStep from './components/DataStep.svelte';
 	import FiguresStep from './components/FiguresStep.svelte';
 	import SourcePanel from './components/SourcePanel.svelte';
+	import mark from 'toolkit-style/icons/highlight.svg';
 
 	const steps: { id: Step; name: string }[] = [
 		{ id: 'data', name: 'Add your data' },
@@ -54,30 +55,34 @@
 	}}
 />
 
-<a class="skip" href="#main">Skip to the content</a>
+<a class="skip-link" href="#main">Skip to the content</a>
 
 <header>
 	<div class="wrap top">
 		<div>
-			<h1>Impact report helper</h1>
+			<h1 class="site-name"><img class="site-mark" src={mark} alt="" />Impact report helper</h1>
 			<p>Your files stay on this computer. This page does not send them anywhere.</p>
 		</div>
 		<div class="row">
-			<label class="open">
+			<label class="button open">
 				Open saved work
-				<input class="sr-only" type="file" accept=".json,application/json" onchange={open} />
+				<input
+					class="visually-hidden"
+					type="file"
+					accept=".json,application/json"
+					onchange={open}
+				/>
 			</label>
-			<button class="quiet" onclick={save} disabled={app.project.sources.length === 0}>
+			<button class="button" onclick={save} disabled={app.project.sources.length === 0}>
 				Save work
 			</button>
 		</div>
 	</div>
 	<nav class="wrap" aria-label="Steps">
-		<ol>
+		<ol class="site-nav">
 			{#each steps as step, i (step.id)}
 				<li>
 					<button
-						class="step"
 						aria-current={app.step === step.id ? 'step' : undefined}
 						onclick={() => go(step.id)}
 					>
@@ -91,7 +96,7 @@
 </header>
 
 <main id="main" class="wrap" tabindex="-1" bind:this={heading}>
-	{#if problem}<p class="notice stop" role="alert">{problem}</p>{/if}
+	{#if problem}<p class="notice bad" role="alert">{problem}</p>{/if}
 	{#if app.step === 'data'}
 		<DataStep onnext={() => go('figures')} onexample={() => go('answers')} />
 	{:else if app.step === 'figures'}
@@ -112,24 +117,6 @@
 		padding-inline: clamp(1rem, 3vw, 2rem);
 	}
 
-	.skip {
-		position: absolute;
-		z-index: 1;
-		left: 1rem;
-		top: -4rem;
-		padding: 0.5rem 1rem;
-		background: var(--paper);
-	}
-
-	.skip:focus {
-		top: 0.5rem;
-	}
-
-	header {
-		border-bottom: 1px solid var(--line);
-		background: var(--paper);
-	}
-
 	.top {
 		display: flex;
 		flex-wrap: wrap;
@@ -139,56 +126,14 @@
 		padding-block: 1rem 0.75rem;
 	}
 
-	h1 {
-		font-size: 1.3rem;
-	}
-
-	.open {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.6rem;
-		padding: 0.4rem 1rem;
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius);
-		color: var(--brand);
-		cursor: pointer;
-	}
-
-	.open:hover {
-		background: var(--desk);
+	.site-name {
+		padding: 0;
+		font-family: var(--font);
 	}
 
 	.open:focus-within {
-		outline: 3px solid var(--link);
+		outline: 3px solid var(--accent);
 		outline-offset: 2px;
-	}
-
-	nav ol {
-		display: flex;
-		gap: 0.25rem 1.75rem;
-		flex-wrap: wrap;
-	}
-
-	.step {
-		gap: 0.5rem;
-		padding: 0.4rem 0;
-		border: 0;
-		border-bottom: 4px solid transparent;
-		border-radius: 0;
-		background: none;
-		color: var(--ink-soft);
-	}
-
-	.step:hover:not(:disabled) {
-		background: none;
-		color: var(--ink);
-		border-color: var(--line);
-	}
-
-	.step[aria-current],
-	.step[aria-current]:hover {
-		color: var(--ink);
-		border-color: var(--brand);
 	}
 
 	main {

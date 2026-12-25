@@ -94,10 +94,10 @@
 	}
 </script>
 
-<section class="sheet report" aria-labelledby={`${report.templateId}-title`}>
+<section class="card report" aria-labelledby={`${report.templateId}-title`}>
 	<div class="page">
 		<h3 id={`${report.templateId}-title`}>{report.title}</h3>
-		<p class="soft">
+		<p class="muted">
 			{[report.organisation, report.project, report.period].filter(Boolean).join(' · ')}
 		</p>
 		{#each report.answers as answer (answer.key)}
@@ -106,12 +106,12 @@
 				{#if answer.plain}
 					<AnswerText {answer} />
 					{#if approved}
-						<button class="link copy" onclick={() => copy(answer.key, answer.plain)}>
+						<button class="link-button copy" onclick={() => copy(answer.key, answer.plain)}>
 							{copied === answer.key ? 'Copied' : 'Copy this answer'}
 						</button>
 					{/if}
 				{:else}
-					<p class="soft">No answer given.</p>
+					<p class="muted">No answer given.</p>
 				{/if}
 			</div>
 		{/each}
@@ -122,7 +122,7 @@
 		{#if withheld.length > 0}
 			<div>
 				<h4>Withheld to protect people</h4>
-				<p class="soft">Only you see the numbers in this list.</p>
+				<p class="muted">Only you see the numbers in this list.</p>
 				<ul class="withheld">
 					{#each withheld as item, i (i)}
 						<li>
@@ -140,7 +140,7 @@
 		{/if}
 
 		{#if stops.length > 0}
-			<div class="notice stop">
+			<div class="notice bad">
 				<h4>Fix before you download</h4>
 				<ul>
 					{#each stops as problem, i (i)}<li>{problem.text}</li>{/each}
@@ -151,21 +151,21 @@
 		{#if approved && approval}
 			<div class="stack">
 				<p class="done">Checked by {approval.role}</p>
-				<button onclick={() => make('Word')} disabled={working !== ''}>
+				<button class="button primary" onclick={() => make('Word')} disabled={working !== ''}>
 					{working === 'Word' ? 'Making the Word file' : 'Download Word'}
 				</button>
-				<button class="quiet" onclick={() => make('PDF')} disabled={working !== ''}>
+				<button class="button" onclick={() => make('PDF')} disabled={working !== ''}>
 					{working === 'PDF' ? 'Making the PDF' : 'Download PDF'}
 				</button>
-				<p class="soft">
+				<p class="muted">
 					The first PDF loads an 11 MB file, so it can take a minute on a slow connection.
 				</p>
-				<button class="link" onclick={exportData}>Download the figures as data</button>
-				<p class="soft">
+				<button class="link-button" onclick={exportData}>Download the figures as data</button>
+				<p class="muted">
 					For other tools that read the pilos.exchange format. It leaves out everything this report
 					withholds.
 				</p>
-				{#if failed}<p class="notice stop" role="alert">{failed}</p>{/if}
+				{#if failed}<p class="notice bad" role="alert">{failed}</p>{/if}
 			</div>
 		{:else}
 			<form
@@ -200,9 +200,9 @@
 						autocomplete="organization-title"
 					/>
 				</label>
-				<p class="soft">Your role is printed on the report. Do not put your name.</p>
+				<p class="muted">Your role is printed on the report. Do not put your name.</p>
 				{#if roleProblem}<p class="problem">Use a role, not contact details.</p>{/if}
-				<button disabled={!ready}>Mark as checked</button>
+				<button class="button primary" disabled={!ready}>Mark as checked</button>
 			</form>
 		{/if}
 	</div>
@@ -276,7 +276,7 @@
 	}
 
 	.problem {
-		color: var(--stop);
+		color: var(--bad);
 	}
 
 	@media (max-width: 900px) {

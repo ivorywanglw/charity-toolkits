@@ -27,11 +27,11 @@
 </script>
 
 <div class="top">
-	<section class="sheet stack">
+	<section class="card stack">
 		<h2>Which reports do you owe?</h2>
 		<p>Questions that ask the same thing share one answer, so you write it once.</p>
 		<fieldset>
-			<legend class="sr-only">Reports</legend>
+			<legend class="visually-hidden">Reports</legend>
 			{#each TEMPLATES as template (template.id)}
 				<label class="choice">
 					<input type="checkbox" bind:group={app.project.reports} value={template.id} />
@@ -40,7 +40,7 @@
 						{template.about}
 						{#if template.basis}
 							<a href={template.basis.url} target="_blank" rel="noreferrer">
-								Read the funder’s page<span class="sr-only"> for {template.name}</span>
+								Read the funder’s page<span class="visually-hidden"> for {template.name}</span>
 							</a>
 						{/if}
 					</span>
@@ -52,17 +52,17 @@
 						<input type="checkbox" bind:group={app.project.reports} value={template.id} />
 						<span><strong>{template.name}</strong><br />{template.questions.length} questions</span>
 					</label>
-					<button class="link" onclick={() => removeForm(template.id)}>
-						Remove<span class="sr-only"> {template.name}</span>
+					<button class="link-button" onclick={() => removeForm(template.id)}>
+						Remove<span class="visually-hidden"> {template.name}</span>
 					</button>
 				</div>
 			{/each}
 		</fieldset>
-		<p class="soft">
+		<p class="muted">
 			These are our summaries, checked on 25 December 2026. The funders have not approved them. Your
 			own grant agreement comes first.
 		</p>
-		<p class="soft">
+		<p class="muted">
 			Small numbers are withheld across all these reports together, because two reports side by side
 			can give one away. A report you have downloaded counts as sent, so later reports work around
 			it.
@@ -75,7 +75,11 @@
 					Its questions, one on each line
 					<textarea bind:value={formLines}></textarea>
 				</label>
-				<button onclick={addForm} disabled={!draft.name || draft.questions.length === 0}>
+				<button
+					class="button primary"
+					onclick={addForm}
+					disabled={!draft.name || draft.questions.length === 0}
+				>
 					Add form{draft.questions.length > 0
 						? ` with ${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}`
 						: ''}
@@ -84,7 +88,7 @@
 		</details>
 	</section>
 
-	<section class="sheet stack">
+	<section class="card stack">
 		<h2>About your work</h2>
 		<label>
 			Organisation <input bind:value={app.project.organisation} autocomplete="organization" />
@@ -104,19 +108,19 @@
 				{#each [5, 6, 7, 8, 10] as n (n)}<option value={n}>{n}</option>{/each}
 			</select>
 		</label>
-		<p class="soft">
+		<p class="muted">
 			Some funders and health bodies ask for a higher number. It cannot go below 5.
 		</p>
 	</section>
 </div>
 
 {#if current && report}
-	<section class="sheet answers">
+	<section class="card answers">
 		{#if app.templates.length > 1}
 			<div class="row switch" role="group" aria-label="Report to work on">
 				{#each app.templates as template (template.id)}
 					<button
-						class="quiet"
+						class="button"
 						aria-pressed={template.id === current.id}
 						onclick={() => (chosen = template.id)}
 					>
@@ -130,7 +134,9 @@
 			<AnswerEditor template={current} {question} shown={report.answers[i]!} />
 		{/each}
 	</section>
-	<p class="next"><button onclick={onnext}>Next: check and download</button></p>
+	<p class="next">
+		<button class="button primary" onclick={onnext}>Next: check and download</button>
+	</p>
 {/if}
 
 <style>
@@ -148,7 +154,7 @@
 	}
 
 	summary {
-		color: var(--link);
+		color: var(--accent);
 		cursor: pointer;
 	}
 
@@ -174,8 +180,8 @@
 	}
 
 	.switch button[aria-pressed='true'] {
-		border-color: var(--brand);
-		background: var(--brand);
+		border-color: var(--accent);
+		background: var(--accent);
 		color: #fff;
 	}
 

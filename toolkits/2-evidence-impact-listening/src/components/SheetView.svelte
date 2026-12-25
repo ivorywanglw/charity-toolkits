@@ -119,10 +119,10 @@
 <div class="scroll" role="region" aria-label={caption} tabindex={onchoose ? undefined : 0}>
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions (the cells take focus) -->
 	<table bind:this={table} role={onchoose ? 'grid' : undefined} onkeydown={key}>
-		<caption class="sr-only">{caption}</caption>
+		<caption class="visually-hidden">{caption}</caption>
 		<thead>
 			<tr>
-				<th class="corner"><span class="sr-only">Row</span></th>
+				<th class="corner"><span class="visually-hidden">Row</span></th>
 				{#each columns as col (col)}
 					<th scope="col">
 						{#if onchoose}
@@ -178,7 +178,9 @@
 							onfocus={() => (active = ref)}
 						>
 							{source.rows[row]?.[col]?.value ?? ''}
-							{#if chosen && !onchoose}<span class="sr-only">(used for this figure)</span>{/if}
+							{#if chosen && !onchoose}<span class="visually-hidden">
+									(used for this figure)
+								</span>{/if}
 						</td>
 					{/each}
 				</tr>
@@ -195,7 +197,7 @@
 		max-height: 70vh;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--paper);
+		background: var(--surface);
 	}
 
 	table {
@@ -212,8 +214,8 @@
 
 	th {
 		padding: 0.15rem 0.5rem;
-		background: var(--desk);
-		color: var(--ink-soft);
+		background: var(--ground);
+		color: var(--ink-2);
 		font-weight: 400;
 		font-size: 0.85rem;
 	}
@@ -266,7 +268,7 @@
 	}
 
 	td.choosable.number:hover {
-		background: color-mix(in srgb, var(--mark) 45%, transparent);
+		background: color-mix(in srgb, var(--source) 45%, transparent);
 	}
 
 	.headings td {
@@ -278,7 +280,7 @@
 	}
 
 	td.chosen {
-		background: var(--mark);
-		box-shadow: inset 0 0 0 1px var(--mark-strong);
+		background: var(--source);
+		box-shadow: inset 0 0 0 1px var(--source-strong);
 	}
 </style>
