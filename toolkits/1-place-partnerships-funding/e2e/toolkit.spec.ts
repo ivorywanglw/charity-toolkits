@@ -175,6 +175,20 @@ test('Partners says which trustees were counted, and never calls an unchecked ch
 	await expect(card.getByRole('link', { name: 'your own list' })).toHaveAttribute('href', /\/1000002\/trustees$/);
 });
 
+test('Partners asks the register for the order someone chooses, and the other views do not', async ({ page }) => {
+	await page.goto(`/partners?${SEARCH}`);
+	const order = page.getByLabel('Sort by');
+	const first = page.getByRole('region', { name: 'Charities like yours' }).getByRole('heading', { level: 3 }).first();
+	await order.focus();
+	await order.selectOption('Largest income');
+	await expect(page).toHaveURL(/sort=income/);
+	await expect(first).toHaveText('Bow Youth Sports Project');
+	await expect(order).toBeFocused();
+	await order.selectOption('Nearest');
+	await expect(first).toHaveText('Riverside Football for All');
+	await expect(page.getByRole('link', { name: 'Funding', exact: true })).not.toHaveAttribute('href', /sort=/);
+});
+
 test('Partners compares any number of charities', async ({ page }) => {
 	await page.goto(`/partners?${SEARCH}`);
 	await page.getByRole('button', { name: 'Add the top 3 to compare' }).click();

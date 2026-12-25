@@ -57,6 +57,7 @@ async function search(filters: Filters): Promise<PeerSearch> {
 			mapPoints: [],
 			tagsUsed: [],
 			totalCount: 0,
+			orderedAmong: null,
 			source: null,
 			searchError: 'The charity search failed. Try again in a moment.'
 		};

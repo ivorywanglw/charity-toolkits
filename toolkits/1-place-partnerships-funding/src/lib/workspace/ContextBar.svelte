@@ -16,7 +16,7 @@
 	/** Parameters this form owns. Everything else in the address belongs to a view and is kept. */
 	const OWN = [
 		'q', 'number', 'postcode', 'radius', 'size', 'country', 'registered', 'website', 'accounts',
-		'schools', 'sort', 'limit'
+		'schools', 'limit'
 	];
 	const settings = $derived(workspace.settings);
 	const kept = $derived([...page.url.searchParams].filter(([key]) => !OWN.includes(key)));

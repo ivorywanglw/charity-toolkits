@@ -185,12 +185,14 @@ export type RegisterSearch = {
 	hasAccounts?: boolean;
 	/** ISO date. */
 	registeredSince?: string | null;
+	/** What comes first among all that fit: the closest match for the words (the default), the nearest, or the largest income. */
+	sort?: 'match' | 'distance' | 'income';
 	limit: number;
 };
 
 const MILES_PER_DEGREE = 69.09;
 
-/** Registered charities only: the best matches for the words, or the nearest when there are none. */
+/** Registered charities only. Without words, the closest match is the nearest charity. */
 export async function searchRegister(
 	db: D1Database,
 	active: ActiveRegister,
@@ -233,8 +235,11 @@ export async function searchRegister(
 
 	const source = words.length ? `${table}_text JOIN ${table} c ON c.id = ${table}_text.rowid` : `${table} c`;
 	const filter = `FROM ${source} WHERE ${where.join(' AND ')}`;
+	const nearest = 'square_miles IS NULL, square_miles';
 	// A word in the name says more than one in the description, and both say more than a ticked box.
-	const order = words.length ? `bm25(${table}_text, 4, 2, 1, 1), c.id` : 'square_miles IS NULL, square_miles, c.id';
+	const match = words.length ? `bm25(${table}_text, 4, 2, 1, 1)` : nearest;
+	const first = search.sort === 'income' ? 'c.income IS NULL, c.income DESC, ' : search.sort === 'distance' && near ? `${nearest}, ` : '';
+	const order = `${first}${match}, c.id`;
 	const [found, counted] = await Promise.all([
 		db
 			.prepare(`SELECT c.*, ${distance} AS square_miles ${filter} ORDER BY ${order} LIMIT ?`)

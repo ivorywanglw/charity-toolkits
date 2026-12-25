@@ -94,6 +94,38 @@ describe('findPeers', () => {
 	});
 });
 
+describe('the order, when more charities match than the closest 100', () => {
+	const many = inventedRegisters();
+	const table = 'register_0123456789abcdef';
+	const add = many.prepare(
+		`INSERT INTO ${table}(id, name, status, income, purpose, lat, lng) VALUES (?, ?, 'registered', ?, ?, ?, -0.069)`
+	);
+	// 150 small clubs are the closest match. Five big charities next door only mention chess in passing.
+	for (let i = 0; i < 150; i++) add.run(1100000 + i, `Chess Club ${i}`, 1000 + i, 'Chess.', 51.54);
+	const passing = 'A hall for the whole neighbourhood, with music, dance, cooking, language and chess classes every week of the year.';
+	for (let i = 0; i < 5; i++) add.run(1200000 + i, `Big Trust ${i}`, 9_000_000 - i, passing, 51.529);
+	many.exec(`INSERT INTO ${table}_text(${table}_text) VALUES('rebuild')`);
+	afterAll(() => many.close());
+	const first = async (input: PeerSearchInput) => {
+		const { peers, orderedAmong, totalCount } = await findPeers({ postcode: 'E2 7DG', ...input }, asD1(many));
+		return { names: peers.slice(0, 5).map((p) => p.name).sort(), orderedAmong, totalCount };
+	};
+	const big = [0, 1, 2, 3, 4].map((i) => `Big Trust ${i}`);
+
+	it('sorts every charity that matches the words someone typed', async () => {
+		expect((await first({ q: 'chess' })).names).not.toContain('Big Trust 0');
+		for (const sort of ['distance', 'income'] as const)
+			expect(await first({ q: 'chess', sort })).toEqual({ names: big, orderedAmong: null, totalCount: 155 });
+	});
+
+	it('keeps to the closest matches for a charity’s own description, and says so', async () => {
+		const result = await first({ number: '1100000', sort: 'income' });
+		expect(result.orderedAmong).toBe(100);
+		expect(result.names).not.toContain('Big Trust 0');
+		expect((await first({ number: '1100000' })).orderedAmong).toBeNull();
+	});
+});
+
 it('leaves out school funds and parent groups, and keeps charities that work with schools', () => {
 	for (const [name, purpose] of [
 		['Elm Primary School Fund', null], ['Elm Pre-School', null], ['Elm Fund', 'We are the parent teacher association.'],

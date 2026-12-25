@@ -89,10 +89,10 @@
 	<h2 id="results-title">Charities like yours</h2>
 	{#if !data.searched}
 		<p class="card">Search above by issue, postcode or your charity number to find charities to compare.</p>
-	{:else if workspace.searching}
-		<p class="card muted">Searching the charity register…</p>
 	{:else if result?.peers.length}
 		<PeerList {result} sort={data.filters.sort} />
+	{:else if workspace.searching}
+		<p class="card muted">Searching the charity register…</p>
 	{:else if result && !result.searchError}
 		<p class="card">
 			No charity matches. Try fewer words, a wider distance{data.filters.size === 'any' ? '' : ', any size'}{data.filters.hasWebsite || data.filters.hasAccounts || data.filters.registeredAfter ? ', or fewer of the extra filters' : ''}.

@@ -53,7 +53,8 @@ WARNINGS = {'insolvent': 'charity_insolvent', 'in administration': 'charity_in_a
 LONGEST_STATEMENT = 90_000  # Cloudflare D1 refuses a statement over 100 KB
 NOTHING = {'', '-', '.', 'n/a', 'na', 'none', 'nil', 'null', 'not applicable', 'tbc'}
 # Some charities typed an email address or a phone number into their description.
-CONTACT = re.compile(r'\S+@\S+|(?<!\d)(?:\+44[\s-]?|0)(?:\d[\s-]?){8,9}\d(?!\d)')
+CONTACT = re.compile(r'\S+@\S+|[\w.+-]+\s?@\s?(?!www\.)[\w.-]+\.[A-Za-z]{2,}'
+                     r'|(?<!\d)(?:\+44[\s-]?(?:\(0\))?|\(?0)(?:[\s()-]{0,2}\d){9,10}(?!\d)')
 
 
 # ------------------------------------------------------------------ tidy one value

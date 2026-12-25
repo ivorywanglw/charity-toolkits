@@ -134,6 +134,8 @@ export type PeerSearch = {
 	mapPoints: MapPoint[];
 	tagsUsed: string[];
 	totalCount: number;
+	/** Set when the chosen order covers only this many of the closest matches. */
+	orderedAmong: number | null;
 	/** The register that was searched, and the date of our copy. Null when there is no copy. */
 	source: { name: string; regulator: string; asOf: string } | null;
 	searchError: string | null;
@@ -151,7 +153,7 @@ function readNumber(typed: string, chosen: Register): { register: Register; numb
 const describe = (charity: RegisterCharity) =>
 	charity.purpose ?? [...charity.whatDoes, ...charity.whoHelps, ...charity.howWorks].join(' · ');
 
-/** More than anyone is shown, because the register's order knows nothing about size or distance. */
+/** More than anyone is shown, because the closest match for the words is not always the best partner. */
 const CANDIDATES = 100;
 
 /** Charities with every word first. When those run short, charities with any of the words follow. */
@@ -223,6 +225,10 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 	const words = typed
 		? telling.length ? telling : normaliseText(typed).split(' ').filter(Boolean)
 		: searchWords(focus?.description ?? '');
+	// A description shares some word with thousands of charities. The largest of those has little to do
+	// with it, so an order other than the closest match covers only the closest ones.
+	const loose = !typed && words.length > 0;
+	const sort = input.sort ?? 'match';
 	const since = new Date();
 	since.setFullYear(since.getFullYear() - (input.registeredAfter ?? 0));
 	const { charities, total } =
@@ -239,7 +245,8 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 						incomeMax: input.incomeMax,
 						hasWebsite: input.hasWebsite,
 						hasAccounts: input.hasAccounts,
-						registeredSince: input.registeredAfter ? since.toISOString().slice(0, 10) : null
+						registeredSince: input.registeredAfter ? since.toISOString().slice(0, 10) : null,
+						sort: loose ? 'match' : sort
 					},
 					peerLimit * 2
 				)
@@ -251,7 +258,7 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 			.filter((c) => c.id !== focus?.id)
 			.filter((c) => input.excludeSchoolPta === false || !isSchoolOrPtaNoise(c.name, c.purpose))
 			.map((c) => toPeer(c, you)),
-		input.sort ?? 'match'
+		sort
 	).slice(0, peerLimit);
 
 	const mapPoints: MapPoint[] = [];
@@ -328,6 +335,7 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 		mapPoints,
 		tagsUsed: tags,
 		totalCount: total,
+		orderedAmong: loose && sort !== 'match' && total > CANDIDATES ? CANDIDATES : null,
 		source: held ? { name: register.name, regulator: register.regulator, asOf: held.as_of } : null,
 		searchError: notices.join(' ') || null
 	};

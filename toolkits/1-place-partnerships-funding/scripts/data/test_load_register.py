@@ -186,6 +186,13 @@ class Loader(unittest.TestCase):
                             ('5 High Street, Bangor, BT20 5AB', ('BT20 5AB', 'Bangor')), ('Newry', (None, None)), ('', (None, None))):
             self.assertEqual(l.postcode_and_town(given), kept, given)
 
+    def test_contact_details_are_cut_out_of_a_description(self):
+        for contact in ('020 7946 0958', '(020) 7946 0958', '+44 20 7946 0958', '+44 (0)20 7946 0958', '01234-567890',
+                        'jo@elm.example', 'jo@ elm.example', 'jo @ elm.example'):
+            self.assertEqual(l.description(f'Advice {contact} for families'), 'Advice for families')
+        for kept in ('Art @ The Hub', 'Bible study @ 7.30pm', 'Set up on 01/02/2003', 'Grants of £10,000 to 2,000 people', '2019-2020 and 2020-2021'):
+            self.assertEqual(l.description(kept), kept)
+
     def test_web_addresses(self):
         for given, kept in (('HTTP//x.org.uk', 'http://x.org.uk'), ('http:/x.org/p?q=1', 'http://x.org/p?q=1'),
                             ('x.org.', 'https://x.org'), ('a@b.org', None), ('http://[x', None), ('none', None),
