@@ -580,6 +580,35 @@ test.describe('on a phone', () => {
 		});
 	}
 
+	for (const [colours, reading] of [
+		['Dark', false],
+		['Light', true],
+		['Dark', true],
+	] as const) {
+		const look = `${colours.toLowerCase()}${reading ? ' and easier to read' : ''}`;
+		test(`every page is accessible and fits in the ${look} look`, async ({ page }) => {
+			await withExampleData(page);
+			await page.goto('/');
+			await page.getByText('Display', { exact: true }).click();
+			await page.getByRole('radio', { name: colours, exact: true }).check();
+			await page.getByRole('checkbox', { name: 'Easier to read' }).setChecked(reading);
+			for (const path of pages) {
+				await page.goto(path, { waitUntil: 'networkidle' });
+				const html = page.locator('html');
+				await expect(html).toHaveAttribute('data-theme', colours.toLowerCase());
+				await expect(html).toHaveAttribute('data-read', reading ? 'easy' : 'standard');
+				const { violations } = await new AxeBuilder({ page })
+					.options({ rules: { 'color-contrast-enhanced': { enabled: reading } } })
+					.analyze();
+				expect(violations.map((v) => `${path} ${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+				expect(
+					await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+					path,
+				).toBeLessThanOrEqual(0);
+			}
+		});
+	}
+
 	test('a very long name does not widen any page', async ({ page }) => {
 		const word = 'long'.repeat(23);
 		const state = exampleState();

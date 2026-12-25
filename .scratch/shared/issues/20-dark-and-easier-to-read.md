@@ -6,13 +6,13 @@
 
 **Status:** claimed
 
-- [ ] A reader who changes nothing sees today's look on a device set to light, and dark on a device set to dark.
-- [ ] A choice survives a reload and moving to another page, and the page does not flash in the other colours first.
-- [ ] In dark, yellow still marks only a value from a source, and every status and notice keeps its meaning.
-- [ ] Text reaches 4.5:1 in both colours, and 7:1 in the easier-to-read version.
-- [ ] Every page fits a phone 375 pixels wide in each of the four looks.
-- [ ] Printed pages, and the Word and PDF reports, do not change.
-- [ ] The menu works with a keyboard, and nothing about the choice is sent anywhere.
+- [x] A reader who changes nothing sees today's look on a device set to light, and dark on a device set to dark.
+- [x] A choice survives a reload and moving to another page, and the page does not flash in the other colours first.
+- [x] In dark, yellow still marks only a value from a source, and every status and notice keeps its meaning.
+- [x] Text reaches 4.5:1 in both colours, and 7:1 in the easier-to-read version.
+- [x] Every page fits a phone 375 pixels wide in each of the four looks.
+- [x] Printed pages, and the Word and PDF reports, do not change.
+- [x] The menu works with a keyboard, and nothing about the choice is sent anywhere.
 - [ ] Toolkit 2 has it, and its builder has checked it.
 - [ ] Toolkit 3 has it, and its builder has checked it.
 - [ ] Toolkit 4 has it, and its builder has checked it.

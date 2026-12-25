@@ -245,7 +245,7 @@
 	}
 
 	th button:hover:not(:disabled) {
-		background: var(--line);
+		background: var(--surface);
 		color: var(--ink);
 	}
 

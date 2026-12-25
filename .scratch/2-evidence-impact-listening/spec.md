@@ -38,7 +38,7 @@ Everything happens in the browser. No file leaves the charity's computer.
 
 ## Implementation Decisions
 
-- The page runs entirely in the browser and keeps nothing there. Work is saved to a file that the person chooses to download.
+- The page runs entirely in the browser and keeps nothing there except the look chosen in the Display menu. Work is saved to a file that the person chooses to download.
 - A figure stores the cells it uses, not a copy of the number. An outside rate is the exception: it is copied in, so an old report does not change when the list does.
 - Withholding is decided once for all chosen reports together, and again for the data file. Regrouped figures go through the same decision, with no other route.
 - Counts of people from 1 to 4 are never shown, and a count of 0 looks the same. The minimum can be raised and cannot be lowered, even for a private report. This stays strict unless real charities show that it stops them reporting.

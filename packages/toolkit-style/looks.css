@@ -1,0 +1,98 @@
+/*
+ * The looks a reader can choose in the Display menu: dark, easier to read, or both. display.js sets
+ * data-theme and data-read on <html>. They apply on screen only, so printed pages stay the same.
+ * tokens.test.js checks each look as it does the standard one.
+ */
+@layer toolkit-style {
+	@media screen {
+		:root[data-theme='dark'] {
+			color-scheme: dark;
+
+			--ground: #14161c;
+			--surface: #1e2129;
+			--surface-2: #262a34;
+
+			--ink: #eceef3;
+			--ink-2: #c6cad5;
+			--muted: #a9b0bf;
+
+			--line: #343945;
+			--line-strong: #838b9c;
+
+			--accent: #abb6ff;
+			--accent-hover: #c8d0ff;
+			--accent-ink: #14183d;
+			--accent-soft: #292f54;
+			--accent-select: #23273d;
+			--accent-line: #505ba3;
+
+			--source: #4f3e00;
+
+			--good: #74d6a4;
+			--good-soft: #17372b;
+			--warn: #e6c56c;
+			--warn-soft: #3a3115;
+			--bad: #ff9f8a;
+			--bad-soft: #48231c;
+
+			/* The tints stay pale behind a drawing or an icon, whose lines are dark. The hero turns dark. */
+			--hero: var(--surface);
+
+			--shadow-card: 0 0 0 1px var(--line);
+			--shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5), 0 0 0 1px var(--line-strong);
+		}
+
+		@supports (color: oklch(from red l c h)) {
+			:root[data-theme='dark'] {
+				--hero: oklch(from var(--tint) 0.32 calc(c * 1.3) h);
+			}
+		}
+
+		:root[data-read='easy'] {
+			--font: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif;
+			--font-title: var(--font);
+			--text-sm: 0.9375rem; /* 18.8px */
+
+			--ink: #0b0c10;
+			--ink-2: #23262e;
+			--muted: #3a3f4a;
+
+			--line: #858c99; /* card edges and dividers reach 3:1 too */
+			--line-strong: #4b515e;
+
+			--accent: #1b2ba3;
+			--accent-hover: #14207e;
+
+			--good: #06522f;
+			--warn: #4f3d00;
+			--bad: #8f2110;
+
+			--shadow-card: 0 0 0 1px var(--line);
+			--shadow-pop: 0 8px 24px rgb(21 23 28 / 0.2), 0 0 0 2px var(--line-strong);
+
+			font-size: 125%; /* 20px, and it still follows the reader's browser setting */
+			line-height: 1.65;
+			word-spacing: 0.06em;
+		}
+
+		:root[data-read='easy'] :is(h1, h2, h3, p, li) {
+			text-wrap: wrap;
+		}
+
+		:root[data-theme='dark'][data-read='easy'] {
+			--ink: #ffffff;
+			--ink-2: #e6e9ef;
+			--muted: #d6dae3;
+
+			--line: #838b9c;
+			--line-strong: #b7bdca;
+
+			--accent: #ccd4ff;
+			--accent-hover: #e3e7ff;
+
+			--good: #9ee8c1;
+			--warn: #f5dc98;
+			--bad: #ffc4b6;
+		}
+	}
+}

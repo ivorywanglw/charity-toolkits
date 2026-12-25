@@ -208,7 +208,7 @@
 	.switch button[aria-pressed='true'] {
 		border-color: var(--accent);
 		background: var(--accent);
-		color: #fff;
+		color: var(--accent-ink);
 	}
 
 	@media (max-width: 900px) {

@@ -31,7 +31,7 @@ A very long word, such as a web address, breaks rather than widening the page. T
 2. **One accent.** `--accent` is for links, the current page, focus and the one main button on a screen. It is not decoration.
 3. **Status needs a word.** `--good`, `--warn` and `--bad` only support the word. Do not turn a mild result green if it could reassure someone wrongly.
 4. **Yellow means source.** `--source` marks the sentence or cell that a value came from, and nothing else.
-5. **Page titles use Libre Baskerville Bold.** Everything else is Outfit. An `h1` gets this by itself.
+5. **Page titles use Libre Baskerville Bold.** Everything else is Outfit. An `h1` gets this by itself. Always use `--font` and `--font-title`, because the easier-to-read version changes both.
 6. **`--muted` is the lightest text.** `--line` is for dividers. Anything a person can type in or press has a `--line-strong` edge or a solid fill.
 7. **Nothing smaller than `--text-sm`,** and no button or input shorter than `--target` (44px). `.button.small` is 36px, for use inside table rows.
 8. **Wide tables scroll inside `.table-scroll`,** never the whole page. Check each screen at 375px.
@@ -47,7 +47,24 @@ A very long word, such as a web address, breaks rather than widening the page. T
 | `.lead`, `.muted`, `.num`, `mark`, `.visually-hidden` | Text |
 | `.hero`, `.hero-art`, `.site-mark`, `.icon-tile` | The livelier parts, below |
 | `.table-scroll` | Wide tables |
+| `<toolkit-display>` | The Display menu, below |
 | `.no-print`, `.print-only` | Things to leave out when printing, or to show only then |
+
+## The Display menu: dark, and easier to read
+
+[`display.js`](display.js) adds a menu in which a reader chooses light, dark or the same as their device, and can switch on an easier-to-read version: larger text in Atkinson Hyperlegible, a typeface made for people with low vision, more space between lines, and text at 7:1 contrast. [`looks.css`](looks.css) holds the colours. Nothing is stored until somebody chooses. The choice then stays in the browser under `toolkit-display`, so toolkits on the same site share it.
+
+1. Put the text of `display.js` in a `<script>` in the page's `<head>`. Do not load it as a file: a slow request would hold the whole page back, or let it flash in the wrong colours. If the page has a content security policy, allow the script by its hash. Toolkits 2, 3 and 4 each show how, in `vite.config.ts`.
+2. Put `<toolkit-display></toolkit-display>` last in `.site-header`. In another header, give the box around it `position: relative`.
+3. List the font in the toolkit's notices.
+
+What a toolkit must keep to, so that all four looks work:
+
+- Text on an accent fill is `--accent-ink`, not white. Text on an `--ink` fill is `--surface`.
+- `--line` is for lines, never a background. In the easier-to-read version it is much stronger.
+- `--tint` stays pale in every look and only goes behind a drawing or an icon. Text goes on `--hero`.
+- The looks apply on screen only, so nothing changes on paper.
+- A script that draws its own colours reads `data-theme` (`light` or `dark`) and `data-read` (`standard` or `easy`) on `<html>`, and listens for `toolkit-display-change` on `document`.
 
 ## The livelier parts
 
@@ -84,14 +101,14 @@ Each toolkit has one tint and one drawing that shows what it does. The drawing i
 
 ## Where it differs from Pilos
 
-Pilos is a dense desktop tool. The toolkits are used on phones, often by people who are new to the subject, so they have larger text (17px, not 14px), larger buttons (44px, not 32px), a darker edge on inputs, and darker muted text that passes contrast on grey. There is no dark theme, because Pilos has none.
+Pilos is a dense desktop tool. The toolkits are used on phones, often by people who are new to the subject, so they have larger text (17px, not 14px), larger buttons (44px, not 32px), a darker edge on inputs, and darker muted text that passes contrast on grey. Pilos has no dark theme and no easier-to-read version. The toolkits have both.
 
 ## Tests
 
-`npm test` checks the contrast of every allowed pair against WCAG 2.2 AA, that no tint shares a hue with a colour that means something, and that every variable and font file exists.
+`npm test` checks the contrast of every allowed pair in all four looks, against WCAG 2.2 AA, and against 7:1 in the easier-to-read version. It also checks that a colour that means something keeps its hue in the dark, that no tint shares that hue, and that every variable and font file exists.
 
 ## Licences
 
-The CSS is Apache-2.0. The fonts are not: Outfit and Libre Baskerville are under the SIL Open Font License 1.1 ([Outfit](fonts/Outfit-OFL.txt), [Libre Baskerville](fonts/LibreBaskerville-OFL.txt)). The files are the Latin and extended Latin subsets from Fontsource 5.3.1. A toolkit that ships them should list them in its notices.
+The CSS is Apache-2.0. The fonts are not: Outfit, Libre Baskerville and Atkinson Hyperlegible Next are under the SIL Open Font License 1.1 ([Outfit](fonts/Outfit-OFL.txt), [Libre Baskerville](fonts/LibreBaskerville-OFL.txt), [Atkinson Hyperlegible Next](fonts/AtkinsonHyperlegibleNext-OFL.txt)). The files are the Latin and extended Latin subsets from Fontsource, 5.3.1 for the first two and 6.0.0 for the third. A toolkit that ships them should list them in its notices.
 
 The icons are from [Tabler Icons](https://tabler.io/icons) 3.62.0, under the [MIT licence](icons/LICENSE), with the ink colour and a 1.75 stroke set. The drawings in `art/` were made for these toolkits and are Apache-2.0.

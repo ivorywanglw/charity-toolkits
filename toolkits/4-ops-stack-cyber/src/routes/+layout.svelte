@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { download } from '#lib/download.ts';
 	import { store } from '#lib/store.svelte.ts';
+	import display from 'toolkit-style/display.js?raw';
 	import mark from 'toolkit-style/icons/device-laptop.svg';
 
 	let { children } = $props();
@@ -26,6 +27,12 @@
 
 <svelte:window onstorage={(event) => store.onStorage(event)} />
 
+<svelte:head>
+	<!-- Part of the page, so that the chosen look applies before the first paint and no slow request
+	     can hold the page back. vite.config.ts allows it by its hash. -->
+	{@html `<script>${display}</` + 'script>'}
+</svelte:head>
+
 <a class="skip-link no-print" href="#main">Skip to main content</a>
 <header class="site-header no-print">
 	<a class="site-name" href={resolve('/')}>
@@ -37,6 +44,7 @@
 		{/each}
 		<a class="scam" href={resolve('/scam')}>Suspicious message?</a>
 	</nav>
+	<toolkit-display></toolkit-display>
 </header>
 
 {#if store.problem}
