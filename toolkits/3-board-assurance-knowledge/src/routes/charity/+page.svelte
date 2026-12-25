@@ -4,7 +4,7 @@
 	import { personalDataIn } from 'record-helpers';
 	import { version } from '../../../package.json';
 	import { exampleCharity } from '#lib/charity/example.js';
-	import { allChanged, buildExchange, canExport } from '#lib/charity/exchange.js';
+	import { buildExchange, canExport, noteRepairs } from '#lib/charity/exchange.js';
 	import { cleanItem } from '#lib/charity/clean.js';
 	import { parseCharityJson, toJson } from '#lib/charity/parse.js';
 	import { charity } from '#lib/charity/store.svelte.js';
@@ -68,9 +68,7 @@
 		];
 		replaceAfterAsking('Replace what is here with the file?', 'Replace it', () => {
 			const data = { ...result.data, items: cleaned.map(({ item }) => item) };
-			// If we had to change the file, its records may differ from what was exported.
-			const exportLog = toJson(data) === text ? data.exportLog : allChanged(data.exportLog);
-			charity.replace({ ...data, exportLog });
+			charity.replace({ ...data, exportLog: noteRepairs(JSON.parse(text), data) });
 			message = { text: 'The file has been restored.', bad: false, notes };
 		});
 	}

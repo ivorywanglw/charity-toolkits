@@ -219,12 +219,6 @@ export function factsIn({ profile, items }: CharityData): Map<string, string> {
 	);
 }
 
-/** For a file from outside: we cannot tell which of its records still say what was exported. */
-export const allChanged = (log: ExportLog): ExportLog => ({
-	...log,
-	entries: log.entries.map((entry) => ({ ...entry, changed: true }))
-});
-
 /** Marks the exported records that an edit has changed or removed. */
 export function noteChanges(
 	log: ExportLog,
@@ -237,6 +231,22 @@ export function noteChanges(
 			before.get(entry.key) === after.get(entry.key) ? entry : { ...entry, changed: true }
 		)
 	};
+}
+
+/**
+ * Marks the exported records that say something else now that a file has been read, for example
+ * because a long title was cut. `written` is the file as it stood, which nobody has checked.
+ */
+export function noteRepairs(written: unknown, { exportLog, ...data }: SavedCharity): ExportLog {
+	try {
+		return noteChanges(exportLog, factsIn(written as CharityData), factsIn(data));
+	} catch {
+		// Too damaged to tell what its records said, so count each of them as changed.
+		return {
+			...exportLog,
+			entries: exportLog.entries.map((entry) => ({ ...entry, changed: true }))
+		};
+	}
 }
 
 /**
