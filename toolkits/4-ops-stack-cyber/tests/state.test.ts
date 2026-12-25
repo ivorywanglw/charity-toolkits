@@ -64,7 +64,7 @@ it('keeps only what it needs from an export history', () => {
 			},
 			b: { id: 'not-an-id' },
 			// An older version kept a hash and no status.
-			c: { id, hash: 'abc' },
+			c: { id, hash: 'abc', confirmedBy: 'Treasurer', confirmedAt: '2026-12-25T10:00:00Z' },
 		},
 	});
 	// A role with no date is not a confirmation.

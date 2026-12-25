@@ -58,6 +58,8 @@ export interface ExportedRecord {
 	/**
 	 * current: the charity's data still says the same. changed: it has been edited or deleted since,
 	 * and the next export will say so. withdrawn: an export has said that the fact no longer holds.
+	 * If a new version of the app writes a fact differently, such as a new label for a job, it must
+	 * read "current" as "changed", or that record would keep its id with new content.
 	 */
 	status: (typeof statuses)[number];
 	supersedes: string | null;
@@ -195,14 +197,16 @@ export function parseState(value: unknown): State {
 			Object.entries(fields(raw.exported ?? {}, 'The export history')).flatMap(([slot, value]) => {
 				const record = fields(value, 'An exported record');
 				if (!isUuid(record.id)) return [];
+				const status = statuses.find((known) => known === record.status) ?? 'changed';
 				const at = text(record.confirmedAt, 30);
-				const by = Number.isNaN(Date.parse(at)) ? '' : text(record.confirmedBy, LIMITS.name).trim();
+				const isConfirmed = status === 'current' && !Number.isNaN(Date.parse(at));
+				const by = isConfirmed ? text(record.confirmedBy, LIMITS.name).trim() : '';
 				return [
 					[
 						slot,
 						{
 							id: record.id,
-							status: statuses.find((status) => status === record.status) ?? 'changed',
+							status,
 							supersedes: isUuid(record.supersedes) ? record.supersedes : null,
 							confirmedBy: by || null,
 							confirmedAt: by ? at : null,
