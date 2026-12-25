@@ -57,5 +57,6 @@ export function exampleState(): State {
 			},
 		],
 		exported: {},
+		exportedAt: '',
 	};
 }
