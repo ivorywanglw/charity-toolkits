@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { app } from '../lib/app.svelte';
-	import CoverQuestions from './CoverQuestions.svelte';
 	import ReportCheck from './ReportCheck.svelte';
 
 	const when = (at: string) =>
@@ -16,8 +15,6 @@
 		identify someone, so a person has to.
 	</p>
 </div>
-
-<CoverQuestions />
 
 {#each app.templates as template (template.id)}
 	<ReportCheck report={app.reports.get(template.id)!} />

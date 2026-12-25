@@ -139,14 +139,15 @@ describe('any small group, found by trying every possibility', () => {
 			const withheld = decideWithheld(project({ sources: [table], figures }), figures);
 			withheldSomething += withheld.size > 0 ? 1 : 0;
 
-			// The reader knows the shape of the table and that a withheld row is not zero.
+			// The reader knows the shape of the table and which of the withheld rows are zero.
 			const facts: ((guess: number[]) => boolean)[] = [];
 			const add = (guess: number[], which: number[]) => which.reduce((n, i) => n + guess[i]!, 0);
 			const everyone = values.map((_, i) => i);
 			for (const figure of figures) {
 				if (figure.id === 'Rows') {
 					for (const i of some) {
-						if (withheld.has(`Rows:${rowOf(i)}:1`)) facts.push((guess) => guess[i]! > 0);
+						if (withheld.has(`Rows:${rowOf(i)}:1`) && values[i] !== 0)
+							facts.push((guess) => guess[i]! > 0);
 						else facts.push((guess) => guess[i] === values[i]);
 					}
 				} else if (!withheld.has(figure.id)) {

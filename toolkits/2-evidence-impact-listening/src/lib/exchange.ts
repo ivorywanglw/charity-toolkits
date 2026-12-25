@@ -295,7 +295,7 @@ export function forgetChanged(project: Project, withheld: ReadonlyMap<string, Wi
 }
 
 /**
- * A fingerprint lets someone who knows the other cells test guesses at one. So it is left out when the
+ * A fingerprint lets someone who knows the other cells test guesses at one, also at none. So it is left out when the
  * file has a small number, or a number of people that a report rounds. It is also left out once
  * anything is withdrawn. Otherwise it would go only when a number became small, and stay when a
  * figure was taken out.
@@ -311,7 +311,7 @@ function couldConfirmGuess(project: Project, source: Source): boolean {
 			const reading = read(cell.value);
 			return (
 				reading.kind === 'withheld' ||
-				(reading.kind === 'number' && reading.value > 0 && reading.value < project.minimum)
+				(reading.kind === 'number' && reading.value < project.minimum)
 			);
 		})
 	);

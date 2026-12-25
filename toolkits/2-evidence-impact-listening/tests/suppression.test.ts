@@ -45,17 +45,43 @@ describe('small numbers', () => {
 			total('all', 'B2:B4'),
 			share('percent', 'part', 'all')
 		];
-		expect(why(withhold([ages], opposite, [opposite[2]!]))).toEqual({ percent: 'linked' });
+		expect(why(withhold([ages], opposite, [opposite[2]!]))).toEqual({ percent: 'small' });
 	});
 
-	it('publishes zero, money and activity counts', () => {
-		const table = source('Item,Number\nPeople with no fixed address,0\nSessions,3\nSpend,£4');
+	it('publishes money and activity counts', () => {
+		const table = source('Item,Number\nSessions,3\nSpend,£4\nTrips,0');
 		const figures = [
-			total('none', 'B2'),
-			total('sessions', 'B3', 'activity'),
-			total('spend', 'B4', 'money')
+			total('sessions', 'B2', 'activity'),
+			total('spend', 'B3', 'money'),
+			total('trips', 'B4', 'activity')
 		];
 		expect(withhold([table], figures).size).toBe(0);
+	});
+
+	it('hides none like a few, so that a withheld number is not known to be at least one', () => {
+		const table = source('Group,People\nYes,40\nNo,0\nOther,0\nLast year,40');
+		const people = [total('yes', 'B2'), total('no', 'B3'), total('before', 'B5')];
+		const everyone = total('everyone', 'B2:B4');
+		const cases: [string, Figure, Figure[]][] = [
+			['a total', people[1]!, []],
+			['0%', share('0%', 'no', 'everyone'), [people[1]!, everyone]],
+			['100%', share('100%', 'yes', 'everyone'), [people[0]!, everyone]],
+			['no change', share('none', 'yes', 'before', 'difference'), [people[0]!, people[2]!]]
+		];
+		for (const [name, figure, others] of cases) {
+			expect(why(withhold([table], [figure, ...others], [figure])), name).toEqual({
+				[figure.id]: 'small'
+			});
+		}
+		// Rows that were merged for a funder, and volunteers, who are protected in a breakdown.
+		const merged = {
+			...breakdown('m', 'B2:B4', 'volunteers'),
+			groups: [
+				{ label: 'Yes', cells: [{ row: 1, col: 1 }] },
+				{ label: 'Rest', cells: [2, 3].map((row) => ({ row, col: 1 })) }
+			]
+		};
+		expect(why(withhold([table], [merged]))).toEqual({ 'm:2:1+3:1': 'small' });
 	});
 
 	it('protects volunteers only when they are split into groups', () => {
@@ -75,7 +101,7 @@ describe('small numbers', () => {
 	});
 
 	/**
-	 * An attacker who tries every whole number: for random tables and random choices of figures, no
+	 * An attacker who knows every zero and tries every whole number: for random tables and random choices of figures, no
 	 * small count may have only one value that fits everything published.
 	 */
 	it('leaves an attacker who tries every possibility unsure of every small count', () => {
@@ -99,8 +125,9 @@ describe('small numbers', () => {
 
 			const seen = (guess: number[]) => {
 				const add = (a: number, b: number) => guess.slice(a, b).reduce((x, y) => x + y, 0);
-				// A reader sees which rows are withheld, and knows those are not zero.
-				const rows = guess.map((n, i) => (result.has(`rows:${i + 1}:1`) ? (n > 0 ? 'c' : 'x') : n));
+				// This reader sees which rows are withheld, and was told which of those are not zero.
+				const isHidden = (i: number) => result.has(`rows:${i + 1}:1`) && counts[i] !== 0;
+				const rows = guess.map((n, i) => (isHidden(i) ? (n > 0 ? 'c' : 'x') : n));
 				const shown: (string | number)[] = [...rows];
 				if (figures.some((f) => f.id === 'all') && !result.has('all')) shown.push(add(0, size));
 				if (figures.some((f) => f.id === 'some') && !result.has('some'))
@@ -112,7 +139,9 @@ describe('small numbers', () => {
 			const possible: Set<number>[] = counts.map(() => new Set());
 			const guess = counts.map(() => 0);
 			const top = sum + 3;
-			const unknown = counts.map((_, i) => i).filter((i) => result.has(`rows:${i + 1}:1`));
+			const unknown = counts
+				.map((_, i) => i)
+				.filter((i) => counts[i] !== 0 && result.has(`rows:${i + 1}:1`));
 			counts.forEach((n, i) => (guess[i] = n));
 			const tryAll = (depth: number) => {
 				if (depth === unknown.length) {

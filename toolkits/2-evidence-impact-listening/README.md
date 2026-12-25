@@ -43,25 +43,25 @@ pnpm dev
 
 Two things protect them:
 
-1. **Withholding.** Counts of people and attendances from 1 to 4 are shown as `[c]`, and so is any other figure that would let a reader work one out.
+1. **Withholding.** Counts of people and attendances below 5 are shown as `[c]`, and so is any other figure that would let a reader work out a count from 1 to 4.
 2. **Rounding.** All other numbers of people, attendances and volunteers are rounded to the nearest 5 in everything that leaves the page. Percentages and differences are worked out from the rounded numbers. Every report says so, because rounded rows may not add up to their total. The page still shows you the exact number, and tells you when rounding moves a percentage by more than 2 points.
 
 Withholding has to foresee what a reader will compare, and it misses some cases. Rounding makes it rare that one of those gives a small number away, because 45 and 50 do not say exactly how far apart two counts are. It does not make it impossible. [Ticket 13](../../.scratch/2-evidence-impact-listening/issues/13-round-numbers-of-people.md) has the measurements and the public bodies that do the same. To print exact numbers, set `ROUND_TO` in [`figures.ts`](src/lib/figures.ts) to 1. That removes the second protection.
 
+**None looks the same as a few.** A count of 0 is shown as `[c]` too, and so are 0%, 100% and a difference of 0 between two counts of people. If zeros were printed, a reader would know that every `[c]` is at least one person. With rounded numbers beside it, that could be enough to tell that it is exactly one. [Ticket 15](../../.scratch/2-evidence-impact-listening/issues/15-print-none-like-a-few.md) has the measurements.
+
 What is withheld includes numbers your file already hides, such as `<5`, and rows left out of every figure. A total is recognised by its value, so it is found wherever it is and whatever it is called, even in another file. Rows merged for a funder count as the sum of the rows behind them, so two funders' groups cannot give away the people between them.
 
-This is decided across all the chosen reports together. A report you download, or copy an answer from, counts as sent. Its numbers cannot be taken back, so later reports withhold whatever would combine with them. If nobody else has seen it, you can tell the page to ignore it. The minimum can be raised to 10 and cannot be lowered. Zeros are shown. Volunteers are protected in breakdowns, not as a single total. If you replace or remove a file that a sent report used, the old file stays in your saved work, so that its numbers still count.
+This is decided across all the chosen reports together. A report you download, or copy an answer from, counts as sent. Its numbers cannot be taken back, so later reports withhold whatever would combine with them. If nobody else has seen it, you can tell the page to ignore it. The minimum can be raised to 10 and cannot be lowered. Volunteers are protected in breakdowns, not as a single total. If you replace or remove a file that a sent report used, the old file stays in your saved work, so that its numbers still count.
 
 Figures can hold up to 500 numbers of people together. More could freeze the page while it works out what to withhold.
 
 This lowers the risk of identifying someone. It does not remove it. Our random attacks find nothing in what reports print, which is evidence and not proof.
 
-**When one table splits up another.** Girls and boys can split up "Children 60", and a reader sees that from the headings. If only some rows add up to the other table, the page takes it that those are meant. If several sets of rows do, it asks you in step 4, and no report can be marked as checked until you answer. A wrong answer can give a small number away. It asks only about breakdowns and totals of people, and only when one of the tables has a small or hidden number.
-
-In these cases withholding misses something, so **only rounding is left, and it does not always hide a group of one**. A reader knows that 5 stands for 5 to 7 and 25 for 23 to 27, and the ends of such ranges can meet.
+In the cases below withholding misses something, so only rounding and the hidden zeros are left. The numbers that a report prints can then still show that a group has at most one person in it. **A reader who also knows these rules can sometimes tell that it is exactly one.** The page withholds a second number beside a small group, and not beside a zero. Say that a report prints 45 people in total, 25 of them not disabled, `[c]` disabled and `[c]` not stated. Another table splits up the disabled people into 20 and 5, so there are at least 23 of them. They were withheld to protect somebody, so “not stated” is not none. In 25,594 small groups in made-up tables of ordinary sizes, this worked once.
 
 - **A row with a new name and new numbers.** If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. A row that changed in both ways has no match. Keep some names the same, and add a new period as a file of its own.
-- **A table that splits up another but does not add up to it**, because someone was left out of one of them or a number was corrected. The page does not ask then.
+- **A table that splits up another.** Girls and boys can split up "Children 60". The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. It also recognises a table that splits up several rows together, if only those rows fit and neither table has more than 100 numbers. Otherwise it does not, for example when only part of each table counts the same people.
 - **Two counts that differ by a few people**, when nothing in your file shows that one group is part of the other.
 
 These gaps have no second protection:

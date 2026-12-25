@@ -1,6 +1,5 @@
 import type { CharityRegister } from 'identifiers';
 import { REGISTERS } from './charity-number';
-import type { Cover } from './covers';
 import { FileProblem, decode, readCsv } from './csv';
 import type { Exported } from './exchange';
 import { findInRows, type FileFinding } from './identifiers';
@@ -46,8 +45,6 @@ export interface Project {
 	approvals: Record<string, Approval>;
 	/** Reports that were downloaded or copied, and so can no longer be changed. */
 	published: Published[];
-	/** Which rows of one table another one splits up, where the numbers alone cannot say. */
-	covers: Cover[];
 	/** Files that were replaced or removed, kept while a sent report still depends on them. */
 	earlier: Source[];
 	/** What the data files have said, so that the next one can replace it. */
@@ -72,7 +69,6 @@ export function emptyProject(): Project {
 		overrides: {},
 		approvals: {},
 		published: [],
-		covers: [],
 		earlier: [],
 		exported: { listId: null, records: {} }
 	};
@@ -220,15 +216,6 @@ function assertComplete(project: Project) {
 		}
 	};
 	project.figures.forEach((figure) => checkFigure(figure, ids, current));
-	const isCells = (cells: unknown) =>
-		Array.isArray(cells) &&
-		cells.every((c) => isRecord(c) && Number.isInteger(c.row) && Number.isInteger(c.col));
-	for (const { part, whole, rows } of project.covers) {
-		ok(
-			[part, whole].every(({ sourceId, cells }) => typeof sourceId === 'string' && isCells(cells))
-		);
-		ok(isCells(rows));
-	}
 	const templates = new Set([...TEMPLATES, ...project.custom].map((t) => t.id));
 	ok(project.reports.every((id) => templates.has(id)));
 	for (const template of project.custom) {

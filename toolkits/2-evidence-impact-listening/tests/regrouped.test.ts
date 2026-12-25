@@ -170,7 +170,8 @@ describe('groupings of the same people, found by trying every possibility', () =
 		const withheld = decideWithheld(project({ sources, figures }), figures);
 		const show = (which: number[], key: string): Shown => ({
 			which,
-			value: withheld.has(key) ? null : sumOf(values, which)
+			// This reader was told which groups are empty, although a report does not say so.
+			value: withheld.has(key) && sumOf(values, which) > 0 ? null : sumOf(values, which)
 		});
 		const shown = groupings.flatMap((blocks, n) =>
 			blocks.map((block) => show(block, rowKey(breakdowns[n]!, block.map(cell))))

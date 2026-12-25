@@ -213,8 +213,8 @@
 		const values =
 			draft.kind === 'total'
 				? [totalOf(draft, source).value]
-				: rows.map(({ reading }) => (reading.kind === 'number' ? reading.value : 0));
-		return values.some((value) => value > 0 && value < app.project.minimum);
+				: rows.flatMap(({ reading }) => (reading.kind === 'number' ? [reading.value] : []));
+		return values.some((value) => value < app.project.minimum);
 	});
 </script>
 
@@ -370,7 +370,8 @@
 				{/if}
 				{#if small}
 					<p class="notice">
-						This includes fewer than {app.project.minimum} people, so reports will withhold it.
+						This includes a count of fewer than {app.project.minimum} people, or none, so reports will
+						withhold it.
 					</p>
 				{/if}
 				<label>

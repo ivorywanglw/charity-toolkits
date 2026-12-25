@@ -1,5 +1,4 @@
 import { cellKey, findAssumptions, ownNames, type NamesOf } from './assumptions';
-import { findCovers, type Cover } from './covers';
 import {
 	breakdownRows,
 	isPair,
@@ -276,10 +275,9 @@ export function decideWithheld(project: Project, chosen: Figure[]): Map<string, 
 			used.add(part.sourceId);
 		}
 	}
-	const { known } = findCovers(project, chosen);
 	// What one view withholds stays withheld in the next, which then has little left to do.
 	return viewsOf(project, used).reduce(
-		(withheld, view) => decideIn(view, project, chosen, known, withheld),
+		(withheld, view) => decideIn(view, project, chosen, withheld),
 		new Map<string, Withheld>()
 	);
 }
@@ -288,7 +286,6 @@ function decideIn(
 	view: View,
 	project: Project,
 	chosen: Figure[],
-	covers: Cover[],
 	before: ReadonlyMap<string, Withheld>
 ): Map<string, Withheld> {
 	const all = [...project.earlier, ...project.sources];
@@ -351,8 +348,7 @@ function decideIn(
 			return cellKey(place.source, place.ref);
 		},
 		[...named.values()],
-		view.names,
-		covers
+		view.names
 	);
 	for (const [cell, value] of values) if (!facts.values.has(cell)) facts.values.set(cell, value);
 	// A breakdown also adds up to any figure with the same total, wherever that came from.

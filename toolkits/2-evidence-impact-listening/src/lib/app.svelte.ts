@@ -8,7 +8,6 @@ import {
 	type Answer,
 	type Project
 } from './project';
-import { findCovers } from './covers';
 import { forgetChanged } from './exchange';
 import { forgetSent, removeFile, replaceFile } from './replace';
 import { buildReport, figuresShown, type Report } from './report';
@@ -37,7 +36,6 @@ class App {
 			this.project.figures,
 			this.project.minimum,
 			this.project.published,
-			this.project.covers,
 			this.project.earlier.map((source) => source.id),
 			this.project.sources.map((source) => [source.id, source.headingRow, source.labelCol])
 		])
@@ -46,14 +44,9 @@ class App {
 		void this.#basis;
 		return untrack(() => decideWithheld(this.project, this.shown));
 	});
-	/** Which tables split up others, where the person has to say. */
-	covers = $derived.by(() => {
-		void this.#basis;
-		return untrack(() => findCovers(this.project, this.shown));
-	});
 	reports = $derived(
 		new Map<string, Report>(
-			this.templates.map((t) => [t.id, buildReport(this.project, t, this.withheld, this.covers)])
+			this.templates.map((t) => [t.id, buildReport(this.project, t, this.withheld)])
 		)
 	);
 

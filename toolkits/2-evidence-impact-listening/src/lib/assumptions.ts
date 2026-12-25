@@ -11,7 +11,6 @@ import {
 	type CellRef,
 	type Source
 } from './table';
-import type { Cover } from './covers';
 import type { Equation } from './suppression';
 import { cleanName, isSameCell, MOST_HIDDEN } from './versions';
 
@@ -119,8 +118,7 @@ export function findAssumptions(
 	keyOf: KeyOf,
 	/** Rows on show, each of which can be split up by another table. */
 	rows: NamedSum[] = [],
-	names: NamesOf = ownNames,
-	covers: Cover[] = []
+	names: NamesOf = ownNames
 ): Assumptions {
 	const found: Assumptions = { equations: [], values: new Map(), secret: new Set() };
 	const shares: { keys: string[]; left: number }[] = [];
@@ -198,43 +196,10 @@ export function findAssumptions(
 	for (const { row, group } of splitSeveral()) {
 		assume(group, new Map(row.numbers.map((ref) => [keyOf(row.source, ref), 1])), row.sum);
 	}
-	covers.forEach(assumeCover);
 	const known = hiddenValues();
 	for (const gap of gaps.filter(({ hidden }) => hidden.length > 0)) assumeHidden(gap, known);
 	for (const [key, value] of hiddenValues()) found.values.set(key, value);
 	return found;
-
-	/** The person said, or the numbers leave no other choice, that both of these count the same people. */
-	function assumeCover({ part, whole, rows }: Cover) {
-		const sides = [part, { sourceId: whole.sourceId, cells: rows }].map(({ sourceId, cells }) => {
-			const source = sources.find(({ id }) => id === sourceId);
-			const isKind = (kind: string) => (ref: CellRef) =>
-				source !== undefined && readAt(source, ref).kind === kind;
-			const numbers = cells.filter(isKind('number'));
-			const sum = add(numbers.map((ref) => numberAt(source!, ref)));
-			return { source, numbers, hidden: cells.filter(isKind('withheld')), sum };
-		});
-		const [a, b] = sides as [(typeof sides)[number], (typeof sides)[number]];
-		if (!a.source || !b.source) return;
-		const sum = new Map<string, number>();
-		for (const [{ source, numbers, hidden }, times] of [
-			[a, 1],
-			[b, -1]
-		] as const) {
-			for (const ref of [...numbers, ...hidden]) {
-				const key = keyOf(source!, ref);
-				sum.set(key, (sum.get(key) ?? 0) + times);
-			}
-			for (const ref of numbers) found.values.set(keyOf(source!, ref), numberAt(source!, ref));
-		}
-		// If both hide a number, those of the one side are taken to be as small as they can be.
-		const left = add([b.sum, b.hidden.length, -a.sum]);
-		if (a.hidden.length > 0) {
-			if (b.hidden.length > 0) share(b.source, b.hidden, b.hidden.length);
-			share(a.source, a.hidden, left);
-		} else share(b.source, b.hidden, add([a.sum, -b.sum]));
-		found.equations.push({ sum, value: 0 });
-	}
 
 	function count({ total, parts }: Pick<Gap, 'total' | 'parts'>) {
 		const sum = new Map<string, number>();

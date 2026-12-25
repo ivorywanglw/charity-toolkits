@@ -1,5 +1,4 @@
 import { charityNumberOf } from './charity-number';
-import { findCovers } from './covers';
 import { namesPeople } from '../data/check';
 import { findInText } from './identifiers';
 import {
@@ -222,8 +221,7 @@ export function basisText(project: Project, figure: Figure): string {
 export function buildReport(
 	project: Project,
 	template: Template,
-	withheld: ReadonlyMap<string, Withheld>,
-	{ questions, isTooMuch } = findCovers(project, figuresShown(project))
+	withheld: ReadonlyMap<string, Withheld>
 ): Report {
 	const notes: Note[] = [];
 	const problems: Problem[] = [];
@@ -365,18 +363,6 @@ export function buildReport(
 		const isShown = notes.some(({ figureId }) => figureId === figure.id);
 		const text = isShown && !withheld.has(figure.id) && roundedAway(project, figure);
 		if (text) problems.push({ level: 'check', questionKey: null, text });
-	}
-
-	const isHere = ({ id }: Figure) => notes.some(({ figureId }) => figureId === id);
-	if (isTooMuch) {
-		const text =
-			'These reports show so many tables that this page cannot check how they overlap. Take some of them out.';
-		problems.push({ level: 'stop', questionKey: null, text });
-	}
-	for (const { part, whole, answer } of questions) {
-		if (answer !== null || !(isHere(part.figure) || isHere(whole))) continue;
-		const text = `Say which rows of “${whole.label}” are counted again in “${part.figure.label}”. The question is above the reports.`;
-		problems.push({ level: 'stop', questionKey: null, text });
 	}
 
 	const blank = answers.filter((answer) => answer.plain === '');
@@ -561,7 +547,7 @@ export function topicName(topic: string): string {
 
 /** What the withheld marker means, for the reader. */
 export function withheldNote(report: Report): string {
-	return `${WITHHELD} means a number is withheld to protect people’s privacy. Counts of fewer than ${report.minimum} people are withheld, and so are some larger numbers that would let a reader work them out.`;
+	return `${WITHHELD} means a number is withheld to protect people’s privacy. A count of none or of fewer than ${report.minimum} people is withheld, and so are some larger numbers that would let a reader work one out.`;
 }
 
 export function cellsOf(
