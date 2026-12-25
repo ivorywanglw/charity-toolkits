@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import {
+	findDeadlines,
+	findOffers,
+	findOverlaps,
+	findSpareSeats,
+	totalSpend,
+} from '../src/lib/software';
+import type { Tool } from '../src/lib/state';
+import { describeDeadline, describeOverlap } from '../src/lib/summary';
+
+const TODAY = '2026-12-25';
+
+function tool(name: string, rest: Partial<Tool> = {}): Tool {
+	return {
+		id: name,
+		name,
+		job: null,
+		annualCost: null,
+		seatsPaid: null,
+		seatsUsed: null,
+		renews: '',
+		cancelBy: '',
+		...rest,
+	};
+}
+
+describe('findOverlaps', () => {
+	it('finds tools bought for the same job, and puts them first', () => {
+		const overlaps = findOverlaps([
+			tool('Zoom'),
+			tool('Microsoft 365'),
+			tool('Mailchimp'),
+			tool('Brevo'),
+		]);
+		expect(overlaps[0]!.job).toBe('newsletter');
+		expect(describeOverlap(overlaps[0]!)).toBe(
+			'Mailchimp and Brevo may do the same job: email newsletters. Do you need both?',
+		);
+	});
+
+	it('finds a tool that another one usually includes', () => {
+		const overlaps = findOverlaps([tool('Zoom'), tool('Microsoft 365')]);
+		expect(overlaps).toHaveLength(1);
+		expect(describeOverlap(overlaps[0]!)).toBe(
+			'Microsoft 365 usually includes video meetings. Do you still need Zoom as well?',
+		);
+	});
+
+	it('counts two plans of one product as one', () => {
+		expect(findOverlaps([tool('Zoom Pro'), tool('Zoom Workplace')])).toEqual([]);
+	});
+
+	it('says nothing about jobs a suite includes but the charity bought no tool for', () => {
+		expect(findOverlaps([tool('Microsoft 365'), tool('Xero')])).toEqual([]);
+	});
+
+	it('believes the charity about what a tool is for', () => {
+		expect(findOverlaps([tool('Mailchimp', { job: 'crm' }), tool('Beacon')])[0]!.job).toBe('crm');
+	});
+
+	it('ignores tools with no job or an unlisted job', () => {
+		const other = [tool('Thing A', { job: 'other' }), tool('Thing B', { job: 'other' })];
+		expect(findOverlaps([...other, tool('Unknown'), tool('Unknown 2')])).toEqual([]);
+	});
+});
+
+describe('findDeadlines', () => {
+	it('uses the last date to cancel while there is still time', () => {
+		const [found] = findDeadlines(
+			[tool('Zoom', { renews: '2027-02-28', cancelBy: '2027-01-31' })],
+			TODAY,
+		);
+		expect(found).toMatchObject({ kind: 'cancel', days: 37 });
+		expect(describeDeadline(found!)).toBe('Zoom: last day to cancel is 31 January 2027.');
+	});
+
+	it('falls back to the renewal once it is too late to cancel', () => {
+		const [found] = findDeadlines(
+			[tool('Zoom', { renews: '2027-02-28', cancelBy: '2026-12-24' })],
+			TODAY,
+		);
+		expect(found).toMatchObject({ kind: 'renew', date: '2027-02-28' });
+	});
+
+	it('includes the 90th day and passed dates, soonest first, and nothing later', () => {
+		const found = findDeadlines(
+			[
+				tool('Later', { renews: '2027-03-26' }),
+				tool('Edge', { renews: '2027-03-25' }),
+				tool('Passed', { renews: '2026-12-01' }),
+				tool('None'),
+			],
+			TODAY,
+		);
+		expect(found.map(({ tool: t, days }) => [t.name, days])).toEqual([
+			['Passed', -24],
+			['Edge', 90],
+		]);
+	});
+});
+
+it('works out spare seats and their share of the cost', () => {
+	const found = findSpareSeats([
+		tool('Slack', { seatsPaid: 10, seatsUsed: 7, annualCost: 1000 }),
+		tool('Asana', { seatsPaid: 5, seatsUsed: 4 }),
+		tool('Full', { seatsPaid: 5, seatsUsed: 5 }),
+		tool('Over', { seatsPaid: 5, seatsUsed: 6 }),
+		tool('Unknown', { seatsPaid: 5 }),
+	]);
+	expect(found.map(({ tool: t, spare, yearlyCost }) => [t.name, spare, yearlyCost])).toEqual([
+		['Slack', 3, 300],
+		['Asana', 1, null],
+	]);
+});
+
+it('offers charity prices only for tools that cost money and have an offer', () => {
+	const names = findOffers([
+		tool('Survey Monkey', { annualCost: 300 }),
+		tool('Slack'),
+		tool('Canva', { annualCost: 0 }),
+		tool('QuickBooks', { annualCost: 200 }),
+		tool('Made-up tool', { annualCost: 10 }),
+	]).map(({ tool: t }) => t.name);
+	expect(names).toEqual(['Survey Monkey', 'Slack']);
+});
+
+it('keeps an unknown cost apart from a free tool', () => {
+	expect(
+		totalSpend([tool('A', { annualCost: 0 }), tool('B'), tool('C', { annualCost: 99.5 })]),
+	).toEqual({
+		total: 99.5,
+		unknown: 1,
+	});
+});
