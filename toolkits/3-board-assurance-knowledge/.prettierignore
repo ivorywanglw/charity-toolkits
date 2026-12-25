@@ -1,0 +1,4 @@
+pnpm-lock.yaml
+data/guidance.json
+build
+.svelte-kit
