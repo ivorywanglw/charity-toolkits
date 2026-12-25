@@ -1,3 +1,12 @@
+/** A random UUID. Browsers offer crypto.randomUUID only over HTTPS, and a charity may host this without. */
+export function newId() {
+	const bytes = crypto.getRandomValues(new Uint8Array(16));
+	bytes[6] = (bytes[6] & 0x0f) | 0x40;
+	bytes[8] = (bytes[8] & 0x3f) | 0x80;
+	const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+	return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
 /** The limit on the first part keeps a long text without spaces quick to check. */
 const EMAIL = /[^\s@]{1,64}@[^\s@]+\.[a-z]{2,}/i;
 /** UK numbers: 0, 0044 or +44, then nine or ten more digits with any spacing. */
@@ -11,13 +20,12 @@ const IT_WORDS = new Set(
 		'outlook planner powerpoint project publisher server sharepoint sql teams visio windows word ' +
 		'and coordinator copy environment exercise lead manager plan plans planning policy record records recovery rpo rto site test ' +
 		'tests testing'
-	).split(' ')
+	).split(' '),
 );
-
-const isCapitals = (word: string) => word === word.toUpperCase();
+const isCapitals = (word) => word === word.toUpperCase();
 
 /** A title and then a name: “Dr Jane”, “MR SMITH” or “mr smith”, but not “MS Teams” or “DR Lead”. */
-function hasTitledName(text: string): boolean {
+function hasTitledName(text) {
 	return [...text.matchAll(TITLE)].some(([, title = '', next = '']) => {
 		if (/^mrs?$/i.test(title)) return true;
 		if (/^(ms|dr|mx)$/i.test(title)) {
@@ -34,7 +42,7 @@ function hasTitledName(text: string): boolean {
  * Catches the plainest personal details in text that should name a role. It cannot
  * recognise a name on its own, so the forms also say "a role, not a name".
  */
-export function personalDataIn(text: string): string | null {
+export function personalDataIn(text) {
 	if (EMAIL.test(text)) return 'an email address';
 	if (PHONE.test(text.replace(DATE, 'date'))) return 'a phone number';
 	if (hasTitledName(text)) return 'a person’s name';

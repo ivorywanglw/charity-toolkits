@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { newId } from 'record-helpers';
 	import { plural } from '#lib/format.ts';
-	import { newId } from '#lib/new-id.ts';
 	import { firstQuestions } from '#lib/questions.ts';
 	import { LIMITS } from '#lib/state.ts';
 	import { store } from '#lib/store.svelte.ts';

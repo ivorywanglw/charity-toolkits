@@ -6,9 +6,8 @@
  * one it replaces. So each export remembers the ids of what it wrote, and never the words.
  * A fact that has gone since is written as withdrawn, with nothing in it that anyone typed.
  */
+import { newId, personalDataIn } from 'record-helpers';
 import { version } from '../../package.json';
-import { newId } from './new-id';
-import { personalDataIn } from './personal-data';
 import { questions } from './questions';
 import type { ExportedRecord, State } from './state';
 import { functionLabel } from './tech-library';

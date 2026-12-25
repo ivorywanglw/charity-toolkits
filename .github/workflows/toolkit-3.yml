@@ -5,6 +5,7 @@ on:
       - 'toolkits/3-board-assurance-knowledge/**'
       - 'packages/exchange-format/**'
       - 'packages/identifiers/**'
+      - 'packages/record-helpers/**'
       - 'packages/toolkit-style/**'
       - '.github/workflows/toolkit-3.yml'
   push:
@@ -13,6 +14,7 @@ on:
       - 'toolkits/3-board-assurance-knowledge/**'
       - 'packages/exchange-format/**'
       - 'packages/identifiers/**'
+      - 'packages/record-helpers/**'
       - 'packages/toolkit-style/**'
       - '.github/workflows/toolkit-3.yml'
 permissions:

@@ -1,9 +1,9 @@
+import { personalDataIn } from 'record-helpers';
 import { describe, expect, it } from 'vitest';
 import { cleanItem } from '#lib/charity/clean.js';
 import { decodeCsv, readCsv, writeCsv } from '#lib/charity/csv.js';
 import { exampleCharity } from '#lib/charity/example.js';
 import { parseCharityJson, toJson } from '#lib/charity/parse.js';
-import { personalDataIn } from '#lib/charity/personal-data.js';
 import { LIMITS } from '#lib/charity/types.js';
 import { FIRST_STEPS } from '#lib/induction/content.js';
 import { buildInductionPage, MAX_ITEMS } from '#lib/induction/page.js';
