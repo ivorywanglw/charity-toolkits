@@ -40,7 +40,7 @@ const TAG_TERMS = {
 	digital: ['digital', 'online', 'computer', 'internet'],
 	sport: ['sport', 'sporting', 'football', 'basketball', 'cricket', 'boxing', 'athletic*', 'physical activity', 'recreation'],
 	disability: ['disab*', 'special needs', 'special educational needs', 'learning difficult*', 'autis*'],
-	'domestic-abuse': ['domestic abuse', 'domestic violence', 'sexual violence'],
+	'domestic-abuse': ['domestic abuse', 'domestic violence', 'domestic sexual', 'domestic and sexual', 'sexual violence', 'gender based violence', 'violence against women', 'coercive control'],
 	environment: ['environmental', 'the environment', 'natural environment', 'climate', 'green space', 'conservation', 'surplus food', 'biodiversity'],
 	advocacy: ['campaign*', 'advocacy', 'policy'],
 	local: ['local', 'borough', 'neighbourhood']
@@ -83,28 +83,37 @@ export function searchWords(description: string, most = 6): string[] {
 	return [...counts].sort((a, b) => b[1] - a[1]).slice(0, most).map(([word]) => word);
 }
 
+/** The searcher's words that say something about the work, or all of them if none does. */
+function tellingWords(text: string): string[] {
+	const words = [...keywords(text)];
+	const telling = words.filter((word) => !LEGAL_WORDS.has(word));
+	return telling.length ? telling : words;
+}
+
 /** The searcher's own words that the other charity's text repeats. */
 export function sharedWords(focusText: string, peerText: string): string[] {
 	const found = keywords(peerText);
-	return [...keywords(focusText)].filter((word) => found.has(word));
+	return tellingWords(focusText).filter((word) => found.has(word));
 }
 
 /**
- * Share of what the searcher described that the other charity's text also mentions. Falls back to
- * plain word overlap when the search text holds no known theme. Null without text to compare.
+ * Share of what the searcher described that the other charity's text also mentions, by theme or by
+ * the searcher's own words, whichever finds more. A theme's list of phrases is never complete, so
+ * the words must be able to count on their own. Null without text to compare.
  */
 export function purposeScore(focusText: string, peerText: string): number | null {
 	if (!peerText.trim()) return null;
+	const wanted = tellingWords(focusText).length;
+	if (!wanted) return null;
+	const byWord = sharedWords(focusText, peerText).length / wanted;
 	const focusTags = inferTags(focusText);
+	let byTheme = 0;
 	if (focusTags.some((t) => !GENERIC.has(t))) {
 		const peerTags = new Set<string>(inferTags(peerText));
 		const possible = focusTags.reduce((sum, t) => sum + weight(t), 0);
-		const shared = focusTags.reduce((sum, t) => sum + (peerTags.has(t) ? weight(t) : 0), 0);
-		return Math.round((shared / possible) * PEER_MAX.purpose);
+		byTheme = focusTags.reduce((sum, t) => sum + (peerTags.has(t) ? weight(t) : 0), 0) / possible;
 	}
-	const wanted = keywords(focusText).size;
-	if (!wanted) return null;
-	return Math.round((sharedWords(focusText, peerText).length / wanted) * PEER_MAX.purpose);
+	return Math.round(Math.max(byTheme, byWord) * PEER_MAX.purpose);
 }
 
 /** Ten times the income, or a tenth, loses 12 of the 30 points. */

@@ -103,7 +103,7 @@ function costOf(service: Json): string | null {
 	if (!option) return null;
 	const amount = typeof option.amount === 'number' ? option.amount : null;
 	const label = text(option.option, 100);
-	if (amount === 0) return 'Free';
+	if (amount === 0) return 'Listed as free';
 	const price = amount === null ? null : `£${amount.toFixed(2)}`;
 	return [price, text(option.amount_description, 100), label].filter(Boolean).join(', ') || null;
 }

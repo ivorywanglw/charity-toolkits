@@ -1,3 +1,4 @@
+import { typedNumber } from '#lib/funding/identifiers.js';
 import { INCOME_PRESETS, RADIUS_OPTIONS } from '#lib/data/peers.js';
 import { findPeers, type PeerSearch } from '#lib/server/charity.js';
 import { llmConfigured } from '#lib/server/llm.js';
@@ -18,7 +19,7 @@ function readFilters(params: URLSearchParams) {
 	const registered = number('registered');
 	return {
 		q: text('q', 200),
-		number: text('number', 12),
+		number: typedNumber(text('number', 24)),
 		postcode: text('postcode', 10),
 		radius: RADIUS_OPTIONS.find((r) => r === radius) ?? 5,
 		size: INCOME_PRESETS.find((p) => p.id === params.get('size'))?.id ?? 'any',

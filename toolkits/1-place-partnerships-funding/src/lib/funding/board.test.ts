@@ -16,6 +16,7 @@ import {
 	type BoardItem
 } from './board.ts';
 import { boardExchange, exchangeOwner, markExported } from './board-exchange.ts';
+import { typedNumber } from './identifiers.ts';
 import type { Opportunity } from './opportunities.ts';
 import { deadlinesCalendar } from './deadlines-ics.ts';
 
@@ -186,6 +187,12 @@ describe('correcting facts that were already exported', () => {
 		const file = boardExchange([withdrawnItem(dated, now)!], owner, 'Fundraiser', now);
 		expect(file.records).toHaveLength(2);
 		expect(ajv.validate(schema, file), JSON.stringify(ajv.errors)).toBe(true);
+	});
+});
+
+describe('typedNumber', () => {
+	it('accepts the long form that funders use', () => {
+		expect(['GB-CHC-1164277', ' 1164277 ', 'gb-sc-SC012345'].map(typedNumber)).toEqual(['1164277', '1164277', 'SC012345']);
 	});
 });
 

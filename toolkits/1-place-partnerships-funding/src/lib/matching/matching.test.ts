@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findTerms, normaliseText } from './terms.ts';
-import { inferTags, purposeScore, scorePeer, sizeScore, sortPeers } from './peer-score.ts';
+import { inferTags, purposeScore, scorePeer, sharedWords, sizeScore, sortPeers } from './peer-score.ts';
 
 describe('findTerms', () => {
 	it('matches whole words, plurals and marked stems only', () => {
@@ -38,6 +38,20 @@ describe('peer scores', () => {
 	});
 	it('falls back to shared words when no theme is known', () => {
 		expect(purposeScore('lifeboat rescue', 'Lifeboat crews and sea rescue')).toBe(40);
+	});
+	it('scores shared search words, so the score never contradicts them', () => {
+		// The register's own words for Solace Women's Aid, and a differently worded charity.
+		const solace =
+			"SOLACE WOMEN'S AID THE PROMOTION OF THE PHYSICAL, EMOTIONAL AND PSYCHOLOGICAL WELL-BEING AND SAFETY OF VICTIMS OF DOMESTIC, SEXUAL AND ASSOCIATED ABUSE, IN PARTICULAR WOMEN, YOUNG PEOPLE AND CHILDREN.";
+		expect(sharedWords('domestic abuse', solace)).toEqual(['domestic', 'abuse']);
+		expect(purposeScore('domestic abuse', solace)).toBe(40);
+		expect(purposeScore('domestic abuse', 'Ending gender-based violence')).toBe(40);
+		expect(purposeScore('domestic abuse', 'A gospel choir')).toBe(0);
+	});
+	it('counts words that any charity uses neither as shared nor as a match', () => {
+		const other = 'Theatre for the local community and the public benefit';
+		expect(sharedWords('community food bank', other)).toEqual([]);
+		expect(purposeScore('community food bank', other)).toBeLessThanOrEqual(7);
 	});
 	it('keeps unknown parts unknown and leaves them out of the total', () => {
 		expect(sizeScore(null, 1000)).toBeNull();

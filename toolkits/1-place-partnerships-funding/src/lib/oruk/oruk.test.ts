@@ -42,7 +42,7 @@ describe('readService', () => {
 			phone: '01234 567890',
 			url: 'https://example.org/lunch',
 			who: 'Ages 60 and over',
-			cost: 'Free',
+			cost: 'Listed as free',
 			when: 'Tuesdays 12 to 2',
 			locations: [{ lat: 51.5, lng: -0.1, label: 'Elm Hall, London, E1 1AA' }],
 			assuredOn: '2026-10-01',

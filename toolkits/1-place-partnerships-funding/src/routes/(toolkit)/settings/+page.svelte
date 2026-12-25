@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { AppSettings } from '#lib/client/settings.js';
 	import { INCOME_PRESETS, MAP_REGIONS, RADIUS_OPTIONS } from '#lib/data/peers.js';
+	import { typedNumber } from '#lib/funding/identifiers.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
 	let { data } = $props();
@@ -23,7 +24,7 @@
 {#snippet text(key: 'orgName' | 'orgNumber' | 'orgPostcode', label: string, max: number)}
 	<label class="field">
 		{label}
-		<input value={settings[key]} maxlength={max} oninput={(e) => set(key, e.currentTarget.value.trim())} />
+		<input value={settings[key]} maxlength={max} oninput={(e) => set(key, key === 'orgNumber' ? typedNumber(e.currentTarget.value) : e.currentTarget.value.trim())} />
 	</label>
 {/snippet}
 
@@ -57,7 +58,7 @@
 		<h2>Your charity</h2>
 		<p class="muted">Fills in the search bar. Nobody’s name or contact details are needed.</p>
 		{@render text('orgName', 'Name', 200)}
-		{@render text('orgNumber', 'Charity number', 12)}
+		{@render text('orgNumber', 'Charity number', 24)}
 		{@render text('orgPostcode', 'Postcode', 10)}
 	</section>
 

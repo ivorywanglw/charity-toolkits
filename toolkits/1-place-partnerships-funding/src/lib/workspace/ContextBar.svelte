@@ -118,7 +118,7 @@
 				<input
 					name="number"
 					value={filters.number || (searched ? '' : settings.orgNumber)}
-					maxlength="12"
+					maxlength="24"
 					placeholder="Optional"
 				/>
 			</label>
