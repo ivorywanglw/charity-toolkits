@@ -2,13 +2,13 @@
 
 `guidance.json` is all the published guidance the site uses: 18 GOV.UK pages by the Charity Commission, cut to 241 sections. Each section keeps its GOV.UK link and exact words. We chose one best source for each question, so a page being left out does not mean it is wrong.
 
-| File               | What it holds                                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `sources.json`     | The pages to fetch, and which sections of each to keep                                                          |
-| `raw/`             | What GOV.UK returned, so the split can be repeated offline                                                      |
-| `annotations.json` | Our notes on single sections, each tied to the text it was written for                                          |
-| `questions.json`   | 46 questions in trustees' words, each with the sections that answer it. Used to test the sources and the search |
-| `guidance.json`    | The result. Made by the script, never edited by hand                                                            |
+| File               | What it holds                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `sources.json`     | The pages to fetch, and which sections of each to keep                                                                   |
+| `raw/`             | What GOV.UK returned, so the split can be repeated offline                                                               |
+| `annotations.json` | Our notes on single sections, each tied to the text it was written for                                                   |
+| `questions.json`   | 46 questions in trustees' words, each with the sections that answer it. Used to test the sources, and read by the search |
+| `guidance.json`    | The result. Made by the script, never edited by hand                                                                     |
 
 ## Refresh it
 
