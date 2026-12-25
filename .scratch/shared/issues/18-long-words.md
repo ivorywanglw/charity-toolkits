@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] In the shared style, a 90-letter word in a notice, a card and a table cell fits a screen 375 pixels wide.
 - [ ] Ordinary words in tables and buttons do not break in the middle.
@@ -13,3 +13,4 @@
 ## Comments
 
 - Seen by the Toolkit 3 builder in the note after a restore. The shared style uses `overflow-wrap: break-word`, which does not let a flex or grid item shrink below its longest word. In a small test page, `anywhere` brought the width from 752 to 375 pixels. It also lets table columns shrink, so the second criterion needs a look.
+- Held by the shared design thread.
