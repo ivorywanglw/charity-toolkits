@@ -118,8 +118,8 @@ const FILES: Record<string, unknown> = {
 	],
 	'/funding/provenance.json': [
 		prov('grantnav-uk', {
-			licence: 'CC BY-SA 4.0',
-			licence_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+			licence: 'CC BY 4.0',
+			licence_url: 'https://creativecommons.org/licenses/by/4.0/',
 			resolution: 'organisation'
 		}),
 		prov('ccew-register', { licence: 'OGL v3.0', resolution: 'organisation' })
@@ -207,9 +207,9 @@ describe('getPlaceSources', () => {
 	it('normalises free-text and combined licence fields', async () => {
 		const sources = await load();
 		const grants = byId(sources, '360giving-grantnav');
-		expect(grants.licences).toEqual([{ id: 'CC-BY-SA-4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }]);
+		expect(grants.licences).toEqual([{ id: 'CC-BY-4.0', url: 'https://creativecommons.org/licenses/by/4.0/' }]);
 		expect(grants.licenceTerms).toBe(
-			'GrantNav is CC BY-SA 4.0, and each of the 2 publishers in this export keeps its own licence.'
+			'GrantNav is CC BY 4.0, and each of the 2 publishers in this export keeps its own licence. Some are share-alike, so the combined files are shared under CC BY-SA 4.0.'
 		);
 		expect(byId(sources, 'place-charities-provision').licences).toEqual([{ id: 'OGL-UK-3.0' }, { id: 'CC-BY-4.0' }]);
 		const ccew = byId(sources, 'charity-commission');
@@ -333,7 +333,7 @@ describe('catalogue', () => {
 		expect(spec['overture-places'].licence.id).toBe('CDLA-Permissive-2.0');
 		expect(spec.openstreetmap.licence.id).toBe('ODbL-1.0');
 		expect(spec.openstreetmap.licenceTerms).toMatch(/share-alike/i);
-		expect(spec['360giving-grantnav'].licence.id).toBe('CC-BY-SA-4.0');
+		expect(spec['360giving-grantnav'].licence.id).toBe('CC-BY-4.0');
 		for (const id of ['connected-kingston', 'hounslow-connect']) {
 			expect(spec[id].redistributable, id).toBe(false);
 			expect(spec[id].licenceTerms, id).toMatch(/internal analysis only/i);

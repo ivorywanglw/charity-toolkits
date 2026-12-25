@@ -91,8 +91,6 @@
 	}
 	blockquote {
 		margin: 0;
-		padding-left: 0.7rem;
-		border-left: 2px solid var(--line);
 		font-size: var(--text-sm);
 	}
 	cite {

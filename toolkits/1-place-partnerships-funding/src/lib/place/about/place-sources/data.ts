@@ -462,9 +462,10 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		usedFor:
 			'Who has funded a charity anywhere in the UK in the last five years, and which funders two charities have in common. An award published twice is counted once.',
 		resolution: 'Grant recipient (registered charity)',
-		licence: { id: 'CC-BY-SA-4.0' },
-		licenceTerms: 'GrantNav is CC BY-SA 4.0, and each funder’s own publishing licence also applies.',
-		attribution: 'Contains data from GrantNav, a 360Giving application, under CC BY-SA 4.0.',
+		licence: { id: 'CC-BY-4.0' },
+		licenceTerms:
+			'GrantNav is CC BY 4.0, and each funder’s own publishing licence also applies. Some are share-alike, so the combined files are shared under CC BY-SA 4.0.',
+		attribution: 'Contains data from GrantNav, a 360Giving application, under CC BY 4.0.',
 		evidenceTypes: ['administrative_count'],
 		evidenceNote: 'Only funders that publish 360Giving data and say where the money went are covered: no record is not evidence of no funding.',
 		redistributable: true,
@@ -749,7 +750,7 @@ export function withPublisherCount(sources: PlaceSource[], publishers: number | 
 		s.id === '360giving-grantnav' && s.status === 'live'
 			? {
 					...s,
-					licenceTerms: `GrantNav is CC BY-SA 4.0, and each of the ${publishers.toLocaleString('en-GB')} publishers in this export keeps its own licence.`
+					licenceTerms: `GrantNav is CC BY 4.0, and each of the ${publishers.toLocaleString('en-GB')} publishers in this export keeps its own licence. Some are share-alike, so the combined files are shared under CC BY-SA 4.0.`
 				}
 			: s
 	);

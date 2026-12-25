@@ -558,9 +558,9 @@ def provenance(manifest: dict, as_of: str, window: dict) -> list[dict]:
     return [{
         'source_id': 'grantnav-uk', 'title': 'Awards published to the 360Giving standard, all 12 UK regions',
         'publisher': '360Giving (GrantNav); each funder publishes its own awards',
-        'source_url': 'https://grantnav.threesixtygiving.org/', 'licence': 'CC BY-SA 4.0',
-        'licence_url': 'https://creativecommons.org/licenses/by-sa/4.0/',
-        'attribution': 'Contains data from GrantNav, a 360Giving application, under CC BY-SA 4.0. '
+        'source_url': 'https://grantnav.threesixtygiving.org/', 'licence': 'CC BY 4.0',
+        'licence_url': 'https://creativecommons.org/licenses/by/4.0/',
+        'attribution': 'Contains data from GrantNav, a 360Giving application, under CC BY 4.0. '
                        'Each funder\'s own licence is in licences.json.',
         'retrieved_at': latest('grantnav'), 'as_of': as_of, 'period': f"{window['start']} to {window['end']}",
         'resolution': 'organisation', 'evidence_type': 'administrative_count',

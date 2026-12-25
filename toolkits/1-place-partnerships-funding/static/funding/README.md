@@ -18,11 +18,11 @@ A charity's links are in the file named after the last two digits in its identif
 
 | Source | Licence | Taken |
 | --- | --- | --- |
-| [GrantNav](https://grantnav.threesixtygiving.org/) regional files, all 12 UK regions | CC BY-SA 4.0, plus each funder's own licence | 25 December 2026 |
+| [GrantNav](https://grantnav.threesixtygiving.org/) regional files, all 12 UK regions | CC BY 4.0, plus each funder's own licence | 25 December 2026 |
 | [Charity Commission register extract](https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download) | Open Government Licence v3.0 | 25 December 2026 |
 | [UK Charity Activity Tags](https://charityclassification.org.uk/) | CC BY 4.0 | version `ab48ff3a` |
 
-Some awards are under a share-alike licence, so reuse these files under **CC BY-SA 4.0** and keep the credits in `provenance.json`.
+Eleven funders publish their awards under a share-alike licence, so reuse these files under **CC BY-SA 4.0** and keep the credits in `provenance.json`.
 
 ## Gaps
 

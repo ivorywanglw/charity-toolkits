@@ -87,7 +87,7 @@ Exported to `static/place/` by `scripts/place/`. Each layer and value in the app
 | Open Sessions; Sport England | CC BY 4.0 |
 | OpenStreetMap contributors | ODbL 1.0 |
 | Overture Maps Foundation | CDLA-Permissive-2.0 |
-| 360Giving GrantNav (data published by each funder) | CC BY-SA 4.0, plus each publisher's own licence |
+| 360Giving GrantNav (data published by each funder) | CC BY 4.0, plus each publisher's own licence. Some chose CC BY-SA 4.0, so share the combined files under that |
 
 Attribution: contains public sector information licensed under the Open Government Licence v3.0. Contains OS data © Crown copyright and database right. Map data © OpenStreetMap contributors, available under the Open Database Licence. Includes data from Overture Maps Foundation.
 

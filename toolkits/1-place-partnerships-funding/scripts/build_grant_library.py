@@ -14,7 +14,7 @@ from pathlib import Path
 import sqlite3
 import urllib.parse
 
-ATTRIBUTION = 'Contains data from GrantNav, a 360Giving application, under CC BY-SA 4.0. Original publisher licences and source URLs are retained per award. This regional export is not complete UK coverage.'
+ATTRIBUTION = 'Contains data from GrantNav, a 360Giving application, under CC BY 4.0. Original publisher licences and source URLs are retained per award. This regional export is not complete UK coverage.'
 COLUMNS = ('id', 'recipient_id', 'recipient_name', 'funder_id', 'funder_name', 'award_date',
            'amount', 'currency', 'title', 'description', 'programme', 'source_url', 'publisher', 'licence', 'data_source')
 
