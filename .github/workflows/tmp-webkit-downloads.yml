@@ -1,0 +1,29 @@
+name: Temporary WebKit download probe
+on:
+  push:
+    branches: ['claude/project-thread-fbwbyv']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: toolkits/3-board-assurance-knowledge
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: toolkits/3-board-assurance-knowledge/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: toolkits/3-board-assurance-knowledge/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps webkit
+      - run: pnpm exec playwright test -c probe --project webkit --project webkit-phone --repeat-each 3 --trace off
+        env:
+          ROUNDS: 60
