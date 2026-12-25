@@ -4,6 +4,7 @@
  * is trusted until `parseState` has rebuilt it field by field.
  */
 import { isIsoDate } from './dates';
+import { newId } from './new-id';
 import { isFunctionId, type FunctionId } from './tech-library';
 
 export type Verdict = 'good' | 'unsure' | 'concern';
@@ -140,7 +141,7 @@ function isUuid(value: unknown): value is string {
 
 function id(value: unknown, seen: Set<string>): string {
 	const usable = isUuid(value) && !seen.has(value);
-	const result = usable ? value : crypto.randomUUID();
+	const result = usable ? value : newId();
 	seen.add(result);
 	return result;
 }

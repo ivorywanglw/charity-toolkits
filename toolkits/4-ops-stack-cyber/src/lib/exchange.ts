@@ -7,6 +7,7 @@
  * A fact that has gone since is written as withdrawn, with nothing in it that anyone typed.
  */
 import { version } from '../../package.json';
+import { newId } from './new-id';
 import { questions } from './questions';
 import type { ExportedRecord, State } from './state';
 import { functionLabel } from './tech-library';
@@ -246,7 +247,7 @@ export function noteChanges(
 
 function withdrawal(supersedes: string): ExportedRecord {
 	return {
-		id: crypto.randomUUID(),
+		id: newId(),
 		status: 'withdrawn',
 		supersedes,
 		confirmedBy: null,
@@ -278,7 +279,7 @@ export function buildExchange(state: State, role: string, now: Date): Export {
 		const entry: ExportedRecord = reusable
 			? old
 			: {
-					id: crypto.randomUUID(),
+					id: newId(),
 					status: 'current',
 					supersedes: old?.id ?? null,
 					confirmedBy: checkedBy,
