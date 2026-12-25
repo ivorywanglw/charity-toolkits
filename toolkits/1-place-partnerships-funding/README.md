@@ -104,7 +104,7 @@ Exported to `static/place/` by `scripts/place/`. Each layer and value in the app
 | Overture Maps Foundation | CDLA-Permissive-2.0 |
 | 360Giving GrantNav (data published by each funder) | CC BY 4.0, plus each publisher's own licence. Some chose CC BY-SA 4.0, so share the combined files under that |
 
-Attribution: contains public sector information licensed under the Open Government Licence v3.0. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0. The Scottish regulator forbids using its register for direct marketing, or presenting a copy as the Scottish Charity Register. Contains OS data © Crown copyright and database right. Map data © OpenStreetMap contributors, available under the Open Database Licence. Includes data from Overture Maps Foundation.
+Attribution: contains public sector information licensed under the Open Government Licence v3.0. © Crown Copyright and database right [year of the copy]. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0. The Scottish regulator forbids using its register for direct marketing, or presenting a copy as the Scottish Charity Register. Contains OS data © Crown copyright and database right. Map data © OpenStreetMap contributors, available under the Open Database Licence. Includes data from Overture Maps Foundation.
 
 Directories without an open licence (for example the Kingston and Hounslow service directories) are not included.
 

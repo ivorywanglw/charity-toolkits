@@ -341,7 +341,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		resolution: 'Charity (registered address point)',
 		licence: { id: 'OGL-UK-3.0' },
 		attribution:
-			'Contains public sector information licensed under the Open Government Licence v3.0. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0.',
+			`Contains public sector information licensed under the Open Government Licence v3.0. © Crown Copyright and database right ${new Date().getFullYear()}. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0.`,
 		evidenceTypes: ['registered_address', 'directory_listing'],
 		redistributable: true,
 		sourceIdPrefixes: ['charity-registers'],
