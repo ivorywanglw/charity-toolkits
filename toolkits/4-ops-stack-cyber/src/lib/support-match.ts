@@ -1,0 +1,98 @@
+/**
+ * Finds the support date for the name a charity typed. The app and data/scripts/check-data.mjs both
+ * use this file, and Node runs it as it is, so it must not import anything.
+ */
+export interface SupportDate {
+	id: string;
+	name: string;
+	/** These must be in what the charity typed, in this order, and none of `unlessWords`. */
+	words: string[];
+	unlessWords: string[];
+	/** ISO date the maker stops free security updates. */
+	supportEnds: string;
+	/** ISO date paid security updates stop, where the maker sells them. */
+	paidUpdatesUntil: string | null;
+	note: string | null;
+	url: string;
+	checked: string;
+}
+
+/** Words that can stand between a product's name and its version, as in "Office Home and Business 2021". */
+const FILLER = new Set(
+	(
+		'home pro professional enterprise education ultimate standard plus small business student ' +
+		'essentials starter datacenter server and for mac r'
+	).split(' '),
+);
+/**
+ * Words before a name that show it is something else: "WPS Office 2019", "Norton for Windows 10".
+ * Anything else may come first, such as a make or a room. A missed warning is worse than an extra one.
+ */
+const OTHER_PRODUCT = new Set('for wps libre open polaris softmaker box post'.split(' '));
+/** A product with a one-word name is too easy to confuse, so only these may come before it. */
+const MAKER = new Set(['microsoft', 'ms']);
+/** Software that has "Server" and a year in its own name, and is not Windows Server. */
+const OTHER_SERVER = new Set(
+	'windows sql exchange sharepoint project report filemaker foundation'.split(' '),
+);
+const TAIL = new Set(
+	'licence licences license licenses user users seat seats subscription'.split(' '),
+);
+/** Punctuation that starts a new thought, so "Windows Pro, 10 licences" is not Windows 10. */
+const BREAK = '|';
+
+const isNumber = (word: string) => /^\d/.test(word);
+
+/** "Win10 Pro" becomes windows, 10, pro. "MSOffice2010" becomes office, 2010. */
+function wordsIn(name: string): string[] {
+	const text = name
+		.toLowerCase()
+		.replace(/\bwin(?:dows)?(?=[\s\d-]|xp|vista|server|$)/g, 'windows ')
+		.replace(/\bms(?=office|exchange)/g, '')
+		// People often leave out "Windows" before "Server 2012".
+		.replace(
+			/(?:\b([a-z]+)\s+)?\bserver\s+(?=(?:(?:standard|datacenter|essentials)\s+)?20\d\d)/g,
+			(all, before) => (OTHER_SERVER.has(before) ? all : `${before ?? ''} windows server `),
+		)
+		.replace(/[&/+]/g, ' and ')
+		.replace(/[,;:()[\]–—]|\s-+\s/g, ` ${BREAK} `);
+	return text.match(/[a-z]+|\d+(?:\.\d+)*|\|/g) ?? [];
+}
+
+/** True when the product starts at `start`: its words in order, with only filler between them. */
+function startsAt(typed: string[], start: number, words: string[]): boolean {
+	if (typed[start] !== words[0]) return false;
+	const before = typed[start - 1];
+	if (before && OTHER_PRODUCT.has(before)) return false;
+	if (words.length === 1 && before && before !== BREAK && !MAKER.has(before)) return false;
+	let at = start + 1;
+	for (const word of words.slice(1)) {
+		while (typed[at] !== word) {
+			const next = typed[at];
+			if (next === undefined) return false;
+			// A year is clear wherever it stands. A short number after a comma may be a quantity.
+			const skipBreak = next === BREAK && /^\d{4}$/.test(word);
+			// "Windows 11 and 10" is both.
+			const oneOfSeveral = isNumber(next) && typed[at + 1] === 'and';
+			if (!FILLER.has(next) && !skipBreak && !oneOfSeveral) return false;
+			at += 1;
+		}
+		at += 1;
+	}
+	// One word is weak evidence, so nothing else may follow: "Publisher licence for songs".
+	return (
+		words.length > 1 ||
+		typed.slice(at).every((w) => w === BREAK || isNumber(w) || FILLER.has(w) || TAIL.has(w))
+	);
+}
+
+/** Every product the entry names. "Windows 10 and Office 2016" is two. */
+export function findSupportIn<T extends Pick<SupportDate, 'words' | 'unlessWords'>>(
+	products: T[],
+	name: string,
+): T[] {
+	const typed = wordsIn(name);
+	return products
+		.filter(({ words }) => typed.some((_, start) => startsAt(typed, start, words)))
+		.filter(({ unlessWords }) => !unlessWords.some((word) => typed.includes(word)));
+}

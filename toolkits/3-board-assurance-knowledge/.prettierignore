@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+data/*.json
+data/raw
+build
+.svelte-kit
+test-results/
+playwright-report/

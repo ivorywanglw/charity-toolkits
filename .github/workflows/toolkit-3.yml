@@ -1,0 +1,38 @@
+name: Toolkit 3
+on:
+  pull_request:
+    paths:
+      - 'toolkits/3-board-assurance-knowledge/**'
+      - 'packages/exchange-format/**'
+      - 'packages/identifiers/**'
+      - '.github/workflows/toolkit-3.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'toolkits/3-board-assurance-knowledge/**'
+      - 'packages/exchange-format/**'
+      - 'packages/identifiers/**'
+      - '.github/workflows/toolkit-3.yml'
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: toolkits/3-board-assurance-knowledge
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: toolkits/3-board-assurance-knowledge/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: toolkits/3-board-assurance-knowledge/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: python3 data/ingest_guidance.py check && python3 -m unittest tests/ingest_test.py
+      - run: pnpm format:check && pnpm check && pnpm test && pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
