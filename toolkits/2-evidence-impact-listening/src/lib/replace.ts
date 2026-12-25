@@ -22,8 +22,14 @@ export function replaceFile(project: Project, oldId: string, next: Source): Repl
 	const figures = keepWhole(
 		project.figures.flatMap((figure): Figure[] => {
 			if (isPair(figure) || figure.sourceId !== old.id) return [figure];
-			const cells = figure.cells.map(moveCell);
-			return cells.every((cell) => cell !== null) ? [{ ...figure, sourceId: next.id, cells }] : [];
+			const moveCells = (cells: CellRef[]) => cells.flatMap((cell) => moveCell(cell) ?? []);
+			const cells = moveCells(figure.cells);
+			if (cells.length < figure.cells.length) return [];
+			const moved = { ...figure, sourceId: next.id, cells };
+			if (moved.kind === 'breakdown' && moved.groups) {
+				moved.groups = moved.groups.map((group) => ({ ...group, cells: moveCells(group.cells) }));
+			}
+			return [moved];
 		})
 	);
 	const kept = new Set(figures.map((figure) => figure.id));

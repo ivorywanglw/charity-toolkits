@@ -13,7 +13,7 @@ export { type Block, type Table } from './layout';
 export { guessMeasure, namesPeople, type Guess } from './measures';
 export { readDate, type DateReading, type Span } from './dates';
 export { checkTotals, isTotalCol, isTotalRow, readTables } from './tables';
-export type { TotalCheck } from './totals';
+export { isTotalName, type TotalCheck } from './totals';
 export { guessHeadingRow, guessLabelCol } from './headings';
 
 const ORDER: Problem['level'][] = ['stop', 'check', 'note'];

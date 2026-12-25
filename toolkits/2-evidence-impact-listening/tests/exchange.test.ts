@@ -129,6 +129,36 @@ describe('exchange file', () => {
 		expect(JSON.stringify(file)).not.toMatch(/"quote":"(3|41|22)"/);
 	});
 
+	it('does not quote the rows behind a merged one, unless a report prints them', () => {
+		const table = source('Age,People\n0-10,41\n11-17,22\n18+,30', ID);
+		const [children, teenagers, adults] = [2, 3, 4].map((row) => ({ row: row - 1, col: 1 }));
+		const merged = {
+			...breakdown('Ages', 'B2:B4', 'people', ID),
+			groups: [
+				{ label: 'Under 18', cells: [children!, teenagers!] },
+				{ label: '18+', cells: [adults!] },
+				{ label: '65+', cells: [], note: 'None of the chosen rows is for this group.' }
+			]
+		};
+		const send = (figures: string[]) =>
+			exported(
+				project({
+					sources: [table],
+					reports: ['small-grant-end'],
+					figures: [merged, breakdown('Rows', 'B2:B4', 'people', ID)],
+					answers: { story: { text: '', figures } }
+				})
+			);
+		const quotes = (file: any) =>
+			find(file, 'metric.ages_under_18').evidence.map((e: any) => e.quote);
+		const alone = send(['Ages']);
+		expect(find(alone, 'metric.ages_under_18').value).toBe(63);
+		expect(quotes(alone)).toEqual(['63']);
+		expect(find(alone, 'metric.ages_18').evidence[0].quote).toBe('30');
+		expect(find(alone, 'metric.ages_65')).toBeUndefined();
+		expect(quotes(send(['Ages', 'Rows']))).toEqual(['41', '22']);
+	});
+
 	it('includes the fingerprint when nothing is withheld', () => {
 		const table = source('Area,People\nEast,41\nWest,30', ID);
 		const file = exported(

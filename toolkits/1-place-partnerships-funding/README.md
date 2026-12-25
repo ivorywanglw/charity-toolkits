@@ -97,7 +97,7 @@ Directories without an open licence (for example the Kingston and Hounslow servi
 
 The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone.
 
-Safari deletes what a site has saved after [seven days without a click or a key press there](https://webkit.org/tracking-prevention/). That includes the board and saved workspaces, so download the board's file before a break.
+Safari deletes what a site has saved after [seven days without a click or a key press there](https://webkit.org/tracking-prevention/). That includes the board and saved workspaces, and the app cannot yet save a copy of either. The file it downloads holds only confirmed facts.
 
 ## Privacy
 

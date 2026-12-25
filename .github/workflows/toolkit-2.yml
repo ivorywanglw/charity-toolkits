@@ -1,10 +1,10 @@
 name: Toolkit 2
 on:
   pull_request:
-    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', '.github/workflows/toolkit-2.yml']
+    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-2.yml']
   push:
     branches: [main]
-    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', '.github/workflows/toolkit-2.yml']
+    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-2.yml']
 permissions:
   contents: read
 defaults:
@@ -25,5 +25,5 @@ jobs:
           cache-dependency-path: toolkits/2-evidence-impact-listening/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint && pnpm check && pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm test:e2e --trace off

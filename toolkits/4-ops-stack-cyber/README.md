@@ -13,6 +13,8 @@ It is a static site. There is no server, account or AI. What people type is kept
 
 ## Run it
 
+You need Node 22.12 or later and pnpm 10.
+
 ```bash
 pnpm install
 pnpm dev            # development

@@ -23,7 +23,7 @@
 	function hiddenCount(shown: Figure): number {
 		if (shown.kind !== 'breakdown') return app.withheld.has(shown.id) ? 1 : 0;
 		return breakdownRows(shown, app.source(shown.sourceId)).filter((row) =>
-			app.withheld.has(rowKey(shown, row.cell))
+			app.withheld.has(rowKey(shown, row.cells))
 		).length;
 	}
 </script>
@@ -40,7 +40,7 @@
 		<div class="stack body">
 			<div class="top">
 				<h2 id="source-title">{figure.label}</h2>
-				<button class="quiet" onclick={() => dialog?.close()}>Close</button>
+				<button class="button" onclick={() => dialog?.close()}>Close</button>
 			</div>
 			{#if figure.kind !== 'breakdown'}
 				<p class="value number"><mark>{valueText(app.project, figure, app.withheld)}</mark></p>
@@ -56,7 +56,7 @@
 			{#each cellsOf(figure, app.project) as part, i (i)}
 				{const source = $derived(app.source(part.sourceId))}
 				<div>
-					<p class="soft">{source.name}</p>
+					<p class="muted">{source.name}</p>
 					<SheetView
 						{source}
 						marked={part.cells}
