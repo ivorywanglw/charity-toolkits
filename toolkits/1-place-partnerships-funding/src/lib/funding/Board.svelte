@@ -2,6 +2,7 @@
 	/** The funding verification board: what the charity has confirmed with each funder. */
 	import { downloadFile } from '#lib/client/download.js';
 	import { day, plural } from '#lib/format.js';
+	import KeepCopy from '#lib/workspace/KeepCopy.svelte';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 	import {
 		BOARD_CHECK_KEYS,
@@ -112,6 +113,9 @@
 				Only what you check yourself counts here. Our list and the web give you a head start, never
 				an answer.
 			</p>
+			{#if board.length}
+				<p class="muted">Your board is kept in this browser only. <KeepCopy /></p>
+			{/if}
 		</div>
 		<button type="button" class="secondary" onclick={saveCalendar} disabled={!dated.length}>
 			Add deadlines to a calendar

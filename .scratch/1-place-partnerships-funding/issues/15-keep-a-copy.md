@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] One button saves a copy of the board, the shortlist, the project, the saved workspaces, the settings and what later exports need to replace or withdraw a record.
-- [ ] Restoring that copy brings all of it back. It says what it will replace before it does so.
-- [ ] A damaged file, or one from somewhere else, is refused and changes nothing.
-- [ ] Where the page says that work stays in the browser, it also says that the browser may delete it, and leads to the copy.
-- [ ] Nobody has to know which browser they use to understand the message.
+- [x] One button saves a copy of the board, the shortlist, the project, the saved workspaces, the settings and what later exports need to replace or withdraw a record.
+- [x] Restoring that copy brings all of it back. It says what it will replace before it does so.
+- [x] A damaged file, or one from somewhere else, is refused and changes nothing.
+- [x] Where the page says that work stays in the browser, it also says that the browser may delete it, and leads to the copy.
+- [x] Nobody has to know which browser they use to understand the message.
 
 ## Comments
 

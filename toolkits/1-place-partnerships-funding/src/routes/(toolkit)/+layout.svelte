@@ -5,6 +5,7 @@
 	import mark from 'toolkit-style/icons/map-pin.svg';
 	import { sharedSearch } from '#lib/workspace/address.js';
 	import ContextBar from '#lib/workspace/ContextBar.svelte';
+	import KeepCopy from '#lib/workspace/KeepCopy.svelte';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
 	let { data, children } = $props();
@@ -101,6 +102,7 @@
 	<footer class="muted">
 		<span>
 			Built on public charity data. Your shortlist and funding board stay in this browser.
+			<KeepCopy />
 		</span>
 		<span>
 			<a href="/sources">Sources and licences</a> ·

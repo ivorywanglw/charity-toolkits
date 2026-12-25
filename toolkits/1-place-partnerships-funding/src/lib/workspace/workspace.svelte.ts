@@ -7,11 +7,10 @@ import {
 	DEFAULT_SETTINGS,
 	loadSettings,
 	saveSettings,
+	SETTINGS_KEY,
 	type AppSettings
 } from '#lib/client/settings.js';
 import {
-	parseBoard,
-	parseWithdrawn,
 	readdBoardItem,
 	withdrawnItem,
 	type BoardItem,
@@ -20,10 +19,9 @@ import {
 import { markExported } from '#lib/funding/board-exchange.js';
 import { parseProject, type SavedProject } from '#lib/funding/project.js';
 import type { PeerSearch } from '#lib/server/charity.js';
+import { parseWork, type Work } from './copy.js';
 import {
 	MAX_SHORTLIST,
-	parseSavedWorkspaces,
-	parseShortlist,
 	toShortlistPeer,
 	type SavedWorkspace,
 	type ShortlistPeer
@@ -74,11 +72,14 @@ class Workspace {
 
 	#readAll() {
 		this.settings = loadSettings();
-		this.#shortlist = parseShortlist(read(KEYS.shortlist));
-		this.#board = parseBoard(read(KEYS.board));
-		this.#withdrawn = parseWithdrawn(read(KEYS.withdrawn));
-		this.#saved = parseSavedWorkspaces(read(KEYS.saved));
-		this.#project = parseProject(read(KEYS.project));
+		const work = parseWork(
+			Object.fromEntries(Object.entries(KEYS).map(([name, key]) => [name, read(key)]))
+		);
+		this.#shortlist = work.shortlist;
+		this.#board = work.board;
+		this.#withdrawn = work.withdrawn;
+		this.#saved = work.saved;
+		this.#project = work.project;
 	}
 
 	#write(key: string, value: unknown) {
@@ -175,6 +176,37 @@ class Workspace {
 
 	updateBoard(item: BoardItem) {
 		this.board = this.#board.map((i) => (i.id === item.id ? item : i));
+	}
+
+	/** Everything a copy holds. */
+	get work(): Work {
+		return {
+			settings: this.settings,
+			project: this.#project,
+			shortlist: this.#shortlist,
+			board: this.#board,
+			withdrawn: this.#withdrawn,
+			saved: this.#saved
+		};
+	}
+
+	/** Puts a copy in place of what is here. False, with nothing changed, when it does not fit. */
+	restore(work: Work): boolean {
+		const next = Object.entries({ ...KEYS, settings: SETTINGS_KEY }).map(
+			([name, key]) => [key, JSON.stringify(work[name as keyof Work])] as const
+		);
+		const before: [string, string | null][] = [];
+		try {
+			for (const [key] of next) before.push([key, localStorage.getItem(key)]);
+			for (const [key, value] of next) localStorage.setItem(key, value);
+		} catch {
+			for (const [key] of before) localStorage.removeItem(key);
+			for (const [key, value] of before) if (value !== null) localStorage.setItem(key, value);
+			return false;
+		}
+		this.#readAll();
+		this.storageFailed = false;
+		return true;
 	}
 
 	/** Forgets everything this browser holds for the toolkit. */

@@ -374,6 +374,48 @@ for (const [from, to] of [
 	});
 }
 
+test('a copy brings everything back after the browser has deleted it', async ({ page }) => {
+	await page.goto(`/?${SEARCH}`);
+	await page.getByLabel('Amount (£)').fill('8000');
+	await page
+		.getByRole('button', { name: /^Add to board/ })
+		.first()
+		.click();
+	await page.goto(`/partners?${SEARCH}`);
+	await page.getByRole('button', { name: 'Add the top 3 to compare' }).click();
+	await page.getByRole('button', { name: 'Save workspace' }).click();
+
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Save a copy' }).click();
+	const panel = page.getByRole('region', { name: 'Keep a copy' });
+	await expect(panel).toBeInViewport();
+	const downloading = page.waitForEvent('download');
+	await panel.getByRole('button', { name: 'Save a copy' }).click();
+	const copy = await readFile(await (await downloading).path());
+
+	await page.evaluate(() => localStorage.clear());
+	await page.reload();
+	const open = (name: string, buffer: Buffer) =>
+		panel
+			.getByLabel('Restore a copy')
+			.setInputFiles({ name, mimeType: 'application/json', buffer });
+	await open('cut.json', copy.subarray(0, 300));
+	await expect(panel).toContainText('Nothing has changed.');
+	await open('copy.json', copy);
+	const held = '1 programme on the board, 3 shortlisted charities and 1 saved workspace';
+	await expect(panel).toContainText(`has ${held}. It replaces everything here now`);
+	await expect(panel).toContainText('0 programmes on the board');
+	await panel.getByRole('button', { name: 'Replace with this copy' }).click();
+	await expect(panel).toContainText(/The copy from .* is back/);
+
+	await page.goto('/?tab=board');
+	const board = page.getByRole('region', { name: 'Your verification board' });
+	await expect(board.getByRole('article')).toHaveCount(1);
+	await expect(board).toContainText('Some browsers delete saved work');
+	await page.goto('/');
+	await expect(page.getByLabel('Amount (£)')).toHaveValue('8000');
+	await expect(page.getByText('Saved (1)')).toBeVisible();
+});
+
 test('nothing overflows on a phone', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 740 });
 	for (const path of ['/', '/partners', '/area', '/sources', '/settings']) {
