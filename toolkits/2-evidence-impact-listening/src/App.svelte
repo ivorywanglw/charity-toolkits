@@ -60,7 +60,7 @@
 	<div class="wrap top">
 		<div>
 			<h1>Impact report helper</h1>
-			<p>Your files stay on this computer. This page cannot send them anywhere.</p>
+			<p>Your files stay on this computer. This page does not send them anywhere.</p>
 		</div>
 		<div class="row">
 			<label class="open">

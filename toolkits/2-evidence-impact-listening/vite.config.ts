@@ -65,8 +65,9 @@ function compilerWithoutEval(): Plugin {
 }
 
 /**
- * The promise that data stays on the computer is enforced by the browser: with this policy the page
- * cannot send anything to another website, whatever its code or its libraries try to do.
+ * Backs up the promise that data stays on the computer. With this policy the browser refuses any
+ * background request to another website, even one made by a library. It does not cover links that a
+ * person follows, or requests to the site that hosts this page.
  */
 const POLICY = [
 	"default-src 'none'",
@@ -96,7 +97,12 @@ function contentPolicy(): Plugin {
 export default defineConfig({
 	base: './',
 	plugins: [svelte(), typstCompiler(), compilerWithoutEval(), contentPolicy()],
-	build: { target: 'es2023', assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
+	build: {
+		target: 'es2023',
+		assetsInlineLimit: 0,
+		license: { fileName: 'licences.md' },
+		chunkSizeWarningLimit: 900
+	},
 	optimizeDeps: { exclude: ['@myriaddreamin/typst.ts', '@myriaddreamin/typst-ts-web-compiler'] },
 	test: { include: ['tests/**/*.test.ts'] }
 });

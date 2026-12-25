@@ -62,6 +62,10 @@
 			These are our summaries, checked on 25 December 2026. The funders have not approved them. Your
 			own grant agreement comes first.
 		</p>
+		<p class="soft">
+			Keep every report that shares these figures ticked, even one you have sent. Small numbers are
+			withheld across all of them together, because two reports side by side can give one away.
+		</p>
 		<details>
 			<summary>Add another funder’s form</summary>
 			<div class="stack form">

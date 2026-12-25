@@ -481,5 +481,9 @@
 			grid-column: 1 / -1;
 			grid-row: 2;
 		}
+
+		.figures li > :last-child {
+			justify-self: start;
+		}
 	}
 </style>
