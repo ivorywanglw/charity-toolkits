@@ -1,4 +1,5 @@
-const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
+/** The limit on the first part keeps a long text without spaces quick to check. */
+const EMAIL = /[^\s@]{1,64}@[^\s@]+\.[a-z]{2,}/i;
 /** UK numbers: 0, 0044 or +44, then nine or ten more digits with any spacing. */
 const PHONE = /(?:\+44|\b0044|\b0)(?:[\s().-]*\d){9,10}\b/;
 const TITLE = /\b(mr|mrs|miss|ms|mx|dr|prof|rev|sir|dame|cllr)\b\.?\s+(\p{L}+)/giu;
@@ -8,7 +9,7 @@ const IT_WORDS = new Set(
 	(
 		'access azure defender dynamics edge entra excel exchange forms intune office onedrive onenote ' +
 		'outlook planner powerpoint project publisher server sharepoint sql teams visio windows word ' +
-		'copy environment exercise lead plan plans planning policy record records recovery site test ' +
+		'and coordinator copy environment exercise lead manager plan plans planning policy record records recovery rpo rto site test ' +
 		'tests testing'
 	).split(' ')
 );
@@ -18,8 +19,8 @@ const isCapitals = (word: string) => word === word.toUpperCase();
 /** A title and then a name: “Dr Jane”, “MR SMITH” or “mr smith”, but not “MS Teams” or “DR Lead”. */
 function hasTitledName(text: string): boolean {
 	return [...text.matchAll(TITLE)].some(([, title = '', next = '']) => {
-		if (IT_WORDS.has(next.toLowerCase())) return false;
 		if (/^mrs?$/i.test(title)) return true;
+		if (/^(ms|dr|mx)$/i.test(title) && IT_WORDS.has(next.toLowerCase())) return false;
 		if (isCapitals(title)) return isCapitals(next);
 		// In small letters, “miss” is nearly always the verb.
 		return title !== 'miss' && /^\p{Lu}/u.test(next);

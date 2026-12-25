@@ -210,6 +210,7 @@ describe('personalDataIn', () => {
 		'Mrs Example',
 		'Dr. Example',
 		'Prof Example',
+		'Mr Lead',
 		'MR EXAMPLE',
 		'DR JANE EXAMPLE',
 		'mr example',
@@ -227,6 +228,7 @@ describe('personalDataIn', () => {
 		'DR Plan',
 		'DR PLAN',
 		'DR policy',
+		'DR and backup policy',
 		'MS Teams policy',
 		'MS Office licences',
 		'MX Records'
