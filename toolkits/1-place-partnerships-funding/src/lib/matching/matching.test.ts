@@ -50,6 +50,14 @@ describe('peer scores', () => {
 		});
 		expect(score).toEqual({ purpose: 40, size: null, location: null, total: 100 });
 	});
+	it('does not call unrelated neighbours of the same size a match', () => {
+		const near = { focusIncome: 50_000, peerIncome: 50_000, distanceMiles: 0.5 };
+		const total = (peerText: string) =>
+			scorePeer({ focusText: 'Food parcels for local families', peerText, ...near }).total!;
+		expect(total('Steam railway preservation')).toBe(0);
+		expect(total('A theatre for the local community')).toBeLessThan(20);
+		expect(total('Food parcels for local families')).toBe(100);
+	});
 	it('gives no total when purpose cannot be compared', () => {
 		const score = scorePeer({ focusText: 'Debt advice', peerText: ' ', focusIncome: 1, peerIncome: 1, distanceMiles: 1 });
 		expect(score.total).toBeNull();

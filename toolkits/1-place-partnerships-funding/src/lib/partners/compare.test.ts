@@ -21,6 +21,13 @@ describe('partnership fact table', () => {
 		expect(row.score).toBeGreaterThan(0);
 	});
 
+	it('gives neighbours of the same size no score when their work does not connect', () => {
+		const other = { ...peer, purpose: 'Digital skills for older people', income: 100_000, whoHelps: ['Older people'] };
+		const row = compare(you, other);
+		expect(row.criteria.find((c) => c.key === 'geography')?.value).toBe(1);
+		expect(row.score).toBe(0);
+	});
+
 	it('keeps what is missing as unknown and gives no score without enough to go on', () => {
 		const blank = { ...peer, purpose: '', income: null, lat: null, lng: null, whoHelps: [] };
 		const row = compare(you, blank);

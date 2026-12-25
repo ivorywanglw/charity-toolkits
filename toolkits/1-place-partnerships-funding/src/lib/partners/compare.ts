@@ -66,12 +66,17 @@ export function compare(you: You, peer: ShortlistPeer, need?: Org['need']): Comp
 		peer.whoHelps?.length ? '' : 'who they help',
 		...criteria.filter((c) => c.value === null && c.key === 'need').map(() => 'local need')
 	].filter(Boolean);
+	// Being close, or in a needy area, is no reason to partner unless the work itself connects.
+	const connected = criteria.some(
+		(c) => (c.key === 'mission' || c.key === 'beneficiaries' || c.key === 'complementarity') && c.value
+	);
+	const total = score(criteria);
 	return {
 		peer,
 		miles,
 		incomeRatio: you.income && peer.income !== null ? peer.income / you.income : null,
 		criteria,
-		score: score(criteria),
+		score: total !== null && !connected ? 0 : total,
 		unknown
 	};
 }

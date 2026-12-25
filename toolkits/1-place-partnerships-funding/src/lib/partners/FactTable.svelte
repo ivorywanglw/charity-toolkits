@@ -81,7 +81,7 @@
 					Fit score <small>Mission, groups and area 20% each, services that fit together 30%, local need 10%</small>
 				</th>
 				{#each rows as { peer, score } (peer.id)}
-					<td>{#if score === null}Too little is known to score{:else}<strong>{score}</strong> out of 100{/if}</td>
+					<td>{#if score === null}Too little is known to score{:else}<strong>{score}</strong> out of 100{#if !score}<small>Nothing in what they do connects, so distance and local need do not count.</small>{/if}{/if}</td>
 				{/each}
 			</tr>
 			{#each linked as key (key)}
@@ -170,7 +170,8 @@
 		font-weight: 600;
 	}
 	.level[data-level='1'] {
-		color: var(--accent);
+		color: var(--ink);
+		font-weight: 500;
 	}
 	.level:not([data-level]) {
 		color: var(--muted);

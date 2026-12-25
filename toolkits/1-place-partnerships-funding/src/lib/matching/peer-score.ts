@@ -1,8 +1,10 @@
 /**
  * How similar a charity on the register looks to the one searched for: purpose, size and location.
+ * Size and location only count as far as the purpose matches. Two neighbours of the same size that
+ * do unrelated work score nothing.
  *
- * A part that cannot be worked out is `null`, never a middling number. The total is the points
- * earned as a share of the points that could be judged, so a charity with no published income is
+ * A part that cannot be worked out is `null`, never a middling number. The total is
+ * judged on the parts that are known, so a charity with no published income is
  * neither rewarded nor penalised for the gap.
  */
 import { findTerms, normaliseText } from './terms.ts';
@@ -118,7 +120,9 @@ export function scorePeer(input: {
 		earned += value;
 		possible += PEER_MAX[key];
 	}
-	return { ...parts, total: purpose == null ? null : Math.round((earned / possible) * 100) };
+	if (purpose == null) return { ...parts, total: null };
+	const similar = (earned - purpose + PEER_MAX.purpose) / possible;
+	return { ...parts, total: Math.round((purpose / PEER_MAX.purpose) * similar * 100) };
 }
 
 type Sortable = { score: PeerScore; distanceMiles: number | null; income: number | null };
