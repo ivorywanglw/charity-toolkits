@@ -396,7 +396,7 @@
 	.view-toggle button.on,
 	.view-toggle button.on:hover:not(:disabled) {
 		background: var(--accent);
-		color: #fff;
+		color: var(--accent-ink);
 	}
 
 	.hint {

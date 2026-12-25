@@ -4,6 +4,14 @@
 :root {
 	--tint: var(--tint-peach);
 	--ease: cubic-bezier(0.16, 1, 0.3, 1);
+	/* How much white goes into the lines of maps and charts. See lineColor in place/shell/style.ts. */
+	--line-lift: 0%;
+}
+
+@media screen {
+	:root[data-theme='dark'] {
+		--line-lift: 40%;
+	}
 }
 
 td,

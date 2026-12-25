@@ -1,6 +1,7 @@
 <script lang="ts">
 	/** Small radial graph: this charity in the centre, first degree on the inner ring, second degree outside. */
 	import type { CharityRef } from '#lib/place/types.js';
+	import { lineColor } from '#lib/place/shell/style.js';
 	import type { NetworkResult } from './data.js';
 	import {
 		STATUS_DASH,
@@ -54,7 +55,7 @@
 				y1={e.y1}
 				x2={e.x2}
 				y2={e.y2}
-				stroke={TYPE_COLORS[e.type]}
+				stroke={lineColor(TYPE_COLORS[e.type])}
 				stroke-width={e.width}
 				stroke-dasharray={STATUS_DASH[e.status] || undefined}
 				stroke-linecap={e.status === 'inferred' ? 'round' : 'butt'}
@@ -86,12 +87,26 @@
 		<span class="item label">Relationship</span>
 		<span class="item">
 			<svg width="22" height="8" aria-hidden="true">
-				<line x1="1" y1="4" x2="21" y2="4" stroke={TYPE_COLORS.shared_trustees} stroke-width="3" />
+				<line
+					x1="1"
+					y1="4"
+					x2="21"
+					y2="4"
+					stroke={lineColor(TYPE_COLORS.shared_trustees)}
+					stroke-width="3"
+				/>
 			</svg>{TYPE_LABELS.shared_trustees}
 		</span>
 		<span class="item">
 			<svg width="22" height="8" aria-hidden="true">
-				<line x1="1" y1="4" x2="21" y2="4" stroke={TYPE_COLORS.common_funders} stroke-width="3" />
+				<line
+					x1="1"
+					y1="4"
+					x2="21"
+					y2="4"
+					stroke={lineColor(TYPE_COLORS.common_funders)}
+					stroke-width="3"
+				/>
 			</svg>{TYPE_LABELS.common_funders}
 		</span>
 		<span class="item note">
@@ -148,7 +163,7 @@
 	}
 
 	.node.d1 circle {
-		fill: #ffffff;
+		fill: var(--surface);
 		stroke: var(--accent);
 	}
 
@@ -162,17 +177,17 @@
 	}
 
 	text {
-		font-size: 10.5px;
+		font-size: 0.62rem;
 		font-weight: 500;
 		fill: var(--ink-2);
 		paint-order: stroke;
-		stroke: #ffffff;
+		stroke: var(--surface);
 		stroke-width: 3px;
 		stroke-linejoin: round;
 	}
 
 	.node.d0 text {
-		font-size: 12px;
+		font-size: 0.7rem;
 		font-weight: 700;
 		fill: var(--ink);
 	}

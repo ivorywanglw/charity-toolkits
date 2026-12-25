@@ -8,6 +8,7 @@
 	import { untrack } from 'svelte';
 	import type { CharityRef, Provenance } from '#lib/place/types.js';
 	import { place } from '#lib/place/state.svelte.js';
+	import { lineColor } from '#lib/place/shell/style.js';
 	import ProvenanceNote from '#lib/place/ui/ProvenanceNote.svelte';
 	import {
 		METHOD_LABELS,
@@ -323,7 +324,7 @@
 									<td>
 										<span
 											class="type-dot"
-											style="--c: {TYPE_COLORS[row.edge.type]}"
+											style="--c: {lineColor(TYPE_COLORS[row.edge.type])}"
 											aria-hidden="true"
 										></span>
 										{countText(row.edge.type, row.edge.count)}
@@ -451,7 +452,7 @@
 	.seg button.on,
 	.seg button.on:hover:not(:disabled) {
 		background: var(--accent);
-		color: #fff;
+		color: var(--accent-ink);
 	}
 
 	.map-toggle {

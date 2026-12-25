@@ -54,7 +54,7 @@
 <div class="shell">
 	<header class="site-header">
 		<a class="site-name" href="/">
-			<img class="site-mark" src={mark} alt="" />Place, Partnerships &amp; Funding
+			<img class="site-mark" src={mark} alt="" /><span>Place, Partnerships &amp; Funding</span>
 		</a>
 		<nav class="site-nav" aria-label="Views">
 			{#each views as view}
@@ -68,6 +68,7 @@
 				</a>
 			{/each}
 		</nav>
+		<toolkit-display></toolkit-display>
 	</header>
 	<main id="main">
 		<fieldset class="until-ready" role="presentation" disabled={!ready}>
@@ -130,6 +131,14 @@
 	}
 	header {
 		padding-inline: 0;
+	}
+	header :global(.display-panel) {
+		right: 0;
+	}
+	/* The name takes two lines on a phone, and they line up beside the mark. */
+	.site-name {
+		display: flex;
+		align-items: center;
 	}
 	.count {
 		margin-left: 0.4rem;

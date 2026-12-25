@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const SEARCH = 'q=youth+football&postcode=E2+7DG&radius=5';
@@ -543,4 +544,85 @@ test('nothing overflows on a phone', async ({ page }) => {
 	await page.goto(`/?${SEARCH}`);
 	const title = page.getByRole('article').first().getByRole('heading');
 	expect((await title.boundingBox())?.width).toBeGreaterThan(180);
+});
+
+const choose = (page: Page, colours: string, easier: boolean) =>
+	page.addInitScript((look) => localStorage.setItem('toolkit-display', JSON.stringify(look)), {
+		theme: colours,
+		easy: easier
+	});
+
+for (const [colours, easier] of [
+	['light', false],
+	['dark', false],
+	['light', true],
+	['dark', true]
+] as const) {
+	test(`every page can be read and fits a phone: ${colours}${easier ? ', easier to read' : ''}`, async ({
+		page
+	}) => {
+		test.setTimeout(120_000);
+		await choose(page, colours, easier);
+		for (const path of [
+			`/?${SEARCH}`,
+			'/?tab=board',
+			`/partners?${SEARCH}&number=1000001`,
+			`/area?${SEARCH}&layers=peers,needs,services&p.feed=shropshire`,
+			`/area?${SEARCH}&layers=expansion,around`,
+			'/',
+			'/sources',
+			'/settings'
+		]) {
+			await page.setViewportSize({ width: 1440, height: 960 });
+			await page.goto(path, { waitUntil: 'networkidle' });
+			await expect(page.locator('html')).toHaveAttribute('data-theme', colours);
+			const { violations } = await new AxeBuilder({ page })
+				.options({ rules: { 'color-contrast-enhanced': { enabled: easier } } })
+				.analyze();
+			expect
+				.soft(
+					violations.map(({ id, nodes }) => [id, ...nodes.slice(0, 3).map((n) => n.html)]),
+					path
+				)
+				.toEqual([]);
+			await page.setViewportSize({ width: 375, height: 740 });
+			const wide = await page.evaluate(() =>
+				document.documentElement.scrollWidth > innerWidth
+					? [...document.querySelectorAll('main *, header *')]
+							.filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+							.map((e) => `${e.tagName}.${e.className}`)
+							.slice(0, 6)
+					: []
+			);
+			expect.soft(wide, path).toEqual([]);
+		}
+	});
+}
+
+test('the map follows the Display menu, and its scale keeps the colours of its key', async ({
+	page
+}) => {
+	await page.goto('/area?layers=needs');
+	const outline = page.locator('path[class*="london-boroughs"]').first();
+	const shaded = page.locator('path.place-scale');
+	await expect(shaded.first()).toBeAttached();
+	const look = async () => ({
+		outline: await outline.evaluate((path) => getComputedStyle(path).stroke),
+		scale: await shaded.evaluateAll((paths) => paths.map((path) => getComputedStyle(path).fill))
+	});
+	const light = await look();
+	await page.getByText('Display', { exact: true }).click();
+	await page.getByRole('radio', { name: 'Dark' }).check();
+	const dark = await look();
+	expect(light.outline).not.toBe('none');
+	expect(dark.outline).not.toBe(light.outline);
+	expect(dark.scale).toEqual(light.scale);
+	await page.emulateMedia({ media: 'print' });
+	expect(await look()).toEqual(light);
+
+	await page.emulateMedia({ media: 'screen' });
+	await page.getByRole('button', { name: 'Bromley' }).first().click();
+	await expect(page.locator('path.place-poly.is-selected').first()).toBeAttached();
+	await page.reload();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

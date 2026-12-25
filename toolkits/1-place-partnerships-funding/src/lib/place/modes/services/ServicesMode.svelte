@@ -157,7 +157,7 @@
 			{#each result.services as service (service.id)}
 				{@const checked = freshness(service, now)}
 				<li>
-					<h4>{service.name}</h4>
+					<h3>{service.name}</h3>
 					{#if service.organisation}<p class="muted">{service.organisation}</p>{/if}
 					<p>
 						<span
@@ -251,7 +251,12 @@
 	.services,
 	.services li {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.5rem;
+	}
+	/* Its own width would widen the page on a phone when the text is large. */
+	input[type='file'] {
+		width: 100%;
 	}
 	form {
 		display: flex;
@@ -277,13 +282,14 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.9rem;
 	}
 	li {
 		padding-top: 0.9rem;
 		border-top: 1px solid var(--line);
 	}
-	h4 {
+	h3 {
 		margin: 0;
 		font-size: 0.98rem;
 	}

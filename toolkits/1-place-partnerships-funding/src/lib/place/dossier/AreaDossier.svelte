@@ -211,7 +211,7 @@
 	}
 	.toggle[aria-pressed='true'] {
 		background: var(--accent);
-		color: #fff;
+		color: var(--accent-ink);
 	}
 	.sentences .period {
 		font-size: var(--text-sm);

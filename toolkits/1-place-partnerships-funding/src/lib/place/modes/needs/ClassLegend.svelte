@@ -95,7 +95,7 @@
 		width: 1.6rem;
 		height: 0.8rem;
 		border-radius: 0.2rem;
-		border: 1px solid rgba(15, 47, 44, 0.12);
+		border: 1px solid var(--line-strong);
 	}
 	.no-data {
 		margin-top: 0.2rem;

@@ -16,7 +16,7 @@
 - [ ] Toolkit 2 has it, and its builder has checked it.
 - [ ] Toolkit 3 has it, and its builder has checked it.
 - [ ] Toolkit 4 has it, and its builder has checked it.
-- [ ] Toolkit 1 has it, including the maps, from its builder.
+- [x] Toolkit 1 has it, including the maps, from its builder.
 
 ## Comments
 

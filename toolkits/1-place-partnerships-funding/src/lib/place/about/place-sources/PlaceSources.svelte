@@ -27,9 +27,8 @@
 	);
 </script>
 
-<section class="place-sources" aria-labelledby="place-sources-title">
+<div class="place-sources">
 	<header class="head">
-		<h2 id="place-sources-title">Area data sources and licences</h2>
 		<p class="lede">
 			Every source the area picture draws on, who publishes it, what we use it for, the geography it
 			comes at and the licence and attribution it carries. Details for live sources come from the
@@ -116,7 +115,7 @@
 			republishing is used for internal analysis only and is not shown as a layer.
 		</p>
 	{/if}
-</section>
+</div>
 
 <style>
 	.place-sources {
@@ -132,10 +131,6 @@
 	.head {
 		display: grid;
 		gap: 0.35rem;
-	}
-
-	h2 {
-		font-size: 1.3rem;
 	}
 
 	.lede {

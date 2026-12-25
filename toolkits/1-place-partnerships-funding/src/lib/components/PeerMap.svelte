@@ -17,6 +17,7 @@
 		categoryColors,
 		clusterSize,
 		gridCluster,
+		lineColor,
 		lineDash,
 		lineWidth
 	} from '#lib/place/shell/style.js';
@@ -337,12 +338,14 @@
 			const v = layer.labelProperty ? propsOf(f)[layer.labelProperty] : null;
 			return v == null || v === '' ? codeOf(f) : String(v);
 		};
-		const layerClass = `place-poly place-poly-${layer.id.replace(/[^a-z0-9_-]/gi, '-')}`;
+		const layerClass = `place-poly place-poly-${layer.id.replace(/[^a-z0-9_-]/gi, '-')}${layer.fillByCode ? ' place-scale' : ''}`;
+		const isSelected = (f?: Feature) =>
+			Boolean(layer.selectable && codeOf(f) && codeOf(f) === selectedAreaCode);
 		const styleFor = (f?: Feature): import('leaflet').PathOptions => {
 			const code = codeOf(f);
-			const selected = Boolean(layer.selectable && code && code === selectedAreaCode);
+			const selected = isSelected(f);
 			return {
-				color: selected ? '#15171c' : base,
+				color: selected ? 'var(--ink)' : lineColor(base),
 				weight: (s.weight ?? 1.2) + (selected ? 1.8 : 0),
 				opacity: 0.9,
 				dashArray: s.dash,
@@ -375,7 +378,14 @@
 				}
 			});
 			gj.addTo(entry.group);
-			entry.restyle = () => gj.setStyle((f) => styleFor(f));
+			entry.restyle = () => {
+				gj.setStyle((f) => styleFor(f));
+				gj.eachLayer((lyr) => {
+					const path = lyr as import('leaflet').Path & { feature?: Feature };
+					path.getElement()?.classList.toggle('is-selected', isSelected(path.feature));
+				});
+			};
+			entry.restyle();
 			orderPlaceLayers();
 			if (!placeFitted && !untrack(() => points.length)) {
 				placeFitted = true;
@@ -475,7 +485,7 @@
 		for (const line of layer.lines) {
 			L.polyline([line.from, line.to], {
 				pane: PLACE_PANES.lines,
-				color: layer.color ?? '#a21caf',
+				color: lineColor(layer.color ?? '#a21caf'),
 				weight: lineWidth(line.weight),
 				opacity: line.status === 'documented' ? 0.85 : 0.7,
 				dashArray: lineDash(line.status),
@@ -716,7 +726,6 @@
 		position: relative;
 		z-index: 0;
 		isolation: isolate;
-		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 	}
 
 	.empty-overlay {
@@ -725,7 +734,7 @@
 		display: grid;
 		place-items: center;
 		padding: 1.25rem;
-		background: rgba(248, 252, 250, 0.82);
+		background: color-mix(in srgb, var(--surface) 82%, transparent);
 		z-index: 450;
 		pointer-events: none;
 	}
@@ -751,10 +760,10 @@
 		z-index: 500;
 		padding: 0.4rem 0.55rem;
 		border-radius: 0.65rem;
-		background: rgba(255, 255, 255, 0.88);
-		border: 1px solid rgba(226, 232, 240, 0.95);
+		background: color-mix(in srgb, var(--surface) 90%, transparent);
+		border: 1px solid var(--line);
 		backdrop-filter: blur(8px);
-		box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+		box-shadow: var(--shadow-pop);
 		font-size: var(--text-sm);
 		font-weight: 650;
 		color: var(--muted);
@@ -783,12 +792,12 @@
 		width: 100%;
 		height: 100%;
 		font: inherit;
-		background: var(--line);
+		background: var(--ground);
 	}
 
 	:global(.peer-map .leaflet-control-zoom) {
 		border: none !important;
-		box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1) !important;
+		box-shadow: var(--shadow-pop) !important;
 		border-radius: 0.65rem !important;
 		overflow: hidden;
 		margin: 0 0.75rem 0.75rem 0 !important;
@@ -800,7 +809,7 @@
 		line-height: 2rem !important;
 		font-size: 1rem !important;
 		color: var(--ink-2) !important;
-		background: rgba(255, 255, 255, 0.94) !important;
+		background: var(--surface) !important;
 		border-bottom: 1px solid var(--line) !important;
 	}
 
@@ -809,8 +818,12 @@
 		color: var(--accent) !important;
 	}
 
+	:global(.peer-map .leaflet-control-attribution a) {
+		color: var(--accent);
+	}
+
 	:global(.peer-map .leaflet-control-attribution) {
-		background: rgba(255, 255, 255, 0.78) !important;
+		background: color-mix(in srgb, var(--surface) 90%, transparent) !important;
 		backdrop-filter: blur(6px);
 		color: var(--muted) !important;
 		font-size: var(--text-sm) !important;
@@ -822,7 +835,9 @@
 	:global(.peer-map-popup .leaflet-popup-content-wrapper) {
 		border-radius: 0.75rem;
 		font-family: var(--font);
-		box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+		box-shadow: var(--shadow-pop);
+		background: var(--surface);
+		color: var(--ink);
 		border: 1px solid var(--line);
 		padding: 0;
 	}
@@ -835,6 +850,7 @@
 	}
 
 	:global(.peer-map-popup .leaflet-popup-tip) {
+		background: var(--surface);
 		box-shadow: none;
 	}
 
@@ -903,7 +919,7 @@
 		margin: 0;
 		padding: 0.3rem 0.55rem;
 		border-radius: 0.5rem;
-		background: rgba(255, 255, 255, 0.92);
+		background: var(--surface);
 		border: 1px solid var(--bad);
 		color: var(--bad);
 		font-size: var(--text-sm);
@@ -917,8 +933,21 @@
 		color: var(--ink);
 		border-radius: 0.5rem;
 		border: 1px solid var(--line);
-		box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+		box-shadow: var(--shadow-pop);
+		background: var(--surface);
 		padding: 0.35rem 0.55rem;
+	}
+
+	:global(.peer-map .place-tip.leaflet-tooltip-top::before) {
+		border-top-color: var(--surface);
+	}
+
+	:global(.peer-map .place-tip.leaflet-tooltip-left::before) {
+		border-left-color: var(--surface);
+	}
+
+	:global(.peer-map .place-tip.leaflet-tooltip-right::before) {
+		border-right-color: var(--surface);
 	}
 
 	:global(.peer-map .map-mark svg) {
@@ -937,5 +966,20 @@
 	}
 	:global(.map-tiles) {
 		filter: saturate(0.7) brightness(1.04);
+	}
+
+	@media screen {
+		/* The background maps come in one version only, so their light and dark are swapped here. */
+		:global([data-theme='dark'] .peer-map .leaflet-tile-pane) {
+			filter: invert(1) hue-rotate(180deg) saturate(0.6) brightness(0.9) contrast(0.9);
+		}
+		/* A dark map showing through would make a pale area look like the next step of the scale. */
+		:global([data-theme='dark'] .peer-map .place-scale) {
+			fill-opacity: 0.9;
+		}
+		/* A pale outline with a dark edge stands out from the palest area and from the darkest. */
+		:global([data-theme='dark'] .peer-map .place-poly.is-selected) {
+			filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000);
+		}
 	}
 </style>
