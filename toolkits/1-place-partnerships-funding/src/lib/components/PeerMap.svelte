@@ -51,6 +51,9 @@
 	let markersById = new Map<string, import('leaflet').Marker>();
 	let tileLayers: import('leaflet').TileLayer[] = [];
 
+	/** Starts folded on a phone, where the key would cover much of the map. */
+	let keyOpen = $state(true);
+
 	const STACK = { peer: 0, origin: 10_000, focus: 20_000 } as const;
 	const key = $derived(mapKey(points.map((p) => p.kind), placeLayers));
 
@@ -459,6 +462,7 @@
 	}
 
 	onMount(() => {
+		if (mapEl && mapEl.clientWidth < 480) keyOpen = false;
 		let cancelled = false;
 		let ro: ResizeObserver | null = null;
 
@@ -594,11 +598,14 @@
 				aria-label="Map of your charity and similar peers"
 			></div>
 			{#if key.length}
-				<div class="map-overlay" aria-hidden="true">
-					{#each key as mark (mark.label)}
-						<span>{@html markSvg(mark, 16)} {mark.label}</span>
-					{/each}
-				</div>
+				<details class="map-overlay" bind:open={keyOpen}>
+					<summary>Key</summary>
+					<ul>
+						{#each key as mark (mark.label)}
+							<li>{@html markSvg(mark, 16)} {mark.label}</li>
+						{/each}
+					</ul>
+				</details>
 			{:else if !placeLayers.length}
 				<div class="empty-overlay">
 					<p class="muted">Charities appear here after a search.</p>
@@ -707,9 +714,6 @@
 		top: 0.7rem;
 		max-width: calc(100% - 1.4rem);
 		z-index: 500;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.35rem 0.7rem;
 		padding: 0.4rem 0.55rem;
 		border-radius: 0.65rem;
 		background: rgba(255, 255, 255, 0.88);
@@ -719,10 +723,22 @@
 		font-size: var(--text-sm);
 		font-weight: 650;
 		color: var(--muted);
-		pointer-events: none;
 	}
 
-	.map-overlay span {
+	.map-overlay summary {
+		cursor: pointer;
+	}
+
+	.map-overlay ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem 0.7rem;
+		margin: 0.3rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.map-overlay li {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.32rem;

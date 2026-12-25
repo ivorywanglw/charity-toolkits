@@ -104,6 +104,13 @@ test('your charity stays on top, and the key shows the marks the map uses', asyn
 	expect(key).toHaveLength(4);
 	expect(new Set(key.map((k) => k.split(' ')[0])).size).toBe(4);
 	expect([...new Set(await look('.map-mark'))].sort()).toEqual([...key].sort());
+
+	await page.setViewportSize({ width: 390, height: 800 });
+	await page.reload();
+	const folded = page.locator('.map-overlay');
+	await expect(folded.getByText('Your charity')).toBeHidden();
+	await folded.getByText('Key').click();
+	await expect(folded.getByText('Your charity')).toBeVisible();
 });
 
 test('Partners compares any number of charities and counts shared trustees without naming them', async ({ page }) => {
