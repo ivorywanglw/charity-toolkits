@@ -15,6 +15,7 @@
 - [x] The data file quotes no withheld number, volunteers included. Its cell positions and file fingerprint give no clue.
 - [x] An attack that tries every possibility recovers nothing, even when the attacker knows totals that the tool does not recognise.
 - [x] A small number that only several limits together pin down is protected. An exact solver, separate from the page's own, finds none in thousands of random tables.
+- [x] This still holds when reports are sent one after another, and when a file behind a sent report is replaced, renamed or removed.
 - [x] What remains unprotected is stated on the page and in the README.
 - [ ] Two independent reviewers, one for how it works and one for code quality, confirm that their blocking findings are fixed.
 
@@ -22,3 +23,4 @@
 
 - In [Pull request 2](https://github.com/ivorywanglw/charity-toolkits/pull/2). Both reviewers found leaks, so this is where the second check matters most.
 - The rare leak was found by the builder while speeding up the check. 27,680 random tables with 108,162 small counts, using only figures the page allows, gave none away. Adding a total to its own rows can still leave one in several thousand open, and the page refuses that sum.
+- The second check found small numbers leaking between one sent report and the next. The attack now sends up to three reports in a row, replacing the file between them.

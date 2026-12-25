@@ -151,7 +151,7 @@
 				</p>
 				{#if importReport.notes.length > 0}
 					<ul>
-						{#each importReport.notes as note (note)}<li>{note}</li>{/each}
+						{#each importReport.notes as note, index (index)}<li>{note}</li>{/each}
 					</ul>
 				{/if}
 			</div>

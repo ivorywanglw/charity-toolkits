@@ -197,19 +197,19 @@
 		overflow-x: auto;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
+		background: var(--surface);
 	}
 
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 	}
 
 	.table-note {
 		margin: 0 0 0.4rem;
-		font-size: 0.76rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 
 	.visually-hidden {
@@ -237,10 +237,10 @@
 	}
 
 	thead th {
-		font-size: 0.7rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 		letter-spacing: 0.03em;
-		color: var(--mute);
+		color: var(--muted);
 		white-space: nowrap;
 	}
 
@@ -260,21 +260,21 @@
 
 	td small {
 		display: block;
-		color: var(--mute);
-		font-size: 0.72rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 	}
 
 	tr.selected {
-		background: var(--focus-soft);
+		background: var(--warn-soft);
 	}
 
 	.nodata {
-		color: var(--mute);
+		color: var(--muted);
 		font-style: italic;
 	}
 
 	.cell {
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 
 	button.sort,
@@ -287,7 +287,7 @@
 	}
 
 	button.sort {
-		color: var(--mute);
+		color: var(--muted);
 		font-weight: 700;
 	}
 
@@ -307,7 +307,7 @@
 	}
 
 	button.link {
-		color: var(--accent-ink);
+		color: var(--accent);
 		font-weight: 600;
 		text-decoration: underline;
 		text-underline-offset: 0.15em;
@@ -330,12 +330,12 @@
 
 	.table-foot p {
 		margin: 0;
-		font-size: 0.74rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 
 	.table-foot button {
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 		padding: 0.35rem 0.65rem;
 	}
 </style>

@@ -24,9 +24,9 @@
 
 	.pa-section {
 		padding: 1rem 1.1rem;
-		border: 1px solid var(--line, #d5e5e1);
-		border-radius: var(--radius-lg, 0.75rem);
-		background: linear-gradient(180deg, #ffffff 0%, #f3faf7 100%);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-card, 0.75rem);
+		background: var(--surface);
 		min-width: 0;
 	}
 

@@ -5,6 +5,7 @@
 
 	let { provenance }: { provenance: Provenance | Provenance[] } = $props();
 	const items = $derived(Array.isArray(provenance) ? provenance : [provenance]);
+	const licences = $derived([...new Set(items.map((p) => p.licence).filter((l) => l && l !== 'n/a'))]);
 	const evidence: Record<string, string> = {
 		administrative_count: 'Administrative count',
 		survey_estimate: 'Survey estimate',
@@ -19,7 +20,8 @@
 
 <details class="provenance">
 	<summary>
-		Source: {items.map((p) => p.publisher).join('; ')}
+		Source: {[...new Set(items.map((p) => p.publisher))].join('; ')}
+		{#each licences as licence}<span class="tag">{licence}</span>{/each}
 		{#if items.some((p) => p.evidence_type === 'illustrative')}<IllustrativeBadge compact />{/if}
 	</summary>
 	<dl>
@@ -37,12 +39,13 @@
 
 <style>
 	.provenance {
-		font-size: 0.75rem;
-		color: #475569;
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 	.provenance summary {
 		cursor: pointer;
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.4rem;
 		align-items: center;
 	}

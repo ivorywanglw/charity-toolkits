@@ -39,6 +39,8 @@ export interface Project {
 	approvals: Record<string, Approval>;
 	/** Reports that were downloaded or copied, and so can no longer be changed. */
 	published: Published[];
+	/** Files that were replaced or removed, kept while a sent report still depends on them. */
+	earlier: Source[];
 }
 
 export const LOWEST_MINIMUM = 5;
@@ -56,7 +58,8 @@ export function emptyProject(): Project {
 		answers: {},
 		overrides: {},
 		approvals: {},
-		published: []
+		published: [],
+		earlier: []
 	};
 }
 
@@ -103,8 +106,10 @@ const FORMAT = 'evidence-and-impact/1';
 
 /** The working file keeps the whole project, including withheld numbers, on the person's computer. */
 export function saveProject(project: Project): string {
-	const sources = project.sources.map(({ rows: _, ...source }) => source);
-	return JSON.stringify({ format: FORMAT, ...project, sources }, null, '\t');
+	const withoutRows = (all: Source[]) => all.map(({ rows: _, ...source }) => source);
+	const sources = withoutRows(project.sources);
+	const earlier = withoutRows(project.earlier);
+	return JSON.stringify({ format: FORMAT, ...project, sources, earlier }, null, '\t');
 }
 
 export function loadProject(json: string): Project {
@@ -119,15 +124,19 @@ export function loadProject(json: string): Project {
 	const { format: _, ...rest } = data;
 	const project = { ...emptyProject(), ...rest } as Project;
 	try {
-		const sources = project.sources.map((source) => ({ ...source, rows: readCsv(source.text) }));
+		const withRows = (all: Source[]) =>
+			all.map((source) => ({ ...source, rows: readCsv(source.text) }));
+		const sources = withRows(project.sources);
+		const earlier = withRows(project.earlier);
 		const loaded = {
 			...project,
 			sources,
+			earlier,
 			minimum: Math.max(LOWEST_MINIMUM, Number(project.minimum) || 0)
 		};
 		assertComplete(loaded);
 		// The file could have been edited since it was saved, so it gets the same checks as a new one.
-		const holdsPeople = sources.some((source) =>
+		const holdsPeople = [...sources, ...earlier].some((source) =>
 			personalDetails(source).some((finding) => finding.level === 'stop')
 		);
 		if (!holdsPeople) return loaded;
@@ -154,15 +163,21 @@ function assertComplete(project: Project) {
 		Array.isArray(a.figures) &&
 		a.figures.every((id) => ids.has(id));
 	const ids = new Map(project.figures.map((figure) => [figure.id, figure]));
-	const sources = new Map(project.sources.map((source) => [source.id, source]));
+	const files = [...project.sources, ...project.earlier];
+	const current = new Map(project.sources.map((source) => [source.id, source]));
+	const all = new Map(files.map((source) => [source.id, source]));
 
 	for (const text of [project.organisation, project.name, project.period])
 		ok(typeof text === 'string');
-	for (const source of project.sources) {
+	for (const source of files) {
 		ok([source.id, source.name, source.sha256].every((v) => typeof v === 'string'));
 		ok([source.headingRow, source.labelCol].every((n) => Number.isInteger(n) && n >= 0));
 	}
-	const checkFigure = (figure: Figure, among: Map<string, Figure>) => {
+	const checkFigure = (
+		figure: Figure,
+		among: Map<string, Figure>,
+		sources: Map<string, Source>
+	) => {
 		ok(typeof figure.label === 'string');
 		if (isPair(figure)) {
 			ok(among.get(figure.partId)?.kind === 'total' && among.get(figure.wholeId)?.kind === 'total');
@@ -181,7 +196,7 @@ function assertComplete(project: Project) {
 			}
 		}
 	};
-	project.figures.forEach((figure) => checkFigure(figure, ids));
+	project.figures.forEach((figure) => checkFigure(figure, ids, current));
 	const templates = new Set([...TEMPLATES, ...project.custom].map((t) => t.id));
 	ok(project.reports.every((id) => templates.has(id)));
 	for (const template of project.custom) {
@@ -195,8 +210,8 @@ function assertComplete(project: Project) {
 	ok(isRecord(project.approvals) && Array.isArray(project.published));
 	for (const report of project.published) {
 		ok([report.id, report.title, report.at].every((v) => typeof v === 'string'));
-		ok(isRecord(report.items) && Array.isArray(report.figures));
+		ok(isRecord(report.shown) && Array.isArray(report.figures));
 		const figures = new Map(report.figures.map((figure) => [figure.id, figure]));
-		report.figures.forEach((figure) => checkFigure(figure, figures));
+		report.figures.forEach((figure) => checkFigure(figure, figures, all));
 	}
 }

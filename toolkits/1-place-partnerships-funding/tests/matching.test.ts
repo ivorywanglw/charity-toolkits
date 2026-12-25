@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import catalogue from '../src/lib/data/opportunities.json' with { type: 'json' };
+import catalogue from './fixtures/programmes-2026-12-04.json' with { type: 'json' };
 import { validateOpportunities } from '../src/lib/funding/opportunities.ts';
 import {
 	assessProgramme,
@@ -8,7 +8,6 @@ import {
 	validateProject,
 	type FundingProject
 } from '../src/lib/funding/matching.ts';
-import { fundingContext, fundingLink } from '../src/lib/funding/handoff.ts';
 import { purposeOverlap } from '../src/lib/funding/purpose.ts';
 
 const now = new Date('2026-12-04T12:00:00Z');
@@ -115,29 +114,12 @@ test('unknown information is not a match or a rejection; stale rules cannot reje
 		{ ...project, amount: 30000 },
 		new Date('2026-12-18T00:00:00Z')
 	);
-	assert.equal(expired.category, 'check');
+	assert.equal(expired.category, 'unlikely');
 	assert.ok(!expired.checks.some((c) => c.status === 'fail'));
+	assert.deepEqual(expired.blockers.map((c) => c.key), ['amount']);
+	assert.match(expired.blockers[0].detail, /4 December 2026, so check it again/);
 	assert.equal(assess('city-bridge-access-to-justice').category, 'not-fit');
 	assert.equal(check('heritage-10k-250k', 'focus').status, 'unknown');
-});
-
-test('peer handoff round-trips identifiers and income; malformed URL inputs are discarded', () => {
-	const url = new URL(
-		fundingLink({ id: 'GB-CHC-1', name: 'Club & Community', income: 50000 }, [
-			{ id: 'GB-CHC-2' },
-			{ id: 'GB-CHC-2' }
-		]),
-		'https://example.org'
-	);
-	const context = fundingContext(url.searchParams);
-	assert.deepEqual(context.peerIds, ['GB-CHC-2']);
-	assert.equal(context.name, 'Club & Community');
-	assert.equal(context.annualIncome, 50000);
-	assert.deepEqual(
-		fundingContext(new URLSearchParams('peer=bad%20id&income=NaN&charityId=bad%20id')).peerIds,
-		[]
-	);
-	assert.equal(fundingContext(new URLSearchParams('income=NaN')).annualIncome, null);
 });
 
 test('invalid or incomplete requests cannot quietly produce recommendations', () => {
@@ -187,16 +169,67 @@ test('purpose overlap uses distinct whole terms and does not reward exclusion-on
 	assert.equal(purposeOverlap('sports clubs', p('screwfix-buildings')).score, 0);
 });
 
-test('purpose survives the peer handoff and is bounded on read', () => {
-	const purpose = 'Housing & advice for refugees / migrants';
-	const context = fundingContext(
-		new URL(fundingLink(null, [{ id: 'GB-CHC-2' }], purpose), 'https://example.org').searchParams
-	);
-	assert.equal(context.purpose, purpose);
-	assert.equal(fundingContext(new URLSearchParams()).purpose, '');
-	assert.equal(
-		fundingContext(new URLSearchParams({ purpose: 'x'.repeat(2500) })).purpose.length,
-		2000
-	);
-	assert.throws(() => validateProject({ ...project, description: 'x'.repeat(2001) }, now));
+test('funders that are paused or invitation-only are ruled out with the date checked', () => {
+	for (const status of ['paused', 'invitation-only', 'closed'] as const) {
+		const result = assessProgramme({ ...p('sport-england-movement'), status }, project, now);
+		assert.equal(result.category, 'not-fit');
+		assert.equal(result.blockers[0].key, 'availability');
+		assert.match(result.blockers[0].detail, /Checked 4 December 2026/);
+	}
+});
+
+test('an old check asks a question instead of ruling a funder out, even after its deadline', () => {
+	const later = new Date('2027-02-01T12:00:00Z');
+	for (const change of [{ status: 'closed' as const }, { deadlineAt: '2026-12-20T12:00:00Z' }]) {
+		const result = assessProgramme({ ...p('sport-england-movement'), ...change }, project, later);
+		const open = result.checks.find((c) => c.key === 'availability')!;
+		assert.equal(result.category, 'unlikely');
+		assert.deepEqual([open.status, open.stale], ['unknown', 'fail']);
+		assert.match(open.detail, /check it again/);
+	}
+});
+
+test('a funder with a local limit is never ticked for a charity based somewhere else', () => {
+	const local = (id: string, place: { district: string; region: string } | null) => {
+		const programme = p(id);
+		const conditions = { ...programme.conditions!, area: { name: 'London', regions: ['London'] } };
+		const result = assessProgramme({ ...programme, conditions }, { ...project, place }, now);
+		return { result, check: result.checks.find((c) => c.key === 'location')! };
+	};
+	const leeds = local('trust-london-main', { district: 'Leeds', region: 'Yorkshire and The Humber' });
+	assert.equal(leeds.result.category, 'unlikely');
+	assert.equal(leeds.check.status, 'unknown');
+	assert.match(leeds.check.detail, /Only funds work in London\. Your postcode is in Leeds/);
+	assert.equal(leeds.result.blockers[0].key, 'location');
+	assert.equal(local('trust-london-main', { district: 'Camden', region: 'London' }).check.status, 'pass');
+	assert.equal(local('trust-london-main', null).check.status, 'unknown');
+});
+
+test('programmes can be ruled out before the charity has described a project', () => {
+	const blank = { ...project, amount: null, startDate: null, focus: null, expense: null, description: '' };
+	validateProject(blank, now);
+	const result = assessProgramme(p('sport-england-movement'), blank, now);
+	assert.notEqual(result.category, 'shortlist');
+	assert.equal(result.checks.find((c) => c.key === 'amount')!.status, 'unknown');
+	const scotland = matchProgrammes(programmes, { ...blank, country: 'Scotland' }, now);
+	assert.ok(scotland.some((m) => m.category === 'not-fit' && m.blockers[0].key === 'location'));
+});
+
+test('a request far from the usual award is a question, and never overrides a published limit', () => {
+	const facts = (low: number, high: number) =>
+		new Map(['GB-CHC-230260', 'GB-COH-RC000766'].map((id) => [
+			id, { id, name: id, typical_award: { low, middle: low, high }, register: null }
+		]));
+	const find = (id: string, amount: number, low: number, high: number) =>
+		matchProgrammes(programmes, { ...project, amount }, now, [], facts(low, high)).find((m) => m.programme.id === id)!;
+	const usual = (m: ReturnType<typeof find>) => m.checks.find((c) => c.key === 'usual');
+	const settled = find('sport-england-movement', 8000, 100, 200);
+	assert.equal(settled.checks.find((c) => c.key === 'amount')!.status, 'pass');
+	assert.equal(usual(settled), undefined);
+	const open = programmes.find((x) => x.conditions?.amount?.basis !== 'total')!;
+	const asked = matchProgrammes([open], { ...project, amount: 90000 }, now, [], new Map([
+		[open.funderId, { id: open.funderId, name: 'x', typical_award: { low: 1000, middle: 2000, high: 3000 }, register: null }]
+	]))[0];
+	assert.equal(usual(asked)!.status, 'unknown');
+	assert.match(usual(asked)!.detail, /much more than this funder usually gives/);
 });

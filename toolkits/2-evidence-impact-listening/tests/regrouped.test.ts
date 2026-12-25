@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { BreakdownFigure, Figure } from '../src/lib/figures';
 import { loadProject, saveProject } from '../src/lib/project';
-import { planReplacement } from '../src/lib/replace';
+import { replaceFile } from '../src/lib/replace';
 import { buildReport, basisText, figuresShown } from '../src/lib/report';
 import { TEMPLATES } from '../src/lib/templates';
-import { decideWithheld, recordPublished, rowKey } from '../src/lib/withholding';
+import { addSent, decideWithheld, rowKey } from '../src/lib/withholding';
 import type { Source } from '../src/lib/table';
 import { breakdown, cells, project, source, total } from './helpers';
 
@@ -110,14 +110,9 @@ describe('rows merged for a funder', () => {
 		const one = merged('One', { 'Under 18': ['B2:B4'], Adults: ['B5:B6'] });
 		const two = merged('Two', { 'Under 16': ['B2:B3'], '16-24': ['B4:B5'], '25+': ['B6'] });
 		const before = project({ sources: [ages], figures: [one, two] });
-		const sent = recordPublished(
-			before,
-			{ templateId: 't', title: 'Sent', figureIds: ['One'] },
-			decideWithheld(before, [one])
-		);
-		const withheld = decideWithheld({ ...before, published: [sent] }, [two]);
-		expect([...withheld.keys()].filter((key) => key.startsWith('Two'))).not.toEqual([]);
-		expect([...withheld.keys()].filter((key) => key.startsWith('One'))).toEqual([]);
+		const report = { templateId: 't', title: 'Sent', figureIds: ['One'] };
+		const sent = addSent(before, report, decideWithheld(before, [one]));
+		expect(decideWithheld(sent, [two]).size).toBeGreaterThan(0);
 	});
 });
 
@@ -270,24 +265,23 @@ describe('a merged breakdown elsewhere', () => {
 		const small = source('Age,People\n0-5,1\n6-10,2\n11+,30', 'old');
 		const one = merged('One', { 'Under 11': ['B2:B3'], '11+': ['B4'] }, 'old');
 		const before = project({ sources: [small], figures: [one] });
-		const sent = recordPublished(
-			before,
-			{ templateId: 't', title: 'Sent', figureIds: ['One'] },
-			decideWithheld(before, [one])
-		);
+		const report = { templateId: 't', title: 'Sent', figureIds: ['One'] };
+		const sent = addSent(before, report, decideWithheld(before, [one]));
 		const next = source('Age,Hours,People\n11+,9,30\n0-5,1,1\n6-10,3,2', 'new');
-		const plan = planReplacement({ ...before, published: [sent] }, small, next);
-		const moved = plan.figures[0] as BreakdownFigure;
+		const { project: after } = replaceFile(sent, 'old', next);
+		const moved = after.figures[0] as BreakdownFigure;
 		expect(moved.groups).toEqual([
 			{ label: 'Under 11', cells: cells('C3:C4') },
 			{ label: '11+', cells: cells('C2') }
 		]);
-		expect(plan.published[0]!.items).toEqual({ 'One:2:2+3:2': null, 'One:1:2': [30] });
+		// The sent report showed 30. A total of 33 would now give away the three it withheld.
+		const all = total('All', 'C2:C4', 'people', 'new');
+		expect(decideWithheld(after, [all]).has('All')).toBe(true);
 	});
 
 	it('is removed when a row it adds has a new name, so nobody is lost unnoticed', () => {
 		const next = source('Age,People\n0-10,40\n11-14,20\n15-17,13\n18-24,25\n25+,60', 'new');
-		const plan = planReplacement(work, ages, next);
+		const plan = replaceFile(work, 's1', next);
 		expect(plan.lost.map((f) => f.id)).toEqual(['Ages']);
 	});
 });

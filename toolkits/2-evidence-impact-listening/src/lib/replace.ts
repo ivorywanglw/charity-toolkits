@@ -1,74 +1,89 @@
 import { readTables } from '../data/check';
-import { isPair, rowCells, type Figure } from './figures';
+import { isPair, type Figure } from './figures';
 import type { Project } from './project';
-import { columnCount, range, type CellRef, type Source } from './table';
-import { rowKey, type Published } from './withholding';
+import { columnCount, heading, range, type CellRef, type Source } from './table';
 
-/** Moves figures from one version of a file to the next, by row name and column heading. */
+/**
+ * Replaces and removes files. A report that was already sent still says what the old file said, so
+ * the old file stays in the saved work, out of sight, for as long as a sent report depends on it.
+ */
 
 export interface Replacement {
-	figures: Figure[];
-	published: Published[];
+	project: Project;
 	/** Figures with a cell that the new file does not have, or has more than once. */
 	lost: Figure[];
 	/** Rows that are only in the new file, so no figure uses them yet. */
 	added: string[];
 }
 
-export function planReplacement(project: Project, old: Source, next: Source): Replacement {
-	const rows = matchNames(rowNames(old), rowNames(next));
-	const cols = matchNames(colNames(old), colNames(next));
-	const moveCell = ({ row, col }: CellRef): CellRef | null => {
-		const to = { row: rows.get(row), col: cols.get(col) };
-		return to.row === undefined || to.col === undefined ? null : { row: to.row, col: to.col };
-	};
-	const move = (figure: Figure): Figure | null => {
-		if (isPair(figure) || figure.sourceId !== old.id) return figure;
-		const moveCells = (cells: CellRef[]) => cells.flatMap((cell) => moveCell(cell) ?? []);
-		const cells = moveCells(figure.cells);
-		if (cells.length < figure.cells.length) return null;
-		const moved = { ...figure, sourceId: next.id, cells };
-		if (moved.kind === 'breakdown' && moved.groups) {
-			moved.groups = moved.groups.map((group) => ({ ...group, cells: moveCells(group.cells) }));
-		}
-		return moved;
-	};
-	const moveAll = (figures: Figure[]) => {
-		const moved = new Map(figures.map((figure) => [figure.id, move(figure)]));
-		return figures.flatMap((figure) => {
-			const to = moved.get(figure.id);
-			if (!to || (isPair(to) && !(moved.get(to.partId) && moved.get(to.wholeId)))) return [];
-			return [to];
-		});
-	};
-
-	const figures = moveAll(project.figures);
-	const kept = new Set(figures.map((figure) => figure.id));
-	const published = project.published.map((report) => {
-		// Rows can swap places, so take every old key out before any new one goes in.
-		const items = { ...report.items };
-		const moved: Published['items'] = {};
-		for (const figure of report.figures) {
-			if (figure.kind !== 'breakdown' || figure.sourceId !== old.id) continue;
-			for (const cells of rowCells(figure)) {
-				const [from, to] = [rowKey(figure, cells), cells.map(moveCell)];
-				if (!(from in report.items)) continue;
-				delete items[from];
-				if (to.every((cell) => cell !== null)) moved[rowKey(figure, to)] = report.items[from]!;
+export function replaceFile(project: Project, oldId: string, next: Source): Replacement {
+	const old = project.sources.find((source) => source.id === oldId)!;
+	const moveCell = matchCells(old, next);
+	const figures = keepWhole(
+		project.figures.flatMap((figure): Figure[] => {
+			if (isPair(figure) || figure.sourceId !== old.id) return [figure];
+			const moveCells = (cells: CellRef[]) => cells.flatMap((cell) => moveCell(cell) ?? []);
+			const cells = moveCells(figure.cells);
+			if (cells.length < figure.cells.length) return [];
+			const moved = { ...figure, sourceId: next.id, cells };
+			if (moved.kind === 'breakdown' && moved.groups) {
+				moved.groups = moved.groups.map((group) => ({ ...group, cells: moveCells(group.cells) }));
 			}
-		}
-		return { ...report, figures: moveAll(report.figures), items: { ...items, ...moved } };
-	});
-
+			return [moved];
+		})
+	);
+	const kept = new Set(figures.map((figure) => figure.id));
 	const known = new Set(rowNames(old).map(([, name]) => name));
 	const isTotal = readTables(next).totalRows;
 	return {
-		figures,
-		published,
+		project: dropUnused({
+			...project,
+			sources: project.sources.map((source) => (source.id === oldId ? next : source)),
+			earlier: [...project.earlier, old],
+			figures
+		}),
 		lost: project.figures.filter((figure) => !kept.has(figure.id)),
 		added: rowNames(next)
 			.filter(([row, name]) => name !== '' && !known.has(name) && !isTotal.has(row))
 			.map(([row]) => next.rows[row]![next.labelCol]!.value.trim())
+	};
+}
+
+export function removeFile(project: Project, id: string): Project {
+	return dropUnused({
+		...project,
+		sources: project.sources.filter((source) => source.id !== id),
+		earlier: [...project.earlier, ...project.sources.filter((source) => source.id === id)],
+		figures: keepWhole(project.figures.filter((f) => isPair(f) || f.sourceId !== id))
+	});
+}
+
+/** For a report that nobody else has seen, so its numbers do not count as public. */
+export function forgetSent(project: Project, id: string): Project {
+	return dropUnused({ ...project, published: project.published.filter((r) => r.id !== id) });
+}
+
+/** Keeps an old file only while a sent report uses it. */
+function dropUnused(project: Project): Project {
+	const used = new Set(
+		project.published.flatMap((r) => r.figures.flatMap((f) => (isPair(f) ? [] : [f.sourceId])))
+	);
+	return { ...project, earlier: project.earlier.filter((source) => used.has(source.id)) };
+}
+
+/** A comparison cannot stay without the two figures it compares. */
+function keepWhole(figures: Figure[]): Figure[] {
+	const ids = new Set(figures.map((figure) => figure.id));
+	return figures.filter((f) => !isPair(f) || (ids.has(f.partId) && ids.has(f.wholeId)));
+}
+
+/** Finds the same cell in another version of a file, by row name and column heading. */
+export function matchCells(from: Source, to: Source): (ref: CellRef) => CellRef | null {
+	const rows = matchNames(rowNames(from), rowNames(to));
+	const cols = matchNames(colNames(from), colNames(to));
+	return (ref) => {
+		const [row, col] = [rows.get(ref.row), cols.get(ref.col)];
+		return row === undefined || col === undefined ? null : { row, col };
 	};
 }
 
@@ -83,19 +98,21 @@ const rowNames = (source: Source): Names =>
 	]);
 
 const colNames = (source: Source): Names =>
-	range(0, columnCount(source)).map((col) => [
-		col,
-		clean(source.rows[source.headingRow]?.[col]?.value)
-	]);
+	range(0, columnCount(source)).map((col) => [col, clean(heading(source, col))]);
 
 /** A name that repeats is matched in order, and only if it repeats as often in both files. */
 function matchNames(from: Names, to: Names): Map<number, number> {
-	const places = (names: Names, name: string) => names.filter((n) => n[1] === name);
+	const group = (names: Names) => {
+		const places = new Map<string, number[]>();
+		for (const [i, name] of names) places.set(name, [...(places.get(name) ?? []), i]);
+		return places;
+	};
+	const [before, after] = [group(from), group(to)];
 	const matched = new Map<number, number>();
-	for (const [index, name] of from) {
-		const [before, after] = [places(from, name), places(to, name)];
-		if (name === '' || before.length !== after.length) continue;
-		matched.set(index, after[before.findIndex(([i]) => i === index)]![0]);
+	for (const [name, places] of before) {
+		const others = after.get(name);
+		if (name === '' || others?.length !== places.length) continue;
+		places.forEach((place, i) => matched.set(place, others[i]!));
 	}
 	return matched;
 }

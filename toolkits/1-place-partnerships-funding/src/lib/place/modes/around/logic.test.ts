@@ -211,7 +211,7 @@ describe('buildLayers', () => {
 			'around:charities'
 		]);
 		for (const l of layers.filter((l): l is PointLayer => l.kind === 'points')) {
-			expect(l.cluster).toBe(true);
+			expect(l.cluster).toBe(l.id !== 'around:charities');
 			expect(l.colorByCategory).toBeTruthy();
 			for (const p of l.points) expect(l.colorByCategory?.[p.category]).toBeTruthy();
 		}

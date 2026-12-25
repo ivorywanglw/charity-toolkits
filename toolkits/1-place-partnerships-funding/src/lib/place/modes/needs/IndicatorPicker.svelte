@@ -111,7 +111,7 @@
 		gap: 0.35rem;
 	}
 	.picker input[type='search'] {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		padding: 0.4rem 0.6rem;
 	}
 	.picker-bar {
@@ -125,20 +125,20 @@
 		display: inline-flex;
 		gap: 0.35rem;
 		align-items: center;
-		font-size: 0.76rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 		cursor: pointer;
 	}
 	.count {
-		font-size: 0.72rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 	.picker-list {
 		max-height: 15rem;
 		overflow: auto;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
+		background: var(--surface);
 		padding: 0.25rem 0.35rem 0.4rem;
 	}
 	fieldset {
@@ -149,11 +149,9 @@
 	}
 	legend {
 		padding: 0 0.3rem;
-		font-size: 0.66rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	.option {
 		display: flex;
@@ -165,7 +163,7 @@
 		transition: background 140ms var(--ease);
 	}
 	.option:hover {
-		background: rgba(15, 118, 110, 0.06);
+		background: var(--accent-soft);
 	}
 	.option.checked {
 		background: var(--accent-soft);
@@ -179,18 +177,18 @@
 		min-width: 0;
 	}
 	.option-label {
-		font-size: 0.84rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
 		line-height: 1.3;
 	}
 	.option-meta {
-		font-size: 0.72rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 		overflow-wrap: anywhere;
 	}
 	.empty {
 		margin: 0.5rem 0.4rem;
-		font-size: 0.82rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 </style>

@@ -195,6 +195,7 @@ const PERSON_ID =
 	/^((client|participant|member(ship)?|beneficiary|service user|person|case|learner|pupil|user) ?(id|no\.?|number|ref(erence)?|code)|initials|urn|uln|upn)$/i;
 const PERSON =
 	/^(attendee|participant|client|member|beneficiary|service user|volunteer|learner|pupil|young person|child)$/i;
+const REFERENCE = /^(ref(erence)?\.?|id|code|no\.?|#)$/i;
 /** “P001”, “MW-12” or “7”. */
 const CODE = /^[a-z]{0,4}[-/ ]?\d{1,6}$/i;
 const PRESENT = /^(yes|no|y|n|x|p|a|[01]|true|false|present|absent|attended|dna|✓|✔|✗|✘)?$/i;
@@ -241,6 +242,10 @@ export function checkOneRowPerPerson(table: Table): Problem[] {
 			(isPerson(col) || (/^names?$/i.test(heading(col)) && eachDifferent(col))) &&
 			values(col).every((v) => !/\d/.test(v))
 	);
+	// “Ref” can number anything, so it lists people only beside details about them and no counts.
+	const hasReferences = cols.some(
+		(col) => REFERENCE.test(heading(col)) && values(col).length > 1 && eachDifferent(col)
+	);
 	// A register: a tick for each date, or one column that says who came.
 	const dates = cols.filter((col) => readDate(heading(col)).kind !== 'none');
 	const isTicks = (col: number) =>
@@ -264,6 +269,7 @@ export function checkOneRowPerPerson(table: Table): Problem[] {
 			(singleAges && (attributes.length > 1 || names.length > 0)) ||
 			(ids.length > 0 && (rows.length > 1 || attributes.length > 0)) ||
 			(names.length > 0 && attributes.length > 0) ||
+			(hasReferences && attributes.length > 0 && numbers.length === 0) ||
 			attributes.length > 2);
 	if (!listsPeople) return [];
 	const cells = [...new Set([...names, ...ids, ...attributeCols])].map((col) => ({

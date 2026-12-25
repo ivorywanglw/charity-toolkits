@@ -27,11 +27,11 @@
 <style>
 	.lazy-note {
 		margin: 0.35rem 0;
-		font-size: 0.8rem;
-		color: var(--mute, #5b736e);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 
 	.lazy-error {
-		color: var(--danger, #b91c1c);
+		color: var(--bad);
 	}
 </style>

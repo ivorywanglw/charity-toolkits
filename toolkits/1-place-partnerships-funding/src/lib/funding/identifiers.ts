@@ -8,3 +8,6 @@ export function grantOrganisationId(id: string): string {
 	if (ni) return `GB-NIC-${ni[1]}`;
 	return id;
 }
+
+/** A register number as someone typed it. People also paste the longer form, such as GB-CHC-1164277. */
+export const typedNumber = (value: string) => value.trim().replace(/^GB-(CHC|SC|NIC)-/i, '').slice(0, 12);

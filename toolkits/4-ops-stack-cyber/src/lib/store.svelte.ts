@@ -1,4 +1,5 @@
 /** The charity's data, kept in this browser's localStorage and nowhere else. */
+import { factsIn, noteChanges } from './exchange';
 import { emptyState, parseState, type State } from './state';
 
 const KEY = 'it-check-up';
@@ -9,6 +10,8 @@ class Store {
 	ready = $state(false);
 	/** Set when something is wrong with saving or reading. Shown at the top of every page. */
 	problem = $state<'unreadable' | 'not-saving' | null>(null);
+	/** What the data said when we last looked. */
+	#facts = new Map<string, string>();
 
 	/** Reads saved data. Data we cannot read is left where it is and never overwritten. */
 	load(): void {
@@ -28,10 +31,17 @@ class Store {
 			this.data = emptyState();
 			this.problem = 'unreadable';
 		}
+		this.#facts = factsIn(this.data);
 		this.ready = true;
 	}
 
+	/** Call this after every change to the data. */
 	save(): void {
+		const facts = factsIn(this.data);
+		const exported = noteChanges(this.data.exported, this.#facts, facts);
+		if (exported) this.data.exported = exported;
+		this.#facts = facts;
+
 		const content = JSON.stringify(this.data);
 		if (!this.ready || this.problem === 'unreadable') return;
 		try {
@@ -54,6 +64,7 @@ class Store {
 
 	replace(state: State): void {
 		this.data = state;
+		this.#facts = factsIn(state);
 		this.problem = null;
 	}
 

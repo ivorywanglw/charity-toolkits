@@ -11,6 +11,7 @@
 		PolygonLayer
 	} from '#lib/place/types.js';
 	import { loadGeoJson } from '#lib/place/shell/geo.js';
+	import { MARKS, mapKey, markAnchor, markSvg, type Mark } from '#lib/place/shell/marks.js';
 	import {
 		LINE_STATUS_LABEL,
 		categoryColors,
@@ -23,7 +24,6 @@
 	type Props = {
 		points: MapPoint[];
 		activeId?: string | null;
-		hoverId?: string | null;
 		preferredBasemap?: 'modern' | 'osm';
 		preferredRegion?: (typeof MAP_REGIONS)[number]['id'];
 		onSelect?: (id: string) => void;
@@ -34,7 +34,6 @@
 	let {
 		points,
 		activeId = null,
-		hoverId = null,
 		preferredBasemap = 'modern',
 		preferredRegion = 'uk',
 		onSelect,
@@ -49,30 +48,36 @@
 	let map: import('leaflet').Map | null = null;
 	let layer: import('leaflet').LayerGroup | null = null;
 	let Lref: typeof import('leaflet') | null = null;
-	let markersById = new Map<string, import('leaflet').CircleMarker>();
+	let markersById = new Map<string, import('leaflet').Marker>();
 	let tileLayers: import('leaflet').TileLayer[] = [];
 
-	const colours = {
-		origin: '#18181b',
-		focus: '#b45309',
-		peer: '#166534'
-	} as const;
+	const STACK = { peer: 0, origin: 10_000, focus: 20_000 } as const;
+	const key = $derived(mapKey(points.map((p) => p.kind), placeLayers));
 
 	function leafletApi(mod: typeof import('leaflet')) {
 		return ((mod as unknown as { default?: typeof import('leaflet') }).default ??
 			mod) as typeof import('leaflet');
 	}
 
-	function radiusFor(point: MapPoint) {
-		if (point.kind === 'origin') return 8;
-		if (point.kind === 'focus') return 11;
-		const score = point.score ?? 40;
-		return Math.min(11, 6.5 + score / 22);
+	/** Size across in pixels. A closer match is a little larger. */
+	function sizeFor(point: MapPoint) {
+		if (point.kind !== 'peer') return 28;
+		return Math.min(24, 15 + (point.score ?? 40) / 10);
+	}
+
+	/** One mark on the map. `count` is for a group of places. */
+	function markIcon(mark: Pick<Mark, 'shape' | 'color'>, size: number, className: string, count?: number) {
+		const [x, y] = markAnchor(mark.shape, size);
+		return Lref!.divIcon({
+			className: `map-mark ${className}`,
+			html: markSvg(mark, size, count),
+			iconSize: [size, size],
+			iconAnchor: [x, y],
+			popupAnchor: [0, -y]
+		});
 	}
 
 	function popupHtml(point: MapPoint) {
-		const kindLabel =
-			point.kind === 'focus' ? 'Your charity' : point.kind === 'origin' ? 'Search centre' : 'Peer';
 		const meta: string[] = [];
 		if (point.area) meta.push(escapeHtml(point.area));
 		if (point.distanceKm != null) meta.push(`${point.distanceKm} km`);
@@ -88,7 +93,7 @@
 
 		return `
 			<div class="pm-pop">
-				<span class="pm-kind pm-kind-${point.kind}">${kindLabel}</span>
+				<span class="pm-kind pm-kind-${point.kind}">${MARKS[point.kind].label}</span>
 				<strong class="pm-title">${escapeHtml(point.name)}</strong>
 				${meta.length ? `<p class="pm-meta">${meta.join(' · ')}</p>` : ''}
 				${point.purpose ? `<p class="pm-purpose">${escapeHtml(point.purpose.slice(0, 140))}${point.purpose.length > 140 ? '…' : ''}</p>` : ''}
@@ -117,38 +122,30 @@
 
 		const latLngs: import('leaflet').LatLngExpression[] = [];
 
-		// Soft halo under peers for depth
-		for (const point of points) {
-			if (point.kind !== 'peer') continue;
-			L.circleMarker([point.lat, point.lng], {
-				radius: radiusFor(point) + 5,
-				color: 'transparent',
-				fillColor: colours.peer,
-				fillOpacity: 0.12,
-				interactive: false,
-				weight: 0
-			}).addTo(layer);
-		}
-
 		for (const point of points) {
 			const isActive = activeId != null && activeId === point.id;
-			const marker = L.circleMarker([point.lat, point.lng], {
-				radius: radiusFor(point) + (isActive ? 2.5 : 0),
-				color: '#fff',
-				weight: isActive ? 3 : point.kind === 'origin' ? 2.5 : 2,
-				fillColor: colours[point.kind],
-				fillOpacity: point.kind === 'origin' ? 0.88 : 0.94,
-				opacity: 1,
-				className: `pm-marker pm-marker-${point.kind}${isActive ? ' is-active' : ''}`
+			const marker = L.marker([point.lat, point.lng], {
+				icon: markIcon(
+					MARKS[point.kind],
+					sizeFor(point) + (isActive ? 6 : 0),
+					`pm-marker pm-marker-${point.kind}${isActive ? ' is-active' : ''}`
+				),
+				title: `${MARKS[point.kind].label}: ${point.name}`,
+				// Charities can share an address, so the two marks people look for are drawn on top.
+				zIndexOffset: STACK[point.kind]
 			});
 			marker.bindPopup(popupHtml(point), {
 				className: 'peer-map-popup',
 				maxWidth: 280,
 				offset: [0, -4]
 			});
-			marker.on('click', () => {
+			const select = () => {
 				onSelect?.(point.id);
 				marker.openPopup();
+			};
+			marker.on('click', select);
+			marker.on('keypress', (e) => {
+				if (e.originalEvent.key === 'Enter') select();
 			});
 			marker.addTo(layer);
 			markersById.set(point.id, marker);
@@ -316,7 +313,7 @@
 			const code = codeOf(f);
 			const selected = Boolean(layer.selectable && code && code === selectedAreaCode);
 			return {
-				color: selected ? '#0f2f2c' : base,
+				color: selected ? '#15171c' : base,
 				weight: (s.weight ?? 1.2) + (selected ? 1.8 : 0),
 				opacity: 0.9,
 				dashArray: s.dash,
@@ -400,13 +397,13 @@
 			for (const g of groups) {
 				if (g.items.length === 1) {
 					const p = g.items[0];
-					L.circleMarker([p.lat, p.lng], {
+					const shape = layer.shapeByCategory?.[p.category] ?? layer.key[0].shape;
+					L.marker([p.lat, p.lng], {
 						pane: PLACE_PANES.points,
-						radius: 5.5,
-						color: '#fff',
-						weight: 1.5,
-						fillColor: colors[p.category],
-						fillOpacity: 0.92
+						icon: markIcon({ shape, color: colors[p.category] }, shape === 'star' ? 24 : 15, 'place-mark'),
+						zIndexOffset: shape === 'star' ? 20_000 : 0,
+						// Hundreds of these would each be a tab stop. The table under the map lists them.
+						keyboard: false
 					})
 						.bindPopup(pointPopupHtml(p, layer), {
 							className: 'peer-map-popup',
@@ -420,11 +417,7 @@
 				const size = clusterSize(n);
 				const cluster = L.marker([g.lat, g.lng], {
 					pane: PLACE_PANES.points,
-					icon: L.divIcon({
-						className: 'place-cluster',
-						html: `<span>${n}</span>`,
-						iconSize: [size, size]
-					}),
+					icon: markIcon(layer.key[0], size, 'place-cluster', n),
 					title: `${n} places in ${layer.title}. Select to zoom in.`,
 					keyboard: true
 				});
@@ -449,7 +442,7 @@
 		for (const line of layer.lines) {
 			L.polyline([line.from, line.to], {
 				pane: PLACE_PANES.lines,
-				color: layer.color ?? '#6d28d9',
+				color: layer.color ?? '#a21caf',
 				weight: lineWidth(line.weight),
 				opacity: line.status === 'documented' ? 0.85 : 0.7,
 				dashArray: lineDash(line.status),
@@ -538,27 +531,6 @@
 		if (activeId) markersById.get(activeId)?.openPopup();
 	});
 
-	// Lift the dot for the peer card under the pointer, without repainting the map.
-	let lifted: { id: string; radius: number; weight: number } | null = null;
-	$effect(() => {
-		const id = hoverId;
-		points;
-		if (!ready) return;
-		if (lifted) {
-			const prev = markersById.get(lifted.id);
-			prev?.setStyle({ weight: lifted.weight });
-			prev?.setRadius(lifted.radius);
-			lifted = null;
-		}
-		if (!id || id === activeId) return;
-		const m = markersById.get(id);
-		if (!m) return;
-		lifted = { id, radius: m.getRadius(), weight: m.options.weight ?? 2 };
-		m.setRadius(lifted.radius + 3);
-		m.setStyle({ weight: 3 });
-		m.bringToFront();
-	});
-
 	$effect(() => {
 		const layers = placeLayers;
 		if (!ready) return;
@@ -578,8 +550,11 @@
 	$effect(() => {
 		const prefer = preferredBasemap;
 		if (!ready || !Lref) return;
-		if (basemap === prefer) return;
-		addBasemap(Lref, prefer);
+		// Only a changed setting may switch the map. Reading `basemap` here would put Esri straight
+		// back each time its tiles fail and the fallback takes over.
+		untrack(() => {
+			if (basemap !== prefer) addBasemap(Lref!, prefer);
+		});
 	});
 </script>
 
@@ -599,9 +574,9 @@
 				{#if !ready}
 					Loading map…
 				{:else if !points.length}
-					Waiting for peers
+					No charities to show yet
 				{:else}
-					{points.filter((p) => p.kind === 'peer').length} peers · {basemap === 'modern'
+					{points.filter((p) => p.kind === 'peer').length} charities · {basemap === 'modern'
 						? 'Colour basemap'
 						: 'OSM'}
 				{/if}
@@ -618,15 +593,15 @@
 				role="application"
 				aria-label="Map of your charity and similar peers"
 			></div>
-			{#if points.length}
+			{#if key.length}
 				<div class="map-overlay" aria-hidden="true">
-					<span><i class="swatch focus"></i> Your charity</span>
-					<span><i class="swatch peer"></i> Peer</span>
-					<span><i class="swatch origin"></i> Postcode</span>
+					{#each key as mark (mark.label)}
+						<span>{@html markSvg(mark, 16)} {mark.label}</span>
+					{/each}
 				</div>
 			{:else if !placeLayers.length}
 				<div class="empty-overlay">
-					<p class="muted">Matched peers will appear on the map after a search.</p>
+					<p class="muted">Charities appear here after a search.</p>
 				</div>
 			{/if}
 			{#if placeError && placeLayers.length}
@@ -662,11 +637,11 @@
 
 	.region-btn {
 		appearance: none;
-		border: 1px solid transparent;
-		background: var(--surface-2);
-		color: var(--ink-soft);
+		border: 1px solid var(--line-strong);
+		background: var(--surface);
+		color: var(--ink);
 		font: inherit;
-		font-size: 0.72rem;
+		font-size: var(--text-sm);
 		font-weight: 650;
 		padding: 0.3rem 0.55rem;
 		border-radius: 999px;
@@ -679,13 +654,13 @@
 
 	.region-btn:hover {
 		background: var(--accent-soft);
-		color: var(--accent-ink);
+		color: var(--accent);
 		border-color: var(--accent-line);
 	}
 
 	.map-status {
 		margin: 0;
-		font-size: 0.76rem;
+		font-size: var(--text-sm);
 	}
 
 	.peer-map-frame {
@@ -693,7 +668,7 @@
 		height: 100%;
 		width: 100%;
 		border-radius: 0.85rem;
-		border: 1px solid var(--line, var(--line));
+		border: 1px solid var(--line);
 		overflow: hidden;
 		background: var(--surface);
 		position: relative;
@@ -730,6 +705,7 @@
 		position: absolute;
 		left: 0.7rem;
 		top: 0.7rem;
+		max-width: calc(100% - 1.4rem);
 		z-index: 500;
 		display: flex;
 		flex-wrap: wrap;
@@ -740,9 +716,9 @@
 		border: 1px solid rgba(226, 232, 240, 0.95);
 		backdrop-filter: blur(8px);
 		box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-		font-size: 0.72rem;
+		font-size: var(--text-sm);
 		font-weight: 650;
-		color: var(--mute, var(--mute));
+		color: var(--muted);
 		pointer-events: none;
 	}
 
@@ -750,25 +726,6 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.32rem;
-	}
-
-	.swatch {
-		display: inline-block;
-		width: 0.55rem;
-		height: 0.55rem;
-		border-radius: 999px;
-		border: 1.5px solid #fff;
-		box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
-	}
-
-	.swatch.origin {
-		background: var(--ink);
-	}
-	.swatch.focus {
-		background: var(--highlight);
-	}
-	.swatch.peer {
-		background: var(--accent);
 	}
 
 	:global(.peer-map.leaflet-container) {
@@ -791,7 +748,7 @@
 		height: 2rem !important;
 		line-height: 2rem !important;
 		font-size: 1rem !important;
-		color: var(--ink-soft) !important;
+		color: var(--ink-2) !important;
 		background: rgba(255, 255, 255, 0.94) !important;
 		border-bottom: 1px solid var(--line) !important;
 	}
@@ -804,8 +761,8 @@
 	:global(.peer-map .leaflet-control-attribution) {
 		background: rgba(255, 255, 255, 0.78) !important;
 		backdrop-filter: blur(6px);
-		color: var(--mute) !important;
-		font-size: 0.65rem !important;
+		color: var(--muted) !important;
+		font-size: var(--text-sm) !important;
 		border-radius: 0.4rem 0 0 0;
 		padding: 0.15rem 0.4rem !important;
 		margin: 0 !important;
@@ -813,7 +770,7 @@
 
 	:global(.peer-map-popup .leaflet-popup-content-wrapper) {
 		border-radius: 0.75rem;
-		font-family: var(--font-sans);
+		font-family: var(--font);
 		box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
 		border: 1px solid var(--line);
 		padding: 0;
@@ -822,7 +779,7 @@
 	:global(.peer-map-popup .leaflet-popup-content) {
 		margin: 0;
 		line-height: 1.4;
-		font-size: 0.84rem;
+		font-size: var(--text-sm);
 		min-width: 12rem;
 	}
 
@@ -839,37 +796,36 @@
 	:global(.peer-map-popup .pm-kind) {
 		display: inline-flex;
 		width: fit-content;
-		font-size: 0.65rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		padding: 0.12rem 0.4rem;
 		border-radius: 999px;
 		background: var(--surface-2);
-		color: #475569;
+		color: var(--ink-2);
 	}
 
 	:global(.peer-map-popup .pm-kind-peer) {
 		background: var(--accent-soft);
-		color: var(--accent-ink);
+		color: var(--ink);
+		font-weight: 500;
 	}
 
 	:global(.peer-map-popup .pm-kind-focus) {
-		background: var(--highlight-soft);
-		color: var(--highlight);
+		background: var(--warn-soft);
+		color: var(--warn);
 	}
 
 	:global(.peer-map-popup .pm-title) {
 		font-size: 0.92rem;
-		color: #0f172a;
+		color: var(--ink);
 		letter-spacing: -0.01em;
 	}
 
 	:global(.peer-map-popup .pm-meta),
 	:global(.peer-map-popup .pm-purpose) {
 		margin: 0;
-		color: var(--mute);
-		font-size: 0.78rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 	}
 
 	:global(.peer-map-popup .pm-links) {
@@ -878,8 +834,8 @@
 
 	:global(.peer-map-popup .pm-caveat) {
 		margin: 0;
-		color: #92400e;
-		font-size: 0.74rem;
+		color: var(--warn);
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
 
@@ -897,36 +853,26 @@
 		padding: 0.3rem 0.55rem;
 		border-radius: 0.5rem;
 		background: rgba(255, 255, 255, 0.92);
-		border: 1px solid #fecaca;
-		color: #b91c1c;
-		font-size: 0.72rem;
+		border: 1px solid var(--bad);
+		color: var(--bad);
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
 
 	:global(.peer-map .place-tip) {
 		font: inherit;
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 		line-height: 1.35;
-		color: #0f2f2c;
+		color: var(--ink);
 		border-radius: 0.5rem;
-		border: 1px solid #d5e5e1;
+		border: 1px solid var(--line);
 		box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
 		padding: 0.35rem 0.55rem;
 	}
 
-	:global(.peer-map .place-cluster) {
-		display: grid;
-		place-items: center;
-		border-radius: 999px;
-		background: rgba(15, 118, 110, 0.88);
-		border: 2px solid #fff;
-		box-shadow:
-			0 0 0 1px rgba(15, 47, 44, 0.18),
-			0 6px 14px rgba(15, 23, 42, 0.16);
-		color: #fff;
-		font-size: 0.72rem;
-		font-weight: 700;
-		cursor: pointer;
+	:global(.peer-map .map-mark svg) {
+		display: block;
+		overflow: visible;
 	}
 
 	:global(.peer-map-popup .pm-links a) {

@@ -1,4 +1,6 @@
 import { validateConditions, type ProgrammeConditions } from './programme-conditions.ts';
+/** What the funder said about new applications when the page was last reviewed. */
+const statuses = ['open', 'closed', 'paused', 'invitation-only', 'upcoming', 'unknown'] as const;
 const isDate = (value: unknown): value is string =>
 	typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
 	Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -9,15 +11,15 @@ export interface Opportunity {
 	funderId: string;
 	funderName?: string;
 	title: string;
-	status: 'open' | 'closed' | 'upcoming' | 'unknown';
+	status: (typeof statuses)[number];
 	amount: string;
 	eligibility: string;
 	sourceUrl: string;
 	reviewedAt: string;
 	reviewWithinDays: number;
 	deadlineAt: string | null;
-	/** Hash of visible source text (or PDF bytes), captured after review. */
-	sourceSha256: string | null;
+	/** The funder's own words behind this record, the one on applying first. From `sourceUrl` unless it names a page. */
+	quotes?: { text: string; url?: string }[];
 	conditions?: ProgrammeConditions;
 }
 
@@ -33,7 +35,7 @@ export function validateOpportunities(raw: unknown): Opportunity[] {
 		ids.add(p.id);
 		if (p.funderName !== undefined && (typeof p.funderName !== 'string' || !p.funderName.trim()))
 			throw new Error('Invalid funder name.');
-		if (!['open', 'closed', 'upcoming', 'unknown'].includes(p.status))
+		if (!statuses.includes(p.status))
 			throw new Error('Invalid status.');
 		if (!isDate(p.reviewedAt)) throw new Error('Invalid review date.');
 		if (!Number.isInteger(p.reviewWithinDays) || p.reviewWithinDays < 1 || p.reviewWithinDays > 30)
@@ -48,12 +50,19 @@ export function validateOpportunities(raw: unknown): Opportunity[] {
 				!Number.isFinite(Date.parse(p.deadlineAt)))
 		)
 			throw new Error('Deadline must be a UTC timestamp or null.');
-		if (p.sourceSha256 !== null && !/^[a-f0-9]{64}$/.test(p.sourceSha256))
-			throw new Error('Invalid source hash.');
+		for (const quote of p.quotes ?? []) {
+			if (typeof quote?.text !== 'string' || !quote.text.trim()) throw new Error('A quotation needs text.');
+			if (quote.url !== undefined && new URL(quote.url).protocol !== 'https:')
+				throw new Error('A quotation needs an HTTPS page.');
+		}
 		if (p.conditions !== undefined) validateConditions(p.conditions);
 	}
 	return raw as Opportunity[];
 }
+
+/** What the last review says today, however old it is. A passed deadline closes a programme. */
+export const statusAsRead = (p: Opportunity, now: Date): Opportunity['status'] =>
+	p.deadlineAt && now.getTime() >= Date.parse(p.deadlineAt) ? 'closed' : p.status;
 
 export type OpportunityStatus = Opportunity['status'] | 'needs-review';
 
@@ -63,14 +72,15 @@ export function opportunityStatus(p: Opportunity, now: Date): OpportunityStatus 
 	if (!Number.isFinite(time)) throw new Error('Invalid current time.');
 	const reviewed = Date.parse(`${p.reviewedAt}T00:00:00Z`);
 	if (time < reviewed) return 'needs-review';
-	if (p.deadlineAt && time >= Date.parse(p.deadlineAt)) return 'closed';
 	if (time >= reviewed + p.reviewWithinDays * 86_400_000) return 'needs-review';
-	return p.status;
+	return statusAsRead(p, now);
 }
 
 export const opportunityLabels: Record<OpportunityStatus, string> = {
 	open: 'Open at last review',
 	closed: 'Closed',
+	paused: 'Paused',
+	'invitation-only': 'By invitation only',
 	upcoming: 'Upcoming',
 	unknown: 'Status unknown',
 	'needs-review': 'Needs a fresh check'

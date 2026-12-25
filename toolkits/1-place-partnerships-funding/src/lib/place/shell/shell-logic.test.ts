@@ -4,14 +4,14 @@ import boroughManifest from '../published/layers/london-boroughs-2021.json';
 import type { LayerManifestEntry } from '../manifest.js';
 import type { LineLayer, PointLayer, PolygonLayer } from '../types.js';
 import { ILLUSTRATIVE } from '../fake.js';
-import { boroughBoundaryLayer } from './boundary.js';
+import { boundaryLayer } from './boundary.js';
 import { buildPlaceContext, toCharityRef } from './context.js';
 import { CATEGORY_PALETTE, categoryColors, clusterSize, gridCluster, lineDash, lineWidth } from './style.js';
 import { layerTable, NO_DATA } from './table.js';
 
-describe('boroughBoundaryLayer', () => {
+describe('boundaryLayer', () => {
 	it('builds a selectable borough layer from the published manifest', () => {
-		const layer = boroughBoundaryLayer([boroughManifest as LayerManifestEntry]);
+		const layer = boundaryLayer(undefined, [boroughManifest as LayerManifestEntry]);
 		expect(layer).not.toBeNull();
 		expect(layer).toMatchObject({
 			id: 'shell:london-boroughs-2021',
@@ -28,8 +28,13 @@ describe('boroughBoundaryLayer', () => {
 	});
 
 	it('is found through the registry by default and is null when not published', () => {
-		expect(boroughBoundaryLayer()?.id).toBe('shell:london-boroughs-2021');
-		expect(boroughBoundaryLayer([])).toBeNull();
+		expect(boundaryLayer('unknown')?.id).toBe('shell:london-boroughs-2021');
+		expect(boundaryLayer('borough', [])).toBeNull();
+	});
+
+	it('offers wards and neighbourhoods as areas to click', () => {
+		expect(boundaryLayer('ward')).toMatchObject({ level: 'ward', selectable: true });
+		expect(boundaryLayer('lsoa')).toMatchObject({ level: 'lsoa', selectable: true });
 	});
 });
 
@@ -175,6 +180,7 @@ describe('layerTable', () => {
 			...base,
 			id: 'around:charities',
 			kind: 'points',
+			key: [],
 			caveat: 'Registered address, not a service location',
 			points: [
 				{ id: '2', lat: 0, lng: 0, label: 'Beta', category: 'community_centre' },

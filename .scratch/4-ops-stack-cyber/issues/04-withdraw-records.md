@@ -4,12 +4,14 @@
 
 **Blocked by:** 01, shared/02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A cleared or deleted fact produces a withdrawn record with no typed words.
-- [ ] A fact that returns replaces the withdrawn record.
-- [ ] The note about this limit is gone from the README and the export page.
+- [x] A cleared or deleted fact produces a withdrawn record with no typed words.
+- [x] A fact that returns replaces the withdrawn record.
+- [x] Nothing saved lets someone work out a value that was cleared or changed, even before the next export.
+- [x] The note about this limit is gone from the README and the export page.
 
 ## Comments
 
-- The Toolkit 4 builder will take this once shared/02 is on `main`.
+- Delivered by [Pull request 17](https://github.com/ivorywanglw/charity-toolkits/pull/17), in the format that [Pull request 7](https://github.com/ivorywanglw/charity-toolkits/pull/7) allows. Both reviewers approved it.
+- The function reviewer recovered a cleared cost from its saved hash at 326487e, so the export history no longer keeps hashes.

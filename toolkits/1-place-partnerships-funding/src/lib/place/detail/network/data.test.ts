@@ -3,11 +3,8 @@ import { clearCharitiesCache } from '../../real/charities.js';
 import { clearFundersCache } from '../../real/funders.js';
 import type { CharityRef, Provenance } from '../../types.js';
 import {
-	DEFAULT_WINDOW,
 	MAX_OUTSIDE_NODES,
 	getNetwork,
-	grantPeriod,
-	periodText,
 	type NetworkResult
 } from './data.js';
 
@@ -44,21 +41,13 @@ const prov = (
 	evidence_type
 });
 
-const FUNDER_COLUMNS = [
-	'funder_id',
-	'grants_5y',
-	'amount_5y_gbp',
-	'grants_all',
-	'amount_all_gbp',
-	'first_year',
-	'last_year'
-];
+const FUNDER_COLUMNS = ['funder_id', 'awards_5y', 'gbp_5y', 'last_year'];
 
 /** 13 charities outside the peer set, all in profile shard 05, linked to peer A. */
 const OUTSIDE = Array.from({ length: 13 }, (_, i) => 1000005 + i * 100);
 
 const C = '/place/data/charities';
-const F = '/place/data/funders';
+const F = '/funding';
 
 const BASE: Record<string, unknown> = {
 	[`${C}/index.json`]: {
@@ -106,51 +95,40 @@ const BASE: Record<string, unknown> = {
 		OUTSIDE.map((n, i) => [String(n), profile(`OUTSIDE ${i + 1}`)])
 	),
 
-	[`${F}/index.json`]: {
-		as_of: '2026-12-04',
-		columns: FUNDER_COLUMNS,
-		currency: 'GBP',
-		shard: { key: 'mod 100', path: 'by-recipient/{key}.json', count: 100 },
-		source_sha256: 'x',
-		statistics: {},
-		windows: {
-			'5y': { start: '2021-12-05', end_exclusive: '2026-12-05', label: 'five years' },
-			all: { start: null, end_exclusive: '2026-12-05', label: 'all' }
-		}
-	},
-	[`${F}/funders.json`]: { F1: 'Funder One', F2: 'Funder Two', F3: 'Funder Three' },
+	[`${F}/index.json`]: { window: { start: '2021-12-05', end: '2026-12-04' } },
+	[`${F}/funders.json`]: [
+		{ id: 'F1', name: 'Funder One' },
+		{ id: 'F2', name: 'Funder Two' },
+		{ id: 'F3', name: 'Funder Three' }
+	],
 	[`${F}/provenance.json`]: [
-		prov('grantnav-london'),
+		prov('grantnav-uk'),
 		prov('ccew-register-2026-12-04', 'directory_listing')
 	],
-	[`${F}/by-recipient/01.json`]: {
+	[`${F}/links/01.json`]: {
 		columns: FUNDER_COLUMNS,
 		recipients: {
-			'GB-CHC-1000001': [
-				['F1', 2, 2000, 3, 3000, 2019, 2024],
-				// Only before the five-year window.
-				['F2', 0, 0, 1, 500, 2014, 2014]
-			]
+			'GB-CHC-1000001': [['F1', 2, 2000, 2024]]
 		}
 	},
-	[`${F}/by-recipient/02.json`]: {
+	[`${F}/links/02.json`]: {
 		columns: FUNDER_COLUMNS,
-		recipients: { 'GB-CHC-1000002': [['F3', 1, 100, 1, 100, 2023, 2023]] }
+		recipients: { 'GB-CHC-1000002': [['F3', 1, 100, 2023]] }
 	},
-	[`${F}/by-recipient/03.json`]: {
+	[`${F}/links/03.json`]: {
 		columns: FUNDER_COLUMNS,
-		recipients: { 'GB-CHC-1000003': [['F3', 2, 200, 2, 200, 2022, 2024]] }
+		recipients: { 'GB-CHC-1000003': [['F3', 2, 200, 2024]] }
 	},
-	[`${F}/by-recipient/04.json`]: {
+	[`${F}/links/04.json`]: {
 		columns: FUNDER_COLUMNS,
 		recipients: {
 			'GB-CHC-1000004': [
-				['F2', 1, 700, 1, 700, 2022, 2022],
-				['F1', 1, 900, 1, 900, 2025, 2025]
+				['F2', 1, 700, 2022],
+				['F1', 1, 900, 2025]
 			]
 		}
 	},
-	[`${F}/by-recipient/00.json`]: { columns: FUNDER_COLUMNS, recipients: {} }
+	[`${F}/links/00.json`]: { columns: FUNDER_COLUMNS, recipients: {} }
 };
 
 let files: Record<string, unknown> = BASE;
@@ -187,40 +165,19 @@ const edge = (r: NetworkResult, id: string) => r.edges.find((e) => e.id === id);
 
 // ------------------------------------------------------------------ tests
 
-describe('grant period', () => {
-	const windows = BASE[`${F}/index.json`] as { windows: Parameters<typeof grantPeriod>[1] };
-
-	it('reads the window dates from the funders export', () => {
-		expect(grantPeriod('5y', windows.windows)).toEqual({
-			window: '5y',
-			from: '2021-12-05',
-			to: '2026-12-04'
-		});
-		expect(grantPeriod('all', windows.windows)).toEqual({
-			window: 'all',
-			from: null,
-			to: '2026-12-04'
-		});
-		expect(periodText(grantPeriod('5y', windows.windows))).toBe(
-			'between 2021-12-05 and 2026-12-04'
-		);
-		expect(periodText(grantPeriod('all', windows.windows))).toBe('in any year up to 2026-12-04');
-	});
-});
-
 describe('getNetwork (real loaders, fake fetch)', () => {
-	it('is real data with real sources, defaulting to the five-year grant period', async () => {
+	it('is real data with real sources, for the last five years', async () => {
 		const r = await getNetwork(centre, peers, { fetchFn: fakeFetch });
 		expect(r.illustrative).toBe(false);
 		expect(r.edges.every((e) => e.illustrative === false)).toBe(true);
-		expect(r.period).toEqual({ window: DEFAULT_WINDOW, from: '2021-12-05', to: '2026-12-04' });
+		expect(r.period).toEqual({ start: '2021-12-05', end: '2026-12-04' });
 		expect(r.trusteesAsOf).toBe('2026-12-04');
 		// Register and shared-trustee sources, then funders; deduplicated; no UK-CAT, provision or illustrative.
 		expect(r.provenance.map((p) => p.source_id)).toEqual([
 			'ccew-register-2026-12-04',
 			'ccew-shared-trustees-by-id-2026-12-04',
 			'ccew-shared-trustees-name-match-2026-12-04',
-			'grantnav-london'
+			'grantnav-uk'
 		]);
 		expect(r.provenance.some((p) => p.evidence_type === 'illustrative')).toBe(false);
 	});
@@ -253,7 +210,7 @@ describe('getNetwork (real loaders, fake fetch)', () => {
 		expect(byId.funders).toBeUndefined();
 	});
 
-	it("returns common funders in the window with names and each side's grant counts", async () => {
+	it("returns common funders with names and each side's grant counts", async () => {
 		const five = await getNetwork(centre, peers, { fetchFn: fakeFetch });
 		const cf = edge(five, 'common_funders:GB-CHC-1000001:GB-CHC-1000004')!;
 		expect(cf).toMatchObject({ type: 'common_funders', count: 1, status: 'documented' });
@@ -268,13 +225,6 @@ describe('getNetwork (real loaders, fake fetch)', () => {
 		expect(cf.evidence).toContain('between 2021-12-05 and 2026-12-04');
 		// Peer A has grants but none from a funder of this charity: a real zero, so no edge.
 		expect(edge(five, 'common_funders:GB-CHC-1000001:GB-CHC-1000002')).toBeUndefined();
-
-		const all = await getNetwork(centre, peers, { window: 'all', fetchFn: fakeFetch });
-		const cfAll = edge(all, 'common_funders:GB-CHC-1000001:GB-CHC-1000004')!;
-		// Alphabetical by funder name, not ranked.
-		expect(cfAll.funders?.map((f) => f.name)).toEqual(['Funder One', 'Funder Two']);
-		expect(cfAll.count).toBe(2);
-		expect(all.period.from).toBeNull();
 	});
 
 	it('finds first- and second-degree charities, in and outside the peer set', async () => {
@@ -382,10 +332,10 @@ describe('getNetwork (real loaders, fake fetch)', () => {
 			`${C}/index.json`,
 			`${C}/profiles/01.json`,
 			`${C}/provenance.json`,
-			`${F}/by-recipient/01.json`,
+			`${F}/links/01.json`,
 			`${F}/funders.json`,
 			`${F}/index.json`,
 			`${F}/provenance.json`
-		]);
+		].sort());
 	});
 });

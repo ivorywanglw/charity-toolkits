@@ -41,12 +41,15 @@ pnpm dev
 
 Counts of people and attendances from 1 to 4 are shown as `[c]`. So are any other figures that would let a reader work one out by adding or subtracting. It includes numbers your file already hides, such as `<5`, and rows left out of every figure. A total is recognised by its value, so it is found wherever it is and whatever it is called, even in another file. Rows merged for a funder count as the sum of the rows behind them, so two funders' groups cannot give away the people between them.
 
-This is decided across all the chosen reports together. A report you download, or copy an answer from, counts as sent. Its numbers cannot be taken back, so later reports withhold whatever would combine with them. If nobody else has seen it, you can tell the page to ignore it. The minimum can be raised to 10 and cannot be lowered. Zeros are shown. Volunteers are protected in breakdowns, not as a single total.
+This is decided across all the chosen reports together. A report you download, or copy an answer from, counts as sent. Its numbers cannot be taken back, so later reports withhold whatever would combine with them. If nobody else has seen it, you can tell the page to ignore it. The minimum can be raised to 10 and cannot be lowered. Zeros are shown. Volunteers are protected in breakdowns, not as a single total. If you replace or remove a file that a sent report used, the old file stays in your saved work, so that its numbers still count.
+
+Figures can hold up to 1,000 numbers of people together. More would freeze the page while it works out what to withhold.
 
 This lowers the risk of identifying someone. It does not remove it, and these gaps remain:
 
 - The record of sent reports is in your saved work file. If you start again without that file, or send numbers another way, the page cannot know.
-- If a file is replaced after a report was sent, the old and new numbers can be compared. The difference may be a small group.
+- If a file is replaced after a report was sent, the old and new numbers can be compared. The difference may be a small group. Rows in the two files are matched by name, by value or by the totals they add up to, so rows that were renamed and moved more than once may not be matched.
+- An empty cell beside its total can be worked out. With 40, 30, an empty cell and a total of 73, a reader gets 3. Mark a number you left out as `<5` or `*`, and it is protected.
 - When two counts differ by fewer than the minimum, the page asks whether one group is part of the other. It cannot tell by itself unless your file shows it.
 - Numbers and small groups typed by hand are flagged for a person to check, not withheld.
 - Money or hours shown beside a withheld count can hint at its size.

@@ -328,6 +328,15 @@ function closeCounts(
 		const source = project.sources.find((s) => s.id === figure.sourceId)!;
 		return [{ figure, value: totalOf(figure, source).value }];
 	});
+	const files = new Map([...project.earlier, ...project.sources].map((s) => [s.id, s]));
+	for (const report of project.published) {
+		for (const figure of report.figures) {
+			if (figure.kind !== 'total' || !isProtected(figure) || !report.shown[figure.id]) continue;
+			const { value } = totalOf(figure, files.get(figure.sourceId)!);
+			const isHere = counts.some((c) => c.value === value && c.figure.label === figure.label);
+			if (!isHere) counts.push({ figure: { ...figure, id: `${report.id}/${figure.id}` }, value });
+		}
+	}
 	return counts.flatMap((a, i) =>
 		counts.slice(i + 1).flatMap((b) => {
 			const apart = Math.abs(a.value - b.value);
