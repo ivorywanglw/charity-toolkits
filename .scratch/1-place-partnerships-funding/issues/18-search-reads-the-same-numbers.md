@@ -14,3 +14,4 @@
 ## Comments
 
 - Both reviewers of [pull request 61](https://github.com/ivorywanglw/charity-toolkits/pull/61) found that Settings and the search disagree.
+- [Pull request 63](https://github.com/ivorywanglw/charity-toolkits/pull/63).
