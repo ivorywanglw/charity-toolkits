@@ -90,8 +90,8 @@
 </div>
 
 <p class="notice stop">
-	<strong>Do not use this with real data yet.</strong> We are still testing how well it hides small
-	numbers of people. You can try it with the example or with invented totals.
+	<strong>Do not use this with real data yet.</strong> We are still testing how well it hides small numbers
+	of people. You can try it with the example or with invented totals.
 </p>
 
 <label
