@@ -84,12 +84,21 @@ class CharityStore {
 		this.problem = 'The copy saved in this browser cannot be read, so we set it aside.';
 		this.unreadable = [this.unreadable, saved].filter((copy) => copy !== null).join('\n\n');
 		try {
-			localStorage.setItem(UNREADABLE_KEY, this.unreadable);
+			// Removed first, because a full browser has no room for both.
 			localStorage.removeItem(KEY);
+			localStorage.setItem(UNREADABLE_KEY, this.unreadable);
 		} catch {
-			// The copy stays where it is, and a later save reports its own failure.
+			this.#putBack(saved);
 		}
 		return false;
+	}
+
+	#putBack(saved: string) {
+		try {
+			localStorage.setItem(KEY, saved);
+		} catch {
+			// The page still holds it, and offers it for download until it closes.
+		}
 	}
 
 	/**
