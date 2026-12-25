@@ -1,0 +1,74 @@
+@import 'toolkit-style';
+
+/* Only what this toolkit adds to the shared style. Status is always a word, never colour alone. */
+:root {
+	--tint: var(--tint-sky);
+}
+
+main {
+	max-width: 960px;
+	margin: 0 auto;
+	padding: 24px 16px 72px;
+}
+
+h1 {
+	margin: 0 0 12px;
+}
+
+h2 {
+	margin: 40px 0 8px;
+}
+
+h3 {
+	margin: 0 0 6px;
+}
+
+p {
+	max-width: 66ch;
+	margin: 0 0 12px;
+}
+
+.small {
+	font-size: var(--text-sm);
+}
+
+.card {
+	margin: 0 0 16px;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+	align-items: center;
+}
+
+label,
+legend {
+	display: block;
+	margin: 0 0 4px;
+}
+
+.hint {
+	display: block;
+	margin: 0 0 6px;
+}
+
+@page {
+	margin: 18mm;
+}
+
+@media print {
+	:root {
+		--ink: #000;
+		--muted: #333;
+		--line: #999;
+	}
+	main {
+		max-width: none;
+		padding: 0;
+	}
+	h2 {
+		margin-top: 16px;
+	}
+}
