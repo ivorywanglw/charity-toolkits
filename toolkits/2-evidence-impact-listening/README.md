@@ -24,7 +24,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm build` writes a static site to `dist/`. Any web host can serve it, and there is no server or database.
+`pnpm build` writes a static site to `dist/`. Any web host can serve it over HTTPS, and there is no server or database. Without HTTPS, the page shows only a message that says so. Someone on the network could change it and read the files, and browsers switch off some of what it needs.
 
 | Check         | Command                                                                         |
 | ------------- | ------------------------------------------------------------------------------- |

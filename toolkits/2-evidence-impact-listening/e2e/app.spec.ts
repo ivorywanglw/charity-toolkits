@@ -524,3 +524,19 @@ test('says when figures hold too many numbers of people', async ({ page }) => {
 	await expect(panel).toContainText('up to 1,000 numbers of people, and they have 800 now');
 	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeDisabled();
 });
+
+test.describe('on a web host without HTTPS', () => {
+	test.use({ baseURL: 'http://charity.test' });
+
+	test('says that it needs HTTPS and takes no files @phone', async ({ page, baseURL }) => {
+		await page.route(`${baseURL}/**`, async (route) => {
+			const url = route.request().url().replace(baseURL!, 'http://localhost:4174');
+			await route.fulfill({ response: await route.fetch({ url }) });
+		});
+		await page.goto('/');
+		await expect(page.getByRole('alert')).toContainText('needs an address that starts with https');
+		await expect(page.getByRole('link')).toHaveAttribute('href', 'https://charity.test/');
+		await expect(page.locator('input, button')).toHaveCount(0);
+		expect(await page.evaluate(() => isSecureContext)).toBe(false);
+	});
+});
