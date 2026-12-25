@@ -3,6 +3,7 @@
 	import {
 		explainRates,
 		formatPounds,
+		isRate,
 		valueOf,
 		type PricedHours,
 		type TotalFigure
@@ -40,9 +41,7 @@
 	let rateFrom = $state('');
 	const rate = $derived(read(rateText));
 	const pounds = $derived(
-		rate.kind === 'number' && rate.unit !== '%' && rate.value > 0 && rate.decimals <= 2
-			? rate.value
-			: null
+		rate.kind === 'number' && rate.unit !== '%' && isRate(rate.value) ? rate.value : null
 	);
 	const personal = $derived(findInText(rateFrom)[0]?.what);
 

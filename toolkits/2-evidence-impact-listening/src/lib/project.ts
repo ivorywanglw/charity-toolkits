@@ -1,6 +1,6 @@
 import { FileProblem, decode, readCsv } from './csv';
 import { findInRows, type FileFinding } from './identifiers';
-import { hoursWithoutRate, isPair, rowCells, type Figure } from './figures';
+import { hoursWithoutRate, isPair, isRate, rowCells, type Figure } from './figures';
 import { guessHeadingRow, guessLabelCol, listsPeople } from '../data/check';
 import { cellName, type CellRef, type Source } from './table';
 import { TEMPLATES, type Template } from './templates';
@@ -199,7 +199,7 @@ function assertComplete(project: Project) {
 				const own = new Set(figure.cells.map(cellName));
 				ok(figure.measure === 'hours' && hoursWithoutRate(figure, source!).length === 0);
 				ok(new Set(priced).size === priced.length && priced.every((name) => own.has(name)));
-				ok(figure.rates.every(({ pounds, basis }) => pounds > 0 && typeof basis === 'string'));
+				ok(figure.rates.every(({ pounds, basis }) => isRate(pounds) && /\S/.test(basis)));
 			}
 		}
 	};

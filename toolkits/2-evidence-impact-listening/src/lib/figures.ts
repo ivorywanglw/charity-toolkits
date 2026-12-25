@@ -148,6 +148,13 @@ export function hoursWithoutRate({ cells, rates }: ValueFigure, source: Source):
 	return numberCells({ cells }, source).filter((ref) => !priced.has(cellName(ref)));
 }
 
+/** Pounds an hour, with no more than two decimals, because more could not be shown. */
+export const isRate = (pounds: unknown): pounds is number =>
+	typeof pounds === 'number' &&
+	Number.isFinite(pounds) &&
+	pounds > 0 &&
+	Number(pounds.toFixed(2)) === pounds;
+
 export function valueOf({ rates }: Pick<ValueFigure, 'rates'>, source: Source): number {
 	return valueOfHours(
 		rates.map(({ cells, pounds }) => ({ hours: totalOf({ cells }, source).value, pounds }))
@@ -246,13 +253,14 @@ export function explain(figure: CellFigure, source: Source): string {
 		['blank', 'text'].includes(readAt(source, ref).kind)
 	);
 	const cells = rangeName(used);
+	const [first] = used;
 	const how =
 		figure.kind === 'breakdown'
-			? `${source.name}, cells ${cells}`
+			? `cells ${cells}`
 			: used.length > 1
-				? `${source.name}, cells ${cells} added together`
-				: `${source.name}, cell ${cells} (${rowLabel(source, used[0]!.row)}, ${heading(source, used[0]!.col)})`;
-	const notes = [how];
+				? `cells ${cells} added together`
+				: first && `cell ${cells} (${rowLabel(source, first.row)}, ${heading(source, first.col)})`;
+	const notes = [first && how ? `${source.name}, ${how}` : source.name];
 	if (withheld.length > 0) {
 		const effect = figure.kind === 'breakdown' ? '' : ', so the true total is higher';
 		notes.push(`The file already withholds ${withheld.map(cellName).join(', ')}${effect}`);

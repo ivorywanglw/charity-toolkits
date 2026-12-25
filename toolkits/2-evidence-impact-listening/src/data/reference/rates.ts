@@ -52,8 +52,11 @@ export function wageYearFor(names: string[]): WageYear | 'no date' | 'no rate' {
 /** What a row or column says time is counted in. Days and minutes cannot have an hourly rate. */
 export function timeUnit(names: string[]): 'hours' | 'other' | 'unknown' {
 	const says = (unit: RegExp) => names.some((name) => unit.test(name));
-	if (says(/\b(hours?|hrs?)\b/i)) return 'hours';
-	return says(/\b(days?|minutes?|mins?)\b/i) ? 'other' : 'unknown';
+	const hours = says(/\b(hours?|hrs?)\b/i);
+	const other = says(/\b(days?|minutes?|mins?)\b/i);
+	// “Volunteer days (7 hours)” names both, so only a person can say which it is.
+	if (hours === other) return 'unknown';
+	return hours ? 'hours' : 'other';
 }
 
 export function livingWage(year: WageYear): HourlyRate {

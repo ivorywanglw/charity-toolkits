@@ -41,4 +41,10 @@ describe('replacing a file with a newer version', () => {
 		const plan = replaceFile(project({ sources: [old], figures }), 'old', next);
 		expect(plan.lost.map((f) => f.id)).toContain('North');
 	});
+
+	it.each(['', '<5', 'TBC', '£40', '3.5'])('removes a count of people that is now “%s”', (cell) => {
+		const next = source(`Area,People\nEast,40\nWest,30\nNorth,3\nTotal,${cell}`, 'new');
+		const plan = replaceFile(project({ sources: [old], figures }), 'old', next);
+		expect(plan.lost.map((f) => f.id)).toEqual(['All', 'Share']);
+	});
 });

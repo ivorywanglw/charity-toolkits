@@ -70,11 +70,11 @@ describe('wage rates', () => {
 
 	it.each([
 		['hours', ['Volunteer hours']],
-		['hours', ['Hours (7 per day)']],
-		['hours', ['Open days', 'Hours']],
 		['other', ['Volunteer days', 'Number']],
 		['other', ['Volunteer minutes']],
-		['unknown', ['Time given', '2025/26']]
+		['unknown', ['Time given', '2025/26']],
+		['unknown', ['Volunteer days (7 hours)']],
+		['unknown', ['Volunteer days', 'Hours']]
 	])('knows that time is in “%s” for %j', (unit, names) => expect(timeUnit(names)).toBe(unit));
 
 	it('rounds the exact value, not one that a computer stored slightly low', () => {

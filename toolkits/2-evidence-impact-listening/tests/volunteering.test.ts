@@ -191,6 +191,10 @@ describe('a value in a report', () => {
 			{ rates: [...byLaw.rates, byLaw.rates[0]!] },
 			{ rates: byLaw.rates.map((rate) => ({ ...rate, pounds: -1 })) },
 			{ rates: [{ ...byLaw.rates[0]!, cells: cells('A2:B5') }] },
+			...['12.21', true, [12], 12.12345].map((pounds) => ({
+				rates: byLaw.rates.map((rate) => ({ ...rate, pounds: pounds as number }))
+			})),
+			{ rates: byLaw.rates.map((rate) => ({ ...rate, basis: ' ' })) },
 			{ measure: 'people' as 'hours' }
 		];
 		expect(loadProject(saveProject(work(byLaw))).figures).toEqual([byLaw]);
@@ -198,6 +202,8 @@ describe('a value in a report', () => {
 			const damaged = saveProject(work({ ...byLaw, ...change }));
 			expect(() => loadProject(damaged)).toThrow('damaged');
 		}
+		const endless = saveProject(work(byLaw)).replace('"pounds": 12.21', '"pounds": 1e999');
+		expect(() => loadProject(endless)).toThrow('damaged');
 	});
 
 	it('moves to a corrected file with its rates', () => {
@@ -209,6 +215,12 @@ describe('a value in a report', () => {
 		expect(lost).toEqual([]);
 		// March was empty before. It has a date, so its rate was already known.
 		expect(valueOf(after.figures[0] as ValueFigure, next)).toBe(4380);
+	});
+
+	it.each(['', '<5', 'TBC', '0', '£100'])('is removed when all its hours are now “%s”', (cell) => {
+		const rows = ['Feb 2026', 'March 2026', 'Apr-26', 'May 2026'].map((m) => `${m},${cell}`);
+		const next = source(`Month,Volunteer hours\n${rows.join('\n')}`, 'new');
+		expect(replaceFile(work(byLaw), 's1', next).lost.map(({ id }) => id)).toEqual(['value']);
 	});
 
 	it('is removed when a corrected file has new hours and nobody has said when they were', () => {

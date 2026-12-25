@@ -389,6 +389,37 @@ test('swaps in a corrected file and keeps the figures', async ({ page }) => {
 	await expect(page.getByRole('gridcell', { name: '44', exact: true })).toBeVisible();
 });
 
+test('takes out a figure when a corrected file has no number for it', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'hours.csv', 'Month,Volunteer hours\nMay 2026,52\nJune 2026,5\n');
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	for (const [number, name] of [
+		['52', 'Hours in May'],
+		['5', 'Hours in June']
+	] as const) {
+		await page.getByRole('gridcell', { name: number, exact: true }).click();
+		await panel.getByLabel('What does it count?').selectOption('hours');
+		await panel.getByLabel('Name', { exact: true }).fill(name);
+		await panel.getByRole('button', { name: 'Add figure' }).click();
+	}
+	await page.getByText('Show what volunteer time was worth').click();
+	const value = page.getByRole('group').filter({ hasText: 'Only if a funder asks' });
+	await value.getByLabel('Which hours').selectOption('Hours in June');
+	await value.getByRole('radio', { name: /National Living Wage/ }).check();
+	await value.getByRole('button', { name: 'Add this value' }).click();
+	await step(page, 'Add your data').click();
+	await addFile(page, 'hours.csv', 'Month,Volunteer hours\nMay 2026,TBC\nJune 2026,8\n');
+	await expect(page.getByText(/would be removed/)).toContainText('Hours in May');
+	await page.getByRole('button', { name: 'Replace the older file' }).click();
+	await expect(page.getByText(/^Replaced hours\.csv/)).toContainText(
+		'Check that the rate still fits: “Value of volunteer time” is 8 hours at £12.71 an hour'
+	);
+	await step(page, 'Choose figures').click();
+	await expect(page.getByLabel('Name of Hours in June')).toBeVisible();
+	await expect(page.getByLabel('Name of Hours in May')).toHaveCount(0);
+});
+
 test('asks for a new check when a file behind a report is replaced', async ({ page }) => {
 	await openExample(page);
 	await step(page, 'Check and download').click();
