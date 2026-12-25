@@ -143,7 +143,10 @@ export function formatShare(part: number, whole: number): string {
 /** Says how a figure was worked out, for the list of sources. */
 export function explain(figure: TotalFigure | BreakdownFigure, source: Source): string {
 	const used = numberCells(figure, source);
-	const left = figure.cells.filter((ref) => readAt(source, ref).kind !== 'number');
+	const withheld = figure.cells.filter((ref) => readAt(source, ref).kind === 'withheld');
+	const missing = figure.cells.filter((ref) =>
+		['blank', 'text'].includes(readAt(source, ref).kind)
+	);
 	const cells = rangeName(used);
 	const how =
 		figure.kind === 'breakdown'
@@ -151,7 +154,14 @@ export function explain(figure: TotalFigure | BreakdownFigure, source: Source): 
 			: used.length > 1
 				? `${source.name}, cells ${cells} added together`
 				: `${source.name}, cell ${cells} (${rowLabel(source, used[0]!.row)}, ${heading(source, used[0]!.col)})`;
-	if (left.length === 0) return how;
-	const names = left.map(cellName).join(', ');
-	return `${how}. There was no number in ${names}, which is not the same as zero`;
+	const notes = [how];
+	if (withheld.length > 0) {
+		const effect = figure.kind === 'total' ? ', so the true total is higher' : '';
+		notes.push(`The file already withholds ${withheld.map(cellName).join(', ')}${effect}`);
+	}
+	if (missing.length > 0) {
+		const names = missing.map(cellName).join(', ');
+		notes.push(`There was no number in ${names}, which is not the same as zero`);
+	}
+	return notes.join('. ');
 }

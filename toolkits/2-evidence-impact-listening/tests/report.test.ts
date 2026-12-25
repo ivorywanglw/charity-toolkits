@@ -123,6 +123,19 @@ describe('reports', () => {
 	});
 });
 
+describe('cells the file already withholds', () => {
+	it('says that a total which skips one is too low', () => {
+		const result = report({
+			sources: [source('Area,People\nEast,12\nWest,<5\nNorth,25')],
+			figures: [total('People', 'B2:B4')],
+			answers: { story: answer('{People}') }
+		});
+		expect(result.notes[0]!.basis).toBe(
+			's1.csv, cells B2, B4 added together. The file already withholds B3, so the true total is higher'
+		);
+	});
+});
+
 describe('templates', () => {
 	it('reads questions pasted from a form', () => {
 		const lines =
