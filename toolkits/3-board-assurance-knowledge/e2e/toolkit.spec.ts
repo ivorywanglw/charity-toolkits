@@ -212,6 +212,50 @@ test('removes the hashes that an earlier version stored, as soon as it opens', a
 	);
 });
 
+test('leaves the spaces that somebody types alone while another tab is open', async ({
+	page,
+	context
+}) => {
+	const other = await context.newPage();
+	await other.goto('/charity/');
+	await expect(other.getByLabel('Name')).toBeEnabled();
+	await page.goto('/charity/');
+	await page.getByLabel('Name').pressSequentially('Friends of the Park', { delay: 30 });
+	await expect(other.getByLabel('Name')).toHaveValue('Friends of the Park');
+	await expect(page.getByLabel('Name')).toHaveValue('Friends of the Park');
+});
+
+test('sends new versions after a restore that had to change the file, and only then', async ({
+	page
+}) => {
+	await loadExample(page);
+	await page.goto('/charity/');
+	const records = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download the records' }).click();
+	await records;
+	const copy = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Save a copy' }).click();
+	const text = await readFile(await (await copy).path(), 'utf8');
+
+	const changedAfter = async (restored: string) => {
+		await page.getByLabel('Restore a copy').setInputFiles({
+			name: 'copy.json',
+			mimeType: 'application/json',
+			buffer: Buffer.from(restored)
+		});
+		await page.getByRole('button', { name: 'Replace it' }).click();
+		await expect(page.getByText('The file has been restored.')).toBeVisible();
+		return page.evaluate(() => {
+			const { exportLog } = JSON.parse(localStorage.getItem('board-toolkit/1')!);
+			return [...new Set(exportLog.entries.map((entry: { changed: boolean }) => entry.changed))];
+		});
+	};
+	expect(await changedAfter(text)).toEqual([false]);
+	const data = JSON.parse(text);
+	data.items[0].title = 'x'.repeat(90);
+	expect(await changedAfter(JSON.stringify(data, null, 2))).toEqual([true]);
+});
+
 /** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */
 async function saveCopy(page: Page, text: string) {
 	await page.goto('/licences.txt');

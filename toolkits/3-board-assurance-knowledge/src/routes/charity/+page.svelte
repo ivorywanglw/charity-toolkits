@@ -3,7 +3,7 @@
 	import { parseOrgId } from 'identifiers';
 	import { version } from '../../../package.json';
 	import { exampleCharity } from '#lib/charity/example.js';
-	import { buildExchange, canExport, factsIn, noteChanges } from '#lib/charity/exchange.js';
+	import { allChanged, buildExchange, canExport } from '#lib/charity/exchange.js';
 	import { cleanItem } from '#lib/charity/clean.js';
 	import { parseCharityJson, toJson } from '#lib/charity/parse.js';
 	import { personalDataIn } from '#lib/charity/personal-data.js';
@@ -54,7 +54,8 @@
 	async function restore() {
 		const file = fileInput.files?.[0];
 		if (!file) return;
-		const result = parseCharityJson(await file.text());
+		const text = await file.text();
+		const result = parseCharityJson(text);
 		fileInput.value = '';
 		if (!result.ok) {
 			message = { text: `${result.error} Nothing was changed.`, bad: true };
@@ -67,7 +68,8 @@
 		];
 		replaceAfterAsking('Replace what is here with the file?', 'Replace it', () => {
 			const data = { ...result.data, items: cleaned.map(({ item }) => item) };
-			const exportLog = noteChanges(data.exportLog, factsIn(result.data), factsIn(data));
+			// If we had to change the file, its records may differ from what was exported.
+			const exportLog = toJson(data) === text ? data.exportLog : allChanged(data.exportLog);
 			charity.replace({ ...data, exportLog });
 			message = { text: 'The file has been restored.', bad: false, notes };
 		});

@@ -123,6 +123,10 @@ function statement(
 	};
 }
 
+/**
+ * If you change what a record says for the same data, change its key too. Otherwise a charity that
+ * exported the old wording would send the new one under the same id.
+ */
 function draftsFor(item: Item, party: (post: string | null) => Party): Draft[] {
 	const title = { locator: 'Title', quote: item.title };
 	const drafts: Draft[] = [];
@@ -214,6 +218,12 @@ export function factsIn({ profile, items }: CharityData): Map<string, string> {
 		drafts.map(({ key, content, evidence }) => [key, JSON.stringify([content, evidence])])
 	);
 }
+
+/** For a file from outside: we cannot tell which of its records still say what was exported. */
+export const allChanged = (log: ExportLog): ExportLog => ({
+	...log,
+	entries: log.entries.map((entry) => ({ ...entry, changed: true }))
+});
 
 /** Marks the exported records that an edit has changed or removed. */
 export function noteChanges(

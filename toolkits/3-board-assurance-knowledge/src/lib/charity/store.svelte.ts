@@ -46,6 +46,7 @@ class CharityStore {
 	/** Reads the browser's copy and follows changes made in other tabs. Returns a clean-up function. */
 	start(): () => void {
 		this.#read();
+		this.#dropOldHashes();
 		this.ready = true;
 		const onStorage = (event: StorageEvent) => {
 			if (event.key === KEY || event.key === null) this.#read();
@@ -77,8 +78,6 @@ class CharityStore {
 		const result = parseCharityJson(saved);
 		if (result.ok) {
 			this.#set(result.data);
-			// Do not leave behind what this version no longer keeps, such as a hash from an earlier one.
-			if (toJson(result.data) !== saved) this.#save();
 			return;
 		}
 		this.problem = 'The copy saved in this browser cannot be read, so we set it aside.';
@@ -88,6 +87,20 @@ class CharityStore {
 			localStorage.removeItem(KEY);
 		} catch {
 			// The copy stays where it is, and a later save reports its own failure.
+		}
+	}
+
+	/**
+	 * An earlier version kept hashes in the export log, from which a title could be guessed. Saving
+	 * writes the log without them. Never save because another tab did: saving trims text, so it would
+	 * take away the space that somebody has just typed there.
+	 */
+	#dropOldHashes() {
+		try {
+			// A quotation mark inside a text is stored as \", so only a key can match.
+			if (localStorage.getItem(KEY)?.includes('"hash":')) this.#save();
+		} catch {
+			// This browser keeps nothing, so there is nothing to remove.
 		}
 	}
 
