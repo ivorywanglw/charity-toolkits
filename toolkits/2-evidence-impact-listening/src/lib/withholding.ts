@@ -4,6 +4,7 @@ import {
 	isPair,
 	isProtected,
 	numberCells,
+	rowCells,
 	type BreakdownFigure,
 	type Figure,
 	type TotalFigure
@@ -30,8 +31,9 @@ export interface Published {
 	shown: Record<string, boolean>;
 }
 
-export function rowKey(figure: BreakdownFigure, ref: CellRef): string {
-	return `${figure.id}:${ref.row}:${ref.col}`;
+/** One row of a breakdown, by the cells it shows. */
+export function rowKey(figure: BreakdownFigure, cells: CellRef[]): string {
+	return `${figure.id}:${cells.map(({ row, col }) => `${row}:${col}`).join('+')}`;
 }
 
 interface Facts {
@@ -65,7 +67,7 @@ export const countNumbers = (figures: Figure[]) =>
 	figures
 		.filter((figure) => !isPair(figure))
 		.filter(countsPeople)
-		.reduce((n, figure) => n + (figure.kind === 'breakdown' ? figure.cells.length : 1), 0);
+		.reduce((n, figure) => n + (figure.kind === 'breakdown' ? rowCells(figure).length : 1), 0);
 
 /** Volunteers are included because one group of them can give another away. */
 export const countsPeople = (figure: TotalFigure | BreakdownFigure) =>
@@ -97,18 +99,26 @@ function itemsOf(facts: Facts, figure: Figure): Item[] {
 		];
 	}
 	const source = sourceOf(facts, figure);
-	return breakdownRows(figure, source).flatMap(({ label: row, cell, reading }): Item[] => {
-		const at = facts.keyOf(source, cell);
-		const value = reading.kind === 'number' ? reading.value : facts.values.get(at);
-		if (value === undefined) return [];
-		facts.values.set(at, value);
+	return breakdownRows(figure, source).flatMap(({ label: row, cells, reading }): Item[] => {
+		// A merged row is the sum of its cells, so that it can be compared with any other use of them.
+		const sum = new Map<string, number>();
+		for (const ref of cells) {
+			const at = facts.keyOf(source, ref);
+			const { kind } = readAt(source, ref);
+			if (kind === 'number') facts.values.set(at, numberAt(source, ref));
+			else if (kind !== 'withheld') continue;
+			else if (!facts.values.has(at)) return [];
+			sum.set(at, 1);
+		}
+		if (sum.size === 0) return [];
 		return [
 			{
-				key: rowKey(figure, cell),
+				key: rowKey(figure, cells),
 				label: `${row} (${label})`,
-				reveals: [{ sum: new Map([[at, 1]]), value }],
+				reveals: [{ sum, value: add([...sum.keys()].map((at) => facts.values.get(at)!)) }],
 				rank: 0,
-				protects: true
+				protects: true,
+				hidden: reading.kind === 'withheld'
 			}
 		];
 	});
@@ -171,7 +181,13 @@ export function decideWithheld(project: Project, chosen: Figure[]): Map<string, 
 			)
 			.filter((figure) => !isPair(figure))
 			.filter(countsPeople)
-			.map((figure) => ({ ...sumOf(among, figure), breakdown: figure.kind === 'breakdown' }));
+			.flatMap((figure) => [
+				{ ...sumOf(among, figure), breakdown: figure.kind === 'breakdown' },
+				// A merged row can be the total of another table, as any other total can.
+				...(figure.kind === 'breakdown' ? (figure.groups ?? []) : [])
+					.filter(({ cells }) => cells.length > 1)
+					.map(({ cells }) => ({ ...sumOf(among, { ...figure, cells }), breakdown: false }))
+			]);
 	const everySum = [
 		...parts(chosen, facts),
 		...sent.flatMap(({ report, facts }) => parts(report.figures, facts))

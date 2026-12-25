@@ -184,7 +184,7 @@ class App {
 			const figure = this.figure(figureId)!;
 			if (figure.kind === 'breakdown') {
 				return breakdownRows(figure, this.source(figure.sourceId)).flatMap((row) => {
-					const reason = this.withheld.get(rowKey(figure, row.cell));
+					const reason = this.withheld.get(rowKey(figure, row.cells));
 					if (!reason || row.reading.kind !== 'number') return [];
 					return [{ label: `${row.label} (${figure.label})`, value: row.reading.value, reason }];
 				});

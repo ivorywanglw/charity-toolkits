@@ -1,6 +1,7 @@
 /** The charity's own records. They live in this browser and go nowhere else. */
 import { SvelteDate } from 'svelte/reactivity';
 import { today } from '../reviews/dates.js';
+import { factsIn, noteChanges } from './exchange.js';
 import { EMPTY_LOG } from './exchange-log.js';
 import { parseCharityJson, toJson, type SavedCharity } from './parse.js';
 import { EMPTY_CHARITY, type Item, type Profile, type ReviewRecord } from './types.js';
@@ -21,6 +22,8 @@ class CharityStore {
 	/** The raw text of a saved copy that this version cannot read. */
 	unreadable = $state<string | null>(null);
 	#data = $state<SavedCharity>(empty());
+	/** What the records said at the last save, to notice which of them an edit changes. */
+	#facts = new Map<string, string>();
 	#now = new SvelteDate();
 
 	get data(): SavedCharity {
@@ -43,6 +46,7 @@ class CharityStore {
 	/** Reads the browser's copy and follows changes made in other tabs. Returns a clean-up function. */
 	start(): () => void {
 		this.#read();
+		this.#dropOldHashes();
 		this.ready = true;
 		const onStorage = (event: StorageEvent) => {
 			if (event.key === KEY || event.key === null) this.#read();
@@ -68,12 +72,12 @@ class CharityStore {
 			return;
 		}
 		if (saved === null) {
-			this.#data = empty();
+			this.#set(empty());
 			return;
 		}
 		const result = parseCharityJson(saved);
 		if (result.ok) {
-			this.#data = result.data;
+			this.#set(result.data);
 			return;
 		}
 		this.problem = 'The copy saved in this browser cannot be read, so we set it aside.';
@@ -86,6 +90,20 @@ class CharityStore {
 		}
 	}
 
+	/**
+	 * An earlier version kept hashes in the export log, from which a title could be guessed. Saving
+	 * writes the log without them. Never save because another tab did: saving trims text, so it would
+	 * take away the space that somebody has just typed there.
+	 */
+	#dropOldHashes() {
+		try {
+			// A quotation mark inside a text is stored as \", so only a key can match.
+			if (localStorage.getItem(KEY)?.includes('"hash":')) this.#save();
+		} catch {
+			// This browser keeps nothing, so there is nothing to remove.
+		}
+	}
+
 	discardUnreadable() {
 		try {
 			localStorage.removeItem(UNREADABLE_KEY);
@@ -95,7 +113,15 @@ class CharityStore {
 		this.unreadable = null;
 	}
 
+	#set(data: SavedCharity) {
+		this.#data = data;
+		this.#facts = factsIn(data);
+	}
+
 	#save() {
+		const facts = factsIn(this.#data);
+		this.#data.exportLog = noteChanges(this.#data.exportLog, this.#facts, facts);
+		this.#facts = facts;
 		try {
 			localStorage.setItem(KEY, toJson($state.snapshot(this.#data)));
 			this.problem = null;
@@ -105,7 +131,7 @@ class CharityStore {
 	}
 
 	replace(data: SavedCharity) {
-		this.#data = data;
+		this.#set(data);
 		this.#save();
 	}
 

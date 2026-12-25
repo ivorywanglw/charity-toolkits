@@ -4,6 +4,8 @@
  * is trusted until `parseState` has rebuilt it field by field.
  */
 import { isIsoDate } from './dates';
+import { newId } from './new-id';
+import { personalDataIn } from './personal-data';
 import { isFunctionId, type FunctionId } from './tech-library';
 
 export type Verdict = 'good' | 'unsure' | 'concern';
@@ -140,7 +142,7 @@ function isUuid(value: unknown): value is string {
 
 function id(value: unknown, seen: Set<string>): string {
 	const usable = isUuid(value) && !seen.has(value);
-	const result = usable ? value : crypto.randomUUID();
+	const result = usable ? value : newId();
 	seen.add(result);
 	return result;
 }
@@ -197,10 +199,13 @@ export function parseState(value: unknown): State {
 			Object.entries(fields(raw.exported ?? {}, 'The export history')).flatMap(([slot, value]) => {
 				const record = fields(value, 'An exported record');
 				if (!isUuid(record.id)) return [];
-				const status = statuses.find((known) => known === record.status) ?? 'changed';
+				const known = statuses.find((status) => status === record.status) ?? 'changed';
+				const role = text(record.confirmedBy, LIMITS.name).trim();
+				// The form refuses a role that names a person, and so do we. The record then says something
+				// else than before, so it needs a new id.
+				const status = known === 'current' && personalDataIn(role) ? 'changed' : known;
 				const at = text(record.confirmedAt, 30);
-				const isConfirmed = status === 'current' && !Number.isNaN(Date.parse(at));
-				const by = isConfirmed ? text(record.confirmedBy, LIMITS.name).trim() : '';
+				const by = status === 'current' && !Number.isNaN(Date.parse(at)) ? role : '';
 				return [
 					[
 						slot,
