@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] An unchanged figure keeps its record ID. Today every download gives every record a new ID and replaces nothing.
 - [x] A changed figure names the record it replaces. Today a reader of two files sees 41 and 42 people, both confirmed.
@@ -20,7 +20,7 @@
 
 - From the review of all four toolkits (shared/08). Rule 4 of the exchange format asks for this, and Toolkits 1, 3 and 4 do it.
 - Tickets 04 ([pull request 20](https://github.com/ivorywanglw/charity-toolkits/pull/20)) and 05 change the same code. Whichever merges second must cover the regrouped figures and the volunteer value.
-- Held by the Toolkit 2 data thread.
+- Delivered in [pull request 35](https://github.com/ivorywanglw/charity-toolkits/pull/35) by the Toolkit 2 data thread. It covers the regrouped figures and the volunteer value.
 - Decided while building: replacing a file gives all its figures new records, because their evidence is now the new file. A record keeps its ID only if nothing in it has changed, as in Toolkits 3 and 4.
 - Character positions are gone from the data file, and a source has no fingerprint once a figure has been withdrawn. Both used to disappear only when a number became small, which told a reader why a figure was withdrawn.
 - "Under 1%" and "over 99%" stay as text, because the report gives no number there.
