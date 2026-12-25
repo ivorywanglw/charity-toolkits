@@ -373,6 +373,41 @@ test('an export after restoring an older backup follows on from the last one', a
 	expect(await cost()).toMatchObject({ value: 240, supersedes: second.id });
 });
 
+for (const where of ['the same browser', 'another browser']) {
+	test(`a backup edited by hand does not reuse an exported id in ${where}`, async ({ page }) => {
+		await withExampleData(page);
+		page.on('dialog', (dialog) => dialog.accept());
+		await page.goto('/your-data/');
+		async function read(button: string): Promise<string> {
+			const downloading = page.waitForEvent('download');
+			await page.getByRole('button', { name: button }).click();
+			return String(await readFile(await (await downloading).path()));
+		}
+		const cost = async () =>
+			JSON.parse(await read('Export records')).records.find(
+				(r: { attribute?: string }) => r.attribute === 'tool.annual_cost',
+			);
+		await page.getByLabel(/^Your role/).fill('Treasurer');
+		const first = await cost();
+		expect(first).toMatchObject({ value: 240, state: 'confirmed' });
+		const backup = (await read('Download a backup')).replace(
+			'"annualCost": 240',
+			'"annualCost": 999',
+		);
+		if (where === 'another browser')
+			await page.getByRole('button', { name: 'Delete my data from this browser' }).click();
+
+		await page.getByLabel(/^Your role/).fill('');
+		await page
+			.getByLabel('Backup file')
+			.setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+		await expect(page.getByText('Restored.')).toBeVisible();
+		const second = await cost();
+		expect(second).toMatchObject({ value: 999, supersedes: first.id, state: 'proposed' });
+		expect(second.id).not.toBe(first.id);
+	});
+}
+
 test('clearing a cost leaves no trace of it, even before the next export', async ({ page }) => {
 	await withExampleData(page);
 	await page.goto('/your-data/');

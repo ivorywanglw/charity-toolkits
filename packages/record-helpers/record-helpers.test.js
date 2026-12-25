@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { newId, personalDataIn } from './index.js';
+import { isUnedited, newId, personalDataIn, withChecksum } from './index.js';
 
 test('makes a different version 4 UUID each time', () => {
 	const ids = Array.from({ length: 200 }, newId);
@@ -65,3 +65,17 @@ const fine = [
 	'Risk register 2025-04-01 - 2026-03-31',
 ];
 for (const text of fine) test(`accepts ${text}`, () => assert.equal(personalDataIn(text), null));
+
+test('notices an edited copy, but not a new layout', () => {
+	const content = { name: 'Café 🙂', cost: 240, list: [{ id: 'a', gone: undefined }] };
+	const copy = JSON.stringify(withChecksum(content), null, 2);
+	assert.equal(isUnedited(JSON.parse(copy)), true);
+	assert.equal(isUnedited(JSON.parse(copy.replaceAll('\n', '\r\n'))), true);
+	assert.equal(isUnedited(JSON.parse(copy.replace('240', '999'))), false);
+	assert.equal(isUnedited(JSON.parse(copy.replace('Café', 'Cafe'))), false);
+	assert.equal(isUnedited(content), false);
+});
+
+test('keeps the checksums of copies that Toolkit 3 saved before the function moved here', () => {
+	assert.equal(withChecksum({ format: 'x', items: [1, 'é'] }).checksum, 2137996721);
+});

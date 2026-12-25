@@ -2,9 +2,16 @@
 	import { readCharityNumber, registers } from '#lib/charity-number.ts';
 	import { today } from '#lib/dates.ts';
 	import { download } from '#lib/download.ts';
-	import { buildExchange, exportProblems, followOn, personalDetailsIn } from '#lib/exchange.ts';
+	import {
+		buildExchange,
+		exportProblems,
+		followOn,
+		personalDetailsIn,
+		readBackup,
+		toBackup,
+	} from '#lib/exchange.ts';
 	import { plural } from '#lib/format.ts';
-	import { isEmpty, LIMITS, parseState, StateError } from '#lib/state.ts';
+	import { isEmpty, LIMITS, StateError } from '#lib/state.ts';
 	import { store } from '#lib/store.svelte.ts';
 
 	let message = $state('');
@@ -28,11 +35,7 @@
 	);
 
 	function backUp() {
-		download(
-			`it-check-up-${today()}.json`,
-			JSON.stringify(store.data, null, 2),
-			'application/json',
-		);
+		download(`it-check-up-${today()}.json`, toBackup(store.data), 'application/json');
 	}
 
 	async function restore(event: Event & { currentTarget: HTMLInputElement }) {
@@ -41,7 +44,7 @@
 		message = error = '';
 		if (!file) return;
 		try {
-			const state = parseState(JSON.parse(await file.text()));
+			const state = readBackup(await file.text());
 			if (nothing || window.confirm(replaceQuestion)) {
 				store.replace(followOn(state, $state.snapshot(store.data)));
 				message = `Restored. You now have ${counts}.`;
