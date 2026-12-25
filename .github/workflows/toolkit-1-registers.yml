@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - toolkits/1-place-partnerships-funding/scripts/data/load_register.py
+      - toolkits/1-place-partnerships-funding/scripts/data/check_lookup.py
       - .github/workflows/toolkit-1-registers.yml
 permissions:
   contents: read
@@ -32,7 +33,7 @@ jobs:
           cat register.txt >> "$GITHUB_STEP_SUMMARY"
           python3 -c "print('::notice title=${{ matrix.register }}::' + open('register.txt').read().strip().replace('%', '%25').replace('\n', '%0A'))"
   load:
-    # The whole load, into a database that is thrown away. It asks Postcodes.io about every postcode, so it does not run weekly.
+    # The whole load, into a database that is thrown away, and a few real look-ups in the built app. It asks Postcodes.io about every postcode, so it does not run weekly.
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -56,5 +57,15 @@ jobs:
       - run: |
           set -o pipefail
           time python3 scripts/data/load_register.py --local --raw "$RUNNER_TEMP/register" 2>&1 | tee load.txt
+      - run: |
+          set -o pipefail
+          pnpm build
+          pnpm exec wrangler dev --port 4190 > app.txt 2>&1 &
+          timeout 120 bash -c 'until curl -sf -o /dev/null localhost:4190; do sleep 1; done'
+          python3 scripts/data/check_lookup.py http://localhost:4190 2>&1 | tee look-ups.txt
       - if: always()
-        run: python3 -c "print('::notice title=load::' + open('load.txt').read().strip()[-3000:].replace('%', '%25').replace('\n', '%0A'))"
+        run: |
+          cat load.txt look-ups.txt >> "$GITHUB_STEP_SUMMARY"
+          for part in load look-ups; do
+            python3 -c "import sys; print(f'::notice title={sys.argv[1]}::' + open(sys.argv[1] + '.txt').read().strip()[-3800:].replace('%', '%25').replace('\n', '%0A'))" $part
+          done

@@ -352,25 +352,27 @@ def register_of(identifier: int) -> str:
     return max((r for r in OFFSET if identifier >= OFFSET[r]), key=OFFSET.get)
 
 
+def wrangler(where: str, *command: str) -> str:
+    run = subprocess.run([str(TOOLKIT / 'node_modules/.bin/wrangler'), 'd1', 'execute', 'DB', where, *command],
+                         check=True, stdout=subprocess.PIPE, text=True, cwd=TOOLKIT,
+                         env={**os.environ, 'WRANGLER_SEND_METRICS': 'false'})
+    return run.stdout
+
+
+def query(where: str, sql: str) -> list[dict]:
+    return json.loads(wrangler(where, '--json', '--command', sql))[0]['results']
+
+
 def load(sql: Path, meta: dict, where: str) -> None:
-    command = [str(TOOLKIT / 'node_modules/.bin/wrangler'), 'd1', 'execute', 'DB', where]
-    quiet = {**os.environ, 'WRANGLER_SEND_METRICS': 'false'}
-
-    def ask(query: str) -> list[dict]:
-        run = subprocess.run([*command, '--json', '--command', query], check=True, capture_output=True, text=True,
-                             cwd=TOOLKIT, env=quiet)
-        return json.loads(run.stdout)[0]['results']
-
-    subprocess.run([*command, '--file', str(sql), '--yes'], check=True, cwd=TOOLKIT, env=quiet,
-                   stdout=subprocess.DEVNULL)
-    active = json.loads(ask("SELECT value FROM register_meta WHERE key = 'active'")[0]['value'])
+    wrangler(where, '--file', str(sql), '--yes')
+    active = json.loads(query(where, "SELECT value FROM register_meta WHERE key = 'active'")[0]['value'])
     if active != meta:
         raise RuntimeError('The app did not switch to the new copy.')
-    names = [r['name'] for r in ask("SELECT name FROM sqlite_master WHERE type = 'table'")]
+    names = [r['name'] for r in query(where, "SELECT name FROM sqlite_master WHERE type = 'table'")]
     for old in names:
         if re.fullmatch(r'register_[0-9a-f]{16}', old) and old != meta['table']:
-            ask(f'DROP TABLE IF EXISTS {old}_text')
-            ask(f'DROP TABLE IF EXISTS {old}')
+            query(where, f'DROP TABLE IF EXISTS {old}_text')
+            query(where, f'DROP TABLE IF EXISTS {old}')
 
 
 def main() -> None:
