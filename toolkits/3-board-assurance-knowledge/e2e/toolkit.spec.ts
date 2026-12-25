@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { loadExample } from './helpers.js';
 
 test('finds the rules on paying a trustee, with the regulator’s words', async ({ page }) => {
@@ -185,9 +185,14 @@ test('keeps no words of a removed document, and can still withdraw its records',
 	expect(JSON.stringify(file)).not.toContain('Grievance');
 });
 
+/** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */
+async function saveBroken(page: Page, text: string) {
+	await page.goto('/licences.txt');
+	await page.evaluate((copy) => localStorage.setItem('board-toolkit/1', copy), text);
+}
+
 test('deletes everything, a copy that it could not read included', async ({ page }) => {
-	await page.goto('/about/');
-	await page.evaluate(() => localStorage.setItem('board-toolkit/1', '{"half a file'));
+	await saveBroken(page, '{"half a file');
 	await page.goto('/charity/');
 	await page.getByRole('button', { name: 'Delete everything' }).click();
 	await page.getByRole('button', { name: 'Delete it' }).click();
@@ -198,8 +203,7 @@ test('deletes everything, a copy that it could not read included', async ({ page
 });
 
 test('keeps a saved copy that it cannot read', async ({ page }) => {
-	await page.goto('/about/');
-	await page.evaluate(() => localStorage.setItem('board-toolkit/1', '{"half a file'));
+	await saveBroken(page, '{"half a file');
 	await page.goto('/charity/');
 	await expect(page.getByRole('alert')).toContainText('cannot be read');
 	await page.getByLabel('Name').fill('New name');
@@ -212,10 +216,9 @@ test('keeps a saved copy that it cannot read', async ({ page }) => {
 });
 
 test('keeps both when a second copy cannot be read', async ({ page }) => {
-	await page.goto('/about/');
 	for (const broken of ['{"first', '{"second']) {
-		await page.evaluate((text) => localStorage.setItem('board-toolkit/1', text), broken);
-		await page.reload();
+		await saveBroken(page, broken);
+		await page.goto('/about/');
 		await expect(page.getByRole('alert')).toContainText('cannot be read');
 	}
 	await page.goto('/charity/');
