@@ -6,6 +6,7 @@
 	import FactTable from '#lib/partners/FactTable.svelte';
 	import GovernanceStrip from '#lib/partners/GovernanceStrip.svelte';
 	import PeerList from '#lib/partners/PeerList.svelte';
+	import { MAX_SHORTLIST } from '#lib/workspace/shortlist.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
 	let { data } = $props();
@@ -58,7 +59,7 @@
 
 <h1>Compare possible partners</h1>
 <p class="lead">
-	Put as many charities as you like side by side. The table gathers what public records say and marks what
+	Put up to {MAX_SHORTLIST} charities side by side. The table gathers what public records say and marks what
 	they leave out. It cannot tell you whether a charity wants a partner.
 </p>
 

@@ -4,15 +4,16 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] A withdrawn record with an empty value and empty evidence passes the schema.
-- [ ] A proposed or confirmed record with empty evidence still fails.
-- [ ] The example includes a withdrawn record, and the README states the rule: never quote words that a person deleted.
-- [ ] Every toolkit that already exports still passes its own export tests.
+- [x] A withdrawn record with an empty value and empty evidence passes the schema.
+- [x] A proposed or confirmed record with empty evidence still fails.
+- [x] The example includes a withdrawn record, and the README states the rule: never quote words that a person deleted.
+- [x] Every toolkit that already exports still passes its own export tests.
 
 ## Comments
 
 - Raised by the reviewers of Toolkits 3 and 4.
 - Held by the Toolkit 1 builder, in [Pull request 7](https://github.com/ivorywanglw/charity-toolkits/pull/7).
 - Toolkits adopt it in 3-board-assurance-knowledge/04 and 4-ops-stack-cyber/04.
+- A withdrawn statement may also leave its value empty, because a value can repeat what was deleted. The export tests of Toolkits 2, 3 and 4 passed against the new schema on 25 December 2026.
