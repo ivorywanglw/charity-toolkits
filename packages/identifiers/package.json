@@ -1,0 +1,19 @@
+{
+	"name": "identifiers",
+	"private": true,
+	"version": "0.1.0",
+	"description": "How the charity toolkits identify an organisation and a place, so their data can be joined.",
+	"license": "Apache-2.0",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./index.d.ts",
+			"default": "./index.js"
+		},
+		"./cases": "./cases.json",
+		"./area-changes": "./area-changes.json"
+	},
+	"scripts": {
+		"test": "node --test && python3 test_identifiers.py"
+	}
+}
