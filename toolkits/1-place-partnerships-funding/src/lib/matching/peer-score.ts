@@ -67,11 +67,11 @@ function keywords(text: string): Set<string> {
 	return new Set(normaliseText(text).split(' ').filter((w) => w.length > 2 && !STOP_WORDS.has(w)));
 }
 
-/** Words that charity objects are written in, whatever the charity does. */
+/** Words that charity names and objects are written in, whatever the charity does. */
 const LEGAL_WORDS = new Set(
-	('activities activity advance advancement advancing area benefit charitable community communities education facilities fit following general ' +
+	('activities activity advance advancement advancing area association benefit centre centres charitable club clubs community communities education facilities fit following foundation general group groups ' +
 		'including interests local members object objects organisation other particular particularly participation persons promote promoting promotion ' +
-		'provided provision public purpose purposes related relief relieve see such those time trustees ways well within').split(' ')
+		'project projects provided provision public purpose purposes related relief relieve see society such those time trust trustees ways well within').split(' ')
 );
 
 /** The few words that say most about a long description, to search a register with. */
