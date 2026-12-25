@@ -1,5 +1,8 @@
 import supportData from '#data/support-dates.json';
 import data from '#data/tech-library.json';
+import { findSupportIn, type SupportDate } from './support-match';
+
+export type { SupportDate };
 
 export type FunctionId =
 	| 'email'
@@ -136,28 +139,8 @@ export function sameName(a: string, b: string): boolean {
 	return normalise(a) === normalise(b);
 }
 
-export interface SupportDate {
-	id: string;
-	name: string;
-	/** Every one of these must be in what the charity typed, and none of `unlessWords`. */
-	words: string[];
-	unlessWords: string[];
-	/** ISO date the maker stops free security updates. */
-	supportEnds: string;
-	/** ISO date paid security updates stop, where the maker sells them. */
-	paidUpdatesUntil: string | null;
-	note: string | null;
-	url: string;
-	checked: string;
-}
+export const supportDates: SupportDate[] = supportData.products;
 
-const supportDates: SupportDate[] = supportData.products;
-
-/** The same rule as `findSupport` in data/scripts/check-data.mjs, which tests the data. */
 export function findSupport(name: string): SupportDate | undefined {
-	const typed = new Set(name.toLowerCase().split(/[^a-z0-9.]+/));
-	return supportDates
-		.filter(({ words }) => words.every((word) => typed.has(word)))
-		.filter(({ unlessWords }) => !unlessWords.some((word) => typed.has(word)))
-		.sort((a, b) => b.words.length - a.words.length)[0];
+	return findSupportIn(supportDates, name);
 }

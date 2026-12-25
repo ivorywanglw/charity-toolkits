@@ -145,15 +145,19 @@ export interface SupportEnd {
 	product: SupportDate;
 	/** True when free security updates have already stopped. */
 	ended: boolean;
+	/** Where the maker sells longer updates: whether those have stopped too. */
+	paid: 'none' | 'available' | 'ended';
 }
 
 /** Software whose maker has stopped fixing security faults, or will within a year. */
 export function findSupportEnds(tools: Tool[], today: string): SupportEnd[] {
 	return tools
-		.flatMap((tool) => {
+		.flatMap((tool): SupportEnd[] => {
 			const product = findSupport(tool.name);
 			if (!product || daysBetween(today, product.supportEnds) > SUPPORT_WINDOW_DAYS) return [];
-			return [{ tool, product, ended: product.supportEnds < today }];
+			const until = product.paidUpdatesUntil;
+			const paid = !until ? 'none' : until < today ? 'ended' : 'available';
+			return [{ tool, product, ended: product.supportEnds < today, paid }];
 		})
 		.sort((a, b) => a.product.supportEnds.localeCompare(b.product.supportEnds));
 }

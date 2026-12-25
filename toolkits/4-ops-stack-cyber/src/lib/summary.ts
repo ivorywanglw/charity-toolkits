@@ -95,14 +95,19 @@ export function describeDeadline({ tool, kind, date, days }: Deadline): string {
 		: `${tool.name} renews on ${formatDate(date)}.`;
 }
 
-export function describeSupportEnd({ tool, product, ended }: SupportEnd): string {
+export function describeSupportEnd({ tool, product, ended, paid }: SupportEnd): string {
+	const start = `${tool.name}: free security updates for ${product.name}`;
 	const date = formatDate(product.supportEnds);
-	const paid = product.paidUpdatesUntil
-		? ` Paid updates run until ${formatDate(product.paidUpdatesUntil)}.`
-		: '';
-	return ended
-		? `${tool.name}: free security updates for ${product.name} stopped on ${date}. Replace it, or ask your IT supplier how it is protected.${paid}`
-		: `${tool.name}: free security updates for ${product.name} stop on ${date}. Plan its replacement.${paid}`;
+	const paidDate = product.paidUpdatesUntil && formatDate(product.paidUpdatesUntil);
+	if (!ended) {
+		const longer = paid === 'available' ? ` Paid updates run until ${paidDate}.` : '';
+		return `${start} stop on ${date}. Plan its replacement.${longer}`;
+	}
+	if (paid === 'available') {
+		return `${start} stopped on ${date}. Replace it, or ask your IT supplier whether you have the paid updates, which run until ${paidDate}.`;
+	}
+	const both = paid === 'ended' ? `, and paid ones stopped on ${paidDate}` : '';
+	return `${start} stopped on ${date}${both}. Replace it, or keep it off the internet.`;
 }
 
 function describePromise(answer: Answer, today: string): string {

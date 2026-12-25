@@ -21,7 +21,7 @@
 	import { forget, LIMITS, type Tool } from '#lib/state.ts';
 	import { store } from '#lib/store.svelte.ts';
 	import { describeDeadline, describeOverlap, describeSupportEnd } from '#lib/summary.ts';
-	import { functionLabel, type FunctionId } from '#lib/tech-library.ts';
+	import { functionLabel, supportDates, type FunctionId } from '#lib/tech-library.ts';
 
 	let editing = $state<string | null>(null);
 	let pending = $state<CsvResult | null>(null);
@@ -111,8 +111,8 @@
 			</ul>
 		{/if}
 
+		<h2>Security updates</h2>
 		{#if unsupported.length}
-			<h2>Software losing security updates</h2>
 			<ul>
 				{#each unsupported as end (end.tool.id)}
 					<li>
@@ -123,6 +123,11 @@
 				{/each}
 			</ul>
 		{/if}
+		<p class="muted small">
+			We hold dates for only {supportDates.length} products, mostly Windows and Microsoft Office, and
+			we need the version, such as Office 2021. No warning does not mean the rest still get updates, so
+			ask your IT supplier.
+		</p>
 
 		{#if deadlines.length}
 			<h2>Dates coming up</h2>

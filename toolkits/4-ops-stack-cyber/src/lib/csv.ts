@@ -231,6 +231,9 @@ export function readSoftwareCsv(content: string, existing: string[] = []): CsvRe
 	const { data } = Papa.parse<string[]>(content.replace(/^\uFEFF/, '').trimEnd(), {
 		skipEmptyLines: false,
 	});
+	if (!data.some((row) => row.some((value) => value.trim()))) {
+		throw new CsvError('That file is empty.');
+	}
 	const headingRow = findHeadingRow(data);
 	if (headingRow === -1) {
 		throw new CsvError(

@@ -5,7 +5,7 @@ This folder holds two small lists that make a charity's own software list more u
 | File                  | What it holds                                                                     | What a charity gets from it                                              |
 | --------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `tech-library.json`   | 63 tools, the job each does, and what the seller's page says about charity prices | Two tools bought for one job, and discounts to ask for                   |
-| `support-dates.json`  | 15 products and the day their maker stops security updates                        | Software that has to be replaced, which Cyber Essentials also asks about |
+| `support-dates.json`  | 25 products and the day their maker stops security updates                        | Software that has to be replaced, which Cyber Essentials also asks about |
 | `offer-evidence.json` | The words read on each seller's page                                              | A way for a maintainer to recheck an offer. The app does not need it     |
 | `test-files/`         | 12 invented spending lists and the right answer for each                          | Nothing directly. They test the import                                   |
 
@@ -17,7 +17,7 @@ Matches between a charity's list and these files are worked out when the page op
 | ------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Each seller's own page                                                          | Charity prices                           | It is the only source the seller has to honour. Catalogues disagreed with it (see below) | Facts in our own words, with a link                                    |
 | Each maker's support page                                                       | Support dates                            | Same reason                                                                              | Facts, with a link                                                     |
-| [endoflife.date](https://github.com/endoflife-date/endoflife.date)              | An alarm when a support date changes     | It agrees with the maker on all 14 products it covers here, and a script can read it     | MIT. Nothing is copied                                                 |
+| [endoflife.date](https://github.com/endoflife-date/endoflife.date)              | An alarm when a support date changes     | It agrees with the maker on all 20 products compared here, and a script can read it      | MIT. Nothing is copied                                                 |
 | [supplier-checkup](https://github.com/geocontrol/supplier-checkup)              | Questions for an IT supplier, in the app | Written for this exact job                                                               | MIT, credited in `NOTICE.md`                                           |
 | [NCSC](https://www.ncsc.gov.uk/section/about-this-website/terms-and-conditions) | Quotes and links in the app              | It sets the Cyber Essentials rules                                                       | Open Government Licence v3.0, except logos and other people's material |
 
@@ -60,7 +60,9 @@ Every confirmed offer starts "You may qualify for", because only the seller deci
 
 ## Matching a product to a support date
 
-All of a product's `words` must appear in what the charity typed, and none of its `unlessWords`. If several products match, the one with the most words wins. `findSupport` in `scripts/check-data.mjs` does this.
+All of a product's `words` must appear in what the charity typed, and none of its `unlessWords`. A short version number must come straight after the name, so "Windows 11, 10 licences" is not Windows 10. "Win10" and "MSOffice2010" are understood. If several products match, the one with the most words wins. `src/lib/support-match.ts` does this for the app and for `scripts/check-data.mjs`.
+
+The list covers few products, so the app says that no warning does not mean a tool is supported.
 
 ## Known gaps
 

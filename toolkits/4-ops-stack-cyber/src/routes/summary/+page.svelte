@@ -80,6 +80,10 @@
 				? `, not counting ${plural(summary.spend.unknown, 'tool')} with no cost entered`
 				: ''}.
 		</p>
+		<p class="muted">
+			Security-update dates were checked for only a few products, mostly Windows and Microsoft
+			Office. No warning does not mean the rest still get updates.
+		</p>
 	{/if}
 {/if}
 

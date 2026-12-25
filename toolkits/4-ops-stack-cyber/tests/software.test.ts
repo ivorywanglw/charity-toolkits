@@ -9,7 +9,7 @@ import {
 	totalSpend,
 } from '../src/lib/software';
 import type { Tool } from '../src/lib/state';
-import { describeDeadline, describeOverlap } from '../src/lib/summary';
+import { describeDeadline, describeOverlap, describeSupportEnd } from '../src/lib/summary';
 
 const TODAY = '2026-12-25';
 
@@ -172,6 +172,61 @@ it('finds software whose security updates have stopped or stop within a year', (
 		['Office 2021', true],
 		['Windows Server 2016', false],
 	]);
+});
+
+it('recognises old Windows and Office however they are typed', () => {
+	const ended = (name: string) => findSupportEnds([tool(name)], TODAY)[0]?.product.id;
+	expect(
+		Object.fromEntries(
+			[
+				'Windows 7',
+				'Windows 8',
+				'Windows 8.1 Pro',
+				'Windows10',
+				'Win 10',
+				'win10 pro',
+				'Windows Pro 10',
+				'Windows 10 and 11',
+				'WinXP',
+				'Windows Server 2008 R2',
+				'MSOffice2010',
+				'Office 2010',
+				'Windows 11 - 10 licences',
+				'Windows Server 2022 (7 users)',
+				'Winter 10 appeal',
+				'Office 365',
+			].map((name) => [name, ended(name)]),
+		),
+	).toEqual({
+		'Windows 7': 'windows-7',
+		'Windows 8': 'windows-8',
+		'Windows 8.1 Pro': 'windows-8.1',
+		Windows10: 'windows-10',
+		'Win 10': 'windows-10',
+		'win10 pro': 'windows-10',
+		'Windows Pro 10': 'windows-10',
+		'Windows 10 and 11': 'windows-10',
+		WinXP: 'windows-xp',
+		'Windows Server 2008 R2': 'windows-server-2008',
+		MSOffice2010: 'office-2010',
+		'Office 2010': 'office-2010',
+		'Windows 11 - 10 licences': undefined,
+		'Windows Server 2022 (7 users)': undefined,
+		'Winter 10 appeal': undefined,
+		'Office 365': undefined,
+	});
+});
+
+it('does not offer paid updates that have stopped', () => {
+	const say = (name: string, today: string) =>
+		describeSupportEnd(findSupportEnds([tool(name)], today)[0]!);
+	const server = 'Windows Server 2012 R2';
+	expect(say(server, '2026-10-13')).toContain('the paid updates, which run until 13 October 2026');
+	expect(say(server, '2026-10-14')).toBe(
+		'Windows Server 2012 R2: free security updates for Windows Server 2012 stopped on 10 October 2023, and paid ones stopped on 13 October 2026. Replace it, or keep it off the internet.',
+	);
+	expect(say('Office 2021', TODAY)).toContain('Replace it, or keep it off the internet.');
+	expect(say('Windows Server 2016', TODAY)).toContain('Paid updates run until 8 January 2030.');
 });
 
 it('questions only numbers and dates that cannot be right', () => {

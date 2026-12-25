@@ -125,7 +125,7 @@ describe('readSoftwareCsv', () => {
 
 	it('explains when there is no name column', () => {
 		expect(() => readSoftwareCsv('Date,Amount\n1/1/2027,5\n')).toThrow(CsvError);
-		expect(() => readSoftwareCsv('')).toThrow(CsvError);
+		expect(() => readSoftwareCsv(' \n')).toThrow('That file is empty.');
 	});
 });
 
