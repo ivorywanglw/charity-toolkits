@@ -1,5 +1,6 @@
 import type { Figure, Measure } from './figures';
 import { emptyProject, openCsv, type Answer, type Project } from './project';
+import { atLivingWage } from './volunteering';
 
 /** Invented data, so that people can see a finished report before using their own files. */
 
@@ -68,6 +69,15 @@ export async function exampleProject(): Promise<Project> {
 		total('sessions', 'Sessions run', 'activity', delivery, 2, 2),
 		total('volunteers', 'Volunteers', 'volunteers', delivery, 3, 2),
 		total('hours', 'Volunteer hours', 'hours', delivery, 4, 2),
+		{
+			id: 'value',
+			label: 'Value of volunteer time',
+			kind: 'value',
+			measure: 'hours',
+			sourceId: delivery.id,
+			cells: [cell(4, 2)],
+			rates: atLivingWage({ cells: [cell(4, 2)] }, delivery, new Map([['B4', '2025-04-01']])).rates
+		},
 		total('surveyed', 'Survey answers', 'people', delivery, 5, 2),
 		total('confident', 'Feel more confident', 'people', delivery, 6, 2),
 		{
@@ -102,6 +112,7 @@ export async function exampleProject(): Promise<Project> {
 			),
 			volunteers: answer('', 'volunteers'),
 			volunteer_hours: answer('', 'hours'),
+			volunteer_value: answer('', 'value'),
 			spend: answer(
 				'We spent {Spent} of our {Budget} budget. Food and travel cost a little more than planned, because more young people came each week.'
 			),
