@@ -153,14 +153,15 @@ describe('restoring a copy that is ahead of this browser', () => {
 
 describe('sameWork', () => {
 	const named = (orgName: string, orgNumber = '', item = says(programme('one'), 'Open.', 1)) => ({
-		settings: { orgName, orgNumber },
+		settings: { orgName, orgNumber, defaultCountry: 'ew' as const },
 		...board(item)
 	});
 
 	it('goes by the charity number, then by the name', () => {
-		expect(sameWork(named('Elm Trust', '1'), named('Elm Centre', '1'))).toBe(true);
-		expect(sameWork(named('Elm Trust', '1'), named('Elm Trust', '2'))).toBe(false);
-		expect(sameWork(named('Elm Trust', '1'), named('elm trust '))).toBe(true);
+		const [first, second] = ['1000001', '1000002'];
+		expect(sameWork(named('Elm Trust', first), named('Elm Centre', '1 000 001'))).toBe(true);
+		expect(sameWork(named('Elm Trust', first), named('Elm Trust', second))).toBe(false);
+		expect(sameWork(named('Elm Trust', first), named('elm trust '))).toBe(true);
 		expect(sameWork(named(''), named(''))).toBe(true);
 		expect(sameWork(named('Elm Trust'), named('Oak Trust'))).toBe(false);
 	});

@@ -4,11 +4,11 @@
 
 **Blocked by:** 1-place-partnerships-funding/15, 3-board-assurance-knowledge/11, 4-ops-stack-cyber/12
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Toolkits 1, 3 and 4 say this on screen where they say that work stays in the browser, and point to the copy to save.
-- [ ] Toolkit 1 can save a copy of the board and saved workspaces, and restore it.
-- [ ] Nobody has to know which browser they use to understand the message.
+- [x] Toolkits 1, 3 and 4 say this on screen where they say that work stays in the browser, and point to the copy to save.
+- [x] Toolkit 1 can save a copy of the board and saved workspaces, and restore it.
+- [x] Nobody has to know which browser they use to understand the message.
 
 ## Comments
 
@@ -16,3 +16,4 @@
 - Only days on which Safari is used count. A web app added to the home screen keeps its own count, and WebKit does [not expect it to lose data](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/), so that may be part of the answer.
 - Toolkit 2 keeps nothing in the browser, so it is not affected.
 - The work is in those three tickets, one for each toolkit, and the thread that builds the toolkit has it. This one closes when they are done.
+- All three tickets are merged, and Toolkits 1, 3 and 4 use the same sentence. The review thread closed this one.

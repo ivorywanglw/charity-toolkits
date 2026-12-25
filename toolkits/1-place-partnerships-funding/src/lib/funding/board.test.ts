@@ -319,11 +319,13 @@ describe('exchangeOwner', () => {
 	});
 	it('writes a register number only in the shared form', () => {
 		const orgId = (orgNumber: string) => exchangeOwner({ ...settings, orgNumber }, null).orgId;
-		expect(['12', '0', '01069833', 'nonsense'].map(orgId)).toEqual([
+		expect(['12', '0', 'nonsense', '1 069 833', 'SC 038144', '219432-49'].map(orgId)).toEqual([
+			null,
 			null,
 			null,
 			'GB-CHC-1069833',
-			null
+			'GB-SC-SC038144',
+			'GB-CHC-219432-49'
 		]);
 		expect(
 			exchangeOwner({ ...settings, orgNumber: 'SC012345', defaultCountry: 'sc' }, null).orgId
@@ -342,6 +344,16 @@ describe('exchangeOwner', () => {
 		expect(exchangeOwner({ ...settings, orgName: '', orgNumber: 'NIC100166' }, search)).toEqual({
 			name: 'Ash Trust',
 			orgId: 'GB-NIC-100166'
+		});
+	});
+	it('never turns a company number into another charity', () => {
+		for (const orgNumber of ['01234567', '01069833', 'GB-CHC-01234567'])
+			expect(exchangeOwner({ ...settings, orgNumber }, null).orgId).toBeNull();
+		// The search finds charity 1234567 for this number, and that is not this charity either.
+		const found = { id: 'ew/1234567', name: 'Someone Else' };
+		expect(exchangeOwner({ ...settings, orgName: '', orgNumber: '01234567' }, found)).toEqual({
+			name: '',
+			orgId: null
 		});
 	});
 	it('drops the number when someone types another name', () => {

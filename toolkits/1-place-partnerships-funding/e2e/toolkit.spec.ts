@@ -397,6 +397,22 @@ for (const [from, to] of [
 	});
 }
 
+test('Settings says why a charity number cannot be right', async ({ page }) => {
+	await page.goto('/settings');
+	const number = page.getByLabel('Charity number');
+	const says = async (typed: string, words: string | RegExp) => {
+		await number.fill(typed);
+		await number.blur();
+		await expect(number).toHaveAccessibleDescription(words);
+	};
+	await says('01234567', /This looks like a company number/);
+	await expect(number).toHaveAttribute('aria-invalid', 'true');
+	await says('100166', /This cannot be right.*choose that under Search/);
+	await says('1 069 833', '');
+	await page.reload();
+	await expect(number).toHaveValue('1 069 833');
+});
+
 test('a copy brings everything back after the browser has deleted it', async ({ page }) => {
 	await page.goto(`/?${SEARCH}`);
 	await page.getByLabel('Amount (£)').fill('8000');
