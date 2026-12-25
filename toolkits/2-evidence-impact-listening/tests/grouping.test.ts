@@ -20,12 +20,11 @@ describe('a funder’s groups', () => {
 	const ages = source('Age,People\n0-10,40\n11-15,30\n16-17,13\n18+,25\nNot known,2\nTotal,110');
 
 	it('are read one from each line, without bullets or a total', () => {
-		expect(readGroups('• 0 to 15\n\n - 16 to 24\n25+\n25+\nTotal\n')).toEqual([
-			'0 to 15',
-			'16 to 24',
-			'25+'
-		]);
-		expect(readGroups('-5 to 0')).toEqual(['-5 to 0']);
+		expect(readGroups('• 0 to 15\n\n - 16 to 24\n25+\n25+\nTotal\n')).toEqual({
+			wanted: ['0 to 15', '16 to 24', '25+'],
+			totals: ['Total']
+		});
+		expect(readGroups('-5 to 0').wanted).toEqual(['-5 to 0']);
 	});
 
 	it('are filled from whole rows, and everyone chosen is still in the table', () => {

@@ -24,13 +24,14 @@ export function groupedBy(cells: CellRef[], source: Source): 'age' | 'ethnicity'
 	return cells.length > 1 && inOneLine ? dividedBy(namesOf(cells, source)) : null;
 }
 
-/** One group on each line, as pasted from a form. A total is not a group. */
-export function readGroups(text: string): string[] {
-	const lines = text
-		.split('\n')
-		.map((line) => line.replace(/^\s*[-–•▪●○☐□*]\s+/, '').trim())
-		.filter((line) => line !== '' && !isTotalName(line));
-	return [...new Set(lines)];
+/** One group on each line, as pasted from a form. A total is not a group, so it is kept apart. */
+export function readGroups(text: string): { wanted: string[]; totals: string[] } {
+	const lines = text.split('\n').map((line) => line.replace(/^\s*[-–•▪●○☐□*]\s+/, '').trim());
+	const names = [...new Set(lines)].filter(Boolean);
+	return {
+		wanted: names.filter((name) => !isTotalName(name)),
+		totals: names.filter(isTotalName)
+	};
 }
 
 export function groupRows(

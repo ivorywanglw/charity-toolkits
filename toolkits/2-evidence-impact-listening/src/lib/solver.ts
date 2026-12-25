@@ -78,9 +78,10 @@ export function findSmallGroups(
 	});
 	// One cell here can stand for several that always appear together.
 	const found = new Map(
-		[...single].flatMap(([cell, value]): [string, string[]][] =>
-			value > 0 && value < minimum ? [[cell, [cell]]] : []
-		)
+		// A wrong guess can give a cell the wrong number here, so its size comes from the file.
+		[...single.keys()]
+			.filter((cell) => valueOf(cell) > 0 && valueOf(cell) < minimum)
+			.map((cell): [string, string[]] => [cell, [cell]])
 	);
 	const seen = new Set<string>();
 	small.forEach((_, i) => add({ sum: new Map(), value: 0 }, [], i));

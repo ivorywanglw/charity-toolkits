@@ -5,7 +5,7 @@
  * can never be split: “10–17” does not say how many were under 16. When that happens the funder’s
  * group is left unfilled and the reason is given. It is never estimated.
  */
-import { gaps, isUnstated, readAgeBand, type AgeBand } from '../check/groups';
+import { countTwice, gaps, isUnstated, readAgeBand, type AgeBand } from '../check/groups';
 import { list, plain } from '../check/problem';
 import data from './ethnic-groups.json';
 
@@ -56,10 +56,9 @@ export function regroupAges(names: string[], wanted: string[], chosen: Chosen = 
 		}
 		const touched = asked.filter((g) => sharedAges(g.band, band) > 0);
 		const labels = touched.map(({ label }) => label);
-		// “Under 18” beside “11–17” is a subtotal, or counts some people twice. “11–16” and “16–24”
-		// share one age by a slip in the label, and each person is still in one of them.
+		// “Under 18” beside “11–17” is a subtotal, or counts some people twice.
 		const twice = names.find(
-			(_, other) => other !== part && bands[other] && sharedAges(band, bands[other]) > 1
+			(_, other) => other !== part && bands[other] && countTwice(band, bands[other])
 		);
 		const homes = touched.filter((g) => g.band.from <= band.from && g.band.to >= band.to);
 		if (twice !== undefined) {
@@ -106,19 +105,9 @@ export function regroupEthnicity(
 	const placing = new Placing(names, wanted, chosen);
 	const have = readEthnic(names);
 	const asked = readEthnic(wanted);
-	const claims = asked.map((entry, i): Set<string> => {
-		if (!entry) return new Set();
-		const inside = GROUPS_IN.get(entry.heading)!;
-		if (entry.group === null) return new Set(inside);
-		if (!entry.isRest) return new Set([entry.group]);
-		// “White other” is everyone under White whom the funder does not list on their own.
-		const listed = asked.flatMap((other, j) => (i !== j && other?.group ? [other.group] : []));
-		return new Set(inside.filter((group) => group === entry.group || !listed.includes(group)));
-	});
-	const touching = (groups: Iterable<string>) => {
-		const all = [...groups];
-		return wanted.filter((_, i) => all.some((group) => claims[i]!.has(group)));
-	};
+	const claims = asked.map((_, i) => coveredBy(asked, i));
+	const touching = (people: string[]) =>
+		wanted.filter((_, i) => people.some((kind) => claims[i]!.includes(kind)));
 
 	names.forEach((name, part) => {
 		const entry = have[part];
@@ -127,31 +116,23 @@ export function regroupEthnicity(
 			placing.ask(part, `“${name}” is not in the Census list.`);
 			return;
 		}
-		const inside = GROUPS_IN.get(entry.heading)!;
 		// “Asian” beside “Indian” is a total or a remainder, and the file does not say which.
 		// “Indian” beside “Asian Indian” is the same group twice.
 		const clash = names.find(
-			(_, i) =>
-				i !== part &&
-				have[i]?.heading === entry.heading &&
-				((have[i].group === null) !== (entry.group === null) || have[i].group === entry.group)
+			(_, i) => i !== part && have[i] && named(have[i]).some((kind) => named(entry).includes(kind))
 		);
 		if (clash !== undefined) {
+			const inside = GROUPS_IN.get(entry.heading)!.flat();
 			placing.block(part, touching(inside), placing.overlap(name, clash));
 			return;
 		}
-		// “White other” in a file with no Irish row may hold Irish people, so it is not the funder’s
-		// “any other White background” if the funder also asks for “Irish”.
-		const unseen = entry.isRest
-			? inside.filter((group) => !names.some((_, i) => have[i]?.group === group))
-			: [];
-		const covers = entry.group === null ? inside : [entry.group, ...unseen];
+		const covers = coveredBy(have, part);
 		const homes = touching(covers);
 		if (homes.length === 0) {
 			placing.ask(part, `The funder has no group for “${name}”.`);
 		} else if (
 			homes.length === 1 &&
-			covers.every((g) => claims[wanted.indexOf(homes[0]!)]!.has(g))
+			covers.every((kind) => claims[wanted.indexOf(homes[0]!)]!.includes(kind))
 		) {
 			placing.put(part, homes[0]!);
 		} else {
@@ -180,7 +161,8 @@ export function dividedBy(names: string[]): 'age' | 'ethnicity' | null {
 	const known = names.filter((name) => !isUnstated(name));
 	const ethnic = readEthnic(known);
 	const isMost = (count: number) => count > known.length / 2;
-	if (isMost(known.filter(ageIn).length)) return 'age';
+	if (isMost(known.filter((name) => ageIn(name) || AGE_WORD.test(name.trim())).length))
+		return 'age';
 	return isMost(ethnic.filter((entry) => entry !== undefined).length) ? 'ethnicity' : null;
 }
 
@@ -282,9 +264,16 @@ export function agesToCount(...lists: (readonly string[])[]): string[] {
 	});
 }
 
+/** Not any word, because “Years 7-9” and “Room 10-12” are not ages. */
+const WORDS =
+	'babies|toddlers|children|teenagers|young people|(?:young |older )?adults|older people|pensioners';
+/** A name that is about age and does not say which ages, so the page has to ask. */
+const AGE_WORD = new RegExp(`^(?:${WORDS})$`, 'i');
+const AFTER_WORD = new RegExp(`^(?:${WORDS}|people),? (.+)$`, 'i');
+
 /**
- * “Children (0-5 years)” and “Adults: 18 to 64” give the ages after a word. One age, such as “16”,
- * is read here because the names are known to be ages.
+ * “Children (0-5 years)”, “Adults: 18 to 64” and “Adults 18+” give the ages after a word. One age,
+ * such as “16”, is read here because the names are known to be ages.
  */
 function ageIn(name: string): AgeBand | null {
 	const text = name.replace(/\s+/g, ' ').trim();
@@ -293,7 +282,11 @@ function ageIn(name: string): AgeBand | null {
 		const one = /^(?:aged? )?(\d{1,3})(?: ?(?:years?|yrs?)(?: old)?)?$/i.exec(value);
 		return one && +one[1]! <= 120 ? { from: +one[1]!, to: +one[1]! } : readAgeBand(value);
 	};
-	return read(text) ?? read(inside?.[1] ?? inside?.[2] ?? '');
+	return (
+		read(text) ??
+		read(inside?.[1] ?? inside?.[2] ?? '') ??
+		readAgeBand(AFTER_WORD.exec(text)?.[1] ?? '')
+	);
 }
 
 function sharedAges(a: AgeBand, b: AgeBand): number {
@@ -320,11 +313,36 @@ function showBand({ from, to }: AgeBand): string {
 
 interface Ethnic {
 	heading: string;
-	/** Null for the heading itself. */
-	group: string | null;
+	/**
+	 * Everyone the name covers. “White English” is one part of the Census group “English, Welsh,
+	 * Scottish, Northern Irish or British”, so that group covers its parts and whoever is in none.
+	 */
+	covers: string[];
 	/** “Any other Asian background” and the like. */
 	isRest: boolean;
 }
+
+/** The people that a name covers whatever else is in the list. */
+const named = ({ covers, isRest }: Ethnic) => (isRest ? covers.slice(0, 1) : covers);
+
+/**
+ * “White other” is everyone under White whom the list does not name. In a file with no Irish row it
+ * may hold Irish people, so it is not the same as “White other” in a list that has one.
+ */
+function coveredBy(list: (Ethnic | undefined)[], i: number): string[] {
+	const entry = list[i];
+	if (!entry?.isRest) return entry?.covers ?? [];
+	const groups = GROUPS_IN.get(entry.heading)!;
+	const others = list.flatMap((other, j) =>
+		i !== j && other && !isHeading(other) ? named(other) : []
+	);
+	const unseen = groups.filter((group) => !group.some((kind) => others.includes(kind)));
+	const own = entry.covers.filter((kind, k) => k === 0 || !others.includes(kind));
+	return [...new Set([...own, ...unseen.flat()])];
+}
+
+const isHeading = ({ heading, covers }: Ethnic) =>
+	covers.length === GROUPS_IN.get(heading)!.flat().length;
 
 /** The same words in any order, without the ones that forms add or leave out. */
 function wordsIn(name: string): string {
@@ -334,18 +352,46 @@ function wordsIn(name: string): string {
 	return [...new Set(words)].sort().join(' ');
 }
 
-const GROUPS_IN = new Map(data.headings.map((h) => [h.name, h.groups.map(({ name }) => name)]));
+interface Listed {
+	name: string;
+	/** Other names for the same people. */
+	also: string[];
+	/** Names for some of the people in a group. */
+	parts?: string[];
+}
+
+interface Heading extends Listed {
+	groups: Listed[];
+	/** Names for several groups or parts at once, such as “Gypsy, Roma or Traveller”. */
+	joined?: { name: string; covers: string[] }[];
+}
+
+const HEADINGS: Heading[] = data.headings;
+
+/** The name of a group also stands for the people in it who are in none of its parts. */
+const kindsIn = ({ name, parts = [] }: Listed) => [name, ...parts];
+
+/** The kinds of people in each group under a heading. */
+const GROUPS_IN = new Map(HEADINGS.map((h) => [h.name, h.groups.map(kindsIn)]));
 
 const ETHNIC = new Map<string, Ethnic>(
-	data.headings.flatMap((heading) => {
-		const entry = (name: string, group: string | null): [string, Ethnic] => [
+	HEADINGS.flatMap((heading) => {
+		const entry = (name: string, covers: string[], isRest = false): [string, Ethnic] => [
 			wordsIn(name),
-			{ heading: heading.name, group, isRest: group !== null && /^any other/i.test(group) }
+			{ heading: heading.name, covers, isRest }
 		];
+		const all = GROUPS_IN.get(heading.name)!.flat();
 		// The groups come last, because “Other ethnic group” and “Any other ethnic group” read the same.
 		return [
-			...[heading.name, ...heading.also].map((name) => entry(name, null)),
-			...heading.groups.flatMap(({ name, also }) => [name, ...also].map((n) => entry(n, name)))
+			...[heading.name, ...heading.also].map((name) => entry(name, all)),
+			...heading.groups.flatMap((group) => {
+				const isRest = /^any other/i.test(group.name);
+				return [
+					...[group.name, ...group.also].map((name) => entry(name, kindsIn(group), isRest)),
+					...(group.parts ?? []).map((name) => entry(name, [name]))
+				];
+			}),
+			...(heading.joined ?? []).map(({ name, covers }) => entry(name, covers))
 		];
 	})
 );
@@ -355,7 +401,8 @@ function readEthnic(names: readonly string[]): (Ethnic | undefined)[] {
 	const both = names.filter((name) => wordsIn(name) === 'other').length > 1;
 	return names.map((name) => {
 		const entry = ETHNIC.get(wordsIn(name));
-		const isHeading = both && wordsIn(name) === 'other' && !/^any\b/i.test(name.trim());
-		return entry && isHeading ? { ...entry, group: null, isRest: false } : entry;
+		const isWhole = both && wordsIn(name) === 'other' && !/^any\b/i.test(name.trim());
+		if (!entry || !isWhole) return entry;
+		return { ...entry, covers: GROUPS_IN.get(entry.heading)!.flat(), isRest: false };
 	});
 }

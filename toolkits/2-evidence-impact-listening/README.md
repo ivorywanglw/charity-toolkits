@@ -50,7 +50,7 @@ Figures can hold up to 1,000 numbers of people together. More would freeze the p
 This lowers the risk of identifying someone. It does not remove it, and these gaps remain:
 
 - The record of sent reports is in your saved work file. If you start again without that file, or send numbers another way, the page cannot know.
-- If a file is replaced after a report was sent, the old and new numbers can be compared. The difference may be a small group. Rows in the two files are matched by name, by value or by the totals they add up to, so rows that were renamed and moved more than once may not be matched.
+- If a file is replaced after a report was sent, the old and new numbers can be compared. The difference may be a small group. Rows in the two files are matched by name, by value or by the totals they add up to, so a renamed row may not be matched, above all in a file with no total row. Then a new report can give away a small number that the old one withheld.
 - An empty cell beside its total can be worked out. With 40, 30, an empty cell and a total of 73, a reader gets 3. Mark a number you left out as `<5` or `*`, and it is protected.
 - When two counts differ by fewer than the minimum, the page asks whether one group is part of the other. It cannot tell by itself unless your file shows it.
 - Numbers and small groups typed by hand are flagged for a person to check, not withheld.

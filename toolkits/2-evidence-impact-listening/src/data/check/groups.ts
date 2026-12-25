@@ -64,11 +64,21 @@ export function areSeparateGroups(names: string[], heading = ''): boolean {
 	const known = names.filter((name) => !isUnstated(name) && !REMAINDER.test(plain(name)));
 	if (known.length < 2) return false;
 	const bands = known.map(readAgeBand);
-	// Someone aged 16 is in one of “11–16” and “16–24”, so a shared edge does not count anyone twice.
 	if (bands.every((band) => band !== null)) {
-		return overlaps(bands as AgeBand[]).every(({ ages }) => ages === 1);
+		return !bands.some((a, i) => bands.slice(i + 1).some((b) => countTwice(a, b)));
 	}
 	return EXCLUSIVE.some((pattern) => known.every((name) => pattern.test(plain(name))));
+}
+
+/**
+ * True when someone could be counted in both bands. “11–16” and “16–24” share an age by a slip in the
+ * label, and each person is still in one of them. “65” and “65+” also share one age, but the first is
+ * wholly inside the second.
+ */
+export function countTwice(a: AgeBand, b: AgeBand): boolean {
+	const shared = Math.min(a.to, b.to) - Math.max(a.from, b.from) + 1;
+	const narrower = Math.min(a.to - a.from, b.to - b.from) + 1;
+	return shared > 1 || shared === narrower;
 }
 
 interface Overlap {
