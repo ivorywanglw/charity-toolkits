@@ -5,7 +5,7 @@ Four open-source toolkits for UK charities, in one repository. Each toolkit has 
 | # | Toolkit | Folder | Licence | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Place, Partnerships & Funding: what an area needs, who works there, who funds it | [`toolkits/1-place-partnerships-funding`](toolkits/1-place-partnerships-funding) | AGPL-3.0-or-later | Working app |
-| 2 | Evidence, Impact & Listening: funder reports whose figures trace back to their source | [`toolkits/2-evidence-impact-listening`](toolkits/2-evidence-impact-listening) | Apache-2.0 | Working app, first version |
+| 2 | Evidence, Impact & Listening: funder reports whose figures trace back to their source | [`toolkits/2-evidence-impact-listening`](toolkits/2-evidence-impact-listening) | Apache-2.0 | Working app, first version. Not for real data yet |
 | 3 | Board, Assurance & Knowledge: what trustees must do, what is expected and what the board decides, with review dates and an induction page | [`toolkits/3-board-assurance-knowledge`](toolkits/3-board-assurance-knowledge) | Apache-2.0 | Working app |
 | 4 | Ops, Stack & Cyber Readiness: software, IT suppliers and cyber checks | [`toolkits/4-ops-stack-cyber`](toolkits/4-ops-stack-cyber) | Apache-2.0 | Working app, first version |
 
