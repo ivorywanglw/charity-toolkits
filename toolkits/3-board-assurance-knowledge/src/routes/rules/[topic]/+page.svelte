@@ -184,8 +184,9 @@
 		gap: 1.1rem;
 		padding: 1.1rem 1.25rem 1.4rem;
 		border-top: 5px solid var(--law);
-		border-radius: 0 0 var(--radius) var(--radius);
+		border-radius: 0 0 var(--radius-card) var(--radius-card);
 		background: var(--surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.layer.good-practice {
@@ -215,7 +216,7 @@
 
 	.plain {
 		font-size: 1.125rem;
-		font-weight: 650;
+		font-weight: 600;
 		line-height: 1.35;
 	}
 
@@ -227,6 +228,8 @@
 
 	.caution {
 		padding: 0.5rem 0.7rem;
+		border: 1px solid var(--warn);
+		border-radius: var(--radius);
 		background: var(--warn-soft);
 	}
 

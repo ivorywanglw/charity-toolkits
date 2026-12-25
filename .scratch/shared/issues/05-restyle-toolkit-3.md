@@ -6,10 +6,10 @@
 
 **Status:** claimed
 
-- [ ] Must, Expected and Yours differ by shape and word, on screen and in a black and white print.
-- [ ] The Expected tag does not look like a button.
-- [ ] The induction page still prints on one side at the longest text the forms accept.
-- [ ] Wording and logic do not change, and all existing tests pass.
+- [x] Must, Expected and Yours differ by shape and word, on screen and in a black and white print.
+- [x] The Expected tag does not look like a button.
+- [x] The induction page still prints on one side at the longest text the forms accept.
+- [x] Wording and logic do not change, and all existing tests pass.
 - [ ] Toolkit 3's builder has checked the change.
 
 ## Comments
