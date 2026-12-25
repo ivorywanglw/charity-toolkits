@@ -1,6 +1,6 @@
 import { FileProblem, decode, readCsv } from './csv';
 import { findInRows, type FileFinding } from './identifiers';
-import type { Figure } from './figures';
+import { isPair, type Figure } from './figures';
 import { guessHeadingRow, guessLabelCol, type Source } from './table';
 import { TEMPLATES, type Template } from './templates';
 
@@ -144,7 +144,7 @@ function assertComplete(project: Project) {
 	}
 	for (const figure of project.figures) {
 		ok(typeof figure.label === 'string');
-		if (figure.kind === 'share') {
+		if (isPair(figure)) {
 			ok(ids.get(figure.partId)?.kind === 'total' && ids.get(figure.wholeId)?.kind === 'total');
 		} else {
 			const source = sources.get(figure.sourceId);

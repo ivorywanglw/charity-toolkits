@@ -23,9 +23,6 @@
 
 #for answer in report.answers {
 	heading(level: 2, answer.prompt)
-	if answer.paragraphs.len() == 0 and answer.figures.len() == 0 {
-		text(fill: luma(80))[No answer given.]
-	}
 	for paragraph in answer.paragraphs {
 		par(for part in paragraph {
 			part.text

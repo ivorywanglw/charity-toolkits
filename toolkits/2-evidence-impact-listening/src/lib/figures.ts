@@ -43,13 +43,14 @@ export interface BreakdownFigure extends Common {
 	cells: CellRef[];
 }
 
-export interface ShareFigure extends Common {
-	kind: 'share';
+/** Two totals compared: “A as a percentage of B”, or “A minus B”. */
+export interface PairFigure extends Common {
+	kind: 'share' | 'difference';
 	partId: string;
 	wholeId: string;
 }
 
-export type Figure = TotalFigure | BreakdownFigure | ShareFigure;
+export type Figure = TotalFigure | BreakdownFigure | PairFigure;
 
 export interface Amount {
 	value: number;
@@ -89,6 +90,10 @@ export function problemWith(
 			return 'A count of people has to be a whole number. Choose a different kind of figure.';
 	}
 	return null;
+}
+
+export function isPair(figure: Figure): figure is PairFigure {
+	return figure.kind === 'share' || figure.kind === 'difference';
 }
 
 export function totalOf(figure: TotalFigure, source: Source): Amount {

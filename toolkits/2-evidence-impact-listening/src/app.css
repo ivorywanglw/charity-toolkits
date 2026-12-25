@@ -156,6 +156,7 @@ textarea {
 	background: var(--paper);
 	color: inherit;
 	font: inherit;
+	font-weight: 400;
 }
 
 textarea {

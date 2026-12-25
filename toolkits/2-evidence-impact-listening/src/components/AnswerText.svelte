@@ -8,8 +8,7 @@
 
 {#snippet value(id: string, label: string, text: string)}
 	<button
-		class="link"
-		class:withheld={text === WITHHELD}
+		class={['link', { withheld: text === WITHHELD }]}
 		onclick={() => (app.tracing = id)}
 		aria-label={`${text === WITHHELD ? 'Number withheld' : text}. Show where “${label}” comes from`}
 	>
@@ -41,7 +40,9 @@
 				{#each figure.rows as row, i (i)}
 					<tr>
 						<th scope="row">{row.label}</th>
-						<td class="number"><mark class:none={row.value === WITHHELD}>{row.value}</mark></td>
+						<td class="number">
+							<mark class={{ none: row.value === WITHHELD }}>{row.value}</mark>
+						</td>
 					</tr>
 				{/each}
 			</tbody>

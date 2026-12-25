@@ -1,11 +1,13 @@
 import { codePoints } from './csv';
 import {
 	breakdownRows,
+	isPair,
 	isProtected,
 	numberCells,
 	totalOf,
 	type Figure,
-	type Measure
+	type Measure,
+	type TotalFigure
 } from './figures';
 import type { Approval, Project } from './project';
 import { basisText, rowKey, valueText, type Report } from './report';
@@ -111,8 +113,10 @@ export function buildExchange(
 				locator: `Figure ${note.number}. ${basisText(project, figure)}`,
 				quote: valueText(project, figure, withheld)
 			};
-			if (figure.kind === 'share') {
-				statement(figure.label, fromReport.quote, 'percent', [fromReport]);
+			if (isPair(figure)) {
+				const part = figures.get(figure.partId) as TotalFigure;
+				const unit = figure.kind === 'share' ? 'percent' : UNITS[part.measure];
+				statement(figure.label, fromReport.quote, unit, [fromReport]);
 				continue;
 			}
 			const source = sourceOf(figure.sourceId);
@@ -164,7 +168,7 @@ function printedCells(
 	const printed = new Set<string>();
 	for (const { figureId } of reports.flatMap((report) => report.notes)) {
 		const figure = figures.get(figureId)!;
-		if (figure.kind === 'share') continue;
+		if (isPair(figure)) continue;
 		for (const cell of figure.cells) {
 			const shown =
 				figure.kind === 'breakdown'

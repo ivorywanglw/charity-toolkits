@@ -1,5 +1,5 @@
 import { readCsv } from '../src/lib/csv';
-import type { BreakdownFigure, Measure, ShareFigure, TotalFigure } from '../src/lib/figures';
+import type { BreakdownFigure, Measure, PairFigure, TotalFigure } from '../src/lib/figures';
 import { emptyProject, type Project } from '../src/lib/project';
 import { guessHeadingRow, guessLabelCol, type CellRef, type Source } from '../src/lib/table';
 
@@ -49,10 +49,15 @@ export const breakdown = (
 	cells: cells(range)
 });
 
-export const share = (id: string, partId: string, wholeId: string): ShareFigure => ({
+export const share = (
+	id: string,
+	partId: string,
+	wholeId: string,
+	kind: PairFigure['kind'] = 'share'
+): PairFigure => ({
 	id,
 	label: id,
-	kind: 'share',
+	kind,
 	partId,
 	wholeId
 });

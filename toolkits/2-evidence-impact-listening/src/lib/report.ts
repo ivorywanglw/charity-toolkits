@@ -4,12 +4,13 @@ import {
 	explain,
 	format,
 	formatShare,
+	isPair,
 	isProtected,
 	numberCells,
 	totalOf,
 	type BreakdownFigure,
 	type Figure,
-	type ShareFigure,
+	type PairFigure,
 	type TotalFigure
 } from './figures';
 import { templatesInUse, type Answer, type Project } from './project';
@@ -84,7 +85,7 @@ export function decideWithheld(project: Project, published: Figure[]): Map<strin
 		isProtected(figure) || figure.measure === 'volunteers';
 
 	for (const figure of published) {
-		if (figure.kind === 'share') {
+		if (isPair(figure)) {
 			const part = figures.get(figure.partId) as TotalFigure;
 			const base = figures.get(figure.wholeId) as TotalFigure;
 			if (!countsPeople(part) && !countsPeople(base)) continue;
@@ -114,7 +115,7 @@ export function decideWithheld(project: Project, published: Figure[]): Map<strin
 				if (reading.kind !== 'number') continue;
 				items.push({
 					key: rowKey(figure, cell),
-					label: `${figure.label}: ${label}`,
+					label: `${label} (${figure.label})`,
 					reveals: [{ sum: new Map([[cellKey(source, cell), 1]]), value: reading.value }],
 					rank: 0,
 					protects: true
@@ -213,29 +214,43 @@ export interface Report {
 
 export function valueText(
 	project: Project,
-	figure: TotalFigure | ShareFigure,
+	figure: TotalFigure | PairFigure,
 	withheld: ReadonlyMap<string, Withheld>
 ): string {
 	if (withheld.has(figure.id)) return WITHHELD;
 	const sourceOf = (f: TotalFigure) => project.sources.find((s) => s.id === f.sourceId)!;
 	if (figure.kind === 'total') return format(totalOf(figure, sourceOf(figure)), figure.measure);
+	const [part, whole] = pair(project, figure);
+	const [a, b] = [totalOf(part, sourceOf(part)), totalOf(whole, sourceOf(whole))];
+	if (figure.kind === 'share') return formatShare(a.value, b.value);
+	const difference = {
+		value: add([a.value, -b.value]),
+		decimals: Math.max(a.decimals, b.decimals),
+		unit: a.unit
+	};
+	return format(difference, part.measure);
+}
+
+function pair(project: Project, figure: PairFigure): [TotalFigure, TotalFigure] {
 	const find = (id: string) => project.figures.find((f) => f.id === id) as TotalFigure;
-	const part = find(figure.partId);
-	const whole = find(figure.wholeId);
-	return formatShare(totalOf(part, sourceOf(part)).value, totalOf(whole, sourceOf(whole)).value);
+	return [find(figure.partId), find(figure.wholeId)];
 }
 
 export function basisText(project: Project, figure: Figure): string {
-	if (figure.kind !== 'share') {
+	if (!isPair(figure)) {
 		return explain(
 			figure,
 			project.sources.find((s) => s.id === figure.sourceId)!
 		);
 	}
-	const find = (id: string) => project.figures.find((f) => f.id === id)!;
-	const part = find(figure.partId);
-	const whole = find(figure.wholeId);
-	return `“${part.label}” divided by “${whole.label}”: ${basisText(project, part)}; ${basisText(project, whole)}`;
+	const [a, b] = pair(project, figure).map(
+		(f) =>
+			`“${f.label}” (${explain(
+				f,
+				project.sources.find((s) => s.id === f.sourceId)!
+			)})`
+	);
+	return figure.kind === 'share' ? `${a} as a percentage of ${b}` : `${a} minus ${b}`;
 }
 
 export function buildReport(
@@ -348,8 +363,18 @@ export function buildReport(
 		};
 	});
 
-	if (answers.every((answer) => answer.plain === '')) {
+	const blank = answers.filter((answer) => answer.plain === '');
+	if (blank.length === answers.length) {
 		problems.push({ level: 'stop', questionKey: null, text: 'This report has no answers yet.' });
+	} else if (blank.length > 0) {
+		problems.push({
+			level: 'check',
+			questionKey: null,
+			text:
+				blank.length === 1
+					? '1 question has no answer, so the download leaves it out.'
+					: `${blank.length} questions have no answer, so the download leaves them out.`
+		});
 	}
 	if (!project.organisation.trim()) {
 		problems.push({ level: 'stop', questionKey: null, text: 'Add your organisation’s name.' });
@@ -427,7 +452,7 @@ function typedNumbers(text: string): Segment[] {
 function withheldValues(project: Project, withheld: ReadonlyMap<string, Withheld>): Set<number> {
 	const values = new Set<number>();
 	for (const figure of project.figures) {
-		if (figure.kind === 'share') continue;
+		if (isPair(figure)) continue;
 		const source = project.sources.find((s) => s.id === figure.sourceId)!;
 		if (figure.kind === 'total') {
 			if (withheld.has(figure.id)) values.add(totalOf(figure, source).value);
@@ -464,7 +489,7 @@ export function cellsOf(
 	figure: Figure,
 	project: Project
 ): { sourceId: string; cells: CellRef[] }[] {
-	if (figure.kind !== 'share') return [{ sourceId: figure.sourceId, cells: figure.cells }];
+	if (!isPair(figure)) return [{ sourceId: figure.sourceId, cells: figure.cells }];
 	return [figure.partId, figure.wholeId].flatMap((id) =>
 		cellsOf(
 			project.figures.find((f) => f.id === id)!,

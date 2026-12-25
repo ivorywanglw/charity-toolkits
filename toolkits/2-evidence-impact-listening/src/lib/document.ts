@@ -12,17 +12,19 @@ export function printable(report: Report, approval: Approval) {
 			report.project,
 			report.period && `Reporting period: ${report.period}`
 		].filter(Boolean),
-		answers: report.answers.map(({ prompt, paragraphs, figures }) => ({
-			prompt,
-			paragraphs: paragraphs.map((segments) =>
-				segments.map((segment) =>
-					segment.kind === 'figure'
-						? { text: segment.text, note: segment.note }
-						: { text: segment.text }
-				)
-			),
-			figures
-		})),
+		answers: report.answers
+			.filter((answer) => answer.plain !== '')
+			.map(({ prompt, paragraphs, figures }) => ({
+				prompt,
+				paragraphs: paragraphs.map((segments) =>
+					segments.map((segment) =>
+						segment.kind === 'figure'
+							? { text: segment.text, note: segment.note }
+							: { text: segment.text }
+					)
+				),
+				figures
+			})),
 		notes: report.notes.map(({ number, label, basis }) => ({ number, label, basis })),
 		withheld: report.anyWithheld ? withheldNote(report) : null,
 		typed: typed.length ? `Typed by hand, with no source in the data: ${typed.join(', ')}.` : null,

@@ -53,7 +53,7 @@
 				</p>
 			{/if}
 			{#each cellsOf(figure, app.project) as part, i (i)}
-				{@const source = app.source(part.sourceId)}
+				{const source = $derived(app.source(part.sourceId))}
 				<div>
 					<p class="soft">{source.name}</p>
 					<SheetView

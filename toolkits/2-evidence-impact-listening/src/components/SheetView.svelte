@@ -126,8 +126,10 @@
 		<tbody>
 			{#each shownRows as row, i (row)}
 				<tr
-					class:headings={row === source.headingRow}
-					class:gap={i > 0 && row !== shownRows[i - 1]! + 1}
+					class={{
+						headings: row === source.headingRow,
+						gap: i > 0 && row !== shownRows[i - 1]! + 1
+					}}
 				>
 					<th scope="row">
 						{#if onchoose && row > source.headingRow}
@@ -142,13 +144,11 @@
 						{/if}
 					</th>
 					{#each columns as col (col)}
-						{@const ref = { row, col }}
-						{@const chosen = marks.has(`${row}:${col}`)}
+						{const ref = $derived({ row, col })}
+						{const chosen = $derived(marks.has(`${row}:${col}`))}
 						<td
 							data-cell={`${row}:${col}`}
-							class:number={isNumber(ref)}
-							class:chosen
-							class:choosable={!!onchoose}
+							class={{ number: isNumber(ref), chosen, choosable: onchoose }}
 							tabindex={onchoose ? (active.row === row && active.col === col ? 0 : -1) : undefined}
 							aria-selected={onchoose ? chosen : undefined}
 							onpointerdown={(event) => press(event, ref)}
@@ -169,6 +169,8 @@
 
 <style>
 	.scroll {
+		width: fit-content;
+		max-width: 100%;
 		overflow: auto;
 		max-height: 70vh;
 		border: 1px solid var(--line);

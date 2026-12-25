@@ -1,4 +1,4 @@
-import { MEASURES, breakdownRows, totalOf, type Figure } from './figures';
+import { breakdownRows, isPair, totalOf, type Figure } from './figures';
 import {
 	emptyProject,
 	loadProject,
@@ -53,7 +53,7 @@ class App {
 
 	/** Figures and answers that would be lost with this file. */
 	figuresFrom(sourceId: string): Figure[] {
-		return this.project.figures.filter((f) => f.kind !== 'share' && f.sourceId === sourceId);
+		return this.project.figures.filter((f) => !isPair(f) && f.sourceId === sourceId);
 	}
 
 	removeSource(sourceId: string) {
@@ -63,7 +63,7 @@ class App {
 
 	removeFigure(id: string) {
 		const dependents = this.project.figures.filter(
-			(f) => f.kind === 'share' && (f.partId === id || f.wholeId === id)
+			(f) => isPair(f) && (f.partId === id || f.wholeId === id)
 		);
 		const gone = new Set([id, ...dependents.map((f) => f.id)]);
 		this.project.figures = this.project.figures.filter((f) => !gone.has(f.id));
@@ -141,7 +141,7 @@ class App {
 				return breakdownRows(figure, this.source(figure.sourceId)).flatMap((row) => {
 					const reason = this.withheld.get(rowKey(figure, row.cell));
 					if (!reason || row.reading.kind !== 'number') return [];
-					return [{ label: `${figure.label}: ${row.label}`, value: row.reading.value, reason }];
+					return [{ label: `${row.label} (${figure.label})`, value: row.reading.value, reason }];
 				});
 			}
 			const reason = this.withheld.get(figure.id);
@@ -154,7 +154,6 @@ class App {
 }
 
 export const app = new App();
-export { MEASURES };
 
 export function download(name: string, content: Blob | string, type = 'application/json') {
 	const blob = typeof content === 'string' ? new Blob([content], { type }) : content;

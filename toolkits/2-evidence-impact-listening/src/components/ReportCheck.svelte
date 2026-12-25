@@ -117,13 +117,12 @@
 				<ul class="withheld">
 					{#each withheld as item (item.label)}
 						<li>
-							<strong>
-								{item.label}{item.value === null ? '' : `: ${item.value.toLocaleString('en-GB')}`}
-							</strong>
+							<strong>{item.label}</strong>
+							<strong class="number">{item.value?.toLocaleString('en-GB') ?? ''}</strong>
 							<span>
 								{item.reason.why === 'small'
 									? `Gives away a count below ${report.minimum}.`
-									: `A reader could use it to work out ${item.reason.reveals}.`}
+									: `A reader could use it to work out: ${item.reason.reveals}.`}
 							</span>
 						</li>
 					{/each}
@@ -251,12 +250,15 @@
 	}
 
 	.withheld li {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0 1rem;
 		padding: 0.5rem 0;
 		border-bottom: 1px solid var(--line);
 	}
 
 	.withheld span {
-		display: block;
+		grid-column: 1 / -1;
 	}
 
 	.done {

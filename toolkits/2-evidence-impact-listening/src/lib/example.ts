@@ -1,4 +1,4 @@
-import type { Figure } from './figures';
+import type { Figure, Measure } from './figures';
 import { emptyProject, openCsv, type Answer, type Project } from './project';
 
 /** Invented data, so that people can see a finished report before using their own files. */
@@ -41,7 +41,7 @@ export async function exampleProject(): Promise<Project> {
 	const total = (
 		id: string,
 		label: string,
-		measure: Exclude<Figure, { kind: 'share' }>['measure'],
+		measure: Measure,
 		source: { id: string },
 		row: number,
 		col: number
@@ -78,7 +78,8 @@ export async function exampleProject(): Promise<Project> {
 			wholeId: 'surveyed'
 		},
 		total('budget', 'Budget', 'money', spending, 6, 2),
-		total('spent', 'Spent', 'money', spending, 6, 3)
+		total('spent', 'Spent', 'money', spending, 6, 3),
+		{ id: 'left', label: 'Left over', kind: 'difference', partId: 'budget', wholeId: 'spent' }
 	];
 	const answer = (text: string, ...ids: string[]): Answer => ({ text, figures: ids });
 
@@ -104,6 +105,7 @@ export async function exampleProject(): Promise<Project> {
 			spend: answer(
 				'We spent {Spent} of our {Budget} budget. Food and travel cost a little more than planned, because more young people came each week.'
 			),
+			underspend: answer('We have {Left over} left.'),
 			learning: answer(
 				'Older teenagers came more often once sessions started at 6pm, so we moved two of our four weekly sessions.'
 			)

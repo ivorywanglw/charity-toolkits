@@ -16,7 +16,7 @@ describe('small numbers', () => {
 	it('withholds a small count and one more, so the total does not give it away', () => {
 		const result = withhold([ages], [breakdown('ages', 'B2:B4'), total('all', 'B5')]);
 		expect(why(result)).toEqual({ 'ages:3:1': 'small', 'ages:1:1': 'linked' });
-		expect(result.get('ages:1:1')?.reveals).toBe('ages: 65 and over');
+		expect(result.get('ages:1:1')?.reveals).toBe('65 and over (ages)');
 	});
 
 	it('withholds only the small count when nothing else gives it away', () => {

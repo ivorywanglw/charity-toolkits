@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { MEASURES, app } from '../lib/app.svelte';
+	import { app } from '../lib/app.svelte';
 	import {
+		MEASURES,
 		breakdownRows,
 		format,
 		isProtected,
@@ -97,31 +98,36 @@
 		overlap = '';
 	}
 
-	// Percentages
+	// Two figures compared
+	let compare = $state<'share' | 'difference'>('share');
 	let partId = $state('');
 	let wholeId = $state('');
 	const totals = $derived(app.project.figures.filter((f) => f.kind === 'total'));
-	const shareProblem = $derived.by(() => {
+	const pairProblem = $derived.by(() => {
 		const part = totals.find((f) => f.id === partId);
 		const whole = totals.find((f) => f.id === wholeId);
 		if (!part || !whole) return null;
 		if (part.id === whole.id) return 'Choose two different figures.';
 		if (part.measure !== whole.measure) return 'Both figures need to count the same kind of thing.';
-		if (totalOf(whole, app.source(whole.sourceId)).value <= 0) return 'The second figure is zero.';
+		if (compare === 'share' && totalOf(whole, app.source(whole.sourceId)).value <= 0)
+			return 'The second figure is zero.';
 		return null;
 	});
 
-	function addShare() {
+	function addPair() {
 		const part = totals.find((f) => f.id === partId);
 		const whole = totals.find((f) => f.id === wholeId);
-		if (!part || !whole || shareProblem) return;
-		const base = `${part.label} as % of ${whole.label}`;
+		if (!part || !whole || pairProblem) return;
+		const base =
+			compare === 'share'
+				? `${part.label} as % of ${whole.label}`
+				: `${part.label} minus ${whole.label}`;
 		let name = base;
 		for (let n = 2; app.labelProblem(name); n += 1) name = `${base} ${n}`;
 		app.project.figures.push({
 			id: crypto.randomUUID(),
 			label: name,
-			kind: 'share',
+			kind: compare,
 			partId,
 			wholeId
 		});
@@ -324,26 +330,29 @@
 			</ul>
 			{#if totals.length > 1}
 				<div class="share">
-					<p class="label">Work out a percentage</p>
+					<p class="label">Compare two figures</p>
 					<div class="row">
-						<select bind:value={partId} aria-label="Part">
+						<select bind:value={partId} aria-label="First figure">
 							<option value="" disabled>Choose a figure</option>
 							{#each totals as f (f.id)}<option value={f.id}>{f.label}</option>{/each}
 						</select>
-						<span>as a percentage of</span>
-						<select bind:value={wholeId} aria-label="Whole">
+						<select bind:value={compare} aria-label="How to compare them">
+							<option value="share">as a percentage of</option>
+							<option value="difference">minus</option>
+						</select>
+						<select bind:value={wholeId} aria-label="Second figure">
 							<option value="" disabled>Choose a figure</option>
 							{#each totals as f (f.id)}<option value={f.id}>{f.label}</option>{/each}
 						</select>
 						<button
 							class="quiet"
-							onclick={addShare}
-							disabled={!partId || !wholeId || shareProblem !== null}
+							onclick={addPair}
+							disabled={!partId || !wholeId || pairProblem !== null}
 						>
-							Add percentage
+							Add comparison
 						</button>
 					</div>
-					{#if shareProblem}<p class="problem">{shareProblem}</p>{/if}
+					{#if pairProblem}<p class="problem">{pairProblem}</p>{/if}
 				</div>
 			{/if}
 		</section>

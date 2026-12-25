@@ -64,8 +64,7 @@
 </div>
 
 <label
-	class="drop"
-	class:over
+	class={['drop', { over }]}
 	ondragover={(event) => {
 		event.preventDefault();
 		over = true;
@@ -123,8 +122,8 @@
 </div>
 
 {#each app.project.sources as source (source.id)}
-	{@const wrong = checkTotals(source).filter((check) => !check.matches)}
-	{@const used = app.figuresFrom(source.id).length}
+	{const wrong = $derived(checkTotals(source).filter((check) => !check.matches))}
+	{const used = $derived(app.figuresFrom(source.id).length)}
 	<section class="sheet stack file" aria-label={source.name}>
 		<div class="row between">
 			<h3>{source.name}</h3>

@@ -46,9 +46,6 @@ export function makeWord(report: Printable): Promise<Blob> {
 	];
 	for (const answer of report.answers) {
 		children.push(new Paragraph({ text: answer.prompt, heading: HeadingLevel.HEADING_1 }));
-		if (answer.paragraphs.length === 0 && answer.figures.length === 0) {
-			children.push(new Paragraph('No answer given.'));
-		}
 		for (const parts of answer.paragraphs) {
 			children.push(
 				new Paragraph({

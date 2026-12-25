@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { exampleProject } from '../src/lib/example';
+import { loadProject, saveProject, type Project } from '../src/lib/project';
+import {
+	buildReport,
+	decideWithheld,
+	figuresShown,
+	valueText,
+	withheldNote
+} from '../src/lib/report';
+import { TEMPLATES, TOPICS, templateFromLines } from '../src/lib/templates';
+import { breakdown, project, share, source, total } from './helpers';
+
+const small = TEMPLATES.find((t) => t.id === 'small-grant-end')!;
+
+function report(parts: Partial<Project>, template = small) {
+	const full = project({ reports: [template.id], ...parts });
+	return buildReport(full, template, decideWithheld(full, figuresShown(full)));
+}
+const answer = (text: string, figures: string[] = []) => ({ text, figures });
+const table = source(
+	'Age,People,Spent\nUnder 18,40,£1200.50\n18 to 64,97,£80\n65 and over,3,£9\nTotal,140,£1289.50'
+);
+
+describe('reports', () => {
+	it('puts figures into sentences and numbers their sources', () => {
+		const result = report({
+			sources: [table],
+			figures: [total('People', 'B5'), total('Spent', 'C5', 'money')],
+			answers: { story: answer('We helped {People} people for {Spent}. That is {People}.') }
+		});
+		expect(result.answers[0]!.plain).toBe('We helped 140 people for £1,289.50. That is 140.');
+		expect(result.notes.map((n) => n.basis)).toEqual([
+			's1.csv, cell B5 (Total, People)',
+			's1.csv, cell C5 (Total, Spent)'
+		]);
+	});
+
+	it('withholds small numbers in tables, sentences and copied text alike', () => {
+		const result = report({
+			sources: [table],
+			figures: [breakdown('Ages', 'B2:B4'), total('Older', 'B4'), total('People', 'B5')],
+			answers: { story: answer('We met {Older} older people.', ['Ages', 'People']) }
+		});
+		expect(result.answers[0]!.plain).toBe(
+			'We met [c] older people.\n\nAges:\n- Under 18: [c]\n- 18 to 64: 97\n- 65 and over: [c]\n\nPeople: 140'
+		);
+		expect(withheldNote(result)).toContain('fewer than 5');
+	});
+
+	it('decides what to withhold across all chosen reports, not one at a time', () => {
+		// One funder sees the groups and the other sees the total. Together they give away the 3.
+		const full = project({
+			sources: [table],
+			figures: [breakdown('Ages', 'B2:B4'), total('People', 'B5')],
+			reports: ['council-revenue-grant', 'small-grant-end'],
+			answers: { people: answer('', ['People']), story: answer('', ['Ages']) }
+		});
+		const withheld = decideWithheld(full, figuresShown(full));
+		expect([...withheld.values()].map((w) => w.why).sort()).toEqual(['linked', 'small']);
+	});
+
+	it('flags numbers typed by hand, but not dates, years or times', () => {
+		const typed = (text: string) => report({ answers: { story: answer(text) } }).typed;
+		expect(typed('We ran 12 sessions for £1,500, up 20%.')).toEqual(['12', '£1,500', '20%']);
+		expect(typed('On 12 March 2026 at 6pm, and again at 10:30 in 2025-26 and May 3rd.')).toEqual(
+			[]
+		);
+	});
+
+	it('warns when a typed number is one it withholds, or would help find it', () => {
+		const result = report({
+			sources: [table],
+			figures: [breakdown('Ages', 'B2:B4')],
+			answers: { story: answer('We helped 140 people.', ['Ages']) }
+		});
+		expect(result.problems.map((p) => p.text).join()).toContain(
+			'You typed 140. This report withholds'
+		);
+	});
+
+	it('stops a report that names a missing figure or contains personal details', () => {
+		const stops = (text: string) =>
+			report({ answers: { story: answer(text) } })
+				.problems.filter((p) => p.level === 'stop')
+				.map((p) => p.text);
+		expect(stops('We helped {People}.')).toEqual(['There is no figure called “People”.']);
+		expect(stops('Write to sam@example.org')).toEqual([
+			'This answer seems to contain an email address.'
+		]);
+	});
+
+	it('asks a person to look at very small groups described in words', () => {
+		const result = report({ answers: { story: answer('Two young women started college.') } });
+		expect(result.problems.map((p) => p.text)[0]).toContain('“Two young women”');
+	});
+
+	it('compares figures', () => {
+		const full = project({
+			sources: [table],
+			figures: [
+				total('All', 'C5', 'money'),
+				total('Some', 'C2', 'money'),
+				share('pc', 'Some', 'All'),
+				share('left', 'Some', 'All', 'difference')
+			]
+		});
+		const value = (id: string) =>
+			valueText(full, full.figures.find((f) => f.id === id) as never, new Map());
+		expect([value('pc'), value('left')]).toEqual(['93%', '−£89']);
+	});
+
+	it('says when a cell in a total had no number', () => {
+		const gap = source('Month,People\nMay,10\nJune,\nJuly,12');
+		const result = report({
+			sources: [gap],
+			figures: [total('People', 'B2:B4')],
+			answers: { story: answer('{People}') }
+		});
+		expect(result.notes[0]!.basis).toBe(
+			's1.csv, cells B2, B4 added together. There was no number in B3, which is not the same as zero'
+		);
+	});
+});
+
+describe('templates', () => {
+	it('reads questions pasted from a form', () => {
+		const lines =
+			'1. What did you do?\n\n Q2: How many people came?\n• Anything else?\n2026 plans?';
+		expect(templateFromLines('Form', lines).questions.map((q) => q.prompt)).toEqual([
+			'What did you do?',
+			'How many people came?',
+			'Anything else?',
+			'2026 plans?'
+		]);
+	});
+
+	it('names every topic that two built-in reports share', () => {
+		const topics = TEMPLATES.flatMap((t) => t.questions.map((q) => q.topic));
+		const repeated = new Set(topics.filter((topic, i) => topics.indexOf(topic) !== i));
+		expect([...repeated].filter((topic) => !(topic in TOPICS))).toEqual([]);
+	});
+});
+
+describe('saved work', () => {
+	it('opens exactly what it saved', async () => {
+		const example = await exampleProject();
+		expect(loadProject(saveProject(example))).toEqual(example);
+	});
+
+	it('refuses other files and broken ones, and never lowers the minimum', async () => {
+		const example = await exampleProject();
+		expect(() => loadProject('{}')).toThrow(/not a working file/);
+		expect(() => loadProject(saveProject({ ...example, sources: [] }))).toThrow(/damaged/);
+		expect(loadProject(saveProject({ ...example, minimum: 1 })).minimum).toBe(5);
+	});
+
+	it('has no unresolved problems in the example', async () => {
+		const example = await exampleProject();
+		const withheld = decideWithheld(example, figuresShown(example));
+		for (const template of TEMPLATES.filter((t) => example.reports.includes(t.id))) {
+			const { problems } = buildReport(example, template, withheld);
+			expect(problems.map((p) => p.text).filter((text) => !text.includes('no answer'))).toEqual([]);
+		}
+	});
+});
