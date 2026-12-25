@@ -10,21 +10,24 @@
 	--source-strong: #e0b000;
 }
 
-h2,
-h3,
-h4,
-p,
-ul,
-ol,
-dl,
-dd {
-	margin: 0;
-	padding: 0;
-}
+/* In the shared layer, so that a shared class such as .notice keeps its own spacing. */
+@layer toolkit-style {
+	h2,
+	h3,
+	h4,
+	p,
+	ul,
+	ol,
+	dl,
+	dd {
+		margin: 0;
+		padding: 0;
+	}
 
-ul,
-ol {
-	list-style: none;
+	ul,
+	ol {
+		list-style: none;
+	}
 }
 
 /* The heading of a step is this page's title. */
@@ -68,6 +71,7 @@ input[type='radio'] {
 
 .stack {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
 	align-content: start;
 }

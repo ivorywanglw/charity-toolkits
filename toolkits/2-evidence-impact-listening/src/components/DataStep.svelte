@@ -96,7 +96,7 @@
 	{/if}
 </div>
 
-<p class="notice stop">
+<p class="notice bad">
 	<strong>Do not use this with real data yet.</strong> We are still testing how well it hides small numbers
 	of people. You can try it with the example or with invented totals.
 </p>
@@ -275,6 +275,7 @@
 
 	.drop {
 		display: grid;
+		margin-top: 1rem;
 		justify-items: center;
 		padding: 2.25rem 1rem;
 		border: 2px dashed var(--line-strong);
