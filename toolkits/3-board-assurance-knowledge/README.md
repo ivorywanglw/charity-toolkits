@@ -27,6 +27,8 @@ pnpm dev
 | `pnpm build`    | Writes the site to `build/`, which any web host can serve. Set `BASE_PATH=/board` for a sub-folder |
 | `pnpm test:e2e` | Browser, accessibility and print tests against `build/`, so build first                            |
 
+Before the first browser test, run `pnpm exec playwright install chromium firefox webkit`.
+
 ## How a rule gets its label
 
 `src/lib/rules/topics.ts` holds the rules. Each has our plain sentence, an exact quotation and the section it comes from.
@@ -57,6 +59,13 @@ The first command prints every section that changed. A failing test names each q
 - Records hold the names of documents and roles, never people. The forms refuse an owner that looks like an email address, a phone number or a titled name. They cannot recognise every name.
 - The export uses [`pilos.exchange/0.1`](../../packages/exchange-format). It downloads a file and sends nothing. Every record is marked private to the charity.
 - A changed record points back to the version it replaces. A finished review is exported as a claim that the planned one is complete. The records of a removed document are exported again as withdrawn, with no evidence and no values. A review that was exported as done stays, with its date but not the document's title. The browser remembers ids and a hash of what was exported, never the text.
+
+## Browsers
+
+The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone.
+
+- Safari deletes what a site has saved after [seven days without a click or a key press there](https://webkit.org/tracking-prevention/). Reviews are often a year apart, so save a copy after each visit and restore it at the next one.
+- The induction page is laid out to fit one side of A4. Tests count the sheets in Chromium and Firefox, and measure the height in WebKit. Safari before 18.2 ignores the page's own margins, so it may need a second sheet.
 
 ## Limits
 

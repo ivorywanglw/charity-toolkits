@@ -30,7 +30,7 @@ pnpm test:unit && pnpm test:funding && pnpm test:funding-data
 pnpm test:e2e     # builds the app and tests it in a browser, with invented data and no network
 ```
 
-If Chromium is already installed, set `E2E_CHROMIUM` to its path. Otherwise run `pnpm exec playwright install chromium` once.
+Run `pnpm exec playwright install chromium firefox webkit` once. If Chromium is already installed, you can set `E2E_CHROMIUM` to its path. Add `--project=chromium` to test in one browser.
 
 The development server of SvelteKit 3.4 answers a redirect with an error page. The built app does not, so check old addresses such as `/funders` with `pnpm preview`.
 
@@ -92,6 +92,12 @@ Exported to `static/place/` by `scripts/place/`. Each layer and value in the app
 Attribution: contains public sector information licensed under the Open Government Licence v3.0. Contains OS data © Crown copyright and database right. Map data © OpenStreetMap contributors, available under the Open Database Licence. Includes data from Overture Maps Foundation.
 
 Directories without an open licence (for example the Kingston and Hounslow service directories) are not included.
+
+## Browsers
+
+The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone.
+
+Safari deletes what a site has saved after [seven days without a click or a key press there](https://webkit.org/tracking-prevention/). That includes the board and saved workspaces, so download the board's file before a break.
 
 ## Privacy
 
