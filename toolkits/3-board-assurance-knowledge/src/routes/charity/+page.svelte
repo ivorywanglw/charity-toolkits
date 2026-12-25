@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { parseOrgId } from 'identifiers';
 	import { personalDataIn } from 'record-helpers';
 	import { version } from '../../../package.json';
 	import { exampleCharity } from '#lib/charity/example.js';
 	import { allChanged, buildExchange, canExport } from '#lib/charity/exchange.js';
 	import { cleanItem } from '#lib/charity/clean.js';
+	import { readNumber } from '#lib/charity/number.js';
 	import { parseCharityJson, toJson } from '#lib/charity/parse.js';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import {
@@ -25,11 +25,7 @@
 	let confirmedBy = $state('');
 
 	const profile = $derived(charity.data.profile);
-	const numberError = $derived(
-		profile.number && parseOrgId(`GB-CHC-${profile.number}`).status !== 'ok'
-			? 'This is not a Charity Commission number. They have six or seven digits.'
-			: null
-	);
+	const numberError = $derived(readNumber(profile.number).error);
 	const inPurposes = $derived(personalDataIn(profile.purposes));
 	const roleProblem = $derived(personalDataIn(confirmedBy));
 	/** Entries whose text looks like it holds personal details, so that nobody exports them by accident. */
@@ -170,10 +166,10 @@
 					<label for="{uid}-number">Charity number</label>
 					<input
 						id="{uid}-number"
-						inputmode="numeric"
-						maxlength="8"
+						maxlength={LIMITS.number}
+						autocomplete="off"
 						value={profile.number}
-						oninput={(event) => set('number', event.currentTarget.value.replace(/\D/g, ''))}
+						oninput={(event) => set('number', event.currentTarget.value)}
 						aria-invalid={numberError !== null}
 						aria-describedby={numberError ? `${uid}-number-error` : undefined}
 					/>

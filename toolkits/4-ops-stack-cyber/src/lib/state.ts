@@ -3,8 +3,9 @@
  * Saved data can come from an older version of the site or a hand-edited backup file, so nothing
  * is trusted until `parseState` has rebuilt it field by field.
  */
+import type { CharityRegister } from 'identifiers';
 import { newId, personalDataIn } from 'record-helpers';
-import { registers, type Register } from './charity-number';
+import { registers } from './charity-number';
 import { isIsoDate } from './dates';
 import { isFunctionId, type FunctionId } from './tech-library';
 
@@ -51,7 +52,7 @@ export interface State {
 	/** The charity's register number as typed, or ''. See charity-number.ts. */
 	charityNumber: string;
 	/** Where the number comes from, for a number that does not say. */
-	register: Register | '';
+	register: CharityRegister | '';
 	suppliers: Supplier[];
 	tools: Tool[];
 	/** What earlier exports wrote, by fact. See exchange.ts. */

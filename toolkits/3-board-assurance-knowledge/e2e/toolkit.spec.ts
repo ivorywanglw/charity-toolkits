@@ -483,6 +483,34 @@ test('says whether the accounts need an examination or an audit', async ({ page 
 	await expect(check.getByText('Earlier ones had other limits.')).toBeVisible();
 });
 
+test('refuses a number that is not from the charity register of England and Wales', async ({
+	page
+}) => {
+	await loadExample(page);
+	await page.goto('/charity/');
+	const number = page.getByLabel('Charity number');
+	const read = async () => {
+		const download = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Download the records' }).click();
+		return JSON.parse(await readFile(await (await download).path(), 'utf8'));
+	};
+	const orgId = async () => (await read()).owner.org_id;
+	await number.fill('01234567');
+	await expect(number).toHaveAccessibleDescription(/looks like a company number/);
+	const { owner, records } = await read();
+	expect(owner.org_id).toBeNull();
+	await page.reload();
+	expect((await read()).records).toEqual(records);
+	await number.fill('SC212345');
+	await expect(number).toHaveAccessibleDescription(/covers only charities in England and Wales/);
+	expect(await orgId()).toBeNull();
+	await number.fill('1,234,567');
+	await expect(number).toHaveAccessibleDescription('');
+	await page.reload();
+	await expect(number).toHaveValue('1,234,567');
+	expect(await orgId()).toBe('GB-CHC-1234567');
+});
+
 test('will not save or export an entry that holds a phone number', async ({ page }) => {
 	await loadExample(page);
 	await page.goto('/charity/');
