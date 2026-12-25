@@ -111,9 +111,7 @@
 {#if topics.length > 0}
 	<div class="matrix" role="table" aria-label="Rules by topic">
 		<div class="row head" role="row">
-			<span role="columnheader" class="corner"
-				><span class="visually-hidden">Topic</span></span
-			>
+			<span role="columnheader" class="corner"><span class="visually-hidden">Topic</span></span>
 			{#each LAYER_ORDER as layer (layer)}
 				<div role="columnheader" class="column {layer}">
 					<LayerTag {layer} />
@@ -168,8 +166,9 @@
 		{:else if hits.length === 0}
 			<p>
 				Nothing in the guidance we hold matches “{query}”. Try fewer words, or ask your chair or the
-				<a href="https://www.gov.uk/government/organisations/charity-commission">Charity Commission</a
-				>.
+				<a href="https://www.gov.uk/government/organisations/charity-commission">
+					Charity Commission
+				</a>.
 			</p>
 		{:else}
 			<ul class="hit-list">

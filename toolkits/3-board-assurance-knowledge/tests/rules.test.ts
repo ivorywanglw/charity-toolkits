@@ -19,7 +19,7 @@ describe('the rule matrix', () => {
 	it('covers all six duties and all eight principles of the Governance Code', () => {
 		expect(new Set(TOPICS.map((topic) => topic.duty)).size).toBe(6);
 		expect(GOVERNANCE_CODE.principles).toHaveLength(8);
-		expect(new Set(TOPICS.map((topic) => topic.codePrinciple)).size).toBe(8);
+		expect(new Set(TOPICS.flatMap((topic) => topic.codePrinciples)).size).toBe(8);
 	});
 });
 
@@ -46,12 +46,12 @@ describe('validateTopics', () => {
 		id: 'r',
 		layer: 'law',
 		plain: 'p',
-		section: 's#1',
+		section: 'cc3#1',
 		quote: ['You must act.'],
 		...over
 	});
 	const corpus = {
-		sections: [{ id: 's#1', text: 'You must act.\nYou should plan.' }]
+		sections: [{ id: 'cc3#1', text: 'You must act.\nYou should plan.' }]
 	} as unknown as Guidance;
 	const topic = (rules: PublishedRule[]) => ({ id: 't', rules }) as unknown as Topic;
 	const should = rule({ id: 'q', layer: 'good-practice', quote: ['You should plan.'] });
@@ -61,11 +61,20 @@ describe('validateTopics', () => {
 	});
 
 	it.each([
-		['a missing section', rule({ section: 's#2' })],
+		['a missing section', rule({ section: 'cc3#2' })],
 		['a changed quote', rule({ quote: ['You must act now.'] })],
 		['good practice labelled as law', rule({ quote: ['You should plan.'] })]
 	])('reports %s', (_, broken) => {
 		expect(validateTopics([topic([broken, should])], [], corpus)).toHaveLength(1);
+	});
+
+	it('wants a caution when the source does not define "must"', () => {
+		const short = { sections: [{ id: 'short#1', text: 'You must act.' }, ...corpus.sections] };
+		const loose = rule({ section: 'short#1' });
+		const check = (law: PublishedRule) =>
+			validateTopics([topic([law, should])], [], short as unknown as Guidance);
+		expect(check(loose)).toHaveLength(1);
+		expect(check({ ...loose, caution: 'Not defined there.' })).toEqual([]);
 	});
 
 	it('does not call a "must" good practice', () => {

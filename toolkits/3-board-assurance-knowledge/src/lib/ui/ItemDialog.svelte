@@ -166,8 +166,7 @@
 				rows="2"
 				bind:value={form.says}
 				maxlength={LIMITS.says}
-				aria-describedby="{uid}-says-hint"
-			></textarea>
+				aria-describedby="{uid}-says-hint"></textarea>
 		</div>
 
 		<div class="pair">
@@ -203,9 +202,9 @@
 
 		<div class="pair">
 			<div class="field">
-				<label for="{uid}-reviewed"
-					>{form.kind === 'decision' ? 'Decided or last confirmed' : 'Last reviewed'}</label
-				>
+				<label for="{uid}-reviewed">
+					{form.kind === 'decision' ? 'Decided or last confirmed' : 'Last reviewed'}
+				</label>
 				<input
 					id="{uid}-reviewed"
 					type="date"
@@ -270,7 +269,9 @@
 			<button class="button primary" type="submit">{isNew ? 'Add it' : 'Save'}</button>
 			<button class="button" type="button" onclick={() => dialog.close()}>Cancel</button>
 			{#if !isNew}
-				<button class="button danger end" type="button" onclick={remove}>Remove from the list</button>
+				<button class="button danger end" type="button" onclick={remove}>
+					Remove from the list
+				</button>
 			{/if}
 		</div>
 	</form>

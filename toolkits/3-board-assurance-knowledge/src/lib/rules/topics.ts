@@ -4,7 +4,8 @@
  * `quote` is the Charity Commission's text under the Open Government Licence v3.0.
  * Everything else here is our own wording. A rule's layer follows CC3 section 1.1:
  * "must" is a legal or regulatory requirement, "should" is good practice that the
- * Commission expects. validate.ts fails the build if a quote or its label is wrong.
+ * Commission expects. validate.ts fails the build if a quote or its label is wrong, or if
+ * a "must" comes from guidance that does not define the word and no caution says so.
  *
  * The duty titles and one-line summaries started from trustee-guide (MIT, see
  * THIRD-PARTY-NOTICES.md).
@@ -79,7 +80,7 @@ export const TOPICS: Topic[] = [
 			'A trustee also sits on another board we work with'
 		],
 		duty: 3,
-		codePrinciple: 1,
+		codePrinciples: [1],
 		rules: [
 			{
 				id: 'declare-conflicts',
@@ -111,7 +112,7 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'conflicts-policy',
 				layer: 'good-practice',
-				plain: 'Have a policy that says how to declare a conflict and what happens next.',
+				plain: 'Have a policy that says how to declare a conflict.',
 				section: 'conflicts#follow-a-conflicts-of-interest-policy',
 				quote: ['You should also set a policy to tell trustees:', 'how to declare them']
 			}
@@ -128,13 +129,13 @@ export const TOPICS: Topic[] = [
 		title: 'Paying trustees and expenses',
 		situations: ['We want to pay a trustee for work', 'A trustee is claiming expenses'],
 		duty: 3,
-		codePrinciple: 1,
+		codePrinciples: [4],
 		rules: [
 			{
 				id: 'no-unauthorised-benefit',
 				layer: 'law',
 				plain:
-					'Take no payment or benefit unless it is authorised and clearly in the charity’s interests.',
+					'Take no payment or benefit unless it is authorised and clearly in the charity’s interests. This includes people financially connected to you, such as a partner.',
 				section: 'cc3#act-in-your-charitys-best-interests',
 				quote: [
 					'You must:',
@@ -142,9 +143,31 @@ export const TOPICS: Topic[] = [
 				]
 			},
 			{
+				id: 'pay-by-the-rules',
+				layer: 'law',
+				plain: 'Follow the legal rules before you pay a trustee or somebody connected to one.',
+				section: 'cc3#s6-6',
+				quote: [
+					'If your charity is looking to pay a trustee or a connected person, you must follow the legal rules.'
+				],
+				caution:
+					'CC3 section 6.6 gives three tests: the charity has legal authority to pay, paying is in its best interests, and the conflict is managed. Employing a trustee counts too.'
+			},
+			{
+				id: 'property-with-trustees',
+				layer: 'law',
+				plain:
+					'Get the Commission’s permission before you sell or lease property to or from a trustee, somebody close to one, or an employee.',
+				section: 'cc3#s7-5',
+				quote: [
+					'You must get permission from the Commission to sell or lease property to or from a trustee, someone closely connected to a trustee, or an employee of the charity.'
+				]
+			},
+			{
 				id: 'expenses-policy',
 				layer: 'good-practice',
-				plain: 'Have a written expenses policy. Trustees may claim out-of-pocket costs.',
+				plain:
+					'Have a written policy on what counts as an expense, and how to claim and approve it.',
 				section: 'finances#manage-expenses-and-payments-to-trustees',
 				quote: [
 					'Your charity should have a written policy setting out what is classed as an expense and how to claim and approve expenses.'
@@ -163,7 +186,7 @@ export const TOPICS: Topic[] = [
 			'We are not sure how much to keep in reserve'
 		],
 		duty: 4,
-		codePrinciple: 6,
+		codePrinciples: [6, 3],
 		rules: [
 			{
 				id: 'assets-for-purposes',
@@ -179,8 +202,10 @@ export const TOPICS: Topic[] = [
 				id: 'keep-accounting-records',
 				layer: 'law',
 				plain: 'Keep accounting records for at least six years.',
-				section: 'finances#keep-accurate-financial-records',
-				quote: ['You must ensure that your charity keeps accounting records for at least 6 years.']
+				section: 'cc3#s5-2',
+				quote: [
+					'Trustees must arrange for accounting books and records (including cash books, invoices and receipts) to be kept for at least 6 years.'
+				]
 			},
 			{
 				id: 'two-people',
@@ -221,12 +246,12 @@ export const TOPICS: Topic[] = [
 			'We need to decide something between meetings'
 		],
 		duty: 3,
-		codePrinciple: 5,
+		codePrinciples: [5],
 		rules: [
 			{
 				id: 'act-jointly',
 				layer: 'law',
-				plain: 'Decide together. No one person can direct the board.',
+				plain: 'Decide together, as a board.',
 				section: 'cc3#avoid-mistakes---be-prepared-to-challenge-assumptions',
 				quote: ['Trustees must act collectively (jointly).']
 			},
@@ -243,10 +268,21 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'stand-by-decisions',
 				layer: 'law',
-				plain: 'Keep to a decision once it is made, even if you disagreed.',
+				plain: 'Keep to a valid decision once it is made, even if you disagreed.',
 				section: 'cc3#avoid-mistakes---be-prepared-to-challenge-assumptions',
 				quote: [
 					'once the trustees have made a decision, they must all comply with it, including any who disagree.'
+				],
+				caution:
+					'You can ask for your disagreement to be minuted. If you think the decision breaks a duty, raise it with the chair or the other trustees, then with the Commission.'
+			},
+			{
+				id: 'nobody-directs',
+				layer: 'good-practice',
+				plain: 'Let nobody direct the board or push a decision through.',
+				section: 'cc3#avoid-mistakes---be-prepared-to-challenge-assumptions',
+				quote: [
+					'No one should be able to direct the trustees or drive decisions through without sufficient consideration.'
 				]
 			},
 			{
@@ -271,7 +307,7 @@ export const TOPICS: Topic[] = [
 		title: 'Who can be a trustee',
 		situations: ['A new trustee is joining', 'A trustee is leaving or has stopped coming'],
 		duty: 2,
-		codePrinciple: 8,
+		codePrinciples: [1, 8],
 		rules: [
 			{
 				id: 'not-disqualified',
@@ -296,7 +332,7 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'help-new-trustees',
 				layer: 'good-practice',
-				plain: 'Plan how new trustees will learn the role and the charity’s work.',
+				plain: 'Think about how new trustees will learn the role and the charity’s work.',
 				section: 'cc3#s3-3',
 				quote: [
 					'When charities recruit new trustees, they should think about:',
@@ -316,7 +352,7 @@ export const TOPICS: Topic[] = [
 			'We are not sure whether to report something'
 		],
 		duty: 6,
-		codePrinciple: 6,
+		codePrinciples: [],
 		rules: [
 			{
 				id: 'report-serious-incidents',
@@ -334,7 +370,7 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'act-promptly',
 				layer: 'good-practice',
-				plain: 'Act quickly to limit the harm, then stop it happening again.',
+				plain: 'Act quickly to limit the harm.',
 				section: 'cc3#s8-3',
 				quote: [
 					'If something does go wrong, you should take prompt and appropriate action to:',
@@ -366,7 +402,7 @@ export const TOPICS: Topic[] = [
 			'Someone has raised a concern about a volunteer'
 		],
 		duty: 4,
-		codePrinciple: 6,
+		codePrinciples: [4, 6],
 		rules: [
 			{
 				id: 'manage-safeguarding-risk',
@@ -382,7 +418,9 @@ export const TOPICS: Topic[] = [
 				section: 'safeguarding#have-suitable-policies-and-practices-in-place',
 				quote: [
 					'Your charity must have robust safeguarding policies which everyone understands and uses.'
-				]
+				],
+				caution:
+					'This “must” comes from the Commission’s short guide, which does not define the word. The duty in CC3 section 7.1 is to assess and manage safeguarding risks.'
 			},
 			{
 				id: 'suitability-checks',
@@ -393,7 +431,7 @@ export const TOPICS: Topic[] = [
 					'You must make sure trustees, volunteers and staff are suitable to act in their roles through carrying out relevant checks.'
 				],
 				caution:
-					'This does not mean a DBS check for everyone. Which check is allowed depends on the role.'
+					'This “must” comes from the Commission’s short guide, which does not define the word. It does not mean a DBS check for everyone: the role decides which check is allowed. Since 1 September 2026, supervised work with children can count as regulated activity too.'
 			},
 			{
 				id: 'know-how-to-report',
@@ -422,7 +460,7 @@ export const TOPICS: Topic[] = [
 			'The chair is making decisions alone'
 		],
 		duty: 6,
-		codePrinciple: 3,
+		codePrinciples: [5, 3],
 		rules: [
 			{
 				id: 'oversee-delegation',
@@ -465,7 +503,7 @@ export const TOPICS: Topic[] = [
 			'We are not sure how many trustees must be at a meeting'
 		],
 		duty: 2,
-		codePrinciple: 1,
+		codePrinciples: [1],
 		rules: [
 			{
 				id: 'follow-governing-document',
@@ -487,6 +525,16 @@ export const TOPICS: Topic[] = [
 				]
 			},
 			{
+				id: 'permission-to-change-objects',
+				layer: 'law',
+				plain:
+					'Most charities need the Commission’s permission before they change their objects, the part that states their purposes.',
+				section: 'cc3#s4-4',
+				quote: [
+					'Most charities must obtain permission from the Commission before changing their objects.'
+				]
+			},
+			{
 				id: 'own-copy',
 				layer: 'good-practice',
 				plain: 'Every trustee has an up-to-date copy and uses it.',
@@ -505,7 +553,7 @@ export const TOPICS: Topic[] = [
 		title: 'Purposes and public benefit',
 		situations: ['We want to start a new project', 'A funder wants us to do something different'],
 		duty: 1,
-		codePrinciple: 2,
+		codePrinciples: [2],
 		rules: [
 			{
 				id: 'purposes-only',
@@ -548,7 +596,7 @@ export const TOPICS: Topic[] = [
 		title: 'Risk',
 		situations: ['We have never written down our risks', 'We are about to sign a big contract'],
 		duty: 4,
-		codePrinciple: 6,
+		codePrinciples: [6],
 		rules: [
 			{
 				id: 'no-undue-risk',
@@ -563,7 +611,8 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'risk-register',
 				layer: 'good-practice',
-				plain: 'Keep a list of risks, say how each is managed, and review it.',
+				plain:
+					'List the risks to the charity’s money, say how each is managed, and review the list.',
 				section: 'finances#managing-risks-you-have-identified',
 				quote: [
 					'Your charity should keep a list of the risks and how they are managed, reviewing it regularly to make sure it is up to date.'
@@ -579,12 +628,12 @@ export const TOPICS: Topic[] = [
 		title: 'Data and cyber security',
 		situations: ['We hold personal data about people we help', 'Someone clicked a suspicious link'],
 		duty: 4,
-		codePrinciple: 6,
+		codePrinciples: [6],
 		rules: [
 			{
 				id: 'other-laws',
 				layer: 'law',
-				plain: 'Follow data protection law, which applies to every charity.',
+				plain: 'Comply with the other laws that apply, including data protection law.',
 				section: 'cc3#comply-with-your-charitys-governing-document-and-the-law',
 				quote: [
 					'You and your co-trustees must:',
@@ -602,7 +651,9 @@ export const TOPICS: Topic[] = [
 				quote: [
 					'You and your fellow trustees must manage your charity’s resources responsibly by, for example:',
 					'taking reasonable steps to protect your charity from cyber crime'
-				]
+				],
+				caution:
+					'The legal duty is to manage resources responsibly. The Commission gives this as an example of how.'
 			},
 			{
 				id: 'cyber-plan',
@@ -621,7 +672,7 @@ export const TOPICS: Topic[] = [
 		title: 'Staff and volunteers',
 		situations: ['We are taking on our first employee', 'A volunteer’s role is unclear'],
 		duty: 4,
-		codePrinciple: 7,
+		codePrinciples: [3, 7],
 		rules: [
 			{
 				id: 'employment-law',
@@ -656,7 +707,7 @@ export const TOPICS: Topic[] = [
 			'We have been offered a gift we are unsure about'
 		],
 		duty: 4,
-		codePrinciple: 6,
+		codePrinciples: [4, 6],
 		rules: [
 			{
 				id: 'state-registered',
@@ -672,7 +723,7 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'income-on-target-and-lawful',
 				layer: 'good-practice',
-				plain: 'Check that fundraising is on target, lawful and not too risky.',
+				plain: 'If you already raise money, check that it is on target, lawful and not too risky.',
 				section: 'cc3#s7-3',
 				quote: [
 					'you and your co-trustees should ensure that its income generation is on target, complies with the law and is not exposing the charity to undue risk.'
@@ -691,7 +742,7 @@ export const TOPICS: Topic[] = [
 			'Our entry on the register is out of date'
 		],
 		duty: 6,
-		codePrinciple: 1,
+		codePrinciples: [6, 4],
 		rules: [
 			{
 				id: 'produce-accounts',
@@ -759,7 +810,7 @@ export const TOPICS: Topic[] = [
 			'A trustee has not been reading the papers'
 		],
 		duty: 5,
-		codePrinciple: 8,
+		codePrinciples: [8],
 		rules: [
 			{
 				id: 'care-and-skill',
@@ -801,7 +852,7 @@ export const TOPICS: Topic[] = [
 			'A politician wants to visit us before an election'
 		],
 		duty: 1,
-		codePrinciple: 4,
+		codePrinciples: [2, 6],
 		rules: [
 			{
 				id: 'no-party-support',
@@ -810,7 +861,9 @@ export const TOPICS: Topic[] = [
 				section: 'campaigning#the-rules-on-political-activity',
 				quote: [
 					'Charities must remain independent and must not give their support to a political party.'
-				]
+				],
+				caution:
+					'This “must” comes from the Commission’s short guide, which does not define the word. Its full campaigning guidance, CC9, sets out the law.'
 			},
 			{
 				id: 'political-decision',

@@ -32,7 +32,9 @@
 			<ul>
 				{#each NAV as { route, label } (route)}
 					<li>
-						<a href={resolve(route)} aria-current={isCurrent(route) ? 'page' : undefined}>{label}</a>
+						<a href={resolve(route)} aria-current={isCurrent(route) ? 'page' : undefined}>
+							{label}
+						</a>
 					</li>
 				{/each}
 			</ul>

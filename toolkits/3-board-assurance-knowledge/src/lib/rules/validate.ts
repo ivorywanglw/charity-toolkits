@@ -24,6 +24,12 @@ export function labelFitsQuote(rule: PublishedRule): boolean {
 		: /\bshould\b/i.test(words) && !/\bmust\b/i.test(words);
 }
 
+/**
+ * Guidance that says what it means by "must". Elsewhere a "must" may be loose wording: the
+ * short safeguarding guide has a "must" on insurance where the full guidance says "need".
+ */
+const DEFINES_MUST = ['cc3#'];
+
 /** Returns every problem, so that one run shows all that a guidance refresh has broken. */
 export function validateTopics(topics: Topic[], duties: Duty[], guidance: Guidance): string[] {
 	const sections = new Map(guidance.sections.map((section) => [section.id, section.text]));
@@ -53,6 +59,12 @@ export function validateTopics(topics: Topic[], duties: Duty[], guidance: Guidan
 				problems.push(`${rule.id}: the quote is not in ${rule.section}`);
 			if (!labelFitsQuote(rule))
 				problems.push(`${rule.id}: the quote does not support "${rule.layer}"`);
+			if (
+				rule.layer === 'law' &&
+				!rule.caution &&
+				!DEFINES_MUST.some((source) => rule.section.startsWith(source))
+			)
+				problems.push(`${rule.id}: ${rule.section} does not define "must", so add a caution`);
 		}
 		if (topic.reviewBasis) {
 			const text = sections.get(topic.reviewBasis.section);

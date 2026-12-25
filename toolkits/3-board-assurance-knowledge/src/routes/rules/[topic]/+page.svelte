@@ -22,6 +22,11 @@
 	const own = $derived(
 		charity.data.items.filter((item) => item.topicId === topic.id && item.kind !== 'resource')
 	);
+	const principles = $derived(
+		topic.codePrinciples
+			.map((number) => `principle ${number} (${GOVERNANCE_CODE.principles[number - 1]})`)
+			.join(' and ')
+	);
 	const newestGuidance = $derived(
 		Object.values(data.citations)
 			.map((citation) => citation.updatedOn)
@@ -55,7 +60,9 @@
 							{#if applies === 'does-not-apply'}
 								<strong>From what you told us, this is not your charity.</strong>
 							{:else if applies === 'depends'}
-								<a class="no-print" href={resolve('/charity')}>Tell us about your charity to check</a>
+								<a class="no-print" href={resolve('/charity')}>
+									Tell us about your charity to check
+								</a>
 							{/if}
 						</p>
 					{/if}
@@ -68,18 +75,20 @@
 								href={resolve('/guidance/[source]/[anchor]', {
 									source: citation.source,
 									anchor: citation.anchor
-								})}>{citation.heading}</a
+								})}
 							>
+								{citation.heading}
+							</a>
 						</figcaption>
 					</figure>
 				</li>
 			{/each}
 		</ul>
-		{#if layer === 'good-practice'}
+		{#if layer === 'good-practice' && topic.codePrinciples.length > 0}
 			<p class="code">
-				The voluntary <a href={GOVERNANCE_CODE.url}>{GOVERNANCE_CODE.title}</a> covers this under principle
-				{topic.codePrinciple}, {GOVERNANCE_CODE.principles[topic.codePrinciple - 1]}. It asks
-				charities to apply each principle or explain why not.
+				The voluntary <a href={GOVERNANCE_CODE.url}>{GOVERNANCE_CODE.title}</a> also covers this,
+				under
+				{principles}. It asks charities to apply each principle or explain why not.
 			</p>
 		{/if}
 	</section>
@@ -127,9 +136,9 @@
 							last review.
 						</p>
 					{/if}
-					<button class="button small no-print" onclick={() => dialog.edit(item)}
-						>Change<span class="visually-hidden"> {item.title}</span></button
-					>
+					<button class="button small no-print" onclick={() => dialog.edit(item)}>
+						Change<span class="visually-hidden"> {item.title}</span>
+					</button>
 				</article>
 			{:else}
 				{#if charity.ready}

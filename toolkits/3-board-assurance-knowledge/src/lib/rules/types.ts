@@ -39,8 +39,8 @@ export interface Topic {
 	rules: PublishedRule[];
 	/** Ours: what the published rules leave to the board. */
 	boardDecides: string[];
-	/** Number of the matching Charity Governance Code principle, 1 to 8. */
-	codePrinciple: number;
+	/** Numbers of the Charity Governance Code principles that cover it, closest first. */
+	codePrinciples: number[];
 	/** Documents a charity often keeps on this topic, for the "add yours" prompt. */
 	usualDocuments: string[];
 	/** Months between reviews to suggest. Ours, unless `reviewBasis` cites a source. */

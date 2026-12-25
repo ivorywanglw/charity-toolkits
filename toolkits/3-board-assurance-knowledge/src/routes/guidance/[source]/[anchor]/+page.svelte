@@ -30,8 +30,9 @@
 	</div>
 
 	<p class="hint">
-		The Commission’s own words, last updated {formatDate(data.source.public_updated_at.slice(0, 10))}.
-		We copied them on {formatDate(data.fetchedAt.slice(0, 10))}.
+		The Commission’s own words, last updated {formatDate(
+			data.source.public_updated_at.slice(0, 10)
+		)}. We copied them on {formatDate(data.fetchedAt.slice(0, 10))}.
 		<a href={data.section.url}>Check the current version on GOV.UK</a>
 	</p>
 
@@ -39,8 +40,10 @@
 		<p>
 			Used in:
 			{#each data.topics as topic, index (topic.id)}{index > 0 ? ', ' : ''}<a
-					href={resolve('/rules/[topic]', { topic: topic.id })}>{topic.title}</a
-				>{/each}
+					href={resolve('/rules/[topic]', { topic: topic.id })}
+				>
+					{topic.title}
+				</a>{/each}
 		</p>
 	{/if}
 </article>
