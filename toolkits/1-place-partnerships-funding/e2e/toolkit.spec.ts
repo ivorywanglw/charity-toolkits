@@ -171,6 +171,18 @@ test('Area picture opens a dossier for the borough or ward someone clicks', asyn
 	await expect(dossier).toHaveCount(0);
 });
 
+test('nothing can be ticked on the map before the page is ready to act on it', async ({ page }) => {
+	await page.route(/_app\/.*\.js/, async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		await route.continue();
+	});
+	await page.goto(`/area?${SEARCH}`, { waitUntil: 'commit' });
+	const services = page.getByRole('checkbox', { name: /Services in public directories/ });
+	await services.check();
+	await expect(page.getByRole('combobox', { name: /^Directory/ })).toBeVisible();
+	await expect(services).toBeChecked();
+});
+
 test('Services come from a public directory, say how old they are and leave out ones nobody can contact', async ({ page }) => {
 	await page.goto(`/area?${SEARCH}`);
 	await page.getByRole('checkbox', { name: /Services in public directories/ }).check();
