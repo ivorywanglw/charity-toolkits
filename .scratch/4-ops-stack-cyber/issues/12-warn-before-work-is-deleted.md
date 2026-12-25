@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** claimed
 
-- [ ] Where the page says that what you type stays in the browser, it also says that the browser may delete it, and leads to the backup.
-- [ ] Someone who adds a supplier sees this without opening another page.
-- [ ] Nobody has to know which browser they use to understand the message.
+- [x] Where the page says that what you type stays in the browser, it also says that the browser may delete it, and leads to the backup.
+- [x] Someone who adds a supplier sees this without opening another page.
+- [x] Nobody has to know which browser they use to understand the message.
 
 ## Comments
 

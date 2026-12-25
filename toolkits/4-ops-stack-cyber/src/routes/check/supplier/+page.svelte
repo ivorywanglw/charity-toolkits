@@ -50,6 +50,13 @@
 			: 'You have an answer to every first question.'}
 	</p>
 
+	{#if toAsk.length}
+		<p class="notice no-print">
+			Waiting for a reply? Some browsers delete saved work after about a week without a visit.
+			<a href={resolve('/your-data')}>Download a backup</a> before you leave.
+		</p>
+	{/if}
+
 	{#if inEmail.length}
 		<details class="card" open={toAsk.length === firstQuestions.length}>
 			<summary>Email {onlyFurther ? 'further' : 'the'} questions to them</summary>
