@@ -316,6 +316,17 @@ test('keeps a damaged copy when the browser is full, until somebody discards it'
 	expect(errors).toEqual([]);
 });
 
+/** Handing over a file does not wait for the field to open, so this does. */
+async function restore(page: Page, text: string) {
+	const field = page.getByLabel('Restore a copy');
+	await expect(field).toBeEnabled();
+	await field.setInputFiles({
+		name: 'copy.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(text)
+	});
+}
+
 /** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */
 async function saveCopy(page: Page, text: string) {
 	await page.goto('/licences.txt');
@@ -367,9 +378,7 @@ test('restores a copy without what the forms would refuse, and says so', async (
 		return JSON.stringify(data);
 	});
 	await page.goto('/charity/');
-	await page
-		.getByLabel('Restore a copy')
-		.setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(saved) });
+	await restore(page, saved);
 	await page.getByRole('button', { name: 'Replace it' }).click();
 	const status = page.getByRole('status').filter({ hasText: 'The file has been restored.' });
 	await expect(status).toContainText('the owner looks like an email address');
@@ -388,9 +397,7 @@ test('restores two documents with the same title and the same problem', async ({
 		return JSON.stringify(data);
 	});
 	await page.goto('/charity/');
-	await page
-		.getByLabel('Restore a copy')
-		.setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(saved) });
+	await restore(page, saved);
 	await page.getByRole('button', { name: 'Replace it' }).click();
 	const notes = page.getByRole('status').getByText('“Risk register”: the last review');
 	await expect(notes).toHaveCount(2);
