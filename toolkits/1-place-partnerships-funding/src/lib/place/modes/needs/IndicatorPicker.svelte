@@ -1,8 +1,7 @@
 <script lang="ts">
 	/** Pick one indicator, grouped by theme. Each says why it is there, what it counts, its date and its source. */
-	import { plainDates } from '#lib/format.js';
 	import type { Indicator, IndicatorTheme } from './data.js';
-	import { LEVEL_PLURAL } from './format.js';
+	import type { AreaLevel } from '#lib/place/types.js';
 
 	let {
 		indicators,
@@ -21,11 +20,16 @@
 		themes.map((theme) => ({ theme, items: indicators.filter((i) => i.theme === theme.id) }))
 	);
 
+	const FINER: Record<AreaLevel, string> = {
+		borough: '',
+		ward: 'wards',
+		msoa: 'neighbourhoods',
+		lsoa: 'neighbourhoods'
+	};
 	function levelsText(i: Indicator): string {
-		const native = `by ${LEVEL_PLURAL[i.native_resolution]}`;
-		return i.native_resolution !== 'borough' && i.levels.includes('borough')
-			? `${native}, borough summary`
-			: native;
+		const finer = FINER[i.native_resolution];
+		if (!finer) return 'Boroughs only';
+		return i.levels.includes('borough') ? `Boroughs and ${finer}` : `Only ${finer}`;
 	}
 </script>
 
@@ -50,7 +54,7 @@
 							<p>{item.why}</p>
 							<p>{item.counts}</p>
 							<p class="option-meta">
-								{plainDates(item.period)}, {levelsText(item)}. Source: {item.source_name}.
+								{item.period}. {levelsText(item)}. Source: {item.source_name}.
 							</p>
 						</div>
 					</div>

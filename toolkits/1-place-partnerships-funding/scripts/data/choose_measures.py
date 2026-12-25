@@ -42,8 +42,11 @@ def choose(out: Path, chosen: list[dict]) -> list[str]:
     for c in chosen:
         measure = by_id[c['id']]
         measure.update(counts=c['counts'], why=c['why'])
-        if 'label' in c:
-            measure['label'] = c['label']
+        for field in ('label', 'unit'):  # one plain name for every level
+            if field in c:
+                measure[field] = c[field]
+                for level in measure['levels']:
+                    level.pop(field, None)
         if c.get('neutral'):
             measure['higher_is_worse'] = None
         kept.append(measure)

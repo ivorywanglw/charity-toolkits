@@ -6,7 +6,6 @@
 	 */
 	import type { FeatureCollection } from 'geojson';
 	import { onDestroy, onMount, untrack } from 'svelte';
-	import { plainDates } from '#lib/format.js';
 	import { publishedLayers } from '#lib/place/registry.js';
 	import { place } from '#lib/place/state.svelte.js';
 	import ProvenanceNote from '#lib/place/ui/ProvenanceNote.svelte';
@@ -190,7 +189,7 @@
 		{/if}
 		<p class="mapping">{indicator.counts} {indicator.why}</p>
 		<p class="mapping">
-			Need: {indicator.label}, {boroughBasisText(indicator)}; {plainDates(indicator.period)}.
+			Need: {indicator.label}, {boroughBasisText(indicator)}; {indicator.period}.
 			{#if indicator.higherIsWorse === null}
 				<span class="muted-inline">This is context rather than a measure of need in itself.</span>
 			{/if}

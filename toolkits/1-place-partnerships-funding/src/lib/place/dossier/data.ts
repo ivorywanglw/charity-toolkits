@@ -17,6 +17,7 @@ import {
 	areaStatus,
 	getIndicator,
 	getIndicatorMeta,
+	periodText,
 	type IndicatorData
 } from '../real/indicators.js';
 import type { AreaLevel, Provenance, SelectedArea } from '../types.js';
@@ -201,7 +202,7 @@ async function figureFor(
 		base: spec.base,
 		unit: meta.value_type === 'rate_per_1000' ? 'per_1000' : 'share',
 		nativeLevel: meta.native_resolution,
-		period: meta.period_note ?? meta.period,
+		period: periodText(meta),
 		area: own.count,
 		areaGap: own.gap,
 		borough,

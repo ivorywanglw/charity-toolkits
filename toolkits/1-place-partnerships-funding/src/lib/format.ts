@@ -15,8 +15,5 @@ export const day = (iso: string) =>
 		timeZone: 'UTC'
 	});
 
-/** Writes the dates in a source's period text as `day` does. */
-export const plainDates = (text: string) => text.replace(/\d{4}-\d{2}-\d{2}/g, (iso) => day(iso));
-
 export const plural = (count: number, one: string, many = `${one}s`) =>
 	`${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`;

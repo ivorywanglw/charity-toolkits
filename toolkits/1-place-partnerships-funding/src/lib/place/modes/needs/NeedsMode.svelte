@@ -6,7 +6,6 @@
 	 * URL params: p.indicator, p.detail=<native level> (finer areas), p.activity (UK-CAT code).
 	 */
 	import { untrack } from 'svelte';
-	import { plainDates } from '#lib/format.js';
 	import { LONDON_BOROUGHS } from '#lib/place/boroughs.js';
 	import { place } from '#lib/place/state.svelte.js';
 	import type { SelectedArea } from '#lib/place/types.js';
@@ -455,7 +454,7 @@
 				{/if}
 				<div class="wide">
 					<dt>Source</dt>
-					<dd>{indicator.source_name} ({plainDates(indicator.period)})</dd>
+					<dd>{indicator.source_name} ({indicator.period})</dd>
 				</div>
 			</dl>
 			{#if indicator.evidence_type === 'composite_index'}

@@ -72,7 +72,7 @@ describe('getAreaFigures', () => {
 		expect(age.borough).toBeNull();
 		expect(age.london).toEqual({ numerator: 3828, denominator: 33000, rate: 3828 / 33000 });
 		expect(age.label).toBe('Residents aged 65 and over');
-		expect(age.period).toBe('Census Day 2021');
+		expect(age.period).toBe('Census, 21 March 2021');
 		expect(age.provenance.source_id).toBe('ons-census21-ts007a');
 
 		const ta = fig(f, 'mhclg_ta_households');

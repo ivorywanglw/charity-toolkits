@@ -1,12 +1,14 @@
 [
 	{
 		"id": "c21_pop_usual_residents",
+		"label": "Number of residents",
 		"need": "Population",
 		"counts": "Everyone who usually lives in the area.",
 		"why": "How many people live here, so that you can judge the size of everything else."
 	},
 	{
 		"id": "c21_age_0to17",
+		"label": "Children and young people aged 0 to 17",
 		"need": "Children and young people",
 		"counts": "Residents aged 0 to 17, as a share of all residents.",
 		"why": "For work with children, young people and families."
@@ -21,6 +23,7 @@
 	},
 	{
 		"id": "census21_disabled_limited_a_lot",
+		"label": "Disabled residents whose daily life is limited a lot",
 		"need": "Disability",
 		"counts": "Residents whose disability limits their day-to-day activities a lot, as a share of all residents.",
 		"why": "For work with disabled people, and to see how many people need day-to-day support.",
@@ -28,11 +31,12 @@
 	},
 	{
 		"id": "imd25_health_score",
-		"label": "Index of Multiple Deprivation 2025: health score",
+		"label": "Health score (Index of Multiple Deprivation 2025)",
+		"unit": "score",
 		"need": "Poor health",
-		"counts": "A score for early death, illness and disability, emergency hospital stays and mental health. Most of it allows for the ages of residents. A higher score means worse health.",
-		"why": "For health work. Places with many young residents can have poor health that a head count hides. It is one part of the overall deprivation index, so do not count both.",
-		"basis": "It ranks the boroughs differently from the disability count (0.59). With that count alone, the health suggestions changed in 16 of the 33 boroughs, and Lambeth fell from the highest third to the lowest. With this score they change in 5."
+		"counts": "A score for early death, illness and disability, emergency hospital stays and mental health. Most of it allows for the ages of residents. 0 is about the middle for England, and a higher score means worse health.",
+		"why": "For health work. Places with many young residents can have poor health that a head count hides. It is one part of the overall deprivation index, so do not quote both as separate evidence.",
+		"basis": "It ranks the boroughs differently from the disability count (0.60). With that count alone, the health suggestions changed in 16 of the 33 boroughs, and Lambeth fell from the highest third to the lowest. With this score they change in 5. The middle neighbourhood of England scores -0.03."
 	},
 	{
 		"id": "census21_unpaid_care_20h_plus",
@@ -42,6 +46,7 @@
 	},
 	{
 		"id": "dwp_cilif_rel_ahc",
+		"label": "Children in low-income families, after housing costs",
 		"need": "Low income",
 		"counts": "Children under 16 in families on a relative low income after housing costs, as a share of all children under 16.",
 		"why": "The most recent poverty count here, and it allows for the cost of housing.",
@@ -49,6 +54,7 @@
 	},
 	{
 		"id": "fp24_households_fuel_poor",
+		"label": "Households in fuel poverty",
 		"need": "Fuel poverty",
 		"counts": "Households in a home with an energy rating of D or below that would be under the poverty line after paying for the energy they need, as a share of all households. This is an estimate.",
 		"why": "For work on energy bills, warm homes and debt."
@@ -76,35 +82,40 @@
 	},
 	{
 		"id": "mhclg_ta_households",
+		"label": "Households in temporary accommodation",
 		"need": "Temporary accommodation",
-		"counts": "Households that the council has placed in temporary accommodation, for every 1,000 households.",
-		"why": "How many households have no settled home today."
+		"counts": "Households that the council had placed in temporary accommodation on that date, for every 1,000 households. It leaves out people who sleep rough or stay with friends.",
+		"why": "For work with people who have no settled home."
 	},
 	{
 		"id": "mhclg_hl_owed_duty",
+		"label": "Households the council must help with homelessness",
 		"need": "New homelessness",
-		"counts": "Households that the council must help because they became homeless, or were about to, in the quarter, for every 1,000 households.",
-		"why": "How many households are losing their home now.",
+		"counts": "Households that became homeless, or were about to, in those three months and that the council must help, for every 1,000 households.",
+		"why": "For work to prevent homelessness, and with people who have just lost a home.",
 		"basis": "It ranks the boroughs differently from every other measure here, temporary accommodation included (0.50)."
 	},
 	{
 		"id": "imd25_crime_score",
-		"label": "Index of Multiple Deprivation 2025: crime score",
+		"label": "Crime score (Index of Multiple Deprivation 2025)",
+		"unit": "score",
 		"need": "Crime",
-		"counts": "A score for the risk of being a victim of crime. A higher score means a higher risk.",
-		"why": "For work on crime, safety and justice. It is one part of the overall deprivation index, so do not count both.",
-		"basis": "Across the boroughs it follows unemployment (0.87). Across neighbourhoods it follows it much less (0.62), and nothing else here is about crime."
+		"counts": "A score for the risk of being a victim of crime. 0 is about the middle for England, and a higher score means a higher risk.",
+		"why": "For work on crime, safety and justice. It is one part of the overall deprivation index, so do not quote both as separate evidence.",
+		"basis": "Across the boroughs it follows unemployment (0.87). Across neighbourhoods it follows it much less (0.62), and nothing else here is about crime. The middle neighbourhood of England scores -0.01."
 	},
 	{
 		"id": "imd25_imd_avg_score",
+		"label": "Average deprivation score (Index of Multiple Deprivation 2025)",
+		"unit": "score",
 		"need": "Overall deprivation",
-		"counts": "The average deprivation score of the borough's neighbourhoods. It combines income, work, education, health, crime, housing and surroundings.",
+		"counts": "The average deprivation score of the borough's neighbourhoods. It combines income, work, education, health, crime, housing and surroundings. A higher score means more deprived.",
 		"why": "One overall figure for a borough, to put the other measures in context.",
 		"basis": "The other versions for a borough repeat it or one another."
 	},
 	{
 		"id": "imd25_imd_decile",
-		"label": "Index of Multiple Deprivation 2025: decile",
+		"label": "Deprivation decile (Index of Multiple Deprivation 2025)",
 		"need": "Overall deprivation",
 		"counts": "Which tenth of England's neighbourhoods this one falls in. 1 is the most deprived tenth.",
 		"why": "The same index for a single neighbourhood. Many funders ask for it by name."

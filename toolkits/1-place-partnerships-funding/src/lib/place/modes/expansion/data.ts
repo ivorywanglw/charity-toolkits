@@ -22,6 +22,7 @@ import {
 	getIndicator,
 	listIndicators,
 	listThemes,
+	periodText,
 	type AreaValueStatus,
 	type IndicatorLevelBasis,
 	type IndicatorMeta,
@@ -133,7 +134,7 @@ function toNeedIndicator(meta: IndicatorMeta, themeLabel: string): NeedIndicator
 		nativeResolution: meta.native_resolution,
 		boroughBasis: borough.basis,
 		higherIsWorse: meta.higher_is_worse,
-		period: meta.period,
+		period: periodText(meta),
 		caveats: meta.caveats ?? null
 	};
 }

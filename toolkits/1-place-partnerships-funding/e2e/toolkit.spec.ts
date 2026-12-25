@@ -346,17 +346,17 @@ test('Area picture offers one measure for each need, and says when a link opens 
 	await expect(gone).toContainText('The map shows “Residents aged 65 and over” instead');
 	await page.getByText('Change the indicator (16 to choose from)').click();
 	const duty = page.getByRole('radio', {
-		name: /^Households assessed as owed a prevention or relief duty/
+		name: 'Households the council must help with homelessness'
 	});
 	await expect(duty).toHaveAccessibleDescription(
-		/losing their home now\. Households that the council must help .* Apr-Jun 2026 .* Source: Statutory homelessness/
+		/prevent homelessness.*in those three months.*1 April 2026 to 30 June 2026 \(provisional\)\. Boroughs only\. Source: Statutory homelessness/
 	);
 	await duty.check();
 	await expect(page).toHaveURL(/p\.indicator=mhclg_hl_owed_duty/);
 	await expect(gone).toHaveCount(0);
 
 	await page.goto('/area?layers=expansion&p.expansion.indicator=imd25_education_score');
-	await expect(gone).toContainText('Disabled under the Equality Act');
+	await expect(gone).toContainText('Disabled residents whose daily life is limited a lot');
 	await expect(page.getByLabel(/^Need indicator/).getByRole('option')).toHaveCount(15);
 });
 

@@ -265,6 +265,28 @@ export async function listAreas(
 	return out;
 }
 
+const longDay = (iso: string) =>
+	new Date(iso).toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric',
+		timeZone: 'UTC'
+	});
+
+/** The source's period in plain words: "Census, 21 March 2021", "1 April 2024 to 31 March 2025". */
+export function periodText(
+	meta: Pick<IndicatorMeta, 'period' | 'period_note' | 'period_start' | 'period_end'>
+): string {
+	const text = `${meta.period} ${meta.period_note ?? ''}`;
+	const index = text.match(/IoD(\d{4}).*mostly (\d{4})-(\d{4})/);
+	if (index) return `${index[1]} index, from figures mostly for ${index[2]} to ${index[3]}`;
+	const start = meta.period_start ?? text.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+	if (!start) return meta.period;
+	const end = meta.period_end ?? start;
+	const dates = end === start ? longDay(start) : `${longDay(start)} to ${longDay(end)}`;
+	return `${/census/i.test(text) ? 'Census, ' : ''}${dates}${/provisional/i.test(text) ? ' (provisional)' : ''}`;
+}
+
 // ---- helpers -----------------------------------------------------------------------------------
 
 function decode(t: Triple | null): IndicatorValue | null {

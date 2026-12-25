@@ -9,6 +9,7 @@ import {
 	listAreas,
 	listIndicators,
 	listThemes,
+	periodText,
 	provenance
 } from './indicators.js';
 
@@ -265,6 +266,37 @@ describe('registry', () => {
 		const { fetchFn } = fakeFetch();
 		const p = await provenance(fetchFn);
 		expect(p.map((x) => x.source_id)).toContain('ons-census21-ts037');
+	});
+});
+
+describe('periodText', () => {
+	it('writes the period in plain words', () => {
+		const cases: [Parameters<typeof periodText>[0], string][] = [
+			[{ period: '2021-03-21', period_note: 'Census Day 2021' }, 'Census, 21 March 2021'],
+			[{ period: 'Census Day 2021-03-21' }, 'Census, 21 March 2021'],
+			[
+				{
+					period: 'FYE 2025 (2024-04-01 to 2025-03-31)',
+					period_start: '2024-04-01',
+					period_end: '2025-03-31'
+				},
+				'1 April 2024 to 31 March 2025'
+			],
+			[
+				{
+					period: 'Snapshot at 2026-06-30 (provisional)',
+					period_start: '2026-06-30',
+					period_end: '2026-06-30'
+				},
+				'30 June 2026 (provisional)'
+			],
+			[
+				{ period: 'IoD2025', period_note: 'Input data periods vary (mostly 2021-2024)' },
+				'2025 index, from figures mostly for 2021 to 2024'
+			],
+			[{ period: '2024', period_note: 'Calendar year 2024' }, '2024']
+		];
+		for (const [meta, text] of cases) expect(periodText(meta)).toBe(text);
 	});
 });
 

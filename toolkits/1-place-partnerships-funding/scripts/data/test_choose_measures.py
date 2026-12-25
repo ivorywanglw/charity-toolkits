@@ -18,11 +18,14 @@ class ChooseTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.out = Path(folder.name)
-        self.save('registry.json', {
+        self.registry = {
             'themes': [{'id': 'people'}, {'id': 'homes'}],
             'indicators': [measure('old', 'census', 'people', 'lsoa', 'borough'), measure('rent', 'survey', 'homes', 'ward')],
-        })
+        }
         self.save('provenance.json', [{'source_id': 'census'}, {'source_id': 'survey'}])
+        for level in self.registry['indicators'][0]['levels']:
+            level['label'] = 'Official name'
+        self.save('registry.json', self.registry)
         for name in ('old.lsoa', 'old.borough', 'rent.ward', 'areas.lsoa', 'areas.borough', 'areas.ward'):
             self.save(f'{name}.json', {})
 
@@ -40,6 +43,7 @@ class ChooseTest(unittest.TestCase):
         kept = registry['indicators'][0]
         self.assertEqual([r['id'] for r in registry['indicators']], ['old'])
         self.assertEqual((kept['label'], kept['counts'], kept['why']), ('Older people', 'People over 65.', 'For their clubs.'))
+        self.assertTrue(all('label' not in level for level in kept['levels']))
         self.assertIsNone(kept['higher_is_worse'])
         self.assertEqual(registry['themes'], [{'id': 'people'}])
         self.assertEqual(self.load('provenance.json'), [{'source_id': 'census'}])
