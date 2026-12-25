@@ -47,7 +47,7 @@
 		source && several && kind === 'breakdown' ? groupedBy(cells, source) : null
 	);
 	const grouping = $derived.by(() => {
-		const wanted = readGroups(funderGroups);
+		const { wanted } = readGroups(funderGroups);
 		if (!source || !groupable || !forFunder || wanted.length === 0) return null;
 		return groupRows(cells, source, measure || 'other', wanted, placed);
 	});

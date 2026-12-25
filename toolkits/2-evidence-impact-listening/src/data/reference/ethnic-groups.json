@@ -56,30 +56,28 @@
 			"groups": [
 				{
 					"name": "English, Welsh, Scottish, Northern Irish or British",
-					"also": [
-						"White English, Welsh, Scottish, Northern Irish or British",
-						"White British",
-						"White English",
-						"White Welsh",
-						"White Scottish",
-						"White Northern Irish"
-					]
+					"also": ["White English, Welsh, Scottish, Northern Irish or British", "White British"],
+					"parts": ["White English", "White Welsh", "White Scottish", "White Northern Irish"]
 				},
 				{ "name": "Irish", "also": ["White Irish"] },
 				{
 					"name": "Gypsy or Irish Traveller",
-					"also": [
-						"White Gypsy or Irish Traveller",
-						"Gypsy or Traveller",
-						"Gypsy, Roma or Traveller",
-						"Irish Traveller"
-					]
+					"also": ["White Gypsy or Irish Traveller", "Gypsy or Traveller"],
+					"parts": ["Irish Traveller"]
 				},
 				{ "name": "Roma", "also": ["White Roma"] },
 				{
 					"name": "Any other White background",
-					"also": ["White European", "White Eastern European"]
+					"also": [],
+					"parts": ["White European", "White Eastern European"]
 				}
+			],
+			"joined": [
+				{
+					"name": "Gypsy, Roma or Traveller",
+					"covers": ["Gypsy or Irish Traveller", "Irish Traveller", "Roma"]
+				},
+				{ "name": "White European", "covers": ["White European", "White Eastern European"] }
 			]
 		},
 		{

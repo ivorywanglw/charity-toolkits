@@ -13,7 +13,7 @@
 	}
 	let { by, text = $bindable(), placed = $bindable(), grouping }: Props = $props();
 
-	const wanted = $derived(readGroups(text));
+	const { wanted, totals } = $derived(readGroups(text));
 	const cannotFill = $derived(grouping?.groups.some(({ cells }) => cells.length === 0));
 	const nextTime = $derived(
 		by === 'age' && cannotFill ? agesForNextTime(wanted, app.project.figures) : []
@@ -28,6 +28,9 @@
 		placeholder={by === 'age' ? '0 to 15\n16 to 24\n25 and over' : 'Asian or Asian British\nWhite'}
 	></textarea>
 </label>
+{#if totals.length > 0}
+	<p class="soft">“{totals[0]}” is not a group. Add the total as a figure of its own.</p>
+{/if}
 {#if by === 'ethnicity' && wanted.length === 0}
 	<button class="link" onclick={() => (text = ETHNIC_HEADINGS.join('\n'))}>
 		Use the five headings from the Census

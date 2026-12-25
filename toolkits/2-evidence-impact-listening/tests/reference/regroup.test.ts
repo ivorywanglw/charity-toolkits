@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	agesToCount,
+	dividedBy,
 	ETHNIC_HEADINGS,
 	regroupAges,
 	regroupEthnicity
@@ -67,6 +68,32 @@ describe('regroupAges', () => {
 		expect(shown(names, result)).toEqual(['18 and over: 18+']);
 		expect(result.unfilled).toEqual([{ label: '0-17', why: expect.stringContaining('twice') }]);
 		expect(result.unplaced.map(({ part }) => part)).toEqual([0, 1, 2]);
+	});
+
+	it.each([
+		[['65', '65+'], '65+'],
+		[['16', '16-17'], '16-24'],
+		[['Under 1', '0-4'], '0-15'],
+		[['11-16', '16-24', '16'], '11-24']
+	])('does not count people twice when one of %j is inside another', (names, wanted) => {
+		const result = regroupAges(names, [wanted]);
+		expect(result.rows).toEqual([]);
+		expect(result.twice).toContain('twice');
+	});
+
+	it('reads ages after a word for people, but not school years or rooms', () => {
+		const names = ['Children 0-17', 'Adults 18+', 'Years 7-9', 'Room 10-12'];
+		const result = regroupAges(names, ['Under 18', '18 and over']);
+		expect(shown(names, result)).toEqual(['Under 18: Children 0-17', '18 and over: Adults 18+']);
+		expect(result.unplaced.map(({ part, ask }) => [part, ask])).toEqual([
+			[2, true],
+			[3, true]
+		]);
+	});
+
+	it('knows that rows named only by a word for an age divide people by age', () => {
+		expect(dividedBy(['Children', 'Adults', '65+'])).toBe('age');
+		expect(dividedBy(['Lunch club', 'Choir', 'Children'])).toBeNull();
 	});
 
 	it('says which ages the file does not cover, and does not call them zero', () => {
@@ -308,6 +335,38 @@ describe('regroupEthnicity', () => {
 		expect(unfilled.map(({ label }) => label)).toEqual(['Irish', 'Any other White background']);
 	});
 
+	it('adds parts of one Census group together', () => {
+		const names = ['White English', 'White Welsh', 'White Eastern European', 'White other'];
+		const result = regroupEthnicity(names, ['White British', 'Any other White background']);
+		expect(shown(names, result)).toEqual([
+			'White British: White English + White Welsh',
+			'Any other White background: White Eastern European + White other'
+		]);
+		expect(result.twice).toBeNull();
+	});
+
+	it.each([
+		['White British', 'White English'],
+		['White European', 'White Eastern European'],
+		['Gypsy, Roma or Traveller', 'Roma'],
+		['Gypsy or Traveller', 'Irish Traveller']
+	])('does not add “%s” to “%s”, which may be part of it', (whole, part) => {
+		const { rows, twice } = regroupEthnicity([whole, part]);
+		expect(rows).toEqual([]);
+		expect(twice).toContain('cover some of the same people');
+	});
+
+	it.each([
+		['White British', ['White English', 'White Welsh']],
+		['White British', ['White English']],
+		['Gypsy, Roma or Traveller', ['Gypsy or Irish Traveller', 'Roma']]
+	])('does not say that “%s” is only %j', (name, wanted) => {
+		expect(regroupEthnicity([name], wanted).rows).toEqual([]);
+		expect(regroupEthnicity(wanted, [name]).rows).toEqual([
+			{ label: name, parts: wanted.map((_, i) => i) }
+		]);
+	});
+
 	it('puts a name it does not know where the person says', () => {
 		const names = ['Latin American', 'White'];
 		const told = regroupEthnicity(names, ETHNIC_HEADINGS, new Map([[0, 'Other ethnic group']]));
@@ -317,19 +376,37 @@ describe('regroupEthnicity', () => {
 	/** The same proof as for ages, with files and forms at different levels of detail. */
 	it('gives the true count in every row it fills, for 1,000 random files and forms', () => {
 		const random = seeded(11);
-		const all = groups.headings.flatMap((h) => h.groups.map(({ name }) => name));
+		/** A group’s own name also stands for the people in it who are in none of its parts. */
+		const kinds = (group: { name: string; parts?: string[] }) => [
+			group.name,
+			...(group.parts ?? []).filter((name) => name !== 'White European')
+		];
+		const all = groups.headings.flatMap((h) => h.groups.flatMap(kinds));
 		/** Each heading appears whole, in full, or as some groups and “any other”. */
 		const listing = () =>
 			groups.headings.flatMap((heading) => {
-				const inside = heading.groups.map(({ name }) => name);
-				const rest = inside.find((name) => /^any other/i.test(name))!;
+				const inside = heading.groups.map(kinds);
+				const rest = inside.find(([name]) => /^any other/i.test(name!))!;
 				const style = random(4);
 				if (style === 0) return [];
-				if (style === 1) return [{ label: heading.name, holds: inside }];
-				const own = inside.filter((name) => name !== rest && (style === 2 || random(2) > 0));
+				if (style === 1) return [{ label: heading.name, holds: inside.flat() }];
+				const own = inside.filter((group) => group !== rest && (style === 2 || random(2) > 0));
+				const apart = rest.slice(1).filter(() => random(2) > 0);
 				return [
-					...own.map((label) => ({ label, holds: [label] })),
-					{ label: rest, holds: inside.filter((name) => !own.includes(name)) }
+					...own.flatMap((group) => {
+						const parts = group.slice(1).filter(() => random(3) > 0);
+						return parts.length > 0 && random(2) > 0
+							? parts.map((label) => ({ label, holds: [label] }))
+							: [{ label: group[0]!, holds: group }];
+					}),
+					...apart.map((label) => ({ label, holds: [label] })),
+					{
+						label: rest[0]!,
+						holds: inside
+							.filter((group) => !own.includes(group))
+							.flat()
+							.filter((kind) => !apart.includes(kind))
+					}
 				];
 			});
 		let filled = 0;
@@ -360,7 +437,8 @@ describe('regroupEthnicity', () => {
 			for (const name of [
 				heading.name,
 				...heading.also,
-				...heading.groups.flatMap((g) => g.also)
+				...heading.groups.flatMap((g) => [...g.also, ...((g as { parts?: string[] }).parts ?? [])]),
+				...((heading as { joined?: { name: string }[] }).joined ?? []).map(({ name }) => name)
 			]) {
 				expect([name, regroupEthnicity([name]).rows[0]?.label]).toEqual([name, heading.name]);
 			}
