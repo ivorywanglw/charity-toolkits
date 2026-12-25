@@ -488,6 +488,8 @@ test('work can still be saved as a copy when the browser refuses to store it', a
 
 test('a lost connection still warns that the browser may delete work', async ({ page }) => {
 	await page.goto(`/?${SEARCH}`);
+	// Until its scripts run, a page leaves the click to the browser, which has its own error page.
+	await expect(page.getByLabel('Amount (£)')).toBeEnabled();
 	await page.context().setOffline(true);
 	await page
 		.getByRole('banner')
