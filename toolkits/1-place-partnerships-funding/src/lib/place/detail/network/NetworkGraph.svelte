@@ -113,14 +113,14 @@
 		height: auto;
 		max-height: 30rem;
 		overflow: visible;
-		background: var(--surface-strong, #fff);
-		border: 1px solid var(--line, #d5e5e1);
+		background: var(--surface);
+		border: 1px solid var(--line);
 		border-radius: var(--radius, 0.5rem);
 	}
 
 	.ring {
 		fill: none;
-		stroke: var(--line, #d5e5e1);
+		stroke: var(--line);
 		stroke-width: 1;
 		stroke-dasharray: 2 4;
 	}
@@ -138,18 +138,18 @@
 	}
 
 	.node.d0 circle {
-		fill: var(--accent, #0f766e);
-		stroke: var(--accent-ink, #115e59);
+		fill: var(--accent);
+		stroke: var(--accent);
 	}
 
 	.node.d1 circle {
 		fill: #ffffff;
-		stroke: var(--accent-ink, #115e59);
+		stroke: var(--accent);
 	}
 
 	.node.d2 circle {
-		fill: var(--panel, #edf7f3);
-		stroke: var(--mute, #5b736e);
+		fill: var(--surface-2);
+		stroke: var(--muted);
 	}
 
 	.node.outside circle {
@@ -159,7 +159,7 @@
 	text {
 		font-size: 10.5px;
 		font-weight: 500;
-		fill: var(--ink-soft, #2f4f4a);
+		fill: var(--ink-2);
 		paint-order: stroke;
 		stroke: #ffffff;
 		stroke-width: 3px;
@@ -169,19 +169,19 @@
 	.node.d0 text {
 		font-size: 12px;
 		font-weight: 700;
-		fill: var(--ink, #0f2f2c);
+		fill: var(--ink);
 	}
 
 	.node.d2 text {
-		fill: var(--mute, #5b736e);
+		fill: var(--muted);
 	}
 
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.35rem 0.85rem;
-		font-size: 0.75rem;
-		color: var(--ink-soft, #2f4f4a);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 
 	.legend .item {
@@ -191,14 +191,12 @@
 	}
 
 	.legend .label {
-		font-size: 0.68rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--mute, #5b736e);
+		color: var(--muted);
 	}
 
 	.legend .note {
-		color: var(--mute, #5b736e);
+		color: var(--muted);
 	}
 </style>

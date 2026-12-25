@@ -5,6 +5,7 @@ import {
 	type LiveFundingLead,
 	type LiveFundingResponse
 } from '../funding/live.ts';
+import { withinHourlyCap } from './hourly-cap.ts';
 
 const HOUR = 3_600_000;
 const RETAIN = 7 * 24 * HOUR;
@@ -103,7 +104,7 @@ function kind(url: string, domains: string[]): LiveFundingLead['sourceKind'] {
 	return domains.some((d) => host === d || host.endsWith(`.${d}`)) ? 'known-funder' : 'discovered';
 }
 export function searchQuery(input: LiveFundingInput) {
-	const context = `${input.amount <= 20000 ? 'Small grants' : 'Grants'} for charities in ${input.area} ${input.country}. `;
+	const context = `${input.amount !== null && input.amount <= 20000 ? 'Small grants' : 'Grants'} for charities in ${input.area} ${input.country}. `;
 	return `${context}${input.purpose.slice(0, Math.max(30, 360 - context.length))}. How to apply for funding.`.slice(
 		0,
 		400
@@ -249,11 +250,6 @@ async function prepareStore(db: D1Database) {
 			'CREATE TABLE IF NOT EXISTS funder_live_search_cache (cache_key TEXT PRIMARY KEY, searched_at TEXT NOT NULL, payload TEXT NOT NULL)'
 		)
 		.run();
-	await db
-		.prepare(
-			'CREATE TABLE IF NOT EXISTS funder_live_search_usage (window TEXT PRIMARY KEY, used INTEGER NOT NULL)'
-		)
-		.run();
 }
 const pending = new Map<string, Promise<LiveFundingResponse>>();
 export async function liveFundingSearch(options: {
@@ -277,6 +273,10 @@ export async function liveFundingSearch(options: {
 	const key = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
 	const { db } = options;
 	await prepareStore(db);
+	await db
+		.prepare('DELETE FROM funder_live_search_cache WHERE searched_at < ?')
+		.bind(new Date(now.getTime() - RETAIN).toISOString())
+		.run();
 	const stored = await db
 		.prepare('SELECT payload FROM funder_live_search_cache WHERE cache_key = ?')
 		.bind(key)
@@ -290,7 +290,7 @@ export async function liveFundingSearch(options: {
 				Date.parse(value.searchedAt) <= now.getTime() &&
 				now.getTime() - Date.parse(value.searchedAt) <= RETAIN
 			)
-				cached = value;
+				cached = { ...value, input, query: searchQuery(input) };
 		}
 	} catch {
 		/* A damaged cache entry is replaced only after a successful request. */
@@ -301,14 +301,7 @@ export async function liveFundingSearch(options: {
 		try {
 			if (!options.apiKey)
 				throw new LiveFundingError('Additional funding sources are not connected yet.');
-			const window = now.toISOString().slice(0, 13);
-			const allowed = await db
-				.prepare(
-					'INSERT INTO funder_live_search_usage(window, used) VALUES (?, 1) ON CONFLICT(window) DO UPDATE SET used = used + 1 WHERE used < 30 RETURNING used'
-				)
-				.bind(window)
-				.first();
-			if (!allowed)
+			if (!(await withinHourlyCap(db, '', 30, now)))
 				throw new LiveFundingError(
 					'Additional funding sources are busy. Please try again next hour.',
 					429
@@ -324,15 +317,8 @@ export async function liveFundingSearch(options: {
 				.prepare(
 					'INSERT INTO funder_live_search_cache(cache_key, searched_at, payload) VALUES (?, ?, ?) ON CONFLICT(cache_key) DO UPDATE SET searched_at = excluded.searched_at, payload = excluded.payload'
 				)
-				.bind(key, result.searchedAt, JSON.stringify(result))
-				.run();
-			await db
-				.prepare('DELETE FROM funder_live_search_cache WHERE searched_at < ?')
-				.bind(new Date(now.getTime() - RETAIN).toISOString())
-				.run();
-			await db
-				.prepare('DELETE FROM funder_live_search_usage WHERE window < ?')
-				.bind(new Date(now.getTime() - 24 * HOUR).toISOString().slice(0, 13))
+				// What was asked stays out of the database. The key is a one-way hash of it.
+				.bind(key, result.searchedAt, JSON.stringify({ ...result, input: undefined, query: undefined }))
 				.run();
 			return result;
 		} catch (error) {

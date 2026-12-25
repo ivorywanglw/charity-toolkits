@@ -58,7 +58,7 @@
 		padding: 0.6rem 0.7rem;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
+		background: var(--surface);
 	}
 	figcaption {
 		display: flex;
@@ -68,15 +68,13 @@
 		margin-bottom: 0.4rem;
 	}
 	.legend-title {
-		font-size: 0.66rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	.legend-measure {
-		font-size: 0.78rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 	ul {
 		list-style: none;
@@ -90,7 +88,7 @@
 		grid-template-columns: 1.6rem 1fr auto;
 		gap: 0.5rem;
 		align-items: center;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		font-variant-numeric: tabular-nums;
 	}
 	.swatch {
@@ -102,20 +100,20 @@
 	.no-data {
 		margin-top: 0.2rem;
 		padding-top: 0.3rem;
-		border-top: 1px dashed var(--line-strong);
+		border-top: 1px dashed var(--line);
 	}
 	.no-data .range {
 		font-style: italic;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 	.count {
-		color: var(--mute);
-		font-size: 0.74rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 	}
 	.note {
 		margin: 0.45rem 0 0;
-		font-size: 0.72rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 		line-height: 1.4;
 	}
 </style>

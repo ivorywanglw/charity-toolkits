@@ -1,10 +1,10 @@
 name: Toolkit 1
 on:
   pull_request:
-    paths: ['toolkits/1-place-partnerships-funding/**', '.github/workflows/toolkit-1.yml']
+    paths: ['toolkits/1-place-partnerships-funding/**', 'packages/exchange-format/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-1.yml']
   push:
     branches: [main]
-    paths: ['toolkits/1-place-partnerships-funding/**', '.github/workflows/toolkit-1.yml']
+    paths: ['toolkits/1-place-partnerships-funding/**', 'packages/exchange-format/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-1.yml']
 permissions:
   contents: read
 defaults:
@@ -27,4 +27,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:funding && pnpm test:funding-data && pnpm test:place && pnpm check && pnpm build
+      - run: pnpm test:unit && pnpm test:funding && pnpm test:funding-data && pnpm check
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

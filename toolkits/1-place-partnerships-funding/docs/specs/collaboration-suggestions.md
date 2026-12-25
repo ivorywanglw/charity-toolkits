@@ -1,5 +1,7 @@
 # Suggest potential collaborators
 
+> Archive. This is the plan from December 2026, before the three-screen version. See the [README](../../README.md) for what the app does now.
+
 Status: design proposal, not built. It depends on Place Intelligence (`docs/specs/place-intelligence.md`, spec revision 4) and the funder module (`feat/funder-data-updates`).
 
 ## Problem

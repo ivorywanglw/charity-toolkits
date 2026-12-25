@@ -1,69 +1,48 @@
 /**
- * Place state <-> URL query string. Pure functions only (no SvelteKit imports), so they can be
- * unit tested; `shell.svelte.ts` wires them to `page.url` and `goto`.
+ * Which map layers are on, and their settings, as query parameters. Pure, so it can be tested.
  *
- *   place=1          Place panel and layers on (absent: today's workspace)
- *   pmode=<id>       active Place mode (omitted for the default mode)
- *   p.<key>=<value>  small mode parameters, e.g. p.indicator=age65
+ *   layers=needs,services   layers that are on (absent: the defaults; `none`: nothing)
+ *   p.<key>=<value>         a layer's own settings, such as p.indicator=age65
  */
-
-export const PLACE_KEY = 'place';
-export const MODE_KEY = 'pmode';
+export const LAYERS_KEY = 'layers';
 export const PARAM_PREFIX = 'p.';
-/** Matches the initial `place.mode` in state.svelte.ts. */
-export const DEFAULT_MODE = 'around';
+/** Order matters: the panel lists them this way. `peers` is the shared search, not a mode. */
+export const LAYER_IDS = ['needs', 'peers', 'services', 'around', 'expansion'] as const;
+export type LayerId = (typeof LAYER_IDS)[number];
+export const DEFAULT_LAYERS: LayerId[] = ['needs', 'peers'];
 
-export type PlaceUrlState = {
-	enabled: boolean;
-	mode: string;
-	params: Record<string, string>;
-};
+export type PlaceUrlState = { active: LayerId[]; params: Record<string, string> };
 
-function isPlaceKey(key: string) {
-	return key === PLACE_KEY || key === MODE_KEY || (key.startsWith(PARAM_PREFIX) && key.length > PARAM_PREFIX.length);
-}
+const inOrder = (ids: readonly string[]) => LAYER_IDS.filter((id) => ids.includes(id));
 
-/** Read Place state from a query string. Unknown or empty values fall back to defaults. */
 export function parsePlaceUrl(search: URLSearchParams | string): PlaceUrlState {
-	const sp = typeof search === 'string' ? new URLSearchParams(search) : search;
-	const flag = sp.get(PLACE_KEY);
-	const enabled = flag === '1' || flag === 'true';
-	const mode = sp.get(MODE_KEY)?.trim() || DEFAULT_MODE;
+	const query = new URLSearchParams(search);
+	const listed = query.get(LAYERS_KEY);
 	const params: Record<string, string> = {};
-	for (const [key, value] of sp) {
-		if (!key.startsWith(PARAM_PREFIX) || key.length <= PARAM_PREFIX.length) continue;
-		if (value === '') continue;
-		params[key.slice(PARAM_PREFIX.length)] = value;
-	}
-	return { enabled, mode, params };
+	for (const [key, value] of query)
+		if (key.startsWith(PARAM_PREFIX) && key.length > PARAM_PREFIX.length && value)
+			params[key.slice(PARAM_PREFIX.length)] = value;
+	return { active: listed ? inOrder(listed.split(',')) : [...DEFAULT_LAYERS], params };
 }
 
-/** The Place keys for a state, in a stable order. Empty when Place is off. */
-export function placeEntries(state: PlaceUrlState): [string, string][] {
-	if (!state.enabled) return [];
-	const out: [string, string][] = [[PLACE_KEY, '1']];
-	if (state.mode && state.mode !== DEFAULT_MODE) out.push([MODE_KEY, state.mode]);
-	for (const key of Object.keys(state.params).sort()) {
-		const value = state.params[key];
-		if (key && value != null && value !== '') out.push([PARAM_PREFIX + key, value]);
-	}
+function entries({ active, params }: PlaceUrlState): [string, string][] {
+	const layers = inOrder(active).join(',');
+	const out: [string, string][] = layers === DEFAULT_LAYERS.join(',') ? [] : [[LAYERS_KEY, layers || 'none']];
+	for (const key of Object.keys(params).sort())
+		if (params[key]) out.push([PARAM_PREFIX + key, params[key]]);
 	return out;
 }
 
-/** Stable string for comparing two Place states (ignores every non-Place parameter). */
+/** For comparing two states. */
 export function placeKey(state: PlaceUrlState): string {
-	return new URLSearchParams(placeEntries(state)).toString();
+	return new URLSearchParams(entries(state)).toString();
 }
 
-/**
- * Copy `search`, replacing only the Place keys with `state`. Every other parameter (q, postcode,
- * radius, ...) keeps its value and order. Turning Place off removes all Place keys.
- */
+/** Replaces the map's own parameters and keeps every other one, in order. */
 export function writePlaceUrl(search: URLSearchParams | string, state: PlaceUrlState): URLSearchParams {
-	const sp = new URLSearchParams(search);
-	for (const key of [...new Set(sp.keys())]) {
-		if (isPlaceKey(key)) sp.delete(key);
-	}
-	for (const [key, value] of placeEntries(state)) sp.append(key, value);
-	return sp;
+	const query = new URLSearchParams(search);
+	for (const key of [...new Set(query.keys())])
+		if (key === LAYERS_KEY || key.startsWith(PARAM_PREFIX)) query.delete(key);
+	for (const [key, value] of entries(state)) query.append(key, value);
+	return query;
 }

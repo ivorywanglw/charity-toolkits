@@ -11,14 +11,9 @@ const optional = (description: string) => ({
 
 export const variables = defineEnvVars({
 	TAVILY_API_KEY: optional('Server-only key for live funding search at app.tavily.com.'),
-	OPENROUTER_API_KEY: optional(
-		"Your project's LLM key: a secret on your project's page in the hack day app."
-	),
+	OPENROUTER_API_KEY: optional('Server-only key for the optional partnership summary, from openrouter.ai.'),
 	OPENROUTER_MODEL: {
 		description: "Model to use, from openrouter.ai/models. Default 'openrouter/auto'.",
 		schema: (value: string | undefined) => value || 'openrouter/auto'
-	},
-	SITE_URL: optional(
-		"The app's own address, e.g. for links in emails. Locally http://localhost:5173."
-	)
+	}
 });

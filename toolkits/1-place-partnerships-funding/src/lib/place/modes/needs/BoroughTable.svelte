@@ -23,7 +23,15 @@
 	const measure = $derived(values.measure);
 	const provisionByCode = $derived(new Map((provision?.rows ?? []).map((r) => [r.code, r])));
 	const sessions = $derived(provision?.sessions_relevant ?? false);
-	const sorted = $derived([...values.rows].sort((a, b) => a.name.localeCompare(b.name, 'en-GB')));
+	/** Null when the source gives the indicator no better or worse direction. */
+	const worseFirst = $derived(values.indicator.higher_is_worse);
+	const ranked = $derived(
+		[...values.rows].sort((a, b) => {
+			if (a.value === null || b.value === null)
+				return Number(a.value === null) - Number(b.value === null) || a.name.localeCompare(b.name, 'en-GB');
+			return worseFirst === false ? a.value - b.value : b.value - a.value;
+		})
+	);
 	/** Numerator and denominator columns only for rates. */
 	const fractions = $derived(values.rows.some((r) => hasFraction(r, measure)));
 	const london = $derived(
@@ -34,7 +42,9 @@
 <div class="table-wrap" role="region" aria-labelledby="{uid}-caption">
 	<table>
 		<caption id="{uid}-caption">
-			{values.label} and local charities for {activityLabel}, by borough, in alphabetical order.
+			{values.label} and local charities for {activityLabel}, by borough, {worseFirst === null
+				? 'highest value first'
+				: 'greatest need first'}. Boroughs with no figure come last.
 			Local charity counts are not added up for London: one charity can list several boroughs.
 		</caption>
 		<thead>
@@ -53,7 +63,7 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each sorted as row (row.code)}
+			{#each ranked as row (row.code)}
 				{@const p = provisionByCode.get(row.code)}
 				<tr class:active={row.code === selectedCode}>
 					<th scope="row">
@@ -108,19 +118,19 @@
 		max-height: 22rem;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
+		background: var(--surface);
 	}
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 0.76rem;
+		font-size: var(--text-sm);
 		font-variant-numeric: tabular-nums;
 	}
 	caption {
 		text-align: left;
 		padding: 0.5rem 0.6rem;
-		font-size: 0.74rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 	th,
 	td {
@@ -132,10 +142,10 @@
 	thead th {
 		position: sticky;
 		top: 0;
-		background: var(--panel);
-		font-size: 0.68rem;
+		background: var(--surface-2);
+		font-size: var(--text-sm);
 		font-weight: 700;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 		z-index: 1;
 	}
 	tbody th {
@@ -153,11 +163,11 @@
 	}
 	.nodata {
 		font-style: italic;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	.unit {
 		font-weight: 400;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	tr.active th,
 	tr.active td {
@@ -167,7 +177,7 @@
 		background: transparent;
 		border: 0;
 		padding: 0;
-		color: var(--accent-ink);
+		color: var(--accent);
 		font-size: inherit;
 		font-weight: 600;
 		text-align: left;
