@@ -63,10 +63,11 @@ test('confirmed facts can be saved, corrected and withdrawn', async ({ page }) =
 	]);
 });
 
-test('a start date that has passed does not empty the list', async ({ page }) => {
+test('a saved start date that has passed does not empty the list', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem('toolkit1_project', JSON.stringify({ startDate: '2020-01-01' }))
+	);
 	await page.goto(`/?${SEARCH}`);
-	await page.getByLabel('Start date').fill('2020-01-01');
-	await page.getByLabel('Start date').blur();
 	await expect(page.getByText(/This date has passed/)).toBeVisible();
 	await expect(page.getByRole('button', { name: /^Add to board/ }).first()).toBeVisible();
 });
