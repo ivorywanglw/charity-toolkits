@@ -5,6 +5,7 @@
 	import outfit from 'toolkit-style/fonts/Outfit-OFL.txt?raw';
 	import baskerville from 'toolkit-style/fonts/LibreBaskerville-OFL.txt?raw';
 	import icons from 'toolkit-style/icons/LICENSE?raw';
+	import KeepCopy from '#lib/workspace/KeepCopy.svelte';
 	import PlaceAboutSections from '#lib/place/shell/PlaceAboutSections.svelte';
 </script>
 
@@ -13,7 +14,7 @@
 <h1>Where the information comes from</h1>
 <p class="lead">
 	Everything here is public information. The app keeps no accounts and stores no personal data. Your
-	settings and verification board stay in this browser.
+	settings and verification board stay in this browser. <KeepCopy />
 </p>
 
 <div class="grid">

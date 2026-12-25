@@ -256,6 +256,7 @@
 	{#if workspace.storageFailed}
 		<p class="notice" role="alert">
 			This browser refused to store your changes. They will be lost when you close the page.
+			<a href="/settings#copy">Save a copy</a> before you do.
 		</p>
 	{/if}
 </section>

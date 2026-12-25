@@ -397,6 +397,108 @@ for (const [from, to] of [
 	});
 }
 
+test('a copy brings everything back after the browser has deleted it', async ({ page }) => {
+	await page.goto(`/?${SEARCH}`);
+	await page.getByLabel('Amount (£)').fill('8000');
+	await page
+		.getByRole('button', { name: /^Add to board/ })
+		.first()
+		.click();
+	await page.goto(`/partners?${SEARCH}`);
+	await page.getByRole('button', { name: 'Add the top 3 to compare' }).click();
+	await page.getByRole('button', { name: 'Save workspace' }).click();
+
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Save a copy' }).click();
+	const panel = page.getByRole('region', { name: 'Keep a copy' });
+	await expect(panel).toBeInViewport();
+	const downloading = page.waitForEvent('download');
+	await panel.getByRole('button', { name: 'Save a copy' }).click();
+	const copy = await readFile(await (await downloading).path());
+
+	await page.evaluate(() => localStorage.clear());
+	await page.reload();
+	const open = (name: string, buffer: Buffer) =>
+		panel
+			.getByLabel('Restore a copy')
+			.setInputFiles({ name, mimeType: 'application/json', buffer });
+	await open('cut.json', copy.subarray(0, 300));
+	await expect(panel).toContainText('Nothing has changed.');
+	await open('copy.json', copy);
+	const held = '1 programme on the board, 3 shortlisted charities and 1 saved workspace';
+	await expect(panel).toContainText(`has ${held}. It replaces everything here now`);
+	await expect(panel).toContainText('0 programmes on the board');
+	await panel.getByRole('button', { name: 'Replace with this copy' }).click();
+	await expect(panel).toContainText(/The copy from .* is back/);
+
+	// On an iPhone 13, the warning is in the same view as the top of the board.
+	await page.setViewportSize({ width: 390, height: 664 });
+	await page.goto('/?tab=board');
+	const board = page.getByRole('region', { name: 'Your verification board' });
+	await expect(board.getByRole('article')).toHaveCount(1);
+	await board.evaluate((node) => node.scrollIntoView());
+	await expect(board.getByText('Some browsers delete saved work')).toBeInViewport();
+	await page.goto('/');
+	await expect(page.getByLabel('Amount (£)')).toHaveValue('8000');
+	await expect(page.getByText('Saved (1)')).toBeVisible();
+});
+
+test('a restored copy stays whole when the toolkit is open in a second tab', async ({ page }) => {
+	await page.goto('/settings');
+	const name = page.getByLabel('Name', { exact: true });
+	const save = async (value: string) => {
+		await name.fill(value);
+		await name.blur();
+	};
+	await save('Elm Trust');
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Save a copy' }).click();
+	const copy = await (await downloading).path();
+	const second = await page.context().newPage();
+	await second.goto('/settings');
+	const nameThere = second.getByLabel('Name', { exact: true });
+	await expect(nameThere).toHaveValue('Elm Trust');
+	// The second tab used to write its old settings back, but only in some of the restores.
+	for (let i = 0; i < 6; i++) {
+		await save('Oak Trust');
+		await expect(nameThere).toHaveValue('Oak Trust');
+		await page.getByLabel('Restore a copy').setInputFiles(copy);
+		await page.getByRole('button', { name: 'Replace with this copy' }).click();
+		await expect(nameThere).toHaveValue('Elm Trust');
+		await expect(name).toHaveValue('Elm Trust');
+	}
+});
+
+test('work can still be saved as a copy when the browser refuses to store it', async ({ page }) => {
+	await page.goto(`/?${SEARCH}`);
+	await page.evaluate(() => {
+		Storage.prototype.setItem = () => {
+			throw new DOMException('Full', 'QuotaExceededError');
+		};
+	});
+	await page
+		.getByRole('button', { name: /^Add to board/ })
+		.first()
+		.click();
+	await page.getByRole('alert').getByRole('link', { name: 'Save a copy' }).click();
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Save a copy' }).click();
+	const copy = JSON.parse(String(await readFile(await (await downloading).path())));
+	expect(copy.board).toHaveLength(1);
+});
+
+test('a lost connection still warns that the browser may delete work', async ({ page }) => {
+	await page.goto(`/?${SEARCH}`);
+	// Until its scripts run, a page leaves the click to the browser, which has its own error page.
+	await expect(page.getByLabel('Amount (£)')).toBeEnabled();
+	await page.context().setOffline(true);
+	await page
+		.getByRole('banner')
+		.getByRole('link', { name: /^Partners/ })
+		.click();
+	await expect(page.getByRole('heading', { name: 'That did not work' })).toBeVisible();
+	await expect(page.getByRole('main')).toContainText('Some browsers delete saved work');
+});
+
 test('nothing overflows on a phone', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 740 });
 	for (const path of ['/', '/partners', '/area', '/sources', '/settings']) {
