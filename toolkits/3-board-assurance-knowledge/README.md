@@ -1,5 +1,68 @@
 # Toolkit 3: Board, Assurance & Knowledge
 
-In development. There is nothing to run yet.
+A trustee often cannot tell what the law requires, what the regulator expects and what the board may choose for itself, or whether the charity's own rules are still current. This website answers those questions for charities in England and Wales.
 
-Licence: Apache-2.0 (provisional). See [LICENSE](LICENSE).
+| Page         | What it does                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rules        | 17 topics, such as paying trustees or safeguarding. Each sets "Must" beside "Expected" and the charity's own rules, with the Charity Commission's words under every line |
+| Reviews      | One list of the charity's documents and decisions with their review dates, a calendar download, and a plan that spreads the reviews over twelve months                   |
+| Induction    | One side of A4 for a new trustee, chair or treasurer                                                                                                                     |
+| Your charity | Facts that decide which rules apply, a copy to save or restore, and an export for other tools                                                                            |
+
+It is a static site. There is no server, login, tracking or AI. What a charity types stays in its browser until somebody saves a copy.
+
+## Run it
+
+You need Node 22.12 or later and pnpm 10.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+| Command         | Purpose                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `pnpm test`     | Tests of the rules, schedule, records and export                                                   |
+| `pnpm check`    | Types and Svelte warnings                                                                          |
+| `pnpm build`    | Writes the site to `build/`, which any web host can serve. Set `BASE_PATH=/board` for a sub-folder |
+| `pnpm test:e2e` | Browser, accessibility and print tests against `build/`, so build first                            |
+
+## How a rule gets its label
+
+`src/lib/rules/topics.ts` holds the rules. Each has our plain sentence, an exact quotation and the section it comes from.
+
+- **Must** needs the word "must" in the quotation, and **Expected** needs "should". The Commission's guidance CC3 defines the first as a legal or regulatory requirement and the second as good practice it expects.
+- The Commission's shorter guides do not define those words. A "must" from one of them needs a `caution`.
+- **Yours** covers the governing document, which trustees must follow by law, and policies and decisions, which the board can change. The site keeps the two apart.
+
+`src/lib/rules/validate.ts` checks all of this, and the build fails if a quotation is not in `data/guidance.json` word for word. No check can tell whether our plain sentence is a fair reading, so a person has to review every change to one.
+
+The Charity Governance Code is "All rights reserved". Name its principles and link to it, but never copy its text.
+
+## Update the guidance
+
+`data/guidance.json` holds parts of 19 GOV.UK pages, copied on 25 December 2026. To refresh it:
+
+```sh
+python3 data/ingest_guidance.py refresh
+pnpm test
+```
+
+The first command prints every section that changed. A failing test names each quotation that no longer matches. [data/README.md](data/README.md) says why each page is in or out.
+
+## Records and privacy
+
+- Records hold the names of documents and roles, never people. The forms refuse an owner that looks like an email address, a phone number or a titled name. They cannot recognise every name.
+- The export uses [`pilos.exchange/0.1`](../../packages/exchange-format). It downloads a file and sends nothing. Every record is marked private to the charity.
+- A changed record points back to the version it replaces. A finished review is exported as a claim that the planned one is complete. A removed document is exported once more as withdrawn, without its words. The browser remembers ids and a hash of what was exported, never the text.
+
+## Limits
+
+- England and Wales only, and not legal advice.
+- It does not say whether accounts need an independent examination or an audit. Those limits changed for financial years ending on or after 30 September 2026.
+- Review intervals are our suggestions, except the yearly ones for conflicts, money, risk and safeguarding.
+- No charity has tested it yet.
+
+## Licence
+
+Apache-2.0, see [LICENSE](LICENSE). The guidance and the code we adapted keep their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

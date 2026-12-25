@@ -1,0 +1,335 @@
+@layer toolkit-style {
+	/* Page frame: a bar on the grey ground, then the work on white cards. */
+	.site-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-6);
+		padding: var(--space-3) clamp(16px, 3vw, 32px);
+	}
+
+	.site-name {
+		margin-right: auto;
+		padding-block: var(--space-2);
+		color: var(--ink);
+		font-size: var(--text-lg);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.site-name:hover {
+		color: var(--ink);
+	}
+
+	.site-nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+	}
+
+	.site-nav :is(a, button) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4em;
+		min-height: var(--target);
+		padding: 0 var(--space-3);
+		border: 0;
+		border-radius: var(--radius);
+		background: none;
+		color: var(--ink-2);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.site-nav :is(a, button):hover {
+		color: var(--ink);
+		text-decoration: underline;
+	}
+
+	.site-nav [aria-current] {
+		background: var(--surface);
+		box-shadow: var(--shadow-card);
+		color: var(--ink);
+		font-weight: 500;
+	}
+
+	.site-footer {
+		padding: var(--space-6) clamp(16px, 3vw, 32px) var(--space-10);
+		color: var(--muted);
+		font-size: var(--text-sm);
+	}
+
+	.skip-link {
+		position: absolute;
+		left: var(--space-4);
+		top: -6rem;
+		z-index: 10;
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius);
+		background: var(--surface);
+		box-shadow: var(--shadow-pop);
+	}
+
+	.skip-link:focus {
+		top: var(--space-2);
+	}
+
+	/* The livelier parts: the first screen of a toolkit, its mark, and icons beside a choice. */
+	.hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+		gap: var(--space-4) var(--space-8);
+		align-items: center;
+		padding: clamp(20px, 4vw, 40px);
+		border-radius: var(--radius-hero);
+		background: var(--tint);
+	}
+
+	.hero :is(h1, h2) + .lead {
+		margin-top: var(--space-3);
+	}
+
+	.hero-art {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	@media (max-width: 720px) {
+		.hero {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.hero-art {
+			width: min(100%, 11rem);
+			margin-inline: auto;
+		}
+	}
+
+	.site-mark {
+		width: 1.9rem;
+		height: 1.9rem;
+		margin-right: var(--space-2);
+		padding: 0.3rem;
+		border-radius: var(--radius);
+		background: var(--tint);
+		vertical-align: middle;
+	}
+
+	.icon-tile {
+		display: block;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0.6rem;
+		border-radius: var(--radius-card);
+		background: var(--tint);
+	}
+
+	/* Movement answers a press. Nothing moves on hover, and nothing loops. */
+	@media (prefers-reduced-motion: no-preference) {
+		.button {
+			transition:
+				transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+				background-color 120ms;
+		}
+
+		.button:not(:disabled):active {
+			transform: scale(0.97);
+		}
+	}
+
+	@media print {
+		.hero {
+			display: block;
+			padding: 0;
+			background: none;
+		}
+
+		.hero-art,
+		.site-mark,
+		.icon-tile {
+			display: none;
+		}
+	}
+
+	/* Buttons: one primary on a screen. */
+	.button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-2);
+		min-height: var(--target);
+		padding: 0.4rem 1rem;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--ink);
+		font-weight: 500;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.button:hover {
+		background: var(--surface-2);
+		border-color: var(--ink);
+		color: var(--ink);
+	}
+
+	.button.primary {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: var(--accent-ink);
+	}
+
+	.button.primary:hover {
+		border-color: var(--accent-hover);
+		background: var(--accent-hover);
+	}
+
+	.button.danger {
+		border-color: var(--bad);
+		color: var(--bad);
+	}
+
+	.button.danger:hover {
+		background: var(--bad-soft);
+	}
+
+	.button.small {
+		min-height: 36px;
+		padding: 0.2rem 0.75rem;
+		font-size: var(--text-sm);
+	}
+
+	.button:disabled,
+	.button:disabled:hover {
+		border-color: var(--line);
+		background: var(--ground);
+		color: var(--muted);
+		cursor: not-allowed;
+	}
+
+	.link-button {
+		min-height: 24px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--accent);
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
+		cursor: pointer;
+	}
+
+	/* Cards */
+	.card {
+		padding: clamp(16px, 3vw, 24px);
+		border-radius: var(--radius-card);
+		background: var(--surface);
+		box-shadow: var(--shadow-card);
+	}
+
+	/* Notices. Start each with a word that says what kind it is. */
+	.notice {
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid var(--accent-line);
+		border-radius: var(--radius);
+		background: var(--accent-soft);
+	}
+
+	.notice.warn {
+		border-color: var(--warn);
+		background: var(--warn-soft);
+	}
+
+	.notice.bad {
+		border: 2px solid var(--bad);
+		background: var(--bad-soft);
+	}
+
+	/* Tags. The word carries the meaning; the colour only helps. */
+	.tag {
+		display: inline-block;
+		padding: 0.1rem 0.5rem;
+		border: 1px solid transparent;
+		border-radius: var(--radius-tag);
+		background: var(--ground);
+		color: var(--ink-2);
+		font-size: var(--text-sm);
+		font-weight: 500;
+	}
+
+	.tag.accent {
+		background: var(--accent-soft);
+		color: var(--accent);
+	}
+
+	.tag.good {
+		background: var(--good-soft);
+		color: var(--good);
+	}
+
+	.tag.warn {
+		background: var(--warn-soft);
+		color: var(--warn);
+	}
+
+	.tag.bad {
+		background: var(--bad-soft);
+		color: var(--bad);
+	}
+
+	/* Forms */
+	.field {
+		display: grid;
+		gap: var(--space-1);
+		align-content: start;
+	}
+
+	.hint {
+		color: var(--muted);
+		font-size: var(--text-sm);
+		font-weight: 400;
+	}
+
+	.error {
+		color: var(--bad);
+		font-weight: 500;
+	}
+
+	/* Text */
+	.lead {
+		max-width: 44rem;
+		color: var(--ink-2);
+		font-size: var(--text-lg);
+	}
+
+	.muted {
+		color: var(--muted);
+	}
+
+	.num {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+
+	mark {
+		padding: 0 0.15em;
+		border-radius: 2px;
+		background: var(--source);
+		color: var(--ink);
+	}
+
+	/* Wide tables scroll inside their own frame. Give the frame tabindex="0", role="region" and a label. */
+	.table-scroll {
+		overflow-x: auto;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}

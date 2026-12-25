@@ -5,17 +5,19 @@ Four open-source toolkits for UK charities, in one repository. Each toolkit has 
 | # | Toolkit | Folder | Licence | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Place, Partnerships & Funding: what an area needs, who works there, who funds it | [`toolkits/1-place-partnerships-funding`](toolkits/1-place-partnerships-funding) | AGPL-3.0-or-later | Working app |
-| 2 | Evidence, Impact & Listening: funder reports whose figures trace back to their source | [`toolkits/2-evidence-impact-listening`](toolkits/2-evidence-impact-listening) | Apache-2.0 (provisional) | Working app, first version |
-| 3 | Board, Assurance & Knowledge: trustee duties, reviews and board memory | [`toolkits/3-board-assurance-knowledge`](toolkits/3-board-assurance-knowledge) | Apache-2.0 (provisional) | In development |
-| 4 | Ops, Stack & Cyber Readiness: software, IT suppliers and cyber checks | [`toolkits/4-ops-stack-cyber`](toolkits/4-ops-stack-cyber) | Apache-2.0 (provisional) | In development |
+| 2 | Evidence, Impact & Listening: funder reports whose figures trace back to their source | [`toolkits/2-evidence-impact-listening`](toolkits/2-evidence-impact-listening) | Apache-2.0 | Working app, first version |
+| 3 | Board, Assurance & Knowledge: what trustees must do, what is expected and what the board decides, with review dates and an induction page | [`toolkits/3-board-assurance-knowledge`](toolkits/3-board-assurance-knowledge) | Apache-2.0 | Working app |
+| 4 | Ops, Stack & Cyber Readiness: software, IT suppliers and cyber checks | [`toolkits/4-ops-stack-cyber`](toolkits/4-ops-stack-cyber) | Apache-2.0 | Working app, first version |
 
-Shared code lives in [`packages/`](packages). The [exchange format](packages/exchange-format) lets one toolkit read another's records. [Identifiers](packages/identifiers) gives every toolkit the same way to name an organisation and a place.
+Shared code lives in [`packages/`](packages). The [exchange format](packages/exchange-format) lets one toolkit read another's records. [Identifiers](packages/identifiers) gives every toolkit the same way to name an organisation and a place. [Toolkit style](packages/toolkit-style) gives them one look: colours, type, spacing and common components.
 
 ## Licences
 
 **There is no single licence for this repository.** Each folder has its own `LICENSE` file, and that file applies. [LICENSE.md](LICENSE.md) explains the split and the one rule that protects it: nothing outside Toolkit 1 may import from Toolkit 1.
 
 ## Working on a toolkit
+
+New work starts from a ticket. Specs and tickets are Markdown files in [`.scratch/`](.scratch), and `node scripts/tickets.mjs` lists what can start now. [How the tickets work](docs/agents/issue-tracker.md).
 
 There is no root install. Go into the toolkit's folder and follow its README. Each folder has its own `package.json` and lockfile.
 

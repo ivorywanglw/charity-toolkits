@@ -1,0 +1,63 @@
+@import 'toolkit-style';
+
+/* Only what this toolkit adds to the shared style. */
+:root {
+	--tint: var(--tint-lilac);
+	/* The three layers of rule. Each tag also differs in shape: solid, outlined, dashed. */
+	--law: var(--ink);
+	--practice: var(--accent);
+	--own: var(--good);
+	--own-soft: var(--good-soft);
+	--page: 74rem;
+}
+
+p,
+ul,
+ol,
+dl,
+blockquote,
+figure {
+	margin: 0;
+}
+
+ul,
+ol {
+	padding-left: 1.2rem;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+
+.check {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6rem;
+}
+
+.check input {
+	margin: 0.15rem 0 0;
+}
+
+fieldset {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.stack {
+	display: grid;
+	gap: 1rem;
+	align-content: start;
+}
+
+.lead {
+	text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
+}

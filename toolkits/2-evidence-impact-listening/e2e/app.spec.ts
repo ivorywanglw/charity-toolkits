@@ -1,3 +1,4 @@
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test as base, type Page } from '@playwright/test';
 
@@ -48,8 +49,7 @@ async function openExample(page: Page) {
 
 const lottery = (page: Page) => page.getByRole('region', { name: /National Lottery/ });
 
-async function approve(page: Page) {
-	const report = lottery(page);
+async function approve(page: Page, report = lottery(page)) {
 	for (const box of await report.getByRole('checkbox').all()) await box.check();
 	await report.getByLabel('Your role').fill('Programme manager');
 	await report.getByRole('button', { name: 'Mark as checked' }).click();
@@ -143,21 +143,28 @@ test('shows where a number came from', async ({ page }) => {
 test('withholds small numbers on the page and in every download', async ({ page }) => {
 	await openExample(page);
 	await step(page, 'Check and download').click();
-	const report = await approve(page);
+	// This report has the age groups, one of which is three people.
+	const report = await approve(page, page.getByRole('region', { name: /^Council revenue/ }));
 	await expect(report.getByText('Checked by Programme manager')).toBeVisible();
 
 	const word = await downloaded(page, () =>
 		report.getByRole('button', { name: 'Download Word' }).click()
 	);
-	expect(word.name).toBe(
-		'after-school-programme-national-lottery-community-fund-yearly-update.docx'
-	);
-	expect(readFileSync(word.path).subarray(0, 2).toString()).toBe('PK');
+	expect(word.name).toMatch(/^after-school-programme-council-revenue.*\.docx$/);
+	const inWord = execFileSync('unzip', ['-p', word.path, 'word/document.xml'], {
+		encoding: 'utf8'
+	});
+	const lines = inWord.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '');
+	expect(lines).toMatch(/Over 25\n\[c\]/);
+	expect(lines).toMatch(/19 to 25\n\[c\]/);
 
 	const pdf = await downloaded(page, () =>
 		report.getByRole('button', { name: 'Download PDF' }).click()
 	);
 	expect(readFileSync(pdf.path).subarray(0, 5).toString()).toBe('%PDF-');
+	// Word and PDF are made from the same content. Reading a PDF needs a tool that may be missing.
+	const read = spawnSync('pdftotext', ['-layout', pdf.path, '-'], { encoding: 'utf8' });
+	if (!read.error) expect(read.stdout).toMatch(/Over 25\s+\[c\]/);
 
 	const data = await downloaded(page, () =>
 		report.getByRole('button', { name: 'Download the figures as data' }).click()
@@ -203,6 +210,112 @@ test('chooses cells with the keyboard alone', async ({ page }) => {
 	await page.keyboard.press('Space');
 	await page.keyboard.press('Shift+ArrowDown');
 	await expect(page.getByRole('heading', { name: /B2.*B3/ })).toBeVisible();
+});
+
+test('names each cell it cannot read when a whole column is chosen', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'areas.csv', 'Area,Visits\nEast,40\nWest,1 022\nNorth,57\nSouth,12*\n');
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
+	await panel.getByLabel('What does it count?').selectOption('activity');
+	await expect(panel).toContainText('B3 (“1 022”) and B5 (“12*”) have no number');
+});
+
+test('chooses separate cells with taps @phone', async ({ page }, { project }) => {
+	await page.goto('/');
+	test.skip(!project.use.hasTouch, 'needs a touch screen');
+	await addFile(page, 'areas.csv', 'Area,Visits\nEast,40\nWest,22\nNorth,57\n');
+	await step(page, 'Choose figures').click();
+	const cell = (text: string) => page.getByRole('gridcell', { name: text, exact: true });
+	await cell('40').tap();
+	await cell('57').tap();
+	await expect(page.locator('[aria-selected="true"]')).toHaveText(['40', '57']);
+	await cell('40').tap();
+	await expect(page.locator('[aria-selected="true"]')).toHaveText(['57']);
+});
+
+test('swaps in a corrected file and keeps the figures', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'areas.csv', 'Area,Visits\nEast,40\nWest,22\n');
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	for (const [value, name] of [
+		['40', 'East visits'],
+		['22', 'West visits']
+	] as const) {
+		await page.getByRole('gridcell', { name: value, exact: true }).click();
+		await panel.getByLabel('What does it count?').selectOption('activity');
+		await panel.getByLabel('Name', { exact: true }).fill(name);
+		await panel.getByRole('button', { name: 'Add figure' }).click();
+	}
+	await step(page, 'Add your data').click();
+	await addFile(page, 'areas.csv', 'Area,Visits\nNorth,9\nEast,44\n');
+	await expect(page.getByText(/would be removed/)).toContainText('West visits');
+	await page.getByRole('button', { name: 'Replace the older file' }).click();
+	await expect(page.getByText(/^Replaced areas\.csv/)).toContainText('“North”');
+	await step(page, 'Choose figures').click();
+	await expect(page.getByLabel('Name of East visits')).toBeVisible();
+	await expect(page.getByLabel('Name of West visits')).toHaveCount(0);
+	await expect(page.getByRole('gridcell', { name: '44', exact: true })).toBeVisible();
+});
+
+test('asks for a new check when a file behind a report is replaced', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	const report = await approve(page);
+	await expect(report.getByRole('button', { name: 'Download Word' })).toBeVisible();
+	await step(page, 'Add your data').click();
+	// The same content again, so no number in the report changes.
+	const saved = await downloaded(page, () =>
+		page.getByRole('button', { name: 'Save work' }).click()
+	);
+	const { sources } = JSON.parse(readFileSync(saved.path, 'utf8'));
+	const old = sources.find((s: { name: string }) => s.name === 'activity-summary.csv');
+	await addFile(page, old.name, old.text);
+	await page.getByRole('button', { name: 'Replace the older file' }).click();
+	await step(page, 'Check and download').click();
+	await expect(report.getByText('This report has changed since')).toBeVisible();
+	await expect(report.getByRole('button', { name: 'Download Word' })).toHaveCount(0);
+});
+
+test('remembers which reports were downloaded', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	const report = await approve(page);
+	const sent = page.getByRole('region', { name: 'Reports that count as sent' });
+	await expect(sent).toHaveCount(0);
+	for (const name of ['Download Word', 'Download the figures as data']) {
+		await downloaded(page, () => report.getByRole('button', { name }).click());
+	}
+	await expect(sent.getByRole('listitem')).toHaveCount(1);
+	await expect(report.getByText('Checked by Programme manager')).toBeVisible();
+	await sent.getByRole('button', { name: /ignore it/ }).click();
+	await expect(sent).toHaveCount(0);
+});
+
+test('shows a sheet with two tables that have the same gap', async ({ page }) => {
+	await page.goto('/');
+	const table = 'Age,People\n5 to 10,40\n11 to 16,40\n20 to 25,30\n';
+	await addFile(page, 'two.csv', `${table}\n\nAge,People\n5 to 10,41\n11 to 16,41\n20 to 25,32\n`);
+	await expect(page.getByRole('region', { name: 'two.csv', exact: true })).toBeVisible();
+});
+
+test('asks again what a new figure counts', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'areas.csv', 'Area,Sessions,People\nEast,12,30\nWest,9,3\n');
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	const measure = panel.getByLabel('What does it count?');
+	const add = panel.getByRole('button', { name: 'Add figure' });
+	await page.getByRole('gridcell', { name: '12', exact: true }).click();
+	await measure.selectOption('activity');
+	await add.click();
+	await page.getByRole('gridcell', { name: '3', exact: true }).click();
+	await expect(measure).toHaveValue('');
+	await expect(add).toBeDisabled();
+	await measure.selectOption('activity');
+	await expect(panel).toContainText('looks like a count of people');
 });
 
 test('fits a phone screen at every step @phone', async ({ page }) => {

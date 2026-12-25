@@ -1,0 +1,1150 @@
+{
+	"format": "charity-tech-library/0.1",
+	"updated": "2026-12-25",
+	"functions": [
+		{
+			"id": "email",
+			"label": "Email and calendar"
+		},
+		{
+			"id": "documents",
+			"label": "Documents and spreadsheets"
+		},
+		{
+			"id": "files",
+			"label": "Storing and sharing files"
+		},
+		{
+			"id": "video",
+			"label": "Video meetings"
+		},
+		{
+			"id": "chat",
+			"label": "Team chat"
+		},
+		{
+			"id": "newsletter",
+			"label": "Email newsletters"
+		},
+		{
+			"id": "crm",
+			"label": "Supporter and contact records"
+		},
+		{
+			"id": "casework",
+			"label": "Records of people you support"
+		},
+		{
+			"id": "accounts",
+			"label": "Accounts and invoicing"
+		},
+		{
+			"id": "forms",
+			"label": "Forms and surveys"
+		},
+		{
+			"id": "design",
+			"label": "Design and leaflets"
+		},
+		{
+			"id": "tasks",
+			"label": "Projects and to-do lists"
+		},
+		{
+			"id": "events",
+			"label": "Event bookings"
+		},
+		{
+			"id": "website",
+			"label": "Website"
+		},
+		{
+			"id": "passwords",
+			"label": "Password manager"
+		},
+		{
+			"id": "antivirus",
+			"label": "Antivirus"
+		},
+		{
+			"id": "ai",
+			"label": "AI assistants"
+		},
+		{
+			"id": "other",
+			"label": "Something else"
+		}
+	],
+	"tools": [
+		{
+			"id": "microsoft-365",
+			"name": "Microsoft 365",
+			"aliases": [
+				"Office 365",
+				"M365",
+				"O365",
+				"Microsoft 365 Business Basic",
+				"Microsoft 365 Business Standard",
+				"Microsoft 365 Business Premium",
+				"Outlook",
+				"Exchange Online"
+			],
+			"job": "email",
+			"alsoIncludes": ["documents", "files", "video", "chat", "forms", "tasks", "ai"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for free Business Basic for up to 300 people, with Business Standard at £2.70 and Business Premium at £4.20 a person a month, paid yearly, before VAT. The free licences are for paid staff and unpaid leaders, not other volunteers.",
+				"url": "https://www.microsoft.com/en-gb/microsoft-365/business/nonprofit-plans-and-pricing",
+				"checked": "2026-10-13",
+				"uk": "named",
+				"notFor": ["government", "school", "health", "political", "member-body"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "onedrive",
+			"name": "OneDrive",
+			"aliases": ["Microsoft OneDrive", "OneDrive for Business", "SharePoint", "SharePoint Online"],
+			"job": "files",
+			"alsoIncludes": ["documents"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for free Business Basic for up to 300 people, with Business Standard at £2.70 and Business Premium at £4.20 a person a month, paid yearly, before VAT. The free licences are for paid staff and unpaid leaders, not other volunteers.",
+				"url": "https://www.microsoft.com/en-gb/microsoft-365/business/nonprofit-plans-and-pricing",
+				"checked": "2026-10-13",
+				"uk": "named",
+				"notFor": ["government", "school", "health", "political", "member-body"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "google-workspace",
+			"name": "Google Workspace",
+			"aliases": ["G Suite", "Gmail", "Google Workspace for Nonprofits"],
+			"job": "email",
+			"alsoIncludes": ["documents", "files", "video", "chat", "forms", "ai"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for Google Workspace for Nonprofits free of charge. New accounts start with room for 300 people. Paid editions are discounted.",
+				"url": "https://support.google.com/nonprofits/answer/2858465",
+				"checked": "2026-12-04",
+				"uk": "named",
+				"notFor": ["government", "health", "school"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "google-drive",
+			"name": "Google Drive",
+			"aliases": ["Google Docs", "Google Sheets"],
+			"job": "files",
+			"alsoIncludes": ["documents"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for Google Workspace for Nonprofits free of charge. New accounts start with room for 300 people. Paid editions are discounted.",
+				"url": "https://support.google.com/nonprofits/answer/2858465",
+				"checked": "2026-12-04",
+				"uk": "named",
+				"notFor": ["government", "health", "school"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "google-meet",
+			"name": "Google Meet",
+			"aliases": [],
+			"job": "video",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for Google Workspace for Nonprofits free of charge. New accounts start with room for 300 people. Paid editions are discounted.",
+				"url": "https://support.google.com/nonprofits/answer/2858465",
+				"checked": "2026-12-04",
+				"uk": "named",
+				"notFor": ["government", "health", "school"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "microsoft-teams",
+			"name": "Microsoft Teams",
+			"aliases": ["Teams", "MS Teams", "Teams Essentials"],
+			"job": "chat",
+			"alsoIncludes": ["video"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for free Microsoft 365 Business Basic, which includes Teams, for up to 300 people.",
+				"url": "https://www.microsoft.com/en-us/nonprofits/offers-for-nonprofits",
+				"checked": "2026-10-27",
+				"uk": "not-named",
+				"notFor": ["government", "school", "health", "political", "member-body"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "microsoft-office",
+			"name": "Microsoft Office (bought once)",
+			"aliases": [
+				"Microsoft Office",
+				"MS Office",
+				"Office Home and Business",
+				"Office Professional Plus"
+			],
+			"job": "documents",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "microsoft-publisher",
+			"name": "Microsoft Publisher",
+			"aliases": ["Publisher", "MS Publisher"],
+			"job": "design",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "dropbox",
+			"name": "Dropbox",
+			"aliases": ["Dropbox Business"],
+			"job": "files",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Dropbox says charities can get a discount on team plans but does not publish the amount. Ask through your admin console.",
+				"url": "https://help.dropbox.com/billing/discounts?fallback=true",
+				"checked": "2026-12-24",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "box",
+			"name": "Box",
+			"aliases": ["Box.com", "Box Business"],
+			"job": "files",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for up to 10 free Starter licences, or 50% off larger plans. TechSoup checks that you are a charity.",
+				"url": "https://www.box.org/use-box",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": ["health", "school"],
+				"maxBudgetUsd": null,
+				"provedBy": "techsoup"
+			}
+		},
+		{
+			"id": "zoom",
+			"name": "Zoom",
+			"aliases": ["Zoom Workplace", "Zoom Pro", "Zoom Meetings"],
+			"job": "video",
+			"alsoIncludes": ["chat"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 50% off Workplace Pro, Workplace Business, Large Meetings and Webinars, on yearly plans only, if your budget is US$10 million or less.",
+				"url": "https://www.zoom.com/en/zoom-cares/",
+				"checked": "2026-12-23",
+				"uk": "not-named",
+				"notFor": ["school", "health", "government"],
+				"maxBudgetUsd": 10000000,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "slack",
+			"name": "Slack",
+			"aliases": ["Slack Pro", "Slack Business+"],
+			"job": "chat",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for a free Pro plan if you have 250 members or fewer, or 85% off if you have more. Business+ is 85% off. Groups that try to influence public opinion are left out.",
+				"url": "https://slack.com/intl/en-gb/help/articles/204368833-Apply-for-the-Slack-for-Charities-discount",
+				"checked": "2026-12-24",
+				"uk": "not-named",
+				"notFor": ["faith", "school", "government", "political", "health", "grant-maker"],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "mailchimp",
+			"name": "Mailchimp",
+			"aliases": ["Intuit Mailchimp", "Mail Chimp"],
+			"job": "newsletter",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 15% off. Ask before you buy, because it is not backdated.",
+				"url": "https://mailchimp.com/help/about-nonprofit-discount/",
+				"checked": "2026-12-24",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "mailerlite",
+			"name": "MailerLite",
+			"aliases": ["Mailer Lite"],
+			"job": "newsletter",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 30% off any plan once support has seen proof that you are a charity. It cannot be combined with the yearly discount.",
+				"url": "https://www.mailerlite.com/mailerlite-for-nonprofits",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "brevo",
+			"name": "Brevo",
+			"aliases": ["Sendinblue"],
+			"job": "newsletter",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 20% off any paid plan. Send Brevo proof that you are registered and it sends back a coupon.",
+				"url": "https://www.brevo.com/company/ngos/",
+				"checked": "2026-12-23",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "campaign-monitor",
+			"name": "Campaign Monitor",
+			"aliases": [],
+			"job": "newsletter",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 15% off.",
+				"url": "https://www.campaignmonitor.com/non-profits/",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "constant-contact",
+			"name": "Constant Contact",
+			"aliases": [],
+			"job": "newsletter",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "There is a charity discount but the page does not give the amount.",
+				"url": "https://www.constantcontact.com/industry-email-marketing/nonprofit",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "salesforce",
+			"name": "Salesforce",
+			"aliases": ["Salesforce Nonprofit Cloud", "Salesforce NPSP"],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 10 free Nonprofit Cloud Core licences, and a discount on more. Setting it up usually needs specialist help.",
+				"url": "https://www.salesforce.com/uk/company/power-of-us/",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "beacon",
+			"name": "Beacon",
+			"aliases": ["Beacon CRM"],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "Sold only to charities, so there is no separate charity price. Plans started at £37 a month, with 10% off if you pay yearly.",
+				"url": "https://www.beaconcrm.org/pricing",
+				"checked": "2026-12-24",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "donorfy",
+			"name": "Donorfy",
+			"aliases": ["Donorfy CRM", "Donorfy Professional", "Donorfy Essentials"],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for Donorfy Essentials, which is free for very small charities with up to 250 contacts.",
+				"url": "https://donorfy.com/donorfy-essentials",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "goodcrm",
+			"name": "GoodCRM",
+			"aliases": ["Good CRM"],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "raisers-edge",
+			"name": "Raiser's Edge",
+			"aliases": [
+				"Raisers Edge",
+				"Raiser's Edge NXT",
+				"Blackbaud Raiser's Edge NXT",
+				"Blackbaud CRM"
+			],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "civicrm",
+			"name": "CiviCRM",
+			"aliases": ["Civi CRM"],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "The software is free for everyone. You pay for hosting and any help setting it up.",
+				"url": "https://docs.civicrm.org/user/en/latest/appendices/free-software/",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "access-charity-crm",
+			"name": "Access Charity CRM",
+			"aliases": ["Access CRM", "thankQ"],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "Sold to charities, and the page mentions no further discount. Prices started at £250 a month for up to 3 users.",
+				"url": "https://www.theaccessgroup.com/en-gb/crm/sectors/not-for-profit/access-charity-crm/access-charity-crm-pricing/",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "dynamics-365",
+			"name": "Microsoft Dynamics 365",
+			"aliases": ["Dynamics 365", "Microsoft Dynamics", "Dynamics CRM"],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Microsoft has reduced charity prices. The page we read gives them in US dollars only, so ask for the UK price.",
+				"url": "https://www.microsoft.com/en-us/nonprofits/offers-for-nonprofits",
+				"checked": "2026-10-27",
+				"uk": "not-named",
+				"notFor": ["government", "school", "health", "political", "member-body"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "hubspot",
+			"name": "HubSpot",
+			"aliases": ["Hub Spot"],
+			"job": "crm",
+			"alsoIncludes": ["newsletter"],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "HubSpot's 40% charity discount is only for North America, Australia and New Zealand for now.",
+				"url": "https://www.hubspot.com/nonprofits",
+				"checked": "2026-12-24",
+				"uk": "excluded",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "lamplight",
+			"name": "Lamplight",
+			"aliases": ["Lamplight Database"],
+			"job": "casework",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "Priced on your income, so there is no separate charity price: 0.25% of yearly income, from £15 to £1,000 a month before VAT, plus set-up.",
+				"url": "https://www.lamplightdb.co.uk/pricing/",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "charitylog",
+			"name": "Charitylog",
+			"aliases": ["Charity Log"],
+			"job": "casework",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "Priced on your income and by quote, so there is no separate charity price.",
+				"url": "https://www.charitylog.co.uk/plans-and-pricing/income-based-pricing/",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "upshot",
+			"name": "Upshot",
+			"aliases": [],
+			"job": "casework",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "xero",
+			"name": "Xero",
+			"aliases": ["Xero Accounting"],
+			"job": "accounts",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 25% off a business plan. Send proof during the trial or within 31 days of subscribing.",
+				"url": "https://www.xero.com/uk/small-businesses/non-profit/",
+				"checked": "2026-12-22",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "quickbooks",
+			"name": "QuickBooks",
+			"aliases": ["QuickBooks Online", "Quick Books", "Intuit QuickBooks"],
+			"job": "accounts",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "We found no lasting charity price on the UK charity page, only a short-term offer for all new customers.",
+				"url": "https://quickbooks.intuit.com/uk/industry/nonprofit-accounting/",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "sage",
+			"name": "Sage Accounting",
+			"aliases": ["Sage", "Sage Business Cloud Accounting"],
+			"job": "accounts",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 50% off Sage Accounting, Sage Payroll and Sage HR.",
+				"url": "https://www.sage.com/en-gb/industry/non-profit/product-discounts/",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "sage-50",
+			"name": "Sage 50",
+			"aliases": ["Sage 50 Accounts", "Sage 50cloud"],
+			"job": "accounts",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "Sage's 50% charity discount leaves out Sage 50.",
+				"url": "https://www.sage.com/en-gb/industry/non-profit/product-discounts/",
+				"checked": "2026-12-25",
+				"uk": "excluded",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "freeagent",
+			"name": "FreeAgent",
+			"aliases": ["Free Agent"],
+			"job": "accounts",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "jotform",
+			"name": "Jotform",
+			"aliases": ["Jot Form"],
+			"job": "forms",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 50% off paid plans.",
+				"url": "https://www.jotform.com/nonprofit/nonprofit-discount/",
+				"checked": "2026-12-20",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "surveymonkey",
+			"name": "SurveyMonkey",
+			"aliases": ["Survey Monkey"],
+			"job": "forms",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "There is a UK charity discount, given for a year at a time, but the amount is not published. Apply from a free plan before you upgrade.",
+				"url": "https://help.surveymonkey.com/en/billing/discounts/",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "typeform",
+			"name": "Typeform",
+			"aliases": ["Type form"],
+			"job": "forms",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 40% off a yearly plan or 25% off a monthly one, for as long as you keep it.",
+				"url": "https://help.typeform.com/hc/en-us/articles/360039728951-Non-profit-NGO-and-student-discounts-at-Typeform",
+				"checked": "2026-12-24",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "smartsurvey",
+			"name": "SmartSurvey",
+			"aliases": ["Smart Survey"],
+			"job": "forms",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "There is a discount for registered charities but the amount is not published. Ask with your charity number.",
+				"url": "https://www.smartsurvey.co.uk/non-profit-surveys/plan",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "canva",
+			"name": "Canva",
+			"aliases": ["Canva Pro", "Canva for Nonprofits", "Canva Teams"],
+			"job": "design",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for the Canva Pro features free of charge for up to 50 people.",
+				"url": "https://www.canva.com/nonprofits/",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": ["government", "health", "school", "political", "member-body", "grant-maker"],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "adobe-express",
+			"name": "Adobe Express",
+			"aliases": ["Adobe Spark"],
+			"job": "design",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for a free Premium plan for up to 50 people, a year at a time.",
+				"url": "https://www.adobe.com/express/nonprofits",
+				"checked": "2026-12-20",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "adobe-creative-cloud",
+			"name": "Adobe Creative Cloud",
+			"aliases": ["Creative Cloud", "Adobe CC", "Photoshop", "InDesign", "Illustrator"],
+			"job": "design",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Adobe gives charities a discount on one-year plans through TechSoup. The page does not give the amount.",
+				"url": "https://www.adobe.com/nonprofits.html",
+				"checked": "2026-12-20",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "techsoup"
+			}
+		},
+		{
+			"id": "adobe-acrobat",
+			"name": "Adobe Acrobat",
+			"aliases": ["Acrobat Pro", "Adobe Acrobat Pro"],
+			"job": "other",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for Acrobat Pro at £14.98 a year including VAT, for up to 10 licences. You reapply each year.",
+				"url": "https://www.adobe.com/uk/nonprofits/acrobat.html",
+				"checked": "2026-12-08",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "asana",
+			"name": "Asana",
+			"aliases": [],
+			"job": "tasks",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 50% off a Starter or Advanced plan.",
+				"url": "https://asana.com/industry/nonprofit",
+				"checked": "2026-12-24",
+				"uk": "not-named",
+				"notFor": ["health"],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "trello",
+			"name": "Trello",
+			"aliases": ["Atlassian Trello"],
+			"job": "tasks",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Its owner, Atlassian, lists Trello among the products charities can get a discount on, but does not give the amount.",
+				"url": "https://www.atlassian.com/teams/nonprofits",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "jira",
+			"name": "Jira",
+			"aliases": ["Atlassian Jira", "Jira Cloud"],
+			"job": "tasks",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for free use for up to 25 people.",
+				"url": "https://www.atlassian.com/teams/nonprofits",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "monday",
+			"name": "monday.com",
+			"aliases": ["Monday"],
+			"job": "tasks",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 10 free seats on the Pro plan, and 70% off any more. Community interest companies are left out.",
+				"url": "https://support.monday.com/hc/en-us/articles/115005321269-monday-com-for-nonprofits",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": ["cic", "government", "health", "school", "political", "member-body"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "airtable",
+			"name": "Airtable",
+			"aliases": ["Air Table"],
+			"job": "tasks",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 50% off the Team plan. You need proof that you are registered.",
+				"url": "https://support.airtable.com/docs/nonprofit-and-educational-plans-faqs",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "clickup",
+			"name": "ClickUp",
+			"aliases": ["Click Up"],
+			"job": "tasks",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "ClickUp sometimes gives charities a discount. Contact its support team.",
+				"url": "https://help.clickup.com/hc/en-us/articles/7250693443607-Is-there-a-discount-for-non-profit-or-educational-companies",
+				"checked": "2026-12-24",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "notion",
+			"name": "Notion",
+			"aliases": [],
+			"job": "documents",
+			"alsoIncludes": ["tasks"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 50% off the Business plan only, for up to three workspaces.",
+				"url": "https://www.notion.com/nonprofits",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "miro",
+			"name": "Miro",
+			"aliases": [],
+			"job": "other",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 30% off any paid plan.",
+				"url": "https://help.miro.com/hc/en-us/articles/360026839633-Miro-for-non-profits",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "eventbrite",
+			"name": "Eventbrite",
+			"aliases": ["Event Brite"],
+			"job": "events",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 50% off Eventbrite Pro marketing plans. It does not reduce ticket fees.",
+				"url": "https://support.eventbrite.com/hc/it/articles/34868001610258-Nonprofit-pricing-for-Eventbrite-Pro",
+				"checked": "2026-12-24",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "ticket-tailor",
+			"name": "Ticket Tailor",
+			"aliases": ["TicketTailor"],
+			"job": "events",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 50% off its fees as a registered charity, or 20% off as a community interest company. Card processing fees stay the same.",
+				"url": "https://help.tickettailor.com/en/articles/8687492-what-discounts-do-we-offer",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "ticketsource",
+			"name": "TicketSource",
+			"aliases": ["Ticket Source"],
+			"job": "events",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Registered charities pay a lower booking fee. The page we read gives US prices, so check the UK one.",
+				"url": "https://www.ticketsource.com/us/pricing/charities",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "wordpress",
+			"name": "WordPress",
+			"aliases": ["WordPress.com", "WordPress.org", "Word Press"],
+			"job": "website",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "WordPress.com says it has no charity discount. The WordPress software itself is free, and you pay a host.",
+				"url": "https://wordpress.com/support/sales-faq/",
+				"checked": "2026-12-19",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "squarespace",
+			"name": "Squarespace",
+			"aliases": [],
+			"job": "website",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 10% off your first payment, with the code NONPROFIT.",
+				"url": "https://support.squarespace.com/hc/en-us/articles/115015429248-Building-a-nonprofit-site",
+				"checked": "2026-11-28",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "wix",
+			"name": "Wix",
+			"aliases": [],
+			"job": "website",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for 70% off a two-year plan for one site, through TechSoup. Sites already on a paid plan are left out, and it renews at full price.",
+				"url": "https://www.wix.com/blog/wix-for-nonprofits",
+				"checked": "2026-12-25",
+				"uk": "named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "techsoup"
+			}
+		},
+		{
+			"id": "1password",
+			"name": "1Password",
+			"aliases": ["One Password"],
+			"job": "passwords",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Eligible charities may get credit or a discount. The amount is not published.",
+				"url": "https://1password.com/for-non-profits",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": "seller"
+			}
+		},
+		{
+			"id": "bitwarden",
+			"name": "Bitwarden",
+			"aliases": [],
+			"job": "passwords",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "Its business pricing page mentions no charity discount.",
+				"url": "https://bitwarden.com/pricing/business/",
+				"checked": "2026-12-24",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "lastpass",
+			"name": "LastPass",
+			"aliases": ["Last Pass"],
+			"job": "passwords",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "dashlane",
+			"name": "Dashlane",
+			"aliases": [],
+			"job": "passwords",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "Its page for charities mentions no discount.",
+				"url": "https://www.dashlane.com/business-password-manager/password-manager-for-nonprofits",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": [],
+				"maxBudgetUsd": null,
+				"provedBy": null
+			}
+		},
+		{
+			"id": "bitdefender",
+			"name": "Bitdefender",
+			"aliases": ["Bitdefender GravityZone"],
+			"job": "antivirus",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Donated through TechSoup to charities with a budget of US$1.4 million or less. Availability varies by country, so check the UK.",
+				"url": "https://support.techsoup.org/hc/en-001/articles/47599083918875-My-organization-isn-t-eligible-for-Norton-offers-what-other-security-offers-does-TechSoup-have",
+				"checked": "2026-12-25",
+				"uk": "not-named",
+				"notFor": ["school", "political"],
+				"maxBudgetUsd": 1400000,
+				"provedBy": "techsoup"
+			}
+		},
+		{
+			"id": "norton",
+			"name": "Norton",
+			"aliases": ["Norton 360", "Norton Small Business"],
+			"job": "antivirus",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "chatgpt",
+			"name": "ChatGPT",
+			"aliases": ["Chat GPT", "OpenAI", "ChatGPT Business", "ChatGPT Team"],
+			"job": "ai",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for up to 75% off ChatGPT Business or Enterprise. An older OpenAI help page gives smaller discounts, so check the price you are shown.",
+				"url": "https://openai.com/business/pricing/",
+				"checked": "2026-12-23",
+				"uk": "not-named",
+				"notFor": ["school", "health", "faith", "government"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "claude",
+			"name": "Claude",
+			"aliases": ["Claude Team", "Anthropic Claude", "Claude for Nonprofits"],
+			"job": "ai",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for the Team plan at US$8 a person a month, from 2 people.",
+				"url": "https://claude.com/solutions/nonprofits",
+				"checked": "2026-11-15",
+				"uk": "not-named",
+				"notFor": ["government", "political"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "microsoft-copilot",
+			"name": "Microsoft Copilot",
+			"aliases": ["Copilot", "Microsoft 365 Copilot"],
+			"job": "ai",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Microsoft has a reduced charity price for the paid add-on, given in US dollars only. Basic Copilot Chat comes with Microsoft 365.",
+				"url": "https://www.microsoft.com/en-us/nonprofits/offers-for-nonprofits",
+				"checked": "2026-10-27",
+				"uk": "not-named",
+				"notFor": ["government", "school", "health", "political", "member-body"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		},
+		{
+			"id": "google-gemini",
+			"name": "Google Gemini",
+			"aliases": ["Gemini"],
+			"job": "ai",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "You may qualify for basic Gemini features at no charge, as part of Google Workspace for Nonprofits.",
+				"url": "https://support.google.com/nonprofits/answer/16345471?hl=en",
+				"checked": "2026-12-20",
+				"uk": "not-named",
+				"notFor": ["government", "health", "school"],
+				"maxBudgetUsd": null,
+				"provedBy": "goodstack"
+			}
+		}
+	],
+	"peerReports": []
+}

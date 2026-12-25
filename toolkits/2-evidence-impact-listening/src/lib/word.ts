@@ -8,6 +8,7 @@ import {
 	Paragraph,
 	Table,
 	TableCell,
+	TableLayoutType,
 	TableRow,
 	TextRun,
 	WidthType
@@ -20,13 +21,16 @@ const cite = (note: number) =>
 		children: [new TextRun({ text: `[${note}]`, superScript: true, color: '1F4E79' })]
 	});
 
+/** The space between the margins of an A4 page, in twentieths of a point. */
+const COLUMNS = [6770, 2256];
+
 const row = (cells: [string, string], header = false) =>
 	new TableRow({
 		tableHeader: header,
 		children: cells.map(
 			(text, i) =>
 				new TableCell({
-					width: { size: i === 0 ? 75 : 25, type: WidthType.PERCENTAGE },
+					width: { size: COLUMNS[i]!, type: WidthType.DXA },
 					margins: { top: 60, bottom: 60, left: 80, right: 80 },
 					children: [
 						new Paragraph({
@@ -68,7 +72,10 @@ export function makeWord(report: Printable): Promise<Blob> {
 			if (figure.rows) {
 				children.push(
 					new Table({
-						width: { size: 100, type: WidthType.PERCENTAGE },
+						// Google Docs ignores widths given as percentages.
+						layout: TableLayoutType.FIXED,
+						columnWidths: COLUMNS,
+						width: { size: COLUMNS[0]! + COLUMNS[1]!, type: WidthType.DXA },
 						rows: [
 							row(['Group', 'Number'], true),
 							...figure.rows.map((r) => row([r.label, r.value]))

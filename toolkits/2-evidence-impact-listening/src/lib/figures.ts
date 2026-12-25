@@ -112,8 +112,15 @@ export function numberCells(figure: TotalFigure | BreakdownFigure, source: Sourc
 export function breakdownRows(figure: BreakdownFigure, source: Source): BreakdownRow[] {
 	const acrossOneRow =
 		figure.cells.length > 1 && figure.cells.every((ref) => ref.row === figure.cells[0]!.row);
+	const inOneColumn = figure.cells.every((ref) => ref.col === figure.cells[0]!.col);
+	const nameOf = ({ row, col }: CellRef) => {
+		if (acrossOneRow) return heading(source, col);
+		return inOneColumn
+			? rowLabel(source, row)
+			: `${rowLabel(source, row)}, ${heading(source, col)}`;
+	};
 	return figure.cells.map((cell) => ({
-		label: acrossOneRow ? heading(source, cell.col) : rowLabel(source, cell.row),
+		label: nameOf(cell),
 		cell,
 		reading: readAt(source, cell)
 	}));

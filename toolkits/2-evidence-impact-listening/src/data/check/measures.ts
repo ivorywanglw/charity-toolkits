@@ -3,7 +3,7 @@
  * It is a first guess for a person to confirm. When the heading does not say, it says so.
  */
 import type { Measure } from '../../lib/figures';
-import type { Unit } from '../../lib/table';
+import { heading, readAt, rowLabel, type CellRef, type Source, type Unit } from '../../lib/table';
 
 export type Adding =
 	/** Each thing is counted once, so rows can be added: sessions, meals, pounds, attendances. */
@@ -50,4 +50,19 @@ export function guessMeasure(heading: string, unit: Unit = null): Guess {
 	if (PEOPLE.test(heading)) return adds('people', 'people');
 	if (ACTIVITY.test(heading)) return adds('activity', 'yes');
 	return { measure: null, adding: snapshot ? 'snapshot' : 'unknown' };
+}
+
+/**
+ * True when a column or row is named after people, but the person says it counts something else.
+ * Small numbers are protected only for people, so this is worth asking about.
+ */
+export function namesPeople(source: Source, cells: CellRef[], measure: Measure): boolean {
+	if (measure === 'people' || measure === 'attendances' || measure === 'volunteers') return false;
+	return cells.some((ref) => {
+		const reading = readAt(source, ref);
+		if (reading.kind === 'number' && reading.unit !== null) return false;
+		const column = guessMeasure(heading(source, ref.col)).measure;
+		const guess = column ?? guessMeasure(rowLabel(source, ref.row)).measure;
+		return guess === 'people' || guess === 'attendances';
+	});
 }

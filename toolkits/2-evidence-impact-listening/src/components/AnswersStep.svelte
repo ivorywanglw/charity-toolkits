@@ -63,8 +63,9 @@
 			own grant agreement comes first.
 		</p>
 		<p class="soft">
-			Keep every report that shares these figures ticked, even one you have sent. Small numbers are
-			withheld across all of them together, because two reports side by side can give one away.
+			Small numbers are withheld across all these reports together, because two reports side by side
+			can give one away. A report you have downloaded counts as sent, so later reports work around
+			it.
 		</p>
 		<details>
 			<summary>Add another funder’s form</summary>

@@ -41,7 +41,8 @@ describe('reading CSV', () => {
 	});
 
 	it('explains what is wrong with files it cannot use', () => {
-		expect(() => decode(bytes(0x50, 0x4b, 3, 4))).toThrow(/Excel workbook/);
+		expect(() => decode(bytes(0x50, 0x4b, 3, 4))).toThrow(/a spreadsheet, not a CSV/);
+		expect(() => decode(bytes(0xd0, 0xcf, 0x11, 0xe0))).toThrow(/a spreadsheet, not a CSV/);
 		expect(() => decode(bytes())).toThrow(/empty/);
 		expect(() => decode(new Uint8Array(1024 * 1024 + 1))).toThrow(/larger than 1 MB/);
 		expect(() => readCsv('a,"b\nc,d')).toThrow(/Row 1 has an opening quotation mark/);

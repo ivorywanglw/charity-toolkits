@@ -1,0 +1,30 @@
+name: Toolkit 4
+on:
+  pull_request:
+    paths: ['toolkits/4-ops-stack-cyber/**', 'packages/exchange-format/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-4.yml']
+  push:
+    branches: [main]
+    paths: ['toolkits/4-ops-stack-cyber/**', 'packages/exchange-format/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-4.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: toolkits/4-ops-stack-cyber
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: toolkits/4-ops-stack-cyber/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: toolkits/4-ops-stack-cyber/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm check && pnpm test
+      - run: node data/scripts/check-data.mjs
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

@@ -61,9 +61,16 @@
 			if (kind === 'Word') {
 				const { makeWord } = await import('../lib/word');
 				download(`${name}.docx`, await makeWord(document));
+				app.markPublished(report);
 			} else {
-				const { makePdf } = await import('../lib/pdf');
+				const { cannotDraw, makePdf } = await import('../lib/pdf');
+				const missing = cannotDraw(document);
+				if (missing) {
+					failed = `The PDF font has no letters for “${missing}”. Download the Word file instead.`;
+					return;
+				}
 				download(`${name}.pdf`, await makePdf(document));
+				app.markPublished(report);
 			}
 		} catch (error) {
 			console.error(error);
@@ -77,10 +84,12 @@
 		if (!approval) return;
 		const file = buildExchange(app.project, [{ report, approval }], app.withheld, version);
 		download(`${name}.exchange.json`, JSON.stringify(file, null, '\t'));
+		app.markPublished(report);
 	}
 
 	async function copy(key: string, text: string) {
 		await navigator.clipboard.writeText(text);
+		app.markPublished(report);
 		copied = key;
 	}
 </script>
@@ -115,7 +124,7 @@
 				<h4>Withheld to protect people</h4>
 				<p class="soft">Only you see the numbers in this list.</p>
 				<ul class="withheld">
-					{#each withheld as item (item.label)}
+					{#each withheld as item, i (i)}
 						<li>
 							<strong>{item.label}</strong>
 							<strong class="number">{item.value?.toLocaleString('en-GB') ?? ''}</strong>

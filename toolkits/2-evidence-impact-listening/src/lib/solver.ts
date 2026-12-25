@@ -1,0 +1,266 @@
+import type { Equation, Sum } from './suppression';
+
+/**
+ * Works out what a reader can learn from a set of equations about whole numbers of people. The
+ * quick answer uses elimination and simple limits, and finds nearly everything. The exact answer
+ * asks for the lowest and highest value that a sum can have, which is a small linear programme.
+ */
+
+const TINY = 1e-7;
+
+interface Row {
+	sum: Map<string, number>;
+	value: number;
+}
+
+export interface Solution {
+	/** True when only one value is possible for this sum. The quick answer can miss a few. */
+	isKnown(target: Sum, exact: boolean): boolean;
+}
+
+export function solve(all: Equation[], atLeastOne: ReadonlySet<string>): Solution {
+	const { known, equations } = substitute(all);
+	const { rows, pivots } = reduce(equations);
+	let limits: ReturnType<typeof tighten> | undefined;
+	let programme: ReturnType<typeof startProgramme> | undefined;
+	return {
+		isKnown(target, exact) {
+			const unknown = [...target].filter(([cell]) => !known.has(cell));
+			if (unknown.length === 0) return true;
+			const rest: Row = { sum: new Map(unknown), value: 0 };
+			for (const [cell] of unknown) {
+				const row = rows[pivots.get(cell) ?? -1];
+				if (row) subtract(rest, row, rest.sum.get(cell) ?? 0);
+			}
+			if (rest.sum.size === 0) return true;
+			limits ??= tighten([...equations, ...rows], atLeastOne);
+			const { low, high } = limits;
+			if (unknown.every(([cell]) => low.has(cell) && low.get(cell) === high.get(cell))) return true;
+			// A cell in no equation could be anything.
+			if (!exact || unknown.some(([cell]) => !low.has(cell))) return false;
+			programme ??= startProgramme({ rows, pivots }, atLeastOne);
+			return programme.hasOneValue(new Map(unknown));
+		}
+	};
+}
+
+/** Fills in cells that are published on their own, which leaves far smaller sums to solve. */
+function substitute(all: Equation[]) {
+	const known = new Map<string, number>();
+	let equations = all;
+	for (let grew = true; grew;) {
+		grew = false;
+		const left: Equation[] = [];
+		for (const { sum, value } of equations) {
+			const open = [...sum].filter(([cell]) => !known.has(cell));
+			const remaining = [...sum].reduce((n, [cell, t]) => n - t * (known.get(cell) ?? 0), value);
+			if (open.length === 0) continue;
+			if (open.length === 1) {
+				known.set(open[0]![0], remaining / open[0]![1]);
+				grew = true;
+			} else left.push({ sum: new Map(open), value: remaining });
+		}
+		equations = left;
+	}
+	return { known, equations };
+}
+
+function subtract(from: Row, row: Row, times: number) {
+	if (Math.abs(times) < TINY) return;
+	for (const [cell, n] of row.sum) {
+		const left = (from.sum.get(cell) ?? 0) - times * n;
+		if (Math.abs(left) < TINY) from.sum.delete(cell);
+		else from.sum.set(cell, left);
+	}
+	from.value -= times * row.value;
+}
+
+/** Rows that can be rewritten so that a chosen cell is left in only one of them. */
+function table(rows: Row[]) {
+	const rowsWith = new Map<string, Set<number>>();
+	rows.forEach(({ sum }, i) => {
+		for (const cell of sum.keys()) {
+			if (!rowsWith.has(cell)) rowsWith.set(cell, new Set());
+			rowsWith.get(cell)!.add(i);
+		}
+	});
+	function pivot(i: number, cell: string) {
+		const row = rows[i]!;
+		const scale = row.sum.get(cell)!;
+		for (const [other, times] of row.sum) row.sum.set(other, times / scale);
+		row.value /= scale;
+		for (const j of [...rowsWith.get(cell)!]) {
+			if (j === i) continue;
+			const target = rows[j]!;
+			subtract(target, row, target.sum.get(cell)!);
+			for (const other of row.sum.keys()) {
+				if (target.sum.has(other)) rowsWith.get(other)!.add(j);
+				else rowsWith.get(other)!.delete(j);
+			}
+		}
+	}
+	return { rows, rowsWith, pivot };
+}
+
+/** Gauss-Jordan elimination. Each finished row has one cell, its pivot, that no other row has. */
+function reduce(equations: Equation[]) {
+	const { rows, rowsWith, pivot } = table(
+		equations.map(({ sum, value }) => ({ sum: new Map(sum), value }))
+	);
+	const pivots = new Map<string, number>();
+	rows.forEach(({ sum }, i) => {
+		// The cell in the fewest other rows costs least to remove from them.
+		let best: string | undefined;
+		for (const cell of sum.keys()) {
+			if (best === undefined || rowsWith.get(cell)!.size < rowsWith.get(best)!.size) best = cell;
+		}
+		if (best === undefined) return;
+		pivots.set(best, i);
+		pivot(i, best);
+	});
+	return { rows, pivots };
+}
+
+/** Narrows each cell's range using whole numbers: two hidden cells adding to 2 must both be 1. */
+function tighten(rows: Equation[], atLeastOne: ReadonlySet<string>) {
+	const low = new Map<string, number>();
+	const high = new Map<string, number>();
+	for (const { sum } of rows) {
+		for (const cell of sum.keys()) {
+			low.set(cell, atLeastOne.has(cell) ? 1 : 0);
+			high.set(cell, Infinity);
+		}
+	}
+	for (let pass = 0; pass < 50; pass += 1) {
+		let changed = false;
+		for (const { sum, value } of rows) {
+			// The least and most that the whole row can add up to. No limit is counted separately.
+			let [least, most, noLeast, noMost] = [0, 0, 0, 0];
+			const ends = [...sum].map(([cell, times]) => {
+				const [a, b] = [times * low.get(cell)!, times * high.get(cell)!];
+				const end = { cell, times, min: Math.min(a, b), max: Math.max(a, b) };
+				if (end.min === -Infinity) noLeast += 1;
+				else least += end.min;
+				if (end.max === Infinity) noMost += 1;
+				else most += end.max;
+				return end;
+			});
+			for (const { cell, times, min, max } of ends) {
+				const othersLeast =
+					noLeast > (min === -Infinity ? 1 : 0) ? -Infinity : least - (min === -Infinity ? 0 : min);
+				const othersMost =
+					noMost > (max === Infinity ? 1 : 0) ? Infinity : most - (max === Infinity ? 0 : max);
+				const range = [(value - othersMost) / times, (value - othersLeast) / times];
+				const from = Math.ceil(Math.min(...range) - TINY);
+				const to = Math.floor(Math.max(...range) + TINY);
+				if (from > low.get(cell)!) {
+					low.set(cell, from);
+					changed = true;
+				}
+				if (to < high.get(cell)!) {
+					high.set(cell, to);
+					changed = true;
+				}
+			}
+		}
+		if (!changed) break;
+	}
+	return { low, high };
+}
+
+const MOST_STEPS = 2000;
+
+/** How many whole numbers lie between two values. Halves of a person do not count. */
+const wholeNumbers = (from: number, to: number) =>
+	Math.floor(to + 1e-5) - Math.ceil(from - 1e-5) + 1;
+
+/** The simplex method, started from equations that elimination has already solved. */
+function startProgramme(
+	solved: { rows: Row[]; pivots: ReadonlyMap<string, number> },
+	atLeastOne: ReadonlySet<string>
+) {
+	// Count from each cell's lowest value, so that nothing goes below zero.
+	const basis: string[] = [];
+	const start: Row[] = [];
+	const shortfall = new Map<string, number>();
+	for (const [cell, i] of solved.pivots) {
+		const sum = new Map(solved.rows[i]!.sum);
+		let value = solved.rows[i]!.value;
+		for (const [other, times] of sum) if (atLeastOne.has(other)) value -= times;
+		if (value < -TINY) {
+			// This row needs a stand-in, which the first run then brings down to zero.
+			for (const [other, times] of sum) sum.set(other, -times);
+			const standIn = `short:${i}`;
+			sum.set(standIn, 1);
+			shortfall.set(standIn, 1);
+			basis.push(standIn);
+			value = -value;
+		} else basis.push(cell);
+		start.push({ sum, value });
+	}
+	const { rows, rowsWith, pivot } = table(start);
+	/** Values at the corners visited. Two that differ prove that a sum is not known. */
+	const seen: Map<string, number>[] = [];
+
+	/** Returns the lowest value, or null if it takes too many steps. */
+	function lowest(goal: Sum): number | null {
+		const cost: Row = { sum: new Map(goal), value: 0 };
+		basis.forEach((cell, i) => subtract(cost, rows[i]!, cost.sum.get(cell) ?? 0));
+		for (let step = 0; step < MOST_STEPS; step += 1) {
+			let enter: string | undefined;
+			for (const [cell, n] of cost.sum) {
+				if (n >= -TINY) continue;
+				// Taking the first name in order is slower, but it cannot go round in circles.
+				const isBetter =
+					enter === undefined || (step < 200 ? n < cost.sum.get(enter)! : cell < enter);
+				if (isBetter) enter = cell;
+			}
+			if (enter === undefined) return -cost.value;
+			let leave = -1;
+			let least = Infinity;
+			for (const i of rowsWith.get(enter)!) {
+				const times = rows[i]!.sum.get(enter)!;
+				if (times < TINY) continue;
+				const ratio = rows[i]!.value / times;
+				const isTie = Math.abs(ratio - least) < TINY;
+				if (isTie ? basis[i]! < basis[leave]! : ratio < least) [leave, least] = [i, ratio];
+			}
+			if (leave === -1) return -Infinity;
+			pivot(leave, enter);
+			basis[leave] = enter;
+			subtract(cost, rows[leave]!, cost.sum.get(enter) ?? 0);
+			seen.push(new Map(basis.map((cell, i) => [cell, rows[i]!.value])));
+			if (seen.length > 12) seen.shift();
+		}
+		return null;
+	}
+
+	const missing = shortfall.size > 0 ? lowest(shortfall) : 0;
+	seen.length = 0;
+	const works = missing !== null && Math.abs(missing) < 1e-5;
+	rows.forEach(({ sum }, i) => {
+		if (!works || !shortfall.has(basis[i]!)) return;
+		const cell = [...sum.keys()].find((other) => !shortfall.has(other));
+		if (cell) {
+			pivot(i, cell);
+			basis[i] = cell;
+		}
+	});
+	for (const { sum } of rows) for (const standIn of shortfall.keys()) sum.delete(standIn);
+
+	return {
+		hasOneValue(target: Sum): boolean {
+			// Numbers that contradict each other prove nothing either way, so be careful.
+			if (!works) return true;
+			const values = seen.map((corner) =>
+				[...target].reduce((n, [cell, times]) => n + times * (corner.get(cell) ?? 0), 0)
+			);
+			if (values.length > 1 && wholeNumbers(Math.min(...values), Math.max(...values)) > 1)
+				return false;
+			const least = lowest(target);
+			const most = lowest(new Map([...target].map(([cell, times]) => [cell, -times])));
+			if (least === null || most === null) return true;
+			return wholeNumbers(least, -most) <= 1;
+		}
+	};
+}

@@ -222,10 +222,15 @@ export function checkOneRowPerPerson(table: Table): Problem[] {
 	const singleAges = attributes.some(
 		({ col, what }) => what === 'age' && values(col).every((v) => /^\d{1,3}$/.test(v) && +v <= 120)
 	);
+	// “Participant number” over 12, 40 and 25 is a count. Over 1, 2 and 3, or 20418, it is a reference.
+	const couldBeCounts = (col: number) =>
+		/ (number|no\.?)$/i.test(heading(col)) &&
+		attributes.length === 0 &&
+		values(col).every((v, i) => /^\d{1,3}$/.test(v) && (rows.length === 1 || +v !== i + 1));
 	const isPerson = (col: number) => PERSON.test(heading(col)) && eachDifferent(col);
 	const ids = cols.filter(
 		(col) =>
-			(PERSON_ID.test(heading(col)) && eachDifferent(col)) ||
+			(PERSON_ID.test(heading(col)) && eachDifferent(col) && !couldBeCounts(col)) ||
 			// “Participant” over 12, 25 and 40 counts people. Over P001 and P002, or 1, 2 and 3, it lists them.
 			(isPerson(col) &&
 				values(col).every((v) => CODE.test(v)) &&

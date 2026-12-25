@@ -1,5 +1,7 @@
+import { namesPeople } from '../data/check';
 import { findInText } from './identifiers';
 import {
+	MEASURES,
 	breakdownRows,
 	explain,
 	format,
@@ -8,16 +10,15 @@ import {
 	isProtected,
 	numberCells,
 	totalOf,
-	type BreakdownFigure,
 	type Figure,
 	type PairFigure,
 	type TotalFigure
 } from './figures';
 import { templatesInUse, type Answer, type Project } from './project';
-import { decide, type Equation, type Item, type Sum, type Withheld } from './suppression';
+import type { Withheld } from './suppression';
 import { TOPICS, type Question, type Template } from './templates';
-import { checkTotals } from '../data/check';
-import { add, heading, numberAt, readAt, rowLabel, type CellRef, type Source } from './table';
+import { add, heading, numberAt, readAt, type CellRef } from './table';
+import { rowKey } from './withholding';
 
 /** The standard government shorthand for a number withheld to protect people. */
 export const WITHHELD = '[c]';
@@ -53,133 +54,6 @@ export function figuresShown(project: Project): Figure[] {
 		}
 	}
 	return project.figures.filter((figure) => ids.has(figure.id));
-}
-
-// ---------------------------------------------------------------- small numbers
-
-const cellKey = (source: Source, ref: CellRef) => `${source.id}:${ref.row}:${ref.col}`;
-
-export function rowKey(figure: BreakdownFigure, ref: CellRef): string {
-	return `${figure.id}:${ref.row}:${ref.col}`;
-}
-
-/**
- * A file can hide a number itself, as “<5” or “*”, and still print the total. Subtracting the other
- * rows then gives the number back. The file's owner chose to hide it, so whatever its size it gets
- * the protection of the smallest count, 1.
- */
-function numbersHiddenInFiles(project: Project) {
-	const values = new Map<string, number>();
-	const equations: Equation[] = [];
-	for (const source of project.sources) {
-		for (const { total, parts, without, stated, added } of checkTotals(source)) {
-			const hidden = without.filter((ref) => readAt(source, ref).kind === 'withheld');
-			// With a gap as well, the difference does not say what the hidden number is.
-			if (hidden.length === 0 || hidden.length < without.length || stated <= added) continue;
-			const sum = new Map([...parts, ...hidden].map((ref) => [cellKey(source, ref), 1]));
-			sum.set(cellKey(source, total), -1);
-			equations.push({ sum, value: 0 });
-			for (const ref of [...parts, total]) values.set(cellKey(source, ref), numberAt(source, ref));
-			for (const ref of hidden) values.set(cellKey(source, ref), 1);
-		}
-	}
-	return { values, equations };
-}
-
-/** Works out which numbers to withhold if these figures are published together. */
-export function decideWithheld(project: Project, published: Figure[]): Map<string, Withheld> {
-	const sources = new Map(project.sources.map((source) => [source.id, source]));
-	const figures = new Map(project.figures.map((figure) => [figure.id, figure]));
-	const { values, equations } = numbersHiddenInFiles(project);
-	const items: Item[] = [];
-	const whole: { sum: Sum; value: number; breakdown: boolean }[] = [];
-
-	const sumOf = (figure: TotalFigure | BreakdownFigure) => {
-		const source = sources.get(figure.sourceId)!;
-		const sum = new Map<string, number>();
-		for (const ref of numberCells(figure, source)) {
-			const key = cellKey(source, ref);
-			sum.set(key, 1);
-			values.set(key, numberAt(source, ref));
-		}
-		return { sum, value: add([...sum.keys()].map((key) => values.get(key)!)) };
-	};
-	const countsPeople = (figure: TotalFigure | BreakdownFigure) =>
-		isProtected(figure) || figure.measure === 'volunteers';
-
-	for (const figure of published) {
-		if (isPair(figure)) {
-			const part = figures.get(figure.partId) as TotalFigure;
-			const base = figures.get(figure.wholeId) as TotalFigure;
-			if (!countsPeople(part) && !countsPeople(base)) continue;
-			items.push({
-				key: figure.id,
-				label: figure.label,
-				reveals: [sumOf(part), sumOf(base)],
-				rank: 1,
-				protects: isProtected(part) || isProtected(base)
-			});
-		} else if (!countsPeople(figure)) {
-			continue;
-		} else if (figure.kind === 'total') {
-			const revealed = sumOf(figure);
-			whole.push({ ...revealed, breakdown: false });
-			items.push({
-				key: figure.id,
-				label: figure.label,
-				reveals: [revealed],
-				rank: 2,
-				protects: isProtected(figure)
-			});
-		} else {
-			const source = sources.get(figure.sourceId)!;
-			whole.push({ ...sumOf(figure), breakdown: true });
-			for (const { label, cell, reading } of breakdownRows(figure, source)) {
-				const key = cellKey(source, cell);
-				const value = reading.kind === 'number' ? reading.value : values.get(key);
-				if (value === undefined) continue;
-				values.set(key, value);
-				items.push({
-					key: rowKey(figure, cell),
-					label: `${label} (${figure.label})`,
-					reveals: [{ sum: new Map([[key, 1]]), value }],
-					rank: 0,
-					protects: true
-				});
-			}
-		}
-	}
-
-	// A reader can assume that a row called “Total” is the sum of the rows above it.
-	for (const source of project.sources) {
-		for (const check of checkTotals(source).filter((c) => c.matches)) {
-			const sum = new Map(check.parts.map((ref) => [cellKey(source, ref), 1]));
-			sum.set(cellKey(source, check.total), -1);
-			equations.push({ sum, value: 0 });
-			for (const ref of [...check.parts, check.total]) {
-				values.set(cellKey(source, ref), numberAt(source, ref));
-			}
-		}
-	}
-	// And that a breakdown adds up to any figure with the same total, wherever it came from.
-	for (const [i, a] of whole.entries()) {
-		for (const b of whole.slice(i + 1)) {
-			if (a.value !== b.value || !(a.breakdown || b.breakdown)) continue;
-			const sum = new Map(a.sum);
-			for (const [cell, times] of b.sum) {
-				const left = (sum.get(cell) ?? 0) - times;
-				if (left === 0) sum.delete(cell);
-				else sum.set(cell, left);
-			}
-			if (sum.size > 0) equations.push({ sum, value: 0 });
-		}
-	}
-
-	return decide(items, values, equations, project.minimum, (key) => {
-		const [id, row, col] = key.split(':');
-		const source = sources.get(id!)!;
-		return `${rowLabel(source, Number(row))}, ${heading(source, Number(col))}`;
-	});
 }
 
 // ---------------------------------------------------------------- rendering
@@ -389,6 +263,25 @@ export function buildReport(
 		};
 	});
 
+	for (const figure of project.figures.filter((f) => notes.some((n) => n.figureId === f.id))) {
+		const text = countBehindPercentage(project, figure, withheld);
+		if (text) problems.push({ level: 'check', questionKey: null, text });
+	}
+	for (const { figureId } of notes) {
+		const figure = project.figures.find((f) => f.id === figureId)!;
+		if (isPair(figure)) continue;
+		const source = project.sources.find((s) => s.id === figure.sourceId)!;
+		if (!namesPeople(source, figure.cells, figure.measure)) continue;
+		problems.push({
+			level: 'check',
+			questionKey: null,
+			text: `“${figure.label}” looks like a count of people, but it is set as “${MEASURES[figure.measure].name}”, so a small number in it is not withheld.`
+		});
+	}
+	for (const text of closeCounts(project, notes, withheld)) {
+		problems.push({ level: 'check', questionKey: null, text });
+	}
+
 	const blank = answers.filter((answer) => answer.plain === '');
 	if (blank.length === answers.length) {
 		problems.push({ level: 'stop', questionKey: null, text: 'This report has no answers yet.' });
@@ -420,6 +313,62 @@ export function buildReport(
 	};
 }
 
+/**
+ * Two counts a few apart can reveal a small group if one is part of the other. When the files do not
+ * show whether that is so, only a person can say.
+ */
+function closeCounts(
+	project: Project,
+	notes: Note[],
+	withheld: ReadonlyMap<string, Withheld>
+): string[] {
+	const counts = figuresShown(project).flatMap((figure) => {
+		if (figure.kind !== 'total' || !isProtected(figure) || withheld.has(figure.id)) return [];
+		const source = project.sources.find((s) => s.id === figure.sourceId)!;
+		return [{ figure, value: totalOf(figure, source).value }];
+	});
+	return counts.flatMap((a, i) =>
+		counts.slice(i + 1).flatMap((b) => {
+			const apart = Math.abs(a.value - b.value);
+			if (apart === 0 || apart >= project.minimum) return [];
+			if (!notes.some((n) => n.figureId === a.figure.id || n.figureId === b.figure.id)) return [];
+			return [
+				`“${a.figure.label}” is ${a.value} and “${b.figure.label}” is ${b.value}. If one group is part of the other, a reader can work out a group of ${apart}. In that case, leave one of them out of every report.`
+			];
+		})
+	);
+}
+
+/** A percentage column in the file can give a small count away: 6% of 50 people is 3 people. */
+function countBehindPercentage(
+	project: Project,
+	figure: Figure,
+	withheld: ReadonlyMap<string, Withheld>
+): string | null {
+	if (isPair(figure)) return null;
+	const source = project.sources.find((s) => s.id === figure.sourceId)!;
+	const percentages = figure.cells.flatMap((cell) => {
+		const reading = readAt(source, cell);
+		if (reading.kind !== 'number') return [];
+		const isPercentage =
+			reading.unit === '%' || /%|per ?cent|proportion|share/i.test(heading(source, cell.col));
+		return isPercentage ? [reading.value] : [];
+	});
+	for (const other of figuresShown(project)) {
+		if (other.kind !== 'total' || !isProtected(other) || withheld.has(other.id)) continue;
+		const all = totalOf(
+			other,
+			project.sources.find((s) => s.id === other.sourceId)!
+		).value;
+		for (const percentage of percentages) {
+			const count = Math.round((all * percentage) / 100);
+			if (count < 1 || count >= project.minimum) continue;
+			return `“${figure.label}” shows ${percentage}%. If that is a share of “${other.label}”, a reader can work out that it means about ${count} ${count === 1 ? 'person' : 'people'}, which this report would withhold. In that case, leave it out.`;
+		}
+	}
+	return null;
+}
+
 function splitParagraphs(text: string): string[] {
 	return text
 		.split(/\n+/)
@@ -439,6 +388,9 @@ function segments(text: string): { kind: 'plain' | 'token'; text: string }[] {
 	return parts;
 }
 
+const PEOPLE =
+	'people|persons?|participants?|clients?|residents?|members?|children|child|adults?|women|woman|men|man|girls?|boys?|families|family|refugees?|patients?|users?';
+const COUNTED = `${PEOPLE}|volunteers?|households?|visits?|attendances?|sessions?|meals?|hours?|parcels?|calls?|events?`;
 const MONTH =
 	'(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 /** Dates, years and times are not claims about results, so they need no source. */
@@ -447,20 +399,34 @@ const NOT_A_CLAIM = new RegExp(
 		`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}\\b(?:\\s+\\d{4})?`,
 		`\\b${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?:,?\\s+\\d{4})?`,
 		'\\b\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}\\b',
-		'\\b(?:19|20)\\d{2}(?:\\s*[-–/]\\s*(?:\\d{4}|\\d{2}))?\\b',
+		// “In 1950” is a year. “1950 people” is not.
+		`\\b(?:19|20)\\d{2}(?:\\s*[-–/]\\s*(?:\\d{4}|\\d{2}))?\\b(?!\\s+(?:[a-z-]+\\s+)?(?:${COUNTED})\\b)`,
 		'\\b\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)\\b',
 		'\\b\\d{1,2}:\\d{2}\\b'
 	].join('|'),
 	'gi'
 );
-const TYPED = /(?<![\w£.,])£?\d+(?:,\d{3})*(?:\.\d+)?%?(?!\w)/g;
-const FEW_PEOPLE =
-	/\b(one|two|three|four|[1-4])\s+(?:[a-z-]+\s+){0,2}?(people|persons?|participants?|clients?|residents?|members?|children|child|adults?|women|woman|men|man|girls?|boys?|families|family|refugees?|patients?|users?)\b/i;
+const NUMBER_WORD =
+	'(?:ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty|hundreds?|thousands?|millions?|dozens?)';
+const SMALL_WORD = '(?:one|two|three|four|five|six|seven|eight|nine)';
+/** “12”, “£1,500”, “20%”, “20k”, “£3 million”, “twenty-five”. Words below ten are too common. */
+const TYPED = new RegExp(
+	[
+		'(?<![\\w£.,])£?\\d+(?:,\\d{3})*(?:\\.\\d+)?(?:%|k|m|bn|\\s(?:thousand|million|billion))?(?!\\w)',
+		`\\b(?:${SMALL_WORD}[\\s-])?${NUMBER_WORD}(?:(?:[\\s-]and)?[\\s-](?:${NUMBER_WORD}|${SMALL_WORD}))*\\b`
+	].join('|'),
+	'gi'
+);
+const FEW_PEOPLE = new RegExp(
+	`\\b(one|two|three|four|[1-4])\\s+(?:[a-z-]+\\s+){0,2}?(${PEOPLE})\\b`,
+	'i'
+);
 
 function typedNumbers(text: string): Segment[] {
-	const skip = [...text.matchAll(NOT_A_CLAIM)].map(
-		(m) => [m.index, m.index + m[0].length] as const
-	);
+	const skip = [...text.matchAll(NOT_A_CLAIM)]
+		// “12 may return” is not a date.
+		.filter((m) => !/\bmay\b/.test(m[0]))
+		.map((m) => [m.index, m.index + m[0].length] as const);
 	const result: Segment[] = [];
 	let from = 0;
 	for (const match of text.matchAll(TYPED)) {

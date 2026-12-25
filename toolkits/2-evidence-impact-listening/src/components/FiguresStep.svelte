@@ -13,7 +13,7 @@
 		type TotalFigure
 	} from '../lib/figures';
 	import { basisText, valueText } from '../lib/report';
-	import { checkAdding, isTotalRow } from '../data/check';
+	import { checkAdding, isTotalRow, namesPeople } from '../data/check';
 	import { heading, rangeName, readAt, rowLabel, type CellRef } from '../lib/table';
 	import SheetView from './SheetView.svelte';
 
@@ -45,6 +45,8 @@
 			? checkAdding(source, cells, measure)
 			: null
 	);
+	/** Problems that repeat the question above the answer. */
+	const IS_THE_QUESTION = ['people_counted_twice', 'maybe_different_things'];
 	const canAdd = $derived(
 		adding === null || adding.verdict === 'yes' || (adding.verdict === 'ask' && overlap === 'no')
 	);
@@ -62,7 +64,10 @@
 
 	function choose(next: CellRef[]) {
 		// Dragging across a table often catches the names beside the numbers.
+		const before = new Set(cells.map(({ row, col }) => `${row}:${col}`));
 		cells = next.filter((ref) => ref.col !== source?.labelCol);
+		// The last answer may be wrong for other cells, and would leave small numbers unprotected.
+		if (!cells.some(({ row, col }) => before.has(`${row}:${col}`))) measure = '';
 		overlap = '';
 		added = '';
 		if (!labelEdited) label = suggestLabel(cells);
@@ -101,6 +106,7 @@
 		label = '';
 		labelEdited = false;
 		overlap = '';
+		measure = '';
 	}
 
 	// Two figures compared
@@ -162,8 +168,8 @@
 <div class="intro">
 	<h2>Choose the figures your funders ask for</h2>
 	<p>
-		Click a cell, drag over several, or click a column letter to take the whole column. Each figure
-		keeps its link to these cells.
+		Click a cell, drag over several, or click a column letter to take the whole column. On a touch
+		screen, tap each cell you want. Each figure keeps its link to these cells.
 	</p>
 </div>
 
@@ -260,6 +266,12 @@
 							</option>{/each}
 					</select>
 				</label>
+				{#if measure && namesPeople(source, cells, measure)}
+					<p class="notice">
+						This looks like a count of people. Small numbers are withheld only for people,
+						attendances and groups of volunteers.
+					</p>
+				{/if}
 				{#if adding?.verdict === 'ask'}
 					<fieldset>
 						<legend class="label">{adding.question}</legend>
@@ -271,10 +283,12 @@
 						</label>
 					</fieldset>
 				{/if}
-				{#if adding && (adding.verdict !== 'ask' || overlap === 'yes')}
-					{#each adding.problems as { code, message } (code)}
+				{#if adding}
+					{#each adding.problems.filter(({ code }) => overlap === 'yes' || !IS_THE_QUESTION.includes(code)) as { message }, i (i)}
 						<p class="notice">{message}</p>
 					{/each}
+				{/if}
+				{#if adding && (adding.verdict !== 'ask' || overlap === 'yes')}
 					{#if adding.verdict !== 'yes'}
 						<button class="link" onclick={() => (kind = 'breakdown')}>
 							Show them as a breakdown instead

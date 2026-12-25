@@ -46,16 +46,21 @@ const EXCLUSIVE: RegExp[] = [
 	/^(asian|black|mixed|white|arab|other ethnic|any other|chinese|indian|pakistani|bangladeshi)\b/
 ];
 
-/** Headings that say the names below describe who people are or where they live. */
+/**
+ * Headings that say the names below describe who people are or where they live. The whole heading
+ * has to match, because “Age UK project” and “Employment support” name things people go to. One
+ * person can have several disabilities, so that heading is left out.
+ */
 const DESCRIBES_PEOPLE =
-	/\b(ages?|gender|sex|ethnic(ity)?|disab(led|ility)|religion|faith|sexual|tenure|employment|ward|borough|district|post ?codes?|local authority|home (area|town)|lives?|living)\b/i;
+	/^((age|gender|sex|ethnic(ity)?|religion|faith|religion or belief|sexual orientation|sexuality|(housing )?tenure|employment status|(home |electoral )?(ward|borough|district|local authority|town|area)( of residence)?|(home )?post ?code|(where )?(people|they|participants?) live|lives? in)( (group|band|bracket|range|origin|background|identity|category|area|district|sector))?|home area)s?$/i;
 
 /**
  * True when no one can belong to two of these groups at the same time. The heading over the names
  * helps: people live in one ward, though they can go to several sites.
  */
 export function areSeparateGroups(names: string[], heading = ''): boolean {
-	if (DESCRIBES_PEOPLE.test(heading) && !names.some((name) => readAgeBand(name))) return true;
+	if (DESCRIBES_PEOPLE.test(heading.trim()) && !names.some((name) => readAgeBand(name)))
+		return true;
 	const known = names.filter((name) => !isUnstated(name) && !REMAINDER.test(plain(name)));
 	if (known.length < 2) return false;
 	const bands = known.map(readAgeBand);

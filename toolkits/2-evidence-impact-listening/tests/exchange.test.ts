@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { exampleProject } from '../src/lib/example';
 import { buildExchange } from '../src/lib/exchange';
 import { templatesInUse, type Project } from '../src/lib/project';
-import { buildReport, decideWithheld, figuresShown } from '../src/lib/report';
+import { buildReport, figuresShown } from '../src/lib/report';
+import { decideWithheld } from '../src/lib/withholding';
 import { breakdown, project, source, total } from './helpers';
 
 const ajv = new Ajv({ strict: false });
@@ -28,7 +29,69 @@ const find = (file: any, attribute: string) =>
 	file.records.find((r: any) => r.attribute === attribute);
 
 describe('exchange file', () => {
-	it('follows the shared schema and points at exact characters', async () => {
+	it('points at exact characters when the file has no small numbers', () => {
+		const table = source('Area,People\nEast,41\nWest,30\nTotal,71', ID);
+		const file = exported(
+			project({
+				sources: [table],
+				reports: ['small-grant-end'],
+				figures: [total('People', 'B4', 'people', ID)],
+				answers: { story: { text: '{People}', figures: [] } }
+			})
+		);
+		const { locator, quote } = find(file, 'metric.people').evidence[0];
+		const [, from, to] = locator.match(/characters (\d+) to (\d+)/).map(Number);
+		expect([...table.text].slice(from, to).join('')).toBe(quote);
+		expect(quote).toBe('71');
+	});
+
+	it('never quotes withheld volunteer counts', () => {
+		const table = source('Group,Volunteers\nDisabled,2\nNot disabled,9', ID);
+		const file = exported(
+			project({
+				sources: [table],
+				reports: ['small-grant-end'],
+				figures: [
+					breakdown('Groups', 'B2:B3', 'volunteers', ID),
+					total('Volunteers', 'B2:B3', 'volunteers', ID)
+				],
+				answers: { story: { text: '{Volunteers}', figures: ['Groups'] } }
+			})
+		);
+		expect(JSON.stringify(file)).not.toMatch(/"quote":"(2|9)"/);
+	});
+
+	it('gives no positions for a file with a small number, because they show its length', () => {
+		const table = source('Area,People\nEast,10\nNorth,300\nWest,1\nSouth,200\nTotal,511', ID);
+		const file = exported(
+			project({
+				sources: [table],
+				reports: ['small-grant-end'],
+				figures: [breakdown('Areas', 'B2:B5', 'people', ID), total('All', 'B6', 'people', ID)],
+				answers: { story: { text: '{All}', figures: ['Areas'] } }
+			})
+		);
+		expect(JSON.stringify(file)).not.toContain('characters');
+		expect(find(file, 'metric.areas_north').evidence[0]).toMatchObject({
+			locator: 'B3',
+			quote: '300'
+		});
+	});
+
+	it('gives no fingerprint for a file with a small number that no report shows', () => {
+		const table = source('Gender,People\nWomen,47\nMen,3\nTotal,50', ID);
+		const file = exported(
+			project({
+				sources: [table],
+				reports: ['small-grant-end'],
+				figures: [total('All', 'B4', 'people', ID)],
+				answers: { story: { text: '{All}', figures: [] } }
+			})
+		);
+		expect(file.sources[0].sha256).toBeNull();
+	});
+
+	it('follows the shared schema', async () => {
 		const example = await exampleProject();
 		const file = exported(example);
 		const people = find(file, 'metric.people_supported');
@@ -38,11 +101,7 @@ describe('exchange file', () => {
 			state: 'confirmed',
 			visibility: 'owner'
 		});
-		const { locator, quote, source_id } = people.evidence[0];
-		const [from, to] = locator.match(/\d+(?= to| *\))|(?<=to )\d+/g).map(Number);
-		const { text } = example.sources.find((s) => s.id === source_id)!;
-		expect([...text].slice(from, to).join('')).toBe(quote);
-		expect(quote).toBe('165');
+		expect(people.evidence[0]).toMatchObject({ locator: 'B9', quote: '165' });
 	});
 
 	it('leaves out withheld numbers and the fingerprint that could confirm a guess', async () => {

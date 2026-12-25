@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Figure } from '../src/lib/figures';
-import { decideWithheld } from '../src/lib/report';
+import { decideWithheld } from '../src/lib/withholding';
 import { breakdown, project, source, total } from './helpers';
 
 const withheldFrom = (text: string, figures: Figure[]) =>

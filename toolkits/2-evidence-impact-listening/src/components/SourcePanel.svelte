@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { app } from '../lib/app.svelte';
 	import { breakdownRows, type Figure } from '../lib/figures';
-	import { WITHHELD, basisText, cellsOf, rowKey, valueText } from '../lib/report';
+	import { WITHHELD, basisText, cellsOf, valueText } from '../lib/report';
+	import { rowKey } from '../lib/withholding';
 	import { range, type CellRef, type Source } from '../lib/table';
 	import SheetView from './SheetView.svelte';
 
