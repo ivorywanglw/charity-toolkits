@@ -69,6 +69,18 @@ class App {
 	/** Puts a newer version of a file in place, and keeps every figure that is still in it. */
 	replaceSource(sourceId: string, next: Source) {
 		const plan = this.planReplacement(sourceId, next);
+		const used = new Set(this.figuresFrom(sourceId).map((figure) => figure.id));
+		const usesFile = (id: string) => {
+			const figure = this.figure(id)!;
+			return (
+				used.has(id) || (isPair(figure) && (used.has(figure.partId) || used.has(figure.wholeId)))
+			);
+		};
+		for (const report of this.reports.values()) {
+			const approval = this.project.approvals[report.templateId];
+			// Even if every number is the same, a person has not seen it come from this file.
+			if (approval && report.notes.some((note) => usesFile(note.figureId))) approval.digest = '';
+		}
 		for (const { id } of plan.lost) this.removeFigure(id);
 		this.project.sources = this.project.sources.map((s) => (s.id === sourceId ? next : s));
 		this.project.figures = plan.figures;

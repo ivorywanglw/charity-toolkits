@@ -260,6 +260,25 @@ test('swaps in a corrected file and keeps the figures', async ({ page }) => {
 	await expect(page.getByRole('gridcell', { name: '44', exact: true })).toBeVisible();
 });
 
+test('asks for a new check when a file behind a report is replaced', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	const report = await approve(page);
+	await expect(report.getByRole('button', { name: 'Download Word' })).toBeVisible();
+	await step(page, 'Add your data').click();
+	// The same content again, so no number in the report changes.
+	const saved = await downloaded(page, () =>
+		page.getByRole('button', { name: 'Save work' }).click()
+	);
+	const { sources } = JSON.parse(readFileSync(saved.path, 'utf8'));
+	const old = sources.find((s: { name: string }) => s.name === 'activity-summary.csv');
+	await addFile(page, old.name, old.text);
+	await page.getByRole('button', { name: 'Replace the older file' }).click();
+	await step(page, 'Check and download').click();
+	await expect(report.getByText('This report has changed since')).toBeVisible();
+	await expect(report.getByRole('button', { name: 'Download Word' })).toHaveCount(0);
+});
+
 test('remembers which reports were downloaded', async ({ page }) => {
 	await openExample(page);
 	await step(page, 'Check and download').click();
