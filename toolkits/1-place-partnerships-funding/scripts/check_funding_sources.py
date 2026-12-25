@@ -13,6 +13,7 @@ import html
 from html.parser import HTMLParser
 import io
 import json
+import os
 from pathlib import Path
 import re
 import unicodedata
@@ -121,7 +122,7 @@ def summary(report):
     pending = [r for r in rows if r['reasons']]
     lines = ['# Funding programmes to read again', '',
              f"Checked {report['checkedAt'][:10]}. {len(pending)} of {len(rows)} programmes need a look.", '']
-    for reason, meaning in REASONS.items():
+    for reason, meaning in REASONS.items():  # each programme is listed once, under its most urgent reason
         found = [r for r in pending if r['reasons'][0] == reason]
         if not found:
             continue
@@ -149,6 +150,10 @@ def main():
     text = summary(report)
     (args.out / 'funding-review.md').write_text(text)
     print(text)
+    if os.environ.get('GITHUB_ACTIONS'):  # also show each group on the pull request and in the run's notes
+        for group in text.split('\n## ')[1:]:
+            meaning, _, body = group.partition('\n')
+            print(f"::warning title={meaning}::" + body.strip().replace('%', '%25').replace('\n', '%0A'))
     reasons = {reason for row in report['programmes'] for reason in row['reasons']}
     raise SystemExit(1 if reasons & set(CHANGED if args.only_changes else REASONS) else 0)
 
