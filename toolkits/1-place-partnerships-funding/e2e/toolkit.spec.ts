@@ -419,6 +419,61 @@ test('a copy brings everything back after the browser has deleted it', async ({ 
 	await expect(page.getByText('Saved (1)')).toBeVisible();
 });
 
+test('a restored copy stays whole when the toolkit is open in a second tab', async ({ page }) => {
+	await page.goto('/settings');
+	const name = page.getByLabel('Name', { exact: true });
+	const save = async (value: string) => {
+		await name.fill(value);
+		await name.blur();
+	};
+	await save('Elm Trust');
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Save a copy' }).click();
+	const copy = await (await downloading).path();
+	const second = await page.context().newPage();
+	await second.goto('/settings');
+	const nameThere = second.getByLabel('Name', { exact: true });
+	await expect(nameThere).toHaveValue('Elm Trust');
+	// The second tab used to write its old settings back, but only in some of the restores.
+	for (let i = 0; i < 6; i++) {
+		await save('Oak Trust');
+		await expect(nameThere).toHaveValue('Oak Trust');
+		await page.getByLabel('Restore a copy').setInputFiles(copy);
+		await page.getByRole('button', { name: 'Replace with this copy' }).click();
+		await expect(nameThere).toHaveValue('Elm Trust');
+		await expect(name).toHaveValue('Elm Trust');
+	}
+});
+
+test('work can still be saved as a copy when the browser refuses to store it', async ({ page }) => {
+	await page.goto(`/?${SEARCH}`);
+	await page.evaluate(() => {
+		Storage.prototype.setItem = () => {
+			throw new DOMException('Full', 'QuotaExceededError');
+		};
+	});
+	await page
+		.getByRole('button', { name: /^Add to board/ })
+		.first()
+		.click();
+	await page.getByRole('alert').getByRole('link', { name: 'Save a copy' }).click();
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Save a copy' }).click();
+	const copy = JSON.parse(String(await readFile(await (await downloading).path())));
+	expect(copy.board).toHaveLength(1);
+});
+
+test('a lost connection still warns that the browser may delete work', async ({ page }) => {
+	await page.goto(`/?${SEARCH}`);
+	await page.context().setOffline(true);
+	await page
+		.getByRole('banner')
+		.getByRole('link', { name: /^Partners/ })
+		.click();
+	await expect(page.getByRole('heading', { name: 'That did not work' })).toBeVisible();
+	await expect(page.getByRole('main')).toContainText('Some browsers delete saved work');
+});
+
 test('nothing overflows on a phone', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 740 });
 	for (const path of ['/', '/partners', '/area', '/sources', '/settings']) {

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../client/settings.ts';
 import { answerCheck, newBoardItem, withdrawnItem } from '../funding/board.ts';
@@ -78,8 +79,33 @@ describe('a copy of the work', () => {
 		(text) => expect(() => readCopy(text)).toThrow('not a copy from this toolkit')
 	);
 
+	// People may have nothing left but an old copy. When one of these stops opening, convert it in
+	// readCopy. Never edit the file or this list.
+	const first = readFileSync('tests/fixtures/copy-format-1.json', 'utf8');
+	it.each(
+		Object.entries({
+			defaultRadius: [1, 3, 5, 10, 15, 25],
+			defaultCountry: ['ew', 'sc', 'ni'],
+			defaultSort: ['match', 'distance', 'income'],
+			defaultRegisteredAfter: ['', '1', '3', '5', '10', '20'],
+			mapBasemap: ['modern', 'osm'],
+			defaultMapRegion: ['uk', 'london', 'manchester', 'bristol', 'birmingham']
+		})
+	)('opens every copy of the first format: %s', (setting, choices) => {
+		for (const choice of choices) {
+			const copy = JSON.parse(first);
+			copy.settings[setting] = choice;
+			const { work: back } = readCopy(JSON.stringify(copy));
+			expect(describeWork(back)).toBe(describeWork(work));
+			expect(back.settings).toMatchObject({ orgName: 'Elm Trust', [setting]: choice });
+		}
+	});
+
 	it('says what it holds', () => {
 		expect(describeWork(work)).toBe(
+			'2 programmes on the board, 1 shortlisted charity, 1 saved workspace and 1 removed programme that an earlier file named'
+		);
+		expect(describeWork({ ...work, withdrawn: [] })).toBe(
 			'2 programmes on the board, 1 shortlisted charity and 1 saved workspace'
 		);
 	});

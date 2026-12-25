@@ -74,11 +74,14 @@ export function readCopy(text: string): { savedOn: string; work: Work } {
 }
 
 /** What someone would lose or get back, in a few words. */
-export const describeWork = ({ board, shortlist, saved }: Work): string =>
+export const describeWork = ({ board, shortlist, saved, withdrawn }: Work): string =>
 	[
 		`${plural(board.length, 'programme')} on the board`,
 		plural(shortlist.length, 'shortlisted charity', 'shortlisted charities'),
-		plural(saved.length, 'saved workspace')
+		plural(saved.length, 'saved workspace'),
+		...(withdrawn.length
+			? [`${plural(withdrawn.length, 'removed programme')} that an earlier file named`]
+			: [])
 	]
 		.join(', ')
 		.replace(/, (?=[^,]*$)/, ' and ');
