@@ -112,6 +112,29 @@ test('walks through a suspicious message with the keyboard and saves nothing', a
 	);
 });
 
+test('the message check waits for scripts that arrive late', async ({ page }) => {
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route('**/*.js', async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.setViewportSize({ width: 390, height: 664 });
+	await page.goto('/scam/', { waitUntil: 'commit' });
+	const answer = page.getByRole('button', { name: /^Pay money/ });
+	const loading = page.getByText('This page is still loading.');
+	await expect(answer).toBeDisabled();
+	await expect(loading).toBeVisible();
+	await expect(loading).toBeInViewport({ ratio: 1 });
+	await expect(page.getByText('call your bank straight away')).toBeVisible();
+
+	const pressed = answer.click();
+	release();
+	await pressed;
+	await expect(page.getByText('Question 2 of 6')).toBeVisible();
+	await expect(loading).toHaveCount(0);
+});
+
 test('a double-click does not answer the next question', async ({ page }) => {
 	await page.goto('/scam/');
 	const option = page.getByRole('button', { name: 'Open a link, attachment or QR code' });
