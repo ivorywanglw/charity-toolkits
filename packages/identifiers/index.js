@@ -28,7 +28,11 @@ export function parseOrgId(raw) {
 	}
 	const scheme = match[1].toUpperCase();
 	const given = match[2].trim();
-	const code = given.toUpperCase().replace(/\s+/g, '');
+	const code = given
+		.toUpperCase()
+		.replace(/\s+/g, '')
+		.replace(/[.,;]+$/, '')
+		.replace(/^SCO(?=\d{5}$)/, 'SC0'); // the letter O typed for a zero
 	const ok = (id, status = 'ok', extra = {}) => ({
 		...result,
 		id,
@@ -40,6 +44,7 @@ export function parseOrgId(raw) {
 
 	if (scheme === 'GB-CHC') {
 		if (SCOTTISH.test(code)) return ok(`GB-SC-${code}`, 'ok', { notes: ['wrong_register_corrected'] });
+		if (/^NIC1\d{5}$/.test(code)) return ok(`GB-NIC-${code.slice(3)}`, 'ok', { notes: ['wrong_register_corrected'] });
 		const charity = CHARITY_EW.exec(code);
 		if (!charity) return invalid('not_a_charity_number');
 		const main = `GB-CHC-${charity[1]}`;

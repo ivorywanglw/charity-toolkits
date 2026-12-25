@@ -13,7 +13,7 @@
 	}
 </script>
 
-<div class="place-detail" role="group" aria-label="Place details for {charity.name}">
+<div class="place-detail" role="group" aria-label="More about {charity.name}">
 	{#each sections as section (section.id)}
 		<details class="pd-section" ontoggle={(e) => onToggle(section.id, e)}>
 			<summary>{section.label}</summary>
@@ -32,21 +32,21 @@
 		gap: 0.3rem;
 		margin-top: 0.55rem;
 		padding-top: 0.5rem;
-		border-top: 1px dashed var(--line-strong, #b8d0ca);
+		border-top: 1px solid var(--line);
 		max-height: 34vh;
 		overflow: auto;
 	}
 
 	.pd-section summary {
 		cursor: pointer;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		font-weight: 650;
-		color: var(--accent-ink, #115e59);
+		color: var(--accent);
 		padding: 0.15rem 0;
 	}
 
 	.pd-body {
 		padding: 0.35rem 0 0.25rem;
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 	}
 </style>

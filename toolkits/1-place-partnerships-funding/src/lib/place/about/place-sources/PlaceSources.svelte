@@ -24,32 +24,31 @@
 	);
 	const caption = $derived(
 		filter === 'all'
-			? 'Place data sources and licences'
-			: `Place data sources and licences: ${STATUS_LABELS[filter]}`
+			? 'Area data sources and licences'
+			: `Area data sources and licences: ${STATUS_LABELS[filter]}`
 	);
 </script>
 
 <section class="place-sources" aria-labelledby="place-sources-title">
 	<header class="head">
-		<p class="kicker">Place</p>
-		<h2 id="place-sources-title">Place data sources and licences</h2>
+		<h2 id="place-sources-title">Area data sources and licences</h2>
 		<p class="lede">
-			Every source the Place map and panels draw on, who publishes it, what Place uses it for, the
+			Every source the area picture draws on, who publishes it, what we use it for, the
 			geography it comes at and the licence and attribution it carries. Details for live sources come
 			from the provenance shipped with each data export.
 		</p>
 		<ul class="status-key" aria-label="What each status means">
-			<li><strong>Live</strong>: real data is exported for Place and shown today.</li>
+			<li><strong>Live</strong>: real data is loaded and shown today.</li>
 			<li>
 				<strong>Internal only</strong>: the licence does not allow republishing, so the data is used for
 				internal analysis and never shown as a layer.
 			</li>
-			<li><strong>Planned</strong>: in the Place plan, with no data exported yet.</li>
+			<li><strong>Planned</strong>: we plan to add it, and no data is loaded yet.</li>
 		</ul>
 	</header>
 
 	<aside class="how-to-read" aria-labelledby="place-how-to-read">
-		<h3 id="place-how-to-read">How to read Place</h3>
+		<h3 id="place-how-to-read">How to read the area picture</h3>
 		<dl>
 			<div>
 				<dt>Registered address is not a service location</dt>
@@ -76,9 +75,9 @@
 				</dd>
 			</div>
 			<div>
-				<dt>No scores or rankings</dt>
+				<dt>No combined scores</dt>
 				<dd>
-					Place does not combine indicators into a score or rank areas or charities. IMD 2025 is a
+					We do not combine indicators into a score. A list of areas is ordered by one published figure at a time. IMD 2025 is a
 					published composite index and is labelled as one. Areas that stand out are described as worth
 					investigating further, with their raw values and sources.
 				</dd>
@@ -111,7 +110,7 @@
 
 		<p class="foot">
 			Licences for live sources are as recorded in each export's provenance; open a source's details to
-			see every record behind it. Licences for planned sources are as recorded in the Place plan,
+			see every record behind it. Licences for planned sources are as
 			checked on 4 December 2026, and are checked again before any data is published. Data whose
 			licence does not allow republishing is used for internal analysis only and is not shown as a
 			layer.
@@ -124,9 +123,9 @@
 		display: grid;
 		gap: 1rem;
 		padding: 1rem 1.1rem;
-		border: 1px solid var(--line, #d5e5e1);
-		border-radius: var(--radius-lg, 0.75rem);
-		background: linear-gradient(180deg, #ffffff 0%, #f3faf7 100%);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-card, 0.75rem);
+		background: var(--surface);
 		min-width: 0;
 	}
 
@@ -135,22 +134,13 @@
 		gap: 0.35rem;
 	}
 
-	.kicker {
-		margin: 0;
-		font-size: 0.68rem;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--accent-ink, #115e59);
-	}
-
 	h2 {
 		font-size: 1.3rem;
 	}
 
 	.lede {
 		margin: 0;
-		color: var(--ink-soft, #2f4f4a);
+		color: var(--ink-2);
 		max-width: 46rem;
 		font-size: 0.95rem;
 	}
@@ -160,16 +150,16 @@
 		padding-left: 1.1rem;
 		display: grid;
 		gap: 0.15rem;
-		font-size: 0.84rem;
-		color: var(--ink-soft, #2f4f4a);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 		max-width: 52rem;
 	}
 
 	.how-to-read {
 		padding: 0.85rem 0.95rem;
-		border: 1px solid var(--line, #d5e5e1);
+		border: 1px solid var(--line);
 		border-radius: var(--radius, 0.5rem);
-		background: var(--sky-soft, #e8f4fc);
+		background: var(--accent-soft);
 	}
 
 	h3 {
@@ -186,14 +176,14 @@
 
 	dt {
 		font-weight: 700;
-		font-size: 0.86rem;
-		color: var(--ink, #0f2f2c);
+		font-size: var(--text-sm);
+		color: var(--ink);
 	}
 
 	dd {
 		margin: 0.15rem 0 0;
-		font-size: 0.84rem;
-		color: var(--ink-soft, #2f4f4a);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 
 	.filters {
@@ -207,24 +197,24 @@
 		align-items: center;
 		gap: 0.4rem;
 		padding: 0.35rem 0.7rem;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
-		background: var(--surface-strong, #fff);
-		color: var(--ink-soft, #2f4f4a);
-		border: 1px solid var(--line-strong, #b8d0ca);
+		background: var(--surface);
+		color: var(--ink-2);
+		border: 1px solid var(--line-strong);
 		border-radius: 999px;
 	}
 
 	.filters button:hover:not(:disabled):not([aria-pressed='true']) {
-		background: var(--accent-soft, #ccfbf1);
-		border-color: #99f6e4;
-		color: var(--accent-ink, #115e59);
+		background: var(--accent-soft);
+		border-color: var(--accent-line);
+		color: var(--accent);
 	}
 
 	.filters button[aria-pressed='true'] {
-		background: var(--ink, #0f2f2c);
-		border-color: var(--ink, #0f2f2c);
-		color: #fff;
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	.filters button:disabled {
@@ -239,19 +229,19 @@
 
 	.state {
 		margin: 0;
-		color: var(--mute, #5b736e);
-		font-size: 0.875rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 	}
 
 	.state.error {
-		color: var(--danger, #b91c1c);
+		color: var(--bad);
 		font-weight: 600;
 	}
 
 	.foot {
 		margin: 0;
-		color: var(--mute, #5b736e);
-		font-size: 0.78rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 		max-width: 60rem;
 	}
 

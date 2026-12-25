@@ -3,9 +3,9 @@
 // heuristic alignment score (0 / 0.5 / 1 per criterion, weighted 50/30/20). Never combined
 // with the partnership score. See docs/specs/collaboration-suggestions.md.
 
-import { opportunityStatus, type Opportunity } from '../funding/opportunities.ts';
+import { opportunityLabels, opportunityStatus, type Opportunity } from '../funding/opportunities.ts';
+import type { Country } from '../funding/programme-conditions.ts';
 import { purposeOverlap } from '../funding/purpose.ts';
-import type { PeerEvidence } from '../funding/matching.ts';
 import { detectBeneficiaries, detectServices, type Level } from './match.ts';
 
 export interface PairMember {
@@ -36,30 +36,43 @@ function programmeText(p: Opportunity) {
 
 const PARTNERSHIP_WORDS = /\b(partnership|partners?|consortium|consortia|collaborat\w*|joint)\b/i;
 
-export function eligibility(p: Opportunity, lead: PairMember, now: Date): GateCheck[] {
+export function eligibility(
+	p: Opportunity,
+	lead: PairMember,
+	now: Date,
+	country: Country = 'England'
+): GateCheck[] {
 	const checks: GateCheck[] = [];
 	const status = opportunityStatus(p, now);
+	const rules = p.conditions;
 	checks.push({
 		key: 'open',
 		label: 'Open now',
-		status: status === 'open' ? 'pass' : status === 'closed' || status === 'upcoming' ? 'fail' : 'unknown',
+		status:
+			status === 'open'
+				? 'pass'
+				: status === 'needs-review' || status === 'unknown'
+					? 'unknown'
+					: 'fail',
 		detail:
 			status === 'open'
 				? `Open at the last review (${p.reviewedAt}).`
-				: status === 'closed'
-					? 'Closed at the latest check.'
-					: status === 'upcoming'
-						? 'Not open yet.'
-						: 'Review is out of date: check the application window.'
+				: status === 'needs-review'
+					? `Last reviewed ${p.reviewedAt}: check it is still open.`
+					: `${opportunityLabels[status]} at the latest check.`
 	});
-	const countries = p.conditions?.countries;
+	const countries = rules?.countries;
 	checks.push({
 		key: 'area',
-		label: 'Area (London)',
-		status: countries ? (countries.includes('England') ? 'pass' : 'fail') : 'unknown',
-		detail: countries ? `Funds in ${countries.join(', ')}.` : 'Area not recorded for this programme.'
+		label: `Area (${country})`,
+		status: !countries ? 'unknown' : !countries.includes(country) ? 'fail' : rules?.area ? 'unknown' : 'pass',
+		detail: rules?.area
+			? `Only funds work in ${rules.area.name}.`
+			: countries
+				? `Funds in ${countries.join(', ')}.`
+				: 'Confirm which areas are eligible.'
 	});
-	const { incomeMin: min, incomeMax: max, incomeMaxExclusive: excl } = p.conditions ?? {};
+	const { incomeMin: min, incomeMax: max, incomeMaxExclusive: excl } = rules ?? {};
 	if ((min === undefined && max === undefined) || lead.income == null) {
 		checks.push({
 			key: 'lead',
@@ -93,7 +106,13 @@ export function eligibility(p: Opportunity, lead: PairMember, now: Date): GateCh
 			? 'The programme text mentions partnership or joint work.'
 			: 'Not stated: ask the funder whether joint bids are accepted.'
 	});
-	return checks;
+	if (status !== 'needs-review') return checks;
+	// Rules from an old review can neither pass nor rule out a programme, but they are worth showing.
+	return checks.map((check) =>
+		check.key !== 'open' && check.status !== 'unknown'
+			? { ...check, status: 'unknown', detail: `Check again. When we last read the rules: ${check.detail}` }
+			: check
+	);
 }
 
 export function alignment(p: Opportunity, a: PairMember, b: PairMember) {
@@ -129,28 +148,15 @@ export function alignment(p: Opportunity, a: PairMember, b: PairMember) {
 	return { parts, total };
 }
 
-/** Funders in the grant history who have funded either member (name match: inferred). */
-export function warmRoutes(history: PeerEvidence[], members: PairMember[]) {
-	const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-	const names = members.map((m) => ({ name: m.name, key: norm(m.name) }));
-	const out: { funderId: string; funded: string[] }[] = [];
-	for (const f of history) {
-		const funded = names
-			.filter((n) => f.evidence.some((e) => norm(e.recipient_name) === n.key))
-			.map((n) => n.name);
-		if (funded.length) out.push({ funderId: f.funderId, funded });
-	}
-	return out;
-}
-
 export function fundingTogether(
 	programmes: Opportunity[],
 	lead: PairMember,
 	partner: PairMember,
-	now: Date
+	now: Date,
+	country?: Country
 ) {
 	const rows = programmes.map((p) => {
-		const gate = eligibility(p, lead, now);
+		const gate = eligibility(p, lead, now, country);
 		return {
 			programme: p,
 			gate,

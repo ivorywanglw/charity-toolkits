@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cleanItem } from '#lib/charity/clean.js';
 import { decodeCsv, readCsv, writeCsv } from '#lib/charity/csv.js';
 import { exampleCharity } from '#lib/charity/example.js';
 import { parseCharityJson, toJson } from '#lib/charity/parse.js';
@@ -12,7 +13,11 @@ const example = exampleCharity(TODAY);
 
 describe('a saved copy', () => {
 	it('opens again unchanged', () => {
-		expect(parseCharityJson(toJson(example))).toEqual({ ok: true, data: example });
+		expect(parseCharityJson(toJson(example))).toEqual({
+			ok: true,
+			data: example,
+			notes: []
+		});
 	});
 
 	const broken = (change: (data: Record<string, any>) => void) => {
@@ -39,6 +44,27 @@ describe('a saved copy', () => {
 	it('cuts text that is longer than the forms accept', () => {
 		const result = broken((data) => (data.items[0].says = 'x'.repeat(LIMITS.says + 50)));
 		expect(result.ok && result.data.items[0]!.says).toHaveLength(LIMITS.says);
+		expect(result.ok && result.notes).toEqual([
+			'“Constitution”: “What it says” was cut to 120 characters.'
+		]);
+	});
+
+	it('says when a review date cannot be read', () => {
+		const result = broken((data) => {
+			data.items[0].lastReviewedOn = '31/03/2026';
+			data.items[0].history = [
+				{ on: '2026-02-30', outcome: 'updated' },
+				{ on: '2026-03-31', outcome: 'updated' }
+			];
+		});
+		expect(result.ok && result.data.items[0]).toMatchObject({
+			lastReviewedOn: null,
+			history: [{ on: '2026-03-31' }]
+		});
+		expect(result.ok && result.notes).toEqual([
+			'“Constitution”: the date of the last review cannot be read, so it was left blank.',
+			'“Constitution”: recorded reviews that cannot be read were left out: 1.'
+		]);
 	});
 
 	it('drops values of the wrong kind', () => {
@@ -136,6 +162,43 @@ describe('readCsv', () => {
 		expect(csv).toContain(`'=HYPERLINK`);
 		expect(readCsv(csv, [], TODAY).items[0]!.title).toBe(formula.title);
 		expect(readCsv(csv, [formula], TODAY).items).toEqual([]);
+	});
+});
+
+describe('cleanItem', () => {
+	const notesOn = (location: string) => cleanItem(item({ location }), TODAY).notes;
+	const reviews = (...dates: string[]) => dates.map((on) => ({ on, outcome: 'updated' as const }));
+
+	it('falls back to the latest past review, wherever it is in the list', () => {
+		const history = reviews('2026-05-01', '2024-01-01');
+		const cleaned = cleanItem(item({ lastReviewedOn: '2062-01-01', history }), TODAY);
+		expect(cleaned.item).toMatchObject({ lastReviewedOn: '2026-05-01', history });
+		expect(cleaned.notes).toEqual([
+			'the last review is in the future, so we used the latest one recorded, 1 May 2026.'
+		]);
+	});
+
+	it('leaves the last review blank when no past one is recorded', () => {
+		const cleaned = cleanItem(item({ lastReviewedOn: '2062-01-01' }), TODAY);
+		expect(cleaned.item.lastReviewedOn).toBeNull();
+		expect(cleaned.notes).toEqual([
+			'the last review is in the future, so its date was left blank.'
+		]);
+	});
+
+	it('says when it leaves out recorded reviews', () => {
+		const history = reviews('2026-06-01', '2062-01-01');
+		const cleaned = cleanItem(item({ history }), TODAY);
+		expect(cleaned.item.history).toEqual(reviews('2026-06-01'));
+		expect(cleaned.notes).toEqual(['recorded reviews dated in the future were left out: 1.']);
+	});
+
+	it('flags contact details in where a document is kept, but not a web address', () => {
+		expect(notesOn('Ask jo@example.org')).toEqual([
+			'where it is kept holds an email address. Please change it.'
+		]);
+		expect(notesOn('https://example.org/u/jo@example.org/02079460018')).toEqual([]);
+		expect(notesOn('Shared drive, Policies folder')).toEqual([]);
 	});
 });
 

@@ -41,6 +41,8 @@ The Charity Governance Code is "All rights reserved". Name its principles and li
 
 ## Update the guidance
 
+`data/thresholds.json` holds the income and asset limits for examinations and audits, with the law behind each and ten worked examples.
+
 `data/guidance.json` holds parts of 19 GOV.UK pages, copied on 25 December 2026. To refresh it:
 
 ```sh
@@ -59,7 +61,7 @@ The first command prints every section that changed. A failing test names each q
 ## Limits
 
 - England and Wales only, and not legal advice.
-- It does not say whether accounts need an independent examination or an audit. Those limits changed for financial years ending on or after 30 September 2026.
+- The accounts check covers the Charities Act. It does not work out what company law, funders, a governing document or group accounts add.
 - Review intervals are our suggestions, except the yearly ones for conflicts, money, risk and safeguarding.
 - No charity has tested it yet.
 

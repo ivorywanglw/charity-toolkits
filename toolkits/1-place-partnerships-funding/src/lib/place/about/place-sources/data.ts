@@ -27,7 +27,7 @@ import { provenance as serviceProvenance, clearServicesCache } from '../../real/
 import { provenance as charityProvenance, clearCharitiesCache } from '../../real/charities.js';
 import {
 	provenance as funderProvenance,
-	publisherLicences,
+	publisherCount,
 	clearFundersCache
 } from '../../real/funders.js';
 
@@ -237,7 +237,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		publisher: 'Ministry of Housing, Communities and Local Government',
 		url: 'https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025',
 		usedFor:
-			'Context only, labelled as a published composite index with a link to its method. Place builds no scores or rankings of its own from it.',
+			'Context only, labelled as a published composite index with a link to its method. We build no scores or rankings of its own from it.',
 		resolution: 'LSOA',
 		licence: OGL,
 		attribution: OGL_ATTRIBUTION,
@@ -304,7 +304,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 	{
 		id: 'place-charities-provision',
 		name: 'Charities declaring each borough (derived)',
-		publisher: 'Place, from the Charity Commission register and UK-CAT',
+		publisher: 'This app, from the Charity Commission register and UK-CAT',
 		usedFor:
 			'Borough provision counts in Needs vs provision: charities whose declared area of operation includes the borough, by UK-CAT category, with the borough totals as denominators.',
 		resolution: 'Borough',
@@ -460,13 +460,14 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		publisher: '360Giving and the funders who publish to it',
 		url: 'https://grantnav.threesixtygiving.org/',
 		usedFor:
-			'Past funders of London charities and funders two charities have in common: grant counts, totals and year ranges, deduplicated by grant identifier.',
+			'Who has funded a charity anywhere in the UK in the last five years, and which funders two charities have in common. An award published twice is counted once.',
 		resolution: 'Grant recipient (registered charity)',
-		licence: { id: 'CC-BY-SA-4.0' },
-		licenceTerms: 'GrantNav is CC BY-SA 4.0, and each funder’s own publishing licence also applies.',
-		attribution: 'Contains data from GrantNav, a 360Giving application, under CC BY-SA 4.0.',
+		licence: { id: 'CC-BY-4.0' },
+		licenceTerms:
+			'GrantNav is CC BY 4.0, and each funder’s own publishing licence also applies. Some are share-alike, so the combined files are shared under CC BY-SA 4.0.',
+		attribution: 'Contains data from GrantNav, a 360Giving application, under CC BY 4.0.',
 		evidenceTypes: ['administrative_count'],
-		evidenceNote: 'Only funders that publish 360Giving data are covered: no record is not evidence of no funding.',
+		evidenceNote: 'Only funders that publish 360Giving data and say where the money went are covered: no record is not evidence of no funding.',
 		redistributable: true,
 		sourceIdPrefixes: ['grantnav', '360giving']
 	},
@@ -478,7 +479,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		usedFor: 'Internal analysis of local services only: not shown as a layer or republished.',
 		resolution: 'Service (venue point where given)',
 		licence: { id: 'none' },
-		licenceTerms: 'Internal analysis only: no open data licence, so Place does not republish this data.',
+		licenceTerms: 'Internal analysis only: no open data licence, so we do not republish this data.',
 		attribution: 'Service information from Connected Kingston, used for internal analysis only.',
 		evidenceTypes: ['directory_listing'],
 		redistributable: false,
@@ -492,7 +493,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		usedFor: 'Internal analysis of local services only: not shown as a layer or republished.',
 		resolution: 'Service (venue point where given)',
 		licence: { id: 'none' },
-		licenceTerms: 'Internal analysis only: no open data licence, so Place does not republish this data.',
+		licenceTerms: 'Internal analysis only: no open data licence, so we do not republish this data.',
 		attribution: 'Service information from Hounslow Connect, used for internal analysis only.',
 		evidenceTypes: ['directory_listing'],
 		redistributable: false,
@@ -749,7 +750,7 @@ export function withPublisherCount(sources: PlaceSource[], publishers: number | 
 		s.id === '360giving-grantnav' && s.status === 'live'
 			? {
 					...s,
-					licenceTerms: `GrantNav is CC BY-SA 4.0, and each of the ${publishers.toLocaleString('en-GB')} publishers in this export keeps its own licence.`
+					licenceTerms: `GrantNav is CC BY 4.0, and each of the ${publishers.toLocaleString('en-GB')} publishers in this export keeps its own licence. Some are share-alike, so the combined files are shared under CC BY-SA 4.0.`
 				}
 			: s
 	);
@@ -779,9 +780,7 @@ export async function getPlaceSources(options: GetPlaceSourcesOptions = {}): Pro
 	const [tagged, publishers] = await Promise.all([
 		collectProvenance(fetchFn, published),
 		// Optional detail: the table still loads if the publisher licence list does not.
-		publisherLicences(fetchFn)
-			.then((rows) => new Set(rows.map((r) => r.publisher)).size)
-			.catch(() => null)
+		publisherCount(fetchFn).catch(() => null)
 	]);
 	return withPublisherCount(buildSources(PLACE_SOURCE_CATALOGUE, tagged), publishers);
 }

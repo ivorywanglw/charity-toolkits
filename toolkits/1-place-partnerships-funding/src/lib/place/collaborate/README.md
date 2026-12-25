@@ -1,6 +1,6 @@
 # Place inputs for partnership matching
 
-This folder gives the Collaborate tab's matcher (`src/lib/collaborate/match.ts`, on `frontend-design-polish`) real Place data. It computes **inputs only, never a score**. The criteria, weights and score stay in `match.ts`; there is no second matrix or scoring here.
+This folder gives the partner matcher (`src/lib/collaborate/match.ts`) real area data. It computes **inputs only, never a score**. The criteria, weights and score stay in `match.ts`; there is no second matrix or scoring here.
 
 | File | What it does |
 |---|---|
@@ -27,26 +27,6 @@ The method works from the London boroughs both charities declare in the register
 | 0 | Bottom third, or no borough declared by both |
 | `null` | No register profile, no mapped indicator, or no value at all |
 
-### Wiring it into `match.ts` once the branches meet
-
-Today `assess()` sets `need` to a fixed `0.5`, with the reason "Illustrative until Place needs data is connected". To replace that:
-
-1. Where the Compare tab builds each peer's `Org`, await `communityNeed(focusRef, peerRef, fetch)`. The loaders cache files, so many peers share the same fetches.
-2. Add an optional `need?: CommunityNeedInput` field to `Org`, and pass the result on the peer.
-3. In `assess()`, use the level when there is one:
-
-   ```ts
-   const n = peer.need;
-   const need: Level = n && n.level !== null ? n.level : 0.5;
-   reasons.need = !n
-   	? 'Illustrative until Place needs data is connected'
-   	: n.level === null
-   		? `Not assessed: ${n.reason}`
-   		: n.evidence.slice(1).join(' ');
-   ```
-
-   When `level` is `null`, keep the criterion visibly marked "Not assessed" rather than presenting the default as a finding. Show `n.provenance` with `ProvenanceNote`.
-
 ## Evidence for the "why" chips
 
 Each fact carries a `status` and `provenance`:
@@ -54,7 +34,7 @@ Each fact carries a `status` and `provenance`:
 | Function | Status | Source |
 |---|---|---|
 | `sharedBoroughs(a, b)` | documented | Declared areas of operation in the register |
-| `commonFunders(a, b)` | documented | 360Giving awards via GrantNav (wraps `real/funders.ts`), matched on charity number |
+| `commonFunders(a, b)` | documented | 360Giving awards via GrantNav (wraps `real/funders.ts`), matched on charity number, for charities on any UK register |
 | `sharedTrusteeCount(a, b)` | documented if matched by trustee ID, inferred if by name match | Register, **counts only**, never names or IDs |
 | `nearbyServices(partner)` | inferred, with a confidence | Open Sessions only (no Kingston or Hounslow listings) |
 

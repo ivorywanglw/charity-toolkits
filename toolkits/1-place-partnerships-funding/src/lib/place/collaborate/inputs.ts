@@ -22,8 +22,7 @@ import {
 import { areaStatus, getIndicator, type AreaValueStatus, type IndicatorData } from '#lib/place/real/indicators.js';
 import {
 	commonFunders as loadCommonFunders,
-	provenance as fundersProvenance,
-	type FunderWindow
+	provenance as fundersProvenance
 } from '#lib/place/real/funders.js';
 import {
 	distanceKm,
@@ -193,7 +192,6 @@ export async function communityNeed(focus: Pair, partner: Pair, fetchFn: Fetch =
 			provenance: regProv
 		};
 	}
-	for (const r of rows) evidence.push(`Mapping (owner ${r.owner}): UK-CAT ${r.ukcat} ${r.category} → ${r.indicators.join(', ')}.`);
 
 	const ids = [...new Set(rows.flatMap((r) => r.indicators))];
 	const loaded = await Promise.all(
@@ -284,7 +282,6 @@ export async function sharedBoroughs(a: Pair, b: Pair, fetchFn: Fetch = fetch): 
 export type CommonFundersFact = {
 	kind: 'common_funders';
 	status: 'documented';
-	window: FunderWindow;
 	funders: { funderId: string; funderName: string | null; grantsFocus: number; grantsPartner: number }[];
 	evidence: string;
 	provenance: Provenance[];
@@ -294,10 +291,9 @@ export type CommonFundersFact = {
 export async function commonFunders(
 	a: Pair,
 	b: Pair,
-	fetchFn: Fetch = fetch,
-	window: FunderWindow = '5y'
+	fetchFn: Fetch = fetch
 ): Promise<CommonFundersFact | null> {
-	const list = await loadCommonFunders(a.number, b.number, window, fetchFn);
+	const list = await loadCommonFunders(a.number, b.number, fetchFn);
 	if (list === null) return null;
 	let provenance: Provenance[] = [];
 	try {
@@ -305,11 +301,9 @@ export async function commonFunders(
 	} catch {
 		/* provenance is optional for the fact itself */
 	}
-	const span = window === '5y' ? 'in the last five years' : 'in any year of the export';
 	return {
 		kind: 'common_funders',
 		status: 'documented',
-		window,
 		funders: list.map((f) => ({
 			funderId: f.funderId,
 			funderName: f.funderName,
@@ -317,11 +311,11 @@ export async function commonFunders(
 			grantsPartner: f.b.grants
 		})),
 		evidence: list.length
-			? `${list.length} funder${list.length === 1 ? '' : 's'} made awards to both ${span}: ${list
+			? `${list.length} funder${list.length === 1 ? '' : 's'} made awards to both in the last five years: ${list
 					.slice(0, 3)
 					.map((f) => f.funderName ?? f.funderId)
 					.join(', ')}${list.length > 3 ? ', …' : ''}.`
-			: `No funder in the 360Giving data made awards to both ${span}. Absence is not evidence of no funding.`,
+			: `No funder in the 360Giving data made awards to both in the last five years. That does not mean that no funder did.`,
 		provenance
 	};
 }
