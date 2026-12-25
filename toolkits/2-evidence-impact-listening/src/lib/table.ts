@@ -27,7 +27,19 @@ export type Reading =
 
 const NUMBER = /^(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d+))?$/;
 const BLANK = /^(-|–|—|n\/?a|not (known|recorded|available)|null)?$/i;
-const WITHHELD = /^(\*+|\[?c\]?|<\s*\d+|(fewer|less) than \d+|suppressed)$/i;
+const LOW_WORDS: Record<string, number> = { three: 3, five: 5, ten: 10 };
+/** “Under 5” hides a number. “Under 18” is an age, so words are read this way only up to ten. */
+const WITHHELD = new RegExp(
+	[
+		'\\*+|x|\\[?c\\]?|supp(ressed)?\\.?',
+		'(<=?|≤)\\s*\\d+|(fewer|less) than \\d+',
+		`(under|below|(fewer|less) than|up to|no more than) (\\d|10|${Object.keys(LOW_WORDS).join('|')})`,
+		'1\\s?[-–]\\s?4'
+	]
+		.map((pattern) => `^(${pattern})$`)
+		.join('|'),
+	'i'
+);
 
 export function read(value: string | undefined): Reading {
 	let text = (value ?? '').trim();
@@ -54,6 +66,14 @@ export function read(value: string | undefined): Reading {
 	if (!match) return { kind: 'text' };
 	const decimals = match[2]?.length ?? 0;
 	return { kind: 'number', value: sign * Number(text.replaceAll(',', '')), decimals, unit };
+}
+
+/** The highest whole number that a hidden cell can stand for, or null when it does not say. */
+export function mostHidden(text: string): number | null {
+	const word = Object.keys(LOW_WORDS).find((name) => text.toLowerCase().endsWith(name));
+	const limit = word ? LOW_WORDS[word]! : Number(/\d+$/.exec(text.trim())?.[0] ?? NaN);
+	if (Number.isNaN(limit)) return null;
+	return /^(<=|≤|up to|no more|1\s?[-–])/i.test(text.trim()) ? limit : limit - 1;
 }
 
 export function cellAt(source: Source, ref: CellRef): Cell | undefined {
@@ -98,8 +118,26 @@ export function rangeName(refs: CellRef[]): string {
 }
 
 export function heading(source: Source, col: number): string {
-	const text = source.rows[source.headingRow]?.[col]?.value.trim();
-	return text || `Column ${columnLetter(col)}`;
+	return fullHeadings(source)[col] || `Column ${columnLetter(col)}`;
+}
+
+/** Column headings joined with the group heading above them: “Q1 Sessions”. */
+export function fullHeadings(source: Source, headingRow = source.headingRow): string[] {
+	const textIn = (row: number) =>
+		range(0, columnCount(source)).map((col) => source.rows[row]?.[col]?.value.trim() ?? '');
+	const own = textIn(headingRow);
+	// Group headings sit in the row above, one per merged cell, with blanks after each.
+	const above = headingRow > 0 ? textIn(headingRow - 1) : [];
+	const groups = above.flatMap((text, col) => (text ? [col] : []));
+	const areGroups =
+		groups.length >= 2 &&
+		groups.length <= own.length / 2 + 1 &&
+		groups.every((col) => own[col] !== '');
+	if (!areGroups) return own;
+	return own.map((text, col) => {
+		const group = groups.findLast((start) => start <= col);
+		return text && group !== undefined ? `${above[group]} ${text}` : text;
+	});
 }
 
 export function rowLabel(source: Source, row: number): string {

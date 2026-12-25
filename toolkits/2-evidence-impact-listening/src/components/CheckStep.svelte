@@ -24,6 +24,20 @@
 	</p>
 {/each}
 
+{#if app.templates.length > 0}
+	<details>
+		<summary>What withholding does not protect against</summary>
+		<ul>
+			<li>Names or small groups that you type into an answer.</li>
+			<li>Money or hours beside a withheld count, which can hint at its size.</li>
+			<li>Numbers sent another way, or in a report made without this saved work.</li>
+			<li>Old and new numbers compared after you replace a file.</li>
+			<li>A group in which everyone gave the same answer.</li>
+			<li>People counted under another name, such as “sessions”.</li>
+		</ul>
+	</details>
+{/if}
+
 {#if app.project.published.length > 0}
 	<section class="sheet stack sent" aria-labelledby="sent-title">
 		<h3 id="sent-title">Reports that count as sent</h3>

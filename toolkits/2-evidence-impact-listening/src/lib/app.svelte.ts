@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { breakdownRows, isPair, totalOf, type Figure } from './figures';
 import {
 	emptyProject,
@@ -39,7 +40,7 @@ class App {
 	);
 	withheld = $derived.by(() => {
 		void this.#basis;
-		return decideWithheld(this.project, this.shown);
+		return untrack(() => decideWithheld(this.project, this.shown));
 	});
 	reports = $derived(
 		new Map<string, Report>(

@@ -73,6 +73,29 @@ describe('totals a reader can recognise by adding up', () => {
 	});
 });
 
+describe('leaks found by checking random tables with a separate solver', () => {
+	const at = (...names: string[]) => ({
+		...breakdown('f', 'A1'),
+		cells: names.map((name) => ({ row: Number(name[0]), col: Number(name[1]) }))
+	});
+
+	it('protects a small row that only the other rows and columns give away', () => {
+		const table = source('Group,P0,P1,Total\nEveryone,24,13,37\nG0,4,9,13\nG1,1,2,3\nG2,19,2,21');
+		// 37 people less 13 and 21 leaves 3 in G1, although no figure uses its total.
+		expect(hidden([table], [at('11', '12', '21', '23', '31', '43')]).length).toBeGreaterThan(2);
+	});
+
+	it('protects a cell that several limits together pin down', () => {
+		const table = source(
+			'Group,P0,P1,P2,P3,Total\nG0,1,28,1,4,34\nG1,4,5,4,34,47\nG2,10,15,3,10,38\nTotal,15,48,8,48,119'
+		);
+		const shown = at('11', '12', '13', '15', '23', '24', '31', '41', '42', '44', '45');
+		const sum = { ...total('sum', 'A1'), cells: at('11', '13', '21', '22', '34', '35').cells };
+		const withheld = hidden([table], [shown, sum]);
+		expect(withheld.length).toBeGreaterThan(4);
+	});
+});
+
 describe('any small group, found by trying every possibility', () => {
 	it('is never the only one that fits what the reports show', () => {
 		let seed = 11;

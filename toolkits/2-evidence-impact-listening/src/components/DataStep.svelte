@@ -74,6 +74,8 @@
 			.join('; ');
 
 	async function tryExample() {
+		const lose = 'The example replaces what is on the page. Save your work first if you need it.';
+		if (app.hasWork() && !confirm(lose)) return;
 		app.replace(await exampleProject());
 		onexample();
 	}
@@ -138,7 +140,8 @@
 			{#if opened.findings.length > 0}
 				<p>
 					<strong>{opened.source.name}</strong> has {list(opened.findings)}. Add it only if that is
-					not about a person. The postcode of a venue is fine. The postcode of a home is not.
+					not about a person. Names and postcodes of clubs or venues are fine. Those of people are
+					not.
 				</p>
 			{/if}
 			{#if older}
@@ -209,7 +212,7 @@
 				</select>
 			</label>
 		</div>
-		{#each found.filter((problem) => problem.level !== 'note') as problem (problem.message)}
+		{#each found.filter((problem) => problem.level !== 'note') as problem, i (i)}
 			<p class={['notice', { stop: problem.level === 'stop' }]}>{problem.message}</p>
 		{/each}
 		{#if notes.length > 0}
@@ -218,7 +221,7 @@
 					{notes.length === 1 ? 'One more thing to know' : `${notes.length} more things to know`}
 				</summary>
 				<ul>
-					{#each notes as problem (problem.message)}<li>{problem.message}</li>{/each}
+					{#each notes as problem, i (i)}<li>{problem.message}</li>{/each}
 				</ul>
 			</details>
 		{/if}

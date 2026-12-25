@@ -8,6 +8,8 @@
  * The approach is standard primary and secondary suppression. Limits are listed in the README.
  */
 
+import { solve, type Solution } from './solver';
+
 /** Cell key to the number of times it is counted. */
 export type Sum = ReadonlyMap<string, number>;
 
@@ -79,20 +81,30 @@ export function decide(
 		}
 	}
 
-	assumptions = worthKeeping(assumptions, items);
+	const smaller = compact(assumptions, items);
+	const solveWithout = (hidden: ReadonlyMap<string, Withheld>) =>
+		solve([...shown(hidden), ...smaller.equations], atLeastOne(items, hidden, out));
+	/** The quick check settles nearly everything, and the exact one then looks for what it missed. */
+	let exact = false;
+	const reveals = (solution: Solution, target: Target) => {
+		const sum = smaller.translate(target.sum);
+		return sum !== null && solution.isKnown(sum, exact);
+	};
+
 	const targets = findTargets();
-	const isRevealed = (target: Target, hidden: ReadonlyMap<string, Withheld>) =>
-		isKnown(target, shown(hidden), assumptions, atLeastOne(items, hidden, out));
-	const everything = new Map(items.map((item) => [item.key, { why: 'linked' } as Withheld]));
-	for (let changed = true; changed;) {
+	// Reports already sent may give something away by themselves, and then nothing here can help.
+	const leastShown = solveWithout(new Map(items.map((item) => [item.key, { why: 'linked' }])));
+	let current = solveWithout(withheld);
+	for (let changed = true; changed || !exact;) {
+		exact ||= !changed;
 		changed = false;
 		// Each number withheld can leave a new small group behind, so look again until none is left.
 		for (const target of [...targets, ...remainders()]) {
-			// Reports already sent may give this away by themselves, and then nothing here can help.
-			if (!isRevealed(target, withheld) || isRevealed(target, everything)) continue;
+			if (!reveals(current, target) || reveals(leastShown, target)) continue;
 			const next = chooseNext(target);
 			if (!next) continue;
 			withheld.set(next.key, { why: 'linked', reveals: target.label });
+			current = solveWithout(withheld);
 			changed = true;
 		}
 	}
@@ -177,38 +189,95 @@ export function decide(
 		const candidates = items
 			.filter((item) => !withheld.has(item.key) && !out.shown.has(item.key) && smallest(item) > 0)
 			.sort((a, b) => a.rank - b.rank || smallest(a) - smallest(b));
-		const enough = candidates.find(
-			(item) => !isRevealed(target, new Map([...withheld, [item.key, { why: 'linked' }]]))
-		);
-		if (enough) return enough;
-		// No single item is enough, so take the first that shares a cell with the target's equations.
-		const related = relatedCells(target.sum, [...shown(withheld), ...assumptions]);
-		return candidates.find((item) =>
+		// Only an item in the same set of equations can make a difference.
+		const sum = smaller.translate(target.sum)!;
+		const related = relatedCells(sum, [...shown(withheld), ...smaller.equations]);
+		const useful = candidates.filter((item) =>
 			item.reveals.some(({ sum }) => [...sum.keys()].some((cell) => related.has(cell)))
 		);
+		const enough = useful.find(
+			(item) =>
+				!reveals(solveWithout(new Map([...withheld, [item.key, { why: 'linked' }]])), target)
+		);
+		// If no single item is enough, take the first and look again.
+		return enough ?? useful[0];
 	}
 }
 
 /**
- * Drops assumptions that cannot help a reader: those with a cell nobody else mentions and at most
- * one cell a report uses. Without this, a large table with a total column would be slow.
+ * Makes the assumptions smaller without changing what they say, so that large tables stay quick.
+ * Most cells of a table are in no report. A total among them can be replaced by its parts, and
+ * cells that always appear together can be counted as one.
  */
-function worthKeeping(assumptions: Equation[], items: Item[]): Equation[] {
+function compact(assumptions: Equation[], items: Item[]) {
 	const used = new Set(items.flatMap((item) => item.reveals.flatMap((r) => [...r.sum.keys()])));
-	let kept = assumptions;
-	for (;;) {
-		const mentions = new Map<string, number>();
-		for (const { sum } of kept) {
-			for (const cell of sum.keys()) mentions.set(cell, (mentions.get(cell) ?? 0) + 1);
+	const partsOf = new Map<string, Sum>();
+	const inParts = (sum: Sum): Sum => {
+		if (![...sum.keys()].some((cell) => partsOf.has(cell))) return sum;
+		const result = new Map<string, number>();
+		for (const [cell, times] of sum) {
+			for (const [part, n] of partsOf.get(cell) ?? [[cell, 1] as const]) {
+				const total = (result.get(part) ?? 0) + n * times;
+				if (total === 0) result.delete(part);
+				else result.set(part, total);
+			}
 		}
-		const next = kept.filter(({ sum }) => {
-			const cells = [...sum.keys()];
-			const free = cells.some((cell) => !used.has(cell) && mentions.get(cell) === 1);
-			return !free || cells.filter((cell) => used.has(cell)).length > 1;
-		});
-		if (next.length === kept.length) return kept;
-		kept = next;
+		return result;
+	};
+	const kept: Equation[] = [];
+	for (const equation of assumptions) {
+		const sum = inParts(equation.sum);
+		// Only a total can be replaced: everything else in the equation has the opposite sign.
+		const minus = [...sum].filter(([, times]) => times < 0);
+		const [total, times] = minus[0] ?? ['', 0];
+		if (equation.value !== 0 || minus.length !== 1 || times !== -1 || used.has(total)) {
+			kept.push({ sum, value: equation.value });
+			continue;
+		}
+		const parts = new Map([...sum].filter(([cell]) => cell !== total));
+		for (const [cell, before] of partsOf) {
+			if (before.has(total)) partsOf.set(cell, replaceIn(before, total, parts));
+		}
+		partsOf.set(total, parts);
 	}
+
+	const equations = kept.map(({ sum, value }) => ({ sum: inParts(sum), value }));
+	const places = new Map<string, string>();
+	equations.forEach(({ sum }, i) => {
+		for (const [cell, times] of sum) {
+			if (!used.has(cell)) places.set(cell, `${places.get(cell) ?? ''}|${i}×${times}`);
+		}
+	});
+	const together = new Map<string, string[]>();
+	for (const [cell, place] of places) together.set(place, [...(together.get(place) ?? []), cell]);
+	const groupOf = new Map<string, string[]>();
+	for (const cells of together.values()) for (const cell of cells) groupOf.set(cell, cells);
+
+	/** Writes a sum in the smaller set of cells. Part of a group can never be known by itself. */
+	const translate = (sum: Sum): Sum | null => {
+		const result = new Map<string, number>();
+		const parts = inParts(sum);
+		for (const [cell, times] of parts) {
+			const group = groupOf.get(cell) ?? [cell];
+			if (group.length > 1 && group.some((other) => parts.get(other) !== times)) return null;
+			result.set(group[0]!, times);
+		}
+		return result;
+	};
+	return {
+		equations: equations.flatMap(({ sum, value }) =>
+			sum.size > 0 ? [{ sum: translate(sum)!, value }] : []
+		),
+		translate
+	};
+}
+
+function replaceIn(sum: Sum, cell: string, parts: Sum): Sum {
+	const result = new Map(sum);
+	const times = result.get(cell)!;
+	result.delete(cell);
+	for (const [part, n] of parts) result.set(part, (result.get(part) ?? 0) + n * times);
+	return result;
 }
 
 /** Readers know a withheld single cell is at least 1, because zeros are printed as zeros. */
@@ -245,128 +314,4 @@ function relatedCells(from: Sum, equations: Equation[]): Set<string> {
 		}
 	}
 	return related;
-}
-
-const TINY = 1e-7;
-
-/** True when the equations leave only one possible value for the target. */
-export function isKnown(
-	target: { sum: Sum },
-	published: Equation[],
-	assumptions: Equation[],
-	atLeastOne: ReadonlySet<string>
-): boolean {
-	const { known, equations } = substitute([...published, ...assumptions]);
-	const unknown = [...target.sum].filter(([cell]) => !known.has(cell));
-	if (unknown.length === 0) return true;
-
-	const related = relatedCells(new Map(unknown), equations);
-	const cells = [...related];
-	const column = new Map(cells.map((cell, i) => [cell, i]));
-	const toRow = (sum: Iterable<[string, number]>, value: number) => {
-		const row = new Array<number>(cells.length + 1).fill(0);
-		for (const [cell, times] of sum) row[column.get(cell)!] = times;
-		row[cells.length] = value;
-		return row;
-	};
-
-	const original = equations
-		.filter(({ sum }) => [...sum.keys()].some((cell) => related.has(cell)))
-		.map(({ sum, value }) => toRow(sum, value));
-	const { rows, pivots } = reduce(
-		original.map((row) => [...row]),
-		cells.length
-	);
-
-	const rest = toRow(unknown, 0);
-	rows.forEach((row, i) => {
-		const times = rest[pivots[i]!]!;
-		if (Math.abs(times) > TINY)
-			for (let c = 0; c < rest.length; c += 1) rest[c]! -= times * row[c]!;
-	});
-	if (rest.slice(0, cells.length).every((n) => Math.abs(n) < TINY)) return true;
-
-	const low = cells.map((cell) => (atLeastOne.has(cell) ? 1 : 0));
-	const high = cells.map(() => Infinity);
-	tighten([...original, ...rows], low, high);
-	return unknown.every(([cell]) => low[column.get(cell)!] === high[column.get(cell)!]);
-}
-
-/** Fills in cells that are published on their own, which leaves far smaller sums to solve. */
-function substitute(all: Equation[]) {
-	const known = new Map<string, number>();
-	let equations = all;
-	for (let grew = true; grew;) {
-		grew = false;
-		const left: Equation[] = [];
-		for (const { sum, value } of equations) {
-			const open = [...sum].filter(([cell]) => !known.has(cell));
-			const remaining = [...sum].reduce((n, [cell, t]) => n - t * (known.get(cell) ?? 0), value);
-			if (open.length === 0) continue;
-			if (open.length === 1) {
-				known.set(open[0]![0], remaining / open[0]![1]);
-				grew = true;
-			} else left.push({ sum: new Map(open), value: remaining });
-		}
-		equations = left;
-	}
-	return { known, equations };
-}
-
-/** Gauss-Jordan elimination with partial pivoting. */
-function reduce(rows: number[][], width: number) {
-	const pivots: number[] = [];
-	let at = 0;
-	for (let col = 0; col < width && at < rows.length; col += 1) {
-		let best = at;
-		for (let r = at + 1; r < rows.length; r += 1) {
-			if (Math.abs(rows[r]![col]!) > Math.abs(rows[best]![col]!)) best = r;
-		}
-		if (Math.abs(rows[best]![col]!) < TINY) continue;
-		[rows[at], rows[best]] = [rows[best]!, rows[at]!];
-		const pivot = rows[at]!;
-		const scale = pivot[col]!;
-		for (let c = 0; c <= width; c += 1) pivot[c]! /= scale;
-		for (let r = 0; r < rows.length; r += 1) {
-			const times = rows[r]![col]!;
-			if (r === at || Math.abs(times) < TINY) continue;
-			for (let c = 0; c <= width; c += 1) rows[r]![c]! -= times * pivot[c]!;
-		}
-		pivots.push(col);
-		at += 1;
-	}
-	return { rows: rows.slice(0, at), pivots };
-}
-
-/** Narrows each cell's range using whole numbers: two hidden cells adding to 2 must both be 1. */
-function tighten(rows: number[][], low: number[], high: number[]) {
-	for (let pass = 0; pass < 50; pass += 1) {
-		let changed = false;
-		for (const row of rows) {
-			const used = low.map((_, c) => c).filter((c) => Math.abs(row[c]!) > TINY);
-			const total = row[low.length]!;
-			for (const c of used) {
-				let least = 0;
-				let most = 0;
-				for (const other of used) {
-					if (other === c) continue;
-					const times = row[other]!;
-					least += times > 0 ? times * low[other]! : times * high[other]!;
-					most += times > 0 ? times * high[other]! : times * low[other]!;
-				}
-				const ends = [(total - most) / row[c]!, (total - least) / row[c]!];
-				const from = Math.ceil(Math.min(...ends) - TINY);
-				const to = Math.floor(Math.max(...ends) + TINY);
-				if (from > low[c]!) {
-					low[c] = from;
-					changed = true;
-				}
-				if (to < high[c]!) {
-					high[c] = to;
-					changed = true;
-				}
-			}
-		}
-		if (!changed) return;
-	}
 }

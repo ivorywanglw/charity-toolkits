@@ -61,6 +61,15 @@ export function buildExchange(
 		const document = crypto.randomUUID();
 		const title = [report.title, report.project, report.period].filter(Boolean).join(', ');
 		sources.push({ id: document, kind: 'document', title, url: null, sha256: null });
+		const names = new Map<string, number>();
+		/** A label in another script has no letters left, so several could end up with one name. */
+		const uniqueName = (label: string) => {
+			const words = slug(label, '_');
+			const name = /^[a-z]/.test(words) ? words : `figure_${words || 'unnamed'}`;
+			const uses = (names.get(name) ?? 0) + 1;
+			names.set(name, uses);
+			return uses === 1 ? name : `${name}_${uses}`;
+		};
 		const base = () => ({
 			id: crypto.randomUUID(),
 			state: 'confirmed',
@@ -84,7 +93,7 @@ export function buildExchange(
 				...base(),
 				kind: 'statement',
 				subject: report.project ? `project:${slug(report.project, '-')}` : 'organisation',
-				attribute: `metric.${attribute(label)}`,
+				attribute: `metric.${uniqueName(label)}`,
 				value,
 				unit,
 				as_of: null,
@@ -219,9 +228,4 @@ function slug(text: string, joiner: string): string {
 		.replace(/[^a-z0-9]+/g, ' ')
 		.trim()
 		.replaceAll(' ', joiner);
-}
-
-function attribute(label: string): string {
-	const name = slug(label, '_');
-	return /^[a-z]/.test(name) ? name : `figure_${name || 'unnamed'}`;
 }

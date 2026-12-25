@@ -1,5 +1,14 @@
 import { checkTotals, readTables } from '../data/check';
-import { add, numberAt, range, readAt, type CellRef, type Source } from './table';
+import {
+	add,
+	cellAt,
+	mostHidden,
+	numberAt,
+	range,
+	readAt,
+	type CellRef,
+	type Source
+} from './table';
 import type { Equation } from './suppression';
 
 /**
@@ -18,6 +27,9 @@ export interface Assumptions {
 	/** Cells the file hides itself, as “<5” or “*”. They stay protected whatever their size. */
 	secret: Set<string>;
 }
+
+/** A cell that only says “*” or “x” may hide a number up to ten, the highest limit in common use. */
+const LIKELY_LIMIT = 10;
 
 /** The cells of one row or column that could add up to a total. */
 interface Group {
@@ -72,12 +84,16 @@ export function findAssumptions(
 	}
 	return found;
 
-	function couldBeTotal(value: number, { numbers, hidden, sum }: Group): boolean {
+	function couldBeTotal(value: number, { source, numbers, hidden, sum }: Group): boolean {
+		const mostIn = (refs: CellRef[]) =>
+			add(
+				refs.map((ref) =>
+					Math.max(minimum - 1, mostHidden(cellAt(source, ref)?.value ?? '') ?? LIKELY_LIMIT)
+				)
+			);
 		if (numbers.length + hidden.length < 2) return false;
 		const left = add([value, -sum]);
-		return left === 0
-			? hidden.length === 0
-			: left >= hidden.length && left <= hidden.length * (minimum - 1);
+		return left === 0 ? hidden.length === 0 : left >= hidden.length && left <= mostIn(hidden);
 	}
 
 	function assume(group: Group, total: ReadonlyMap<string, number>, value: number) {

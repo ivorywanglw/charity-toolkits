@@ -1,5 +1,7 @@
+import { namesPeople } from '../data/check';
 import { findInText } from './identifiers';
 import {
+	MEASURES,
 	breakdownRows,
 	explain,
 	format,
@@ -265,6 +267,17 @@ export function buildReport(
 		const text = countBehindPercentage(project, figure, withheld);
 		if (text) problems.push({ level: 'check', questionKey: null, text });
 	}
+	for (const { figureId } of notes) {
+		const figure = project.figures.find((f) => f.id === figureId)!;
+		if (isPair(figure)) continue;
+		const source = project.sources.find((s) => s.id === figure.sourceId)!;
+		if (!namesPeople(source, figure.cells, figure.measure)) continue;
+		problems.push({
+			level: 'check',
+			questionKey: null,
+			text: `“${figure.label}” looks like a count of people, but it is set as “${MEASURES[figure.measure].name}”, so a small number in it is not withheld.`
+		});
+	}
 	for (const text of closeCounts(project, notes, withheld)) {
 		problems.push({ level: 'check', questionKey: null, text });
 	}
@@ -375,6 +388,9 @@ function segments(text: string): { kind: 'plain' | 'token'; text: string }[] {
 	return parts;
 }
 
+const PEOPLE =
+	'people|persons?|participants?|clients?|residents?|members?|children|child|adults?|women|woman|men|man|girls?|boys?|families|family|refugees?|patients?|users?';
+const COUNTED = `${PEOPLE}|volunteers?|households?|visits?|attendances?|sessions?|meals?|hours?|parcels?|calls?|events?`;
 const MONTH =
 	'(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 /** Dates, years and times are not claims about results, so they need no source. */
@@ -383,7 +399,8 @@ const NOT_A_CLAIM = new RegExp(
 		`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}\\b(?:\\s+\\d{4})?`,
 		`\\b${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?:,?\\s+\\d{4})?`,
 		'\\b\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}\\b',
-		'\\b(?:19|20)\\d{2}(?:\\s*[-–/]\\s*(?:\\d{4}|\\d{2}))?\\b',
+		// “In 1950” is a year. “1950 people” is not.
+		`\\b(?:19|20)\\d{2}(?:\\s*[-–/]\\s*(?:\\d{4}|\\d{2}))?\\b(?!\\s+(?:[a-z-]+\\s+)?(?:${COUNTED})\\b)`,
 		'\\b\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)\\b',
 		'\\b\\d{1,2}:\\d{2}\\b'
 	].join('|'),
@@ -400,13 +417,16 @@ const TYPED = new RegExp(
 	].join('|'),
 	'gi'
 );
-const FEW_PEOPLE =
-	/\b(one|two|three|four|[1-4])\s+(?:[a-z-]+\s+){0,2}?(people|persons?|participants?|clients?|residents?|members?|children|child|adults?|women|woman|men|man|girls?|boys?|families|family|refugees?|patients?|users?)\b/i;
+const FEW_PEOPLE = new RegExp(
+	`\\b(one|two|three|four|[1-4])\\s+(?:[a-z-]+\\s+){0,2}?(${PEOPLE})\\b`,
+	'i'
+);
 
 function typedNumbers(text: string): Segment[] {
-	const skip = [...text.matchAll(NOT_A_CLAIM)].map(
-		(m) => [m.index, m.index + m[0].length] as const
-	);
+	const skip = [...text.matchAll(NOT_A_CLAIM)]
+		// “12 may return” is not a date.
+		.filter((m) => !/\bmay\b/.test(m[0]))
+		.map((m) => [m.index, m.index + m[0].length] as const);
 	const result: Segment[] = [];
 	let from = 0;
 	for (const match of text.matchAll(TYPED)) {

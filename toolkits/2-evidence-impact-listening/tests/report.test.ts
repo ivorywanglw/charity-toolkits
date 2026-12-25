@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { printable } from '../src/lib/document';
+import { cannotDraw } from '../src/lib/pdf';
 import { exampleProject } from '../src/lib/example';
 import { loadProject, saveProject, type Project } from '../src/lib/project';
 import { buildReport, figuresShown, valueText, withheldNote } from '../src/lib/report';
@@ -91,6 +93,22 @@ describe('reports', () => {
 			expect(result.problems.map((p) => p.text).join()).toMatch(/typed/i);
 		}
 	);
+
+	it.each([
+		['We helped 1950 people.', '1950'],
+		['Of these, 12 may return.', '12'],
+		['We raised £1.2m and £50k.', '£1.2m,£50k']
+	])('flags the numbers in “%s”', (text, numbers) => {
+		const result = report({ sources: [table], answers: { story: answer(text) } });
+		const typed = result.answers[0]!.paragraphs.flat().filter((part) => part.kind === 'typed');
+		expect(typed.map((part) => ('text' in part ? part.text : '')).join()).toBe(numbers);
+	});
+
+	it('asks when people are counted as something else', () => {
+		const figures = [total('Older', 'B4', 'activity')];
+		const result = report({ sources: [table], figures, answers: { story: answer('{Older}') } });
+		expect(result.problems.map((p) => p.text).join()).toContain('looks like a count of people');
+	});
 
 	it('asks about two counts that differ by a few people', () => {
 		const text = 'Question,Number\nJoined,60\nFinished,57\nTold a friend,31';
@@ -225,6 +243,12 @@ describe('saved work', () => {
 		expect(loadProject(saveProject({ ...example, minimum: 1 })).minimum).toBe(5);
 	});
 
+	it('refuses saved work that was changed to hold details about people', () => {
+		const text = saveProject(project({ sources: [table] }));
+		const changed = text.replace('Under 18,40', 'ada@example.org,40');
+		expect(() => loadProject(changed)).toThrow(/individual people/);
+	});
+
 	it('has no unresolved problems in the example', async () => {
 		const example = await exampleProject();
 		const withheld = decideWithheld(example, figuresShown(example));
@@ -233,4 +257,18 @@ describe('saved work', () => {
 			expect(problems.map((p) => p.text).filter((text) => !text.includes('no answer'))).toEqual([]);
 		}
 	});
+});
+
+it('says which letters the PDF font cannot draw', () => {
+	const text = (words: string) =>
+		cannotDraw(
+			printable(report({ answers: { story: answer(words) } }), {
+				role: 'Manager',
+				at: '2026-01-01',
+				digest: ''
+			})
+		);
+	expect(text('Café, Łódź, Ωμέγα, Привет, “£5” – ok')).toBe('');
+	expect(text('مرحبا')).not.toBe('');
+	expect(text('你好')).toBe('你 好');
 });

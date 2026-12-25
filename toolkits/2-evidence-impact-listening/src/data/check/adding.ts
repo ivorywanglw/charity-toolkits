@@ -6,14 +6,14 @@
  * was already in it) and the sum (nobody went twice). Only the charity knows where.
  */
 import type { Measure } from '../../lib/figures';
-import { add, cellName, type CellRef, type Source } from '../../lib/table';
+import { add, cellName, mostHidden, type CellRef, type Source } from '../../lib/table';
 import { monthOf, quarterOf, readDate } from './dates';
 import { areSeparateGroups } from './groups';
 import type { Table } from './layout';
 import { guessMeasure } from './measures';
 import { list, reading, textAt, type Problem } from './problem';
 import { readTables } from './tables';
-import { limit, totalChecksIn } from './totals';
+import { totalChecksIn } from './totals';
 
 export interface AddingCheck {
 	/**
@@ -99,13 +99,13 @@ export function checkAdding(source: Source, cells: CellRef[], measure: Measure):
 
 	// A hidden number is above zero and below the limit written in the cell.
 	const hidden = parts.filter(({ reading: r }) => r.kind === 'withheld').map(({ ref }) => ref);
-	const extra = hidden.map((ref) => limit(textAt(source, ref.row, ref.col)));
-	const mostHidden = extra.includes(null) ? null : add(extra as number[]);
+	const extra = hidden.map((ref) => mostHidden(textAt(source, ref.row, ref.col)));
+	const atMostHidden = extra.includes(null) ? null : add(extra as number[]);
 	if (hidden.length > 0) {
 		problems.push({
 			code: 'hidden_in_total',
 			level: 'check',
-			message: `${list(hidden.map(cellName))} ${hidden.length === 1 ? 'hides a small number' : 'hide small numbers'}, so the total is at least ${sum.toLocaleString('en-GB')}${mostHidden === null ? '' : ` and at most ${add([sum, mostHidden]).toLocaleString('en-GB')}`}. Use the full number from your own records if you have it.`,
+			message: `${list(hidden.map(cellName))} ${hidden.length === 1 ? 'hides a small number' : 'hide small numbers'}, so the total is at least ${sum.toLocaleString('en-GB')}${atMostHidden === null ? '' : ` and at most ${add([sum, atMostHidden]).toLocaleString('en-GB')}`}. Use the full number from your own records if you have it.`,
 			cells: hidden
 		});
 	}
@@ -131,7 +131,7 @@ export function checkAdding(source: Source, cells: CellRef[], measure: Measure):
 		const known = missing.length === 0;
 		const bounds: [number, number | null] = [
 			sum,
-			known && mostHidden !== null ? add([sum, mostHidden]) : null
+			known && atMostHidden !== null ? add([sum, atMostHidden]) : null
 		];
 		// “Actual: people supported 142, sessions delivered 88” is a list of measures.
 		const kinds = new Set(
@@ -149,15 +149,9 @@ export function checkAdding(source: Source, cells: CellRef[], measure: Measure):
 		return done('yes', bounds);
 	}
 	const largest = Math.max(...numbers.map(({ value }) => value));
-	const most = missing.length > 0 || mostHidden === null ? null : add([sum, mostHidden]);
+	const most = missing.length > 0 || atMostHidden === null ? null : add([sum, atMostHidden]);
 	const who = measure === 'people' ? 'person' : 'volunteer';
-	const where = isTime
-		? oneColumn
-			? 'these rows'
-			: 'these columns'
-		: oneColumn
-			? 'these rows'
-			: 'these columns';
+	const where = oneColumn ? 'these rows' : 'these columns';
 	problems.push({
 		code: 'people_counted_twice',
 		level: 'check',

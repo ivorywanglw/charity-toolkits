@@ -1,3 +1,4 @@
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test as base, type Page } from '@playwright/test';
 
@@ -48,8 +49,7 @@ async function openExample(page: Page) {
 
 const lottery = (page: Page) => page.getByRole('region', { name: /National Lottery/ });
 
-async function approve(page: Page) {
-	const report = lottery(page);
+async function approve(page: Page, report = lottery(page)) {
 	for (const box of await report.getByRole('checkbox').all()) await box.check();
 	await report.getByLabel('Your role').fill('Programme manager');
 	await report.getByRole('button', { name: 'Mark as checked' }).click();
@@ -143,21 +143,28 @@ test('shows where a number came from', async ({ page }) => {
 test('withholds small numbers on the page and in every download', async ({ page }) => {
 	await openExample(page);
 	await step(page, 'Check and download').click();
-	const report = await approve(page);
+	// This report has the age groups, one of which is three people.
+	const report = await approve(page, page.getByRole('region', { name: /^Council revenue/ }));
 	await expect(report.getByText('Checked by Programme manager')).toBeVisible();
 
 	const word = await downloaded(page, () =>
 		report.getByRole('button', { name: 'Download Word' }).click()
 	);
-	expect(word.name).toBe(
-		'after-school-programme-national-lottery-community-fund-yearly-update.docx'
-	);
-	expect(readFileSync(word.path).subarray(0, 2).toString()).toBe('PK');
+	expect(word.name).toMatch(/^after-school-programme-council-revenue.*\.docx$/);
+	const inWord = execFileSync('unzip', ['-p', word.path, 'word/document.xml'], {
+		encoding: 'utf8'
+	});
+	const lines = inWord.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '');
+	expect(lines).toMatch(/Over 25\n\[c\]/);
+	expect(lines).toMatch(/19 to 25\n\[c\]/);
 
 	const pdf = await downloaded(page, () =>
 		report.getByRole('button', { name: 'Download PDF' }).click()
 	);
 	expect(readFileSync(pdf.path).subarray(0, 5).toString()).toBe('%PDF-');
+	// Word and PDF are made from the same content. Reading a PDF needs a tool that may be missing.
+	const read = spawnSync('pdftotext', ['-layout', pdf.path, '-'], { encoding: 'utf8' });
+	if (!read.error) expect(read.stdout).toMatch(/Over 25\s+\[c\]/);
 
 	const data = await downloaded(page, () =>
 		report.getByRole('button', { name: 'Download the figures as data' }).click()
@@ -266,6 +273,30 @@ test('remembers which reports were downloaded', async ({ page }) => {
 	await expect(report.getByText('Checked by Programme manager')).toBeVisible();
 	await sent.getByRole('button', { name: /ignore it/ }).click();
 	await expect(sent).toHaveCount(0);
+});
+
+test('shows a sheet with two tables that have the same gap', async ({ page }) => {
+	await page.goto('/');
+	const table = 'Age,People\n5 to 10,40\n11 to 16,40\n20 to 25,30\n';
+	await addFile(page, 'two.csv', `${table}\n\nAge,People\n5 to 10,41\n11 to 16,41\n20 to 25,32\n`);
+	await expect(page.getByRole('region', { name: 'two.csv', exact: true })).toBeVisible();
+});
+
+test('asks again what a new figure counts', async ({ page }) => {
+	await page.goto('/');
+	await addFile(page, 'areas.csv', 'Area,Sessions,People\nEast,12,30\nWest,9,3\n');
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	const measure = panel.getByLabel('What does it count?');
+	const add = panel.getByRole('button', { name: 'Add figure' });
+	await page.getByRole('gridcell', { name: '12', exact: true }).click();
+	await measure.selectOption('activity');
+	await add.click();
+	await page.getByRole('gridcell', { name: '3', exact: true }).click();
+	await expect(measure).toHaveValue('');
+	await expect(add).toBeDisabled();
+	await measure.selectOption('activity');
+	await expect(panel).toContainText('looks like a count of people');
 });
 
 test('fits a phone screen at every step @phone', async ({ page }) => {

@@ -36,6 +36,17 @@ async function loadCompiler(): Promise<ArrayBuffer> {
 	return new Response(unpacked).arrayBuffer();
 }
 
+/** The first few letters that the PDF font cannot draw. Without this they print as empty boxes. */
+export function cannotDraw(report: Printable): string {
+	const letters = [...JSON.stringify(report)].filter(
+		(c) =>
+			!/[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}\p{Script=Inherited}]/u.test(
+				c
+			) || /\p{Emoji_Presentation}/u.test(c)
+	);
+	return [...new Set(letters)].slice(0, 5).join(' ');
+}
+
 export async function makePdf(report: Printable): Promise<Blob> {
 	compiler ??= start();
 	const typst = await compiler.catch((error) => {

@@ -88,11 +88,15 @@ export async function openCsv(name: string, bytes: Uint8Array): Promise<OpenedFi
 		headingRow,
 		labelCol: guessLabelCol(rows, headingRow)
 	};
-	const findings = findInRows(rows, headingRow);
+	return { source, findings: personalDetails(source) };
+}
+
+function personalDetails(source: Source): FileFinding[] {
+	const findings = findInRows(source.rows, source.headingRow);
 	if (listsPeople(source)) {
 		findings.push({ what: 'a row for each person', level: 'stop', where: 'the table', count: 1 });
 	}
-	return { source, findings };
+	return findings;
 }
 
 const FORMAT = 'evidence-and-impact/1';
@@ -122,10 +126,17 @@ export function loadProject(json: string): Project {
 			minimum: Math.max(LOWEST_MINIMUM, Number(project.minimum) || 0)
 		};
 		assertComplete(loaded);
-		return loaded;
+		// The file could have been edited since it was saved, so it gets the same checks as a new one.
+		const holdsPeople = sources.some((source) =>
+			personalDetails(source).some((finding) => finding.level === 'stop')
+		);
+		if (!holdsPeople) return loaded;
 	} catch {
 		throw new FileProblem('This working file is damaged, so it cannot be opened.');
 	}
+	throw new FileProblem(
+		'This working file seems to hold details about individual people, so it was not opened.'
+	);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

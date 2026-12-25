@@ -30,14 +30,6 @@ const SLIPS: Slip[] = [
 			`${one ? 'was' : 'were'} shortened by Excel to a form like 4.4E+11, which loses digits. Format the column as a number, then save the CSV again.`
 	},
 	{
-		code: 'hidden_number',
-		level: 'check',
-		pattern:
-			/^((under|below|less than|fewer than|up to|≤|<=?) ?(\d+|three|five|ten)|x|supp(ressed)?\.?|1 ?[-–] ?4)$/i,
-		says: (one) =>
-			`${one ? 'seems' : 'seem'} to hide a small number. Write it as <5, so that this tool treats it as hidden and not as missing.`
-	},
-	{
 		code: 'zero_in_words',
 		level: 'check',
 		pattern: /^(nil|none|zero|no|£ ?[-–—])$/i,

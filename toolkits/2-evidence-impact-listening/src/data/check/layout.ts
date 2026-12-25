@@ -1,5 +1,12 @@
-import { columnCount, range, type CellRef, type Source } from '../../lib/table';
-import { cellName, columnLetter } from '../../lib/table';
+import {
+	cellName,
+	columnCount,
+	columnLetter,
+	fullHeadings,
+	range,
+	type CellRef,
+	type Source
+} from '../../lib/table';
 import { isEmptyRow, list, plain, reading, textAt, type Problem } from './problem';
 
 /** One table inside a sheet. Row numbers count from 0, and lastRow is included. */
@@ -44,31 +51,8 @@ export function blocksIn(source: Source): Block[] {
 }
 
 /** The heading row that applies to a row, which matters once a sheet holds more than one table. */
-export function headingRowFor(source: Source, row: number, blocks = blocksIn(source)): number {
+function headingRowFor(source: Source, row: number, blocks = blocksIn(source)): number {
 	return blocks.findLast((block) => block.headingRow <= row)?.headingRow ?? source.headingRow;
-}
-
-/** Column headings joined with the group heading above them: “Q1 Sessions”. */
-export function fullHeadings(source: Source, headingRow = source.headingRow): string[] {
-	const own = range(0, columnCount(source)).map((col) => textAt(source, headingRow, col));
-	const above = groupHeadings(source, headingRow);
-	return own.map((text, col) => [above[col], text].filter(Boolean).join(' '));
-}
-
-/** Group headings sit in the row above, one per merged cell, with blanks after each. */
-function groupHeadings(source: Source, headingRow: number): (string | undefined)[] {
-	const row = headingRow - 1;
-	if (row < 0) return [];
-	const cols = range(0, columnCount(source));
-	const filled = cols.filter((col) => textAt(source, row, col) !== '');
-	const usable =
-		filled.length >= 2 && filled.every((col) => textAt(source, headingRow, col) !== '');
-	if (!usable || filled.length > cols.length / 2 + 1) return [];
-	let current: string | undefined;
-	return cols.map((col) => {
-		if (filled.includes(col)) current = textAt(source, row, col);
-		return textAt(source, headingRow, col) ? current : undefined;
-	});
 }
 
 export function repeatedHeadingRows(source: Source, blocks = blocksIn(source)): number[] {

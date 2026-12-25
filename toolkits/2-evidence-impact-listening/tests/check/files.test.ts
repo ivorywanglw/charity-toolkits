@@ -135,7 +135,6 @@ const FILES: { name: string; csv: string; heading?: number; problems: string[] }
 			'approximate',
 			'column_too_narrow',
 			'formula_error',
-			'hidden_number',
 			'number_with_words',
 			'waiting_for_number',
 			'zero_in_words'

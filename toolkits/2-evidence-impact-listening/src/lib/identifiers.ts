@@ -1,4 +1,4 @@
-import { cellName, type CellRef } from './table';
+import { cellName, read, type CellRef } from './table';
 import type { Cell } from './csv';
 
 /**
@@ -34,20 +34,26 @@ const PATTERNS: {
 	{
 		what: 'a phone number',
 		level: 'stop',
-		pattern: /(?<![\d,.])(?:\+44 ?|0)(?:\d[ -]?){8,9}\d(?![\d,.])/g
+		pattern:
+			/(?<![\w,.])(?:\+44[ .-]?(?:\(0\)[ .-]?)?|\(?0)(?:[ ().-]{0,2}\d){9,10}(?![\d,]|\.\d)/g,
+		// Dates, times and decimals can have as many digits.
+		test: (m) => !/^\d{1,2}[-./ ]\d{1,2}[-./ ]\d{4}|^0\.\d+$/.test(m)
 	},
 	{ what: 'a full postcode', level: 'check', pattern: /\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/gi }
 ];
 
-const HEADINGS: { what: string; pattern: RegExp }[] = [
+/** Headings that also suit a column of counts, such as “Phone” in a table of ways to get in touch. */
+const HEADINGS: { what: string; pattern: RegExp; canCount?: boolean }[] = [
 	{ what: 'dates of birth', pattern: /\b(dob|d\.o\.b\.?|date of birth|birth ?date)\b/i },
 	{
 		what: 'people’s names',
+		canCount: true,
 		pattern:
 			/\b(first|last|full|fore|sur|given|family|client|participant|beneficiary|service user|member|child|parent|carer|volunteer)[ _-]?names?\b|\bsurname\b/i
 	},
 	{
 		what: 'contact details',
+		canCount: true,
 		pattern:
 			/\b(e-?mail|phone|telephone|mobile)( address| number| no\.?)?$|\b(home |postal )?address$/i
 	},
@@ -86,15 +92,40 @@ export function findInRows(rows: Cell[][], headingRow: number): FileFinding[] {
 		if (existing) existing.count += 1;
 		else found.set(finding.what, { ...finding, first: ref, where: cellName(ref), count: 1 });
 	};
-	rows.forEach((cells, row) =>
+	const below = (row: number, col: number) =>
+		rows
+			.slice(row + 1)
+			.map((cells) => cells[col]?.value.trim() ?? '')
+			.filter(Boolean);
+	const isCount = (text: string) => /^\d{1,3}(,?\d{3})?$/.test(text);
+	rows.forEach((cells, row) => {
+		const filled = cells.filter(({ value }) => value.trim() !== '');
+		// A second table, or a title above the first, means that other rows can hold headings too.
+		const couldBeHeadings =
+			row === headingRow ||
+			(filled.length > 1 && filled.every(({ value }) => read(value).kind === 'text'));
 		cells.forEach((cell, col) => {
 			for (const finding of findInText(cell.value)) note(finding, { row, col });
-			if (row !== headingRow) return;
-			for (const { what, pattern } of HEADINGS) {
-				if (pattern.test(cell.value.trim())) note({ what, level: 'stop' }, { row, col });
+			if (!couldBeHeadings) return;
+			const text = cell.value.trim();
+			const values = below(row, col);
+			for (const { what, pattern, canCount } of HEADINGS) {
+				if (!pattern.test(text)) continue;
+				if (canCount && values.length > 0 && values.every(isCount)) continue;
+				note({ what, level: 'stop' }, { row, col });
 			}
-		})
-	);
+			// “Name” can head a list of clubs as well as a list of people, so a person has to say.
+			const names = values.filter((name) => !/^(grand |sub-?)?totals?$/i.test(name));
+			if (
+				/^names?$/i.test(text) &&
+				names.length > 0 &&
+				new Set(names).size === names.length &&
+				names.every((name) => !/\d/.test(name))
+			) {
+				note({ what: 'a list of names', level: 'check' }, { row, col });
+			}
+		});
+	});
 	return [...found.values()].map(({ what, level, where, count }) => ({
 		what,
 		level,

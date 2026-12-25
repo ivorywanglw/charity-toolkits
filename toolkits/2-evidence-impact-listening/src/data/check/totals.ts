@@ -5,7 +5,8 @@ import {
 	range,
 	readAt,
 	type CellRef,
-	type Source
+	type Source,
+	mostHidden
 } from '../../lib/table';
 import { monthOf, quarterOf } from './dates';
 import { areSeparateGroups } from './groups';
@@ -209,7 +210,7 @@ function compare(
 	const verdict = ((): TotalCheck['verdict'] => {
 		if (difference === 0) return 'matches';
 		if (hidden.length > 0 && difference > 0) {
-			const most = hidden.map((part) => limit(textAt(source, part.row, part.col)));
+			const most = hidden.map((part) => mostHidden(textAt(source, part.row, part.col)));
 			if (most.includes(null) || difference <= add(most as number[])) return 'hidden';
 		}
 		if (guess.measure === 'money' || guess.measure === 'hours') {
@@ -236,12 +237,6 @@ function compare(
 		matches: verdict === 'matches',
 		verdict
 	};
-}
-
-/** The highest whole number a hidden cell can stand for, or null when it does not say. */
-export function limit(text: string): number | null {
-	const digits = /\d+/.exec(text);
-	return digits ? Number(digits[0]) - 1 : null;
 }
 
 /** The sets of rows a total might cover: those since the last total, all of them, or the totals. */

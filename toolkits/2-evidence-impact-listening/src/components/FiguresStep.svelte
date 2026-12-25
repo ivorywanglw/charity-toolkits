@@ -13,7 +13,7 @@
 		type TotalFigure
 	} from '../lib/figures';
 	import { basisText, valueText } from '../lib/report';
-	import { checkAdding, isTotalRow } from '../data/check';
+	import { checkAdding, isTotalRow, namesPeople } from '../data/check';
 	import { heading, rangeName, readAt, rowLabel, type CellRef } from '../lib/table';
 	import SheetView from './SheetView.svelte';
 
@@ -64,7 +64,10 @@
 
 	function choose(next: CellRef[]) {
 		// Dragging across a table often catches the names beside the numbers.
+		const before = new Set(cells.map(({ row, col }) => `${row}:${col}`));
 		cells = next.filter((ref) => ref.col !== source?.labelCol);
+		// The last answer may be wrong for other cells, and would leave small numbers unprotected.
+		if (!cells.some(({ row, col }) => before.has(`${row}:${col}`))) measure = '';
 		overlap = '';
 		added = '';
 		if (!labelEdited) label = suggestLabel(cells);
@@ -103,6 +106,7 @@
 		label = '';
 		labelEdited = false;
 		overlap = '';
+		measure = '';
 	}
 
 	// Two figures compared
@@ -262,6 +266,12 @@
 							</option>{/each}
 					</select>
 				</label>
+				{#if measure && namesPeople(source, cells, measure)}
+					<p class="notice">
+						This looks like a count of people. Small numbers are withheld only for people,
+						attendances and groups of volunteers.
+					</p>
+				{/if}
 				{#if adding?.verdict === 'ask'}
 					<fieldset>
 						<legend class="label">{adding.question}</legend>
@@ -274,7 +284,7 @@
 					</fieldset>
 				{/if}
 				{#if adding}
-					{#each adding.problems.filter(({ code }) => overlap === 'yes' || !IS_THE_QUESTION.includes(code)) as { code, message } (code)}
+					{#each adding.problems.filter(({ code }) => overlap === 'yes' || !IS_THE_QUESTION.includes(code)) as { message }, i (i)}
 						<p class="notice">{message}</p>
 					{/each}
 				{/if}

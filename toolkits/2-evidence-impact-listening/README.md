@@ -51,23 +51,23 @@ This lowers the risk of identifying someone. It does not remove it, and these ga
 - Numbers and small groups typed by hand are flagged for a person to check, not withheld.
 - Money or hours shown beside a withheld count can hint at its size.
 - If everyone in a group shares an answer, the report reveals that answer for each of them.
-- A count of people labelled as something else is not protected.
+- A count of people set as something else, such as sessions, is not protected. The page asks when the name of the row or column suggests people.
 - The [`pilos.exchange`](../../packages/exchange-format) file has no fingerprint of a source file that holds a small number, and gives its cells without character positions, because both could be used to test guesses. The saved work file has everything.
 
 ## How it works
 
-| File                                                                                                                               | Job                                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| [`csv.ts`](src/lib/csv.ts)                                                                                                         | Reads CSV and keeps the start and end of every cell     |
-| [`table.ts`](src/lib/table.ts), [`identifiers.ts`](src/lib/identifiers.ts)                                                         | Reads numbers and finds personal details                |
-| [`data/check/`](src/data/check)                                                                                                    | Finds headings and totals, and checks a file for faults |
-| [`figures.ts`](src/lib/figures.ts), [`replace.ts`](src/lib/replace.ts)                                                             | Works out figures, and moves them to a newer file       |
-| [`withholding.ts`](src/lib/withholding.ts), [`assumptions.ts`](src/lib/assumptions.ts), [`suppression.ts`](src/lib/suppression.ts) | Turns reports into sums and decides what to withhold    |
-| [`report.ts`](src/lib/report.ts), [`exchange.ts`](src/lib/exchange.ts)                                                             | Builds each report, its notes and its data file         |
-| [`word.ts`](src/lib/word.ts), [`pdf.ts`](src/lib/pdf.ts)                                                                           | Makes the downloads                                     |
+| File                                                                                                                                                                 | Job                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [`csv.ts`](src/lib/csv.ts)                                                                                                                                           | Reads CSV and keeps the start and end of every cell     |
+| [`table.ts`](src/lib/table.ts), [`identifiers.ts`](src/lib/identifiers.ts)                                                                                           | Reads numbers and finds personal details                |
+| [`data/check/`](src/data/check)                                                                                                                                      | Finds headings and totals, and checks a file for faults |
+| [`figures.ts`](src/lib/figures.ts), [`replace.ts`](src/lib/replace.ts)                                                                                               | Works out figures, and moves them to a newer file       |
+| [`withholding.ts`](src/lib/withholding.ts), [`assumptions.ts`](src/lib/assumptions.ts), [`suppression.ts`](src/lib/suppression.ts), [`solver.ts`](src/lib/solver.ts) | Turns reports into sums and decides what to withhold    |
+| [`report.ts`](src/lib/report.ts), [`exchange.ts`](src/lib/exchange.ts)                                                                                               | Builds each report, its notes and its data file         |
+| [`word.ts`](src/lib/word.ts), [`pdf.ts`](src/lib/pdf.ts)                                                                                                             | Makes the downloads                                     |
 
 The original plan named [Evidence](https://github.com/evidence-dev/evidence) for the report builder. Evidence builds a site from data on a developer's machine, so it does not suit someone opening their own file in a browser. The reports are built directly instead. PDFs do use [Typst](https://typst.app), as planned. Its compiler is an 11 MB download, fetched only when someone asks for a PDF.
 
 ## Licence
 
-Apache-2.0 (provisional). See [LICENSE](LICENSE). The page uses Source Sans 3 under the SIL Open Font License. The build writes the licences of everything it includes to `dist/licences.md`.
+Apache-2.0 (provisional). See [LICENSE](LICENSE). The page uses Source Sans 3 under the SIL Open Font License. The build writes the licences of its npm packages to `dist/licences.md`. The PDF compiler is covered by [`typst-licence.txt`](public/typst-licence.txt). That file does not include the notices of the Rust libraries inside the compiler, which still need to be collected.
