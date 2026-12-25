@@ -73,7 +73,7 @@
 	</div>
 	{#each leads as lead (lead.url)}
 		{@const item = itemFromLead(lead, new Date())}
-		{@const saved = workspace.board.some((i) => i.id === item.id)}
+		{@const saved = workspace.board.some((i) => i.url === lead.url)}
 		<article class="card">
 			<h3><a href={lead.url} target="_blank" rel="noreferrer">{lead.title}</a></h3>
 			<p class="muted">{lead.host} · {KIND[lead.sourceKind]}</p>

@@ -31,8 +31,12 @@ export type BoardCheck = {
 	recordId: string | null;
 	/** The last record another tool may hold for this check, which this answer replaces. */
 	supersedes: string | null;
+	/** Names the page behind this answer in an exchange file. Answers from one page share it. */
+	sourceId: string | null;
 	/** True once this answer, or its withdrawal, has gone into an exported file. */
 	exported: boolean;
+	/** The role that the first file named. Later files repeat it, whoever saves them. */
+	confirmedBy: string | null;
 };
 
 export type BoardItem = {
@@ -49,6 +53,9 @@ export type BoardItem = {
 	checks: Record<BoardCheckKey, BoardCheck>;
 };
 
+/** What stays of a removed programme that a file already carries: the IDs, and none of its words. */
+export type WithdrawnItem = Pick<BoardItem, 'id' | 'checks'>;
+
 /** Funders change their terms, so an answer needs checking again after this long. */
 export const RECHECK_AFTER_DAYS = 30;
 const DAY = 86_400_000;
@@ -62,7 +69,9 @@ const blankCheck = (): BoardCheck => ({
 	checkedAt: null,
 	recordId: null,
 	supersedes: null,
-	exported: false
+	sourceId: null,
+	exported: false,
+	confirmedBy: null
 });
 
 export function isDay(value: unknown): value is string {
@@ -131,10 +140,14 @@ export function itemFromMatch(match: ProgrammeMatch, now: Date): BoardItem {
 
 export function itemFromLead(lead: LiveFundingLead, now: Date): BoardItem {
 	return newBoardItem(
-		{ id: `source:${lead.url}`, title: lead.title, funder: lead.host, url: lead.url },
+		{ id: `source:${crypto.randomUUID()}`, title: lead.title, funder: lead.host, url: lead.url },
 		now
 	);
 }
+
+/** The page that an answer came from: its own, or else the programme's. */
+export const answerUrl = (item: BoardItem, check: Pick<BoardCheck, 'url'>) =>
+	isWebUrl(check.url) ? check.url : item.url;
 
 /**
  * Records an answer. It replaces the last answer that was exported, if there is one. Clearing an
@@ -151,6 +164,9 @@ export function answerCheck(
 	const cleared = answer.answer === 'unknown';
 	if (cleared && previous.answer === 'unknown') return item;
 	const supersedes = previous.exported ? previous.recordId : previous.supersedes;
+	const samePage = Object.values(item.checks).find(
+		(c) => c.sourceId && answerUrl(item, c) === answerUrl(item, { url: answer.url.trim() })
+	);
 	const next: BoardCheck =
 		cleared && !supersedes
 			? blankCheck()
@@ -161,7 +177,9 @@ export function answerCheck(
 					checkedAt: now.toISOString(),
 					recordId: newId(),
 					supersedes,
-					exported: false
+					sourceId: cleared ? null : (samePage?.sourceId ?? newId()),
+					exported: false,
+					confirmedBy: null
 				};
 	return { ...item, checks: { ...item.checks, [key]: next } };
 }
@@ -171,16 +189,18 @@ export function withdrawnItem(
 	item: BoardItem,
 	now: Date,
 	newId?: () => string
-): BoardItem | null {
+): WithdrawnItem | null {
 	const cleared = BOARD_CHECK_KEYS.reduce(
 		(rest, key) => answerCheck(rest, key, { answer: 'unknown', quote: '', url: '' }, now, newId),
 		item
 	);
-	return Object.values(cleared.checks).some((c) => c.recordId) ? cleared : null;
+	return Object.values(cleared.checks).some((c) => c.recordId)
+		? { id: item.id, checks: cleared.checks }
+		: null;
 }
 
 /** A programme that comes back carries on from its withdrawn answers. */
-export function readdBoardItem(item: BoardItem, withdrawn: BoardItem[]): BoardItem {
+export function readdBoardItem(item: BoardItem, withdrawn: WithdrawnItem[]): BoardItem {
 	const earlier = withdrawn.find((i) => i.id === item.id);
 	return earlier ? { ...item, checks: earlier.checks } : item;
 }
@@ -257,8 +277,25 @@ function readCheck(raw: unknown): BoardCheck {
 		checkedAt,
 		recordId,
 		supersedes,
-		exported: c.exported === true
+		sourceId: cleared ? null : (id(c.sourceId) ?? recordId),
+		exported: c.exported === true,
+		confirmedBy: id(c.confirmedBy)
 	};
+}
+
+const readChecks = (raw: unknown) => {
+	const checks = (raw ?? {}) as Record<string, unknown>;
+	return Object.fromEntries(
+		BOARD_CHECK_KEYS.map((k) => [k, readCheck(checks[k])])
+	) as BoardItem['checks'];
+};
+
+/** Reads what is kept of removed programmes, and nothing else that an older version stored. */
+export function parseWithdrawn(raw: unknown): WithdrawnItem[] {
+	if (!Array.isArray(raw)) return [];
+	return raw
+		.filter((entry) => id(entry?.id))
+		.map((entry) => ({ id: entry.id as string, checks: readChecks(entry.checks) }));
 }
 
 /** Reads saved board items, dropping any without the fields the board needs. */
@@ -270,7 +307,6 @@ export function parseBoard(raw: unknown): BoardItem[] {
 		const e = entry as Record<string, unknown>;
 		const addedAt = time(e.addedAt);
 		if (!id(e.id) || !text(e.title, 300).trim() || !isWebUrl(e.url) || !addedAt) continue;
-		const checks = (e.checks ?? {}) as Record<string, unknown>;
 		const hints = (e.hints ?? {}) as Record<string, unknown>;
 		items.set(e.id as string, {
 			id: e.id as string,
@@ -283,9 +319,7 @@ export function parseBoard(raw: unknown): BoardItem[] {
 			hints: Object.fromEntries(
 				BOARD_CHECK_KEYS.filter((k) => text(hints[k], 1)).map((k) => [k, text(hints[k], 1000)])
 			),
-			checks: Object.fromEntries(
-				BOARD_CHECK_KEYS.map((k) => [k, readCheck(checks[k])])
-			) as BoardItem['checks']
+			checks: readChecks(e.checks)
 		});
 	}
 	return [...items.values()];

@@ -9,15 +9,19 @@ import {
 	itemStage,
 	newBoardItem,
 	notesProblem,
+	itemFromLead,
 	parseBoard,
+	parseWithdrawn,
 	readdBoardItem,
 	setDeadline,
 	withdrawnItem,
-	type BoardItem
+	type BoardItem,
+	type WithdrawnItem
 } from './board.ts';
 import { boardExchange, exchangeOwner, markExported } from './board-exchange.ts';
 import { typedNumber } from './identifiers.ts';
 import type { Opportunity } from './opportunities.ts';
+import type { LiveFundingLead } from './live.ts';
 import { deadlinesCalendar } from './deadlines-ics.ts';
 
 const now = new Date('2026-12-25T10:00:00Z');
@@ -146,8 +150,40 @@ describe('correcting facts that were already exported', () => {
 	const ids = ['first', 'second', 'third'];
 	const answer = (from: BoardItem, n: number, change: { answer?: 'yes' | 'no' | 'unknown'; quote?: string }) =>
 		answerCheck(from, 'open', { ...yes, ...change }, now, () => ids[n]);
-	const records = (items: BoardItem[]) => boardExchange(items, owner, 'Fundraiser', now).records;
-	const exported = () => markExported([answer(item(), 0, {})])[0];
+	const records = (items: WithdrawnItem[]) => boardExchange(items, owner, 'Fundraiser', now).records;
+	const exported = () => markExported([answer(item(), 0, {})], 'Fundraiser')[0];
+
+	it('writes the same records and sources again, whatever role saves the next file', () => {
+		const first = answerCheck(answerCheck(item(), 'open', yes, now), 'area', { ...yes, url: 'https://example.org/area' }, now);
+		const other = answerCheck(item({ id: 'programme:two', title: 'Same page' }), 'open', yes, now);
+		const save = (items: WithdrawnItem[], role: string) => boardExchange(items, owner, role, later(1));
+		const before = save([first, other], 'Fundraiser');
+		expect(new Set(before.sources.map((s) => s.id)).size).toBe(3);
+		const kept = parseBoard(JSON.parse(JSON.stringify(markExported([first, other], 'Fundraiser'))));
+		const after = save(kept, 'Trustee');
+		expect(after.records).toEqual(before.records);
+		expect(after.sources).toEqual(before.sources);
+
+		const gone = withdrawnItem(kept[0], now)!;
+		const withdrawal = save([gone, kept[1]], 'Trustee').records.slice(1);
+		const again = save([...markExported([gone], 'Trustee'), kept[1]], 'Volunteer').records.slice(1);
+		expect(withdrawal[0]).toMatchObject({ state: 'withdrawn', confirmed_by: 'Trustee' });
+		expect(again).toEqual(withdrawal);
+	});
+
+	it('keeps none of the words of a removed programme', () => {
+		const full = { ...exported(), amount: '£5,000', hints: { open: 'Open all year' } };
+		const gone = withdrawnItem(full, now, () => 'second')!;
+		const stored = JSON.stringify(markExported([gone], 'Fundraiser'));
+		for (const word of ['Small grants', 'A Trust', 'example.org', '5,000', 'all year']) expect(stored).not.toContain(word);
+		expect(parseWithdrawn(JSON.parse(stored))).toEqual(markExported([gone], 'Fundraiser'));
+		expect(JSON.stringify(parseWithdrawn([{ ...full, checks: gone.checks }]))).not.toContain('Small grants');
+	});
+
+	it('never puts the address of a page found on the web into the ID', () => {
+		const lead = { url: 'https://example.org/grant', title: 'Grant', host: 'example.org' } as LiveFundingLead;
+		expect(itemFromLead(lead, now).id).not.toContain('example.org');
+	});
 
 	it('an answer nobody has exported is never named as replaced', () => {
 		const second = answer(exported(), 1, { answer: 'no', quote: '' });
@@ -161,7 +197,7 @@ describe('correcting facts that were already exported', () => {
 		const second = answer(exported(), 1, { answer: 'no', quote: '' });
 		const [record] = records([second]);
 		expect(record).toMatchObject({ id: 'second', state: 'withdrawn', value: null, evidence: [], supersedes: 'first' });
-		const third = answer(markExported([second])[0], 2, {});
+		const third = answer(markExported([second], 'Fundraiser')[0], 2, {});
 		expect(records([third])).toMatchObject([{ id: 'third', state: 'confirmed', supersedes: 'second' }]);
 	});
 
@@ -176,14 +212,14 @@ describe('correcting facts that were already exported', () => {
 		expect(withdrawnItem(answer(item(), 0, {}), now)).toBeNull();
 		const gone = withdrawnItem(exported(), now, () => 'second')!;
 		expect(records([gone])).toMatchObject([{ id: 'second', state: 'withdrawn', supersedes: 'first' }]);
-		const back = readdBoardItem(item(), markExported([gone]));
+		const back = readdBoardItem(item(), markExported([gone], 'Fundraiser'));
 		expect(records([answer(back, 2, {})])).toMatchObject([{ id: 'third', supersedes: 'second' }]);
 	});
 
 	it('writes a valid file for every kind of correction', () => {
 		const ajv = new Ajv2020({ strict: false });
 		addFormats.default(ajv);
-		const dated = markExported([answerCheck(answerCheck(item({ deadline: '2027-01-31' }), 'deadline', yes, now), 'open', yes, now)])[0];
+		const dated = markExported([answerCheck(answerCheck(item({ deadline: '2027-01-31' }), 'deadline', yes, now), 'open', yes, now)], 'Fundraiser')[0];
 		const file = boardExchange([withdrawnItem(dated, now)!], owner, 'Fundraiser', now);
 		expect(file.records).toHaveLength(2);
 		expect(ajv.validate(schema, file), JSON.stringify(ajv.errors)).toBe(true);
@@ -208,6 +244,11 @@ describe('exchangeOwner', () => {
 		});
 		expect(exchangeOwner({ ...settings, orgName: '' }, focus)).toEqual({ name: '', orgId: null });
 		expect(exchangeOwner({ ...settings, orgName: '' }, { ...focus, id: 'ew/555555' }).orgId).toBe('GB-CHC-555555');
+	});
+	it('writes a register number only in the shared form', () => {
+		const orgId = (orgNumber: string) => exchangeOwner({ ...settings, orgNumber }, null).orgId;
+		expect(['12', '0', '01069833', 'nonsense'].map(orgId)).toEqual([null, null, 'GB-CHC-1069833', null]);
+		expect(exchangeOwner({ ...settings, orgNumber: 'SC012345', defaultCountry: 'sc' }, null).orgId).toBe('GB-SC-SC012345');
 	});
 	it('drops the number when someone types another name', () => {
 		expect(exchangeOwner(settings, focus, 'Oak Trust')).toEqual({ name: 'Oak Trust', orgId: null });

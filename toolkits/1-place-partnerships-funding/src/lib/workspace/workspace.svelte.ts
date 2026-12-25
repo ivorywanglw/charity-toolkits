@@ -5,7 +5,9 @@
  * none of it.
  */
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from '#lib/client/settings.js';
-import { parseBoard, readdBoardItem, withdrawnItem, type BoardItem } from '#lib/funding/board.js';
+import {
+	parseBoard, parseWithdrawn, readdBoardItem, withdrawnItem, type BoardItem, type WithdrawnItem
+} from '#lib/funding/board.js';
 import { markExported } from '#lib/funding/board-exchange.js';
 import { parseProject, type SavedProject } from '#lib/funding/project.js';
 import type { PeerSearch } from '#lib/server/charity.js';
@@ -47,13 +49,15 @@ class Workspace {
 	searching = $state(false);
 	#shortlist = $state.raw<ShortlistPeer[]>([]);
 	#board = $state.raw<BoardItem[]>([]);
-	#withdrawn = $state.raw<BoardItem[]>([]);
+	#withdrawn = $state.raw<WithdrawnItem[]>([]);
 	#saved = $state.raw<SavedWorkspace[]>([]);
 	#project = $state.raw<SavedProject>(parseProject(null));
 
 	load() {
 		if (this.ready) return;
 		this.#readAll();
+		// An earlier version kept a removed programme's words here. Saving again drops them.
+		if (this.#withdrawn.length) this.#setWithdrawn(this.#withdrawn);
 		// Another tab saved something. Without this, the next save here would undo it.
 		window.addEventListener('storage', () => this.#readAll());
 		this.ready = true;
@@ -63,7 +67,7 @@ class Workspace {
 		this.settings = loadSettings();
 		this.#shortlist = parseShortlist(read(KEYS.shortlist));
 		this.#board = parseBoard(read(KEYS.board));
-		this.#withdrawn = parseBoard(read(KEYS.withdrawn));
+		this.#withdrawn = parseWithdrawn(read(KEYS.withdrawn));
 		this.#saved = parseSavedWorkspaces(read(KEYS.saved));
 		this.#project = parseProject(read(KEYS.project));
 	}
@@ -93,11 +97,11 @@ class Workspace {
 		this.#write(KEYS.board, items);
 	}
 
-	/** Removed programmes whose answers an exported file still carries. */
+	/** The IDs of removed programmes whose answers an exported file still carries. */
 	get withdrawn() {
 		return this.#withdrawn;
 	}
-	#setWithdrawn(items: BoardItem[]) {
+	#setWithdrawn(items: WithdrawnItem[]) {
 		this.#withdrawn = items;
 		this.#write(KEYS.withdrawn, items);
 	}
@@ -155,9 +159,9 @@ class Workspace {
 		if (rest) this.#setWithdrawn([...this.#withdrawn, rest]);
 	}
 
-	boardExported() {
-		this.board = markExported(this.#board);
-		this.#setWithdrawn(markExported(this.#withdrawn));
+	boardExported(role: string) {
+		this.board = markExported(this.#board, role);
+		this.#setWithdrawn(markExported(this.#withdrawn, role));
 	}
 
 	updateBoard(item: BoardItem) {
