@@ -1,6 +1,17 @@
-import { checkTotals, readTables } from '../data/check';
-import { add, cellAt, mostHidden, numberAt, readAt, type CellRef, type Source } from './table';
+import { checkTotals, isTotalName, readTables } from '../data/check';
+import {
+	add,
+	cellAt,
+	heading,
+	mostHidden,
+	numberAt,
+	readAt,
+	rowLabel,
+	type CellRef,
+	type Source
+} from './table';
 import type { Equation } from './suppression';
+import { cleanName } from './versions';
 
 /**
  * Works out what a reader can assume about numbers that belong together. It does not rely on a row
@@ -11,7 +22,18 @@ import type { Equation } from './suppression';
 
 export const cellKey = (source: Source, ref: CellRef) => `${source.id}:${ref.row}:${ref.col}`;
 
-export type KeyOf = typeof cellKey;
+type KeyOf = typeof cellKey;
+
+/** What a row or a column is called, which can be more than one name. */
+export interface NamesOf {
+	rows(source: Source, row: number): string[];
+	cols(source: Source, col: number): string[];
+}
+
+export const ownNames: NamesOf = {
+	rows: (source, row) => [cleanName(rowLabel(source, row))],
+	cols: (source, col) => [cleanName(heading(source, col))]
+};
 
 export interface Assumptions {
 	equations: Equation[];
@@ -30,6 +52,9 @@ interface Group {
 	numbers: CellRef[];
 	hidden: CellRef[];
 	sum: number;
+	/** What the file calls this row or column. */
+	names: string[];
+	table: { source: Source; cells: CellRef[] };
 }
 
 interface PublishedSum {
@@ -37,14 +62,22 @@ interface PublishedSum {
 	value: number;
 }
 
+interface NamedSum extends PublishedSum {
+	/** What the reports call it, which can differ. */
+	names: string[];
+}
+
 export function findAssumptions(
 	sources: Source[],
 	published: PublishedSum[],
 	minimum: number,
-	keyOf: KeyOf
+	keyOf: KeyOf,
+	/** Rows on show, each of which can be split up by another table. */
+	rows: NamedSum[] = [],
+	names: NamesOf = ownNames
 ): Assumptions {
 	const found: Assumptions = { equations: [], values: new Map(), secret: new Set() };
-	const groups = sources.flatMap(groupsIn);
+	const groups = sources.flatMap((source) => groupsIn(source, names));
 
 	for (const source of sources) {
 		for (const { total, parts, without, stated, added, matches } of checkTotals(source)) {
@@ -55,6 +88,31 @@ export function findAssumptions(
 			const group = { source, numbers: parts, hidden: isHidden ? hidden : [], sum: added };
 			assume(group, new Map([[keyOf(source, total), 1]]), stated, true);
 			found.values.set(keyOf(source, total), stated);
+		}
+	}
+	const gaps = sources.flatMap(leftOut);
+	const cells = gaps.length > 0 ? cellsByName(sources, names) : new Map<string, Place[]>();
+	for (const { source, total, parts, others } of gaps) {
+		const all = keyOf(source, total);
+		const isAcross = parts.every(({ row }) => row === total.row);
+		// Two versions of a file can share the total and leave out different people.
+		const rest = `${cellKey(source, total)}:${isAcross ? 'row' : 'column'}`;
+		const sum = new Map(parts.map((ref) => [keyOf(source, ref), 1])).set(all, -1);
+		if (others > 0) sum.set(rest, 1);
+		found.equations.push({ sum, value: 0, certain: true });
+		for (const ref of [total, ...parts]) {
+			found.values.set(keyOf(source, ref), numberAt(source, ref));
+		}
+		if (others === 0) continue;
+		found.values.set(rest, others);
+		const called = isAcross ? names.rows(source, total.row) : names.cols(source, total.col);
+		// Another file can have them under the same name, such as last year's column of women.
+		for (const other of new Set(called.flatMap((name) => cells.get(name) ?? []))) {
+			if (other.source === source || numberAt(other.source, other.ref) !== others) continue;
+			const key = keyOf(other.source, other.ref);
+			if (key === all) continue;
+			found.values.set(key, others);
+			found.equations.push({ sum: new Map([[rest, 1]]).set(key, -1), value: 0 });
 		}
 	}
 	for (const [a, b] of sources.flatMap(sameTwice)) {
@@ -87,9 +145,75 @@ export function findAssumptions(
 			assume(group, sum, value);
 		}
 	}
+	for (const { row, group } of splitRows()) assume(group, row.sum, row.value);
 	return found;
 
-	function couldBeTotal(value: number, { source, numbers, hidden, sum }: Group): boolean {
+	/**
+	 * “Children 60” is split up by another table of girls and boys. Many numbers are equal by chance,
+	 * so the names have to agree, or no other row and no other table may fit.
+	 */
+	function splitRows(): { row: NamedSum; group: Group }[] {
+		// A row does not have to be on show itself: the women and the men in it say what it adds up to.
+		const lines = [...groups, ...sources.flatMap((source) => totalsIn(source, names))];
+		const keys = new Map(
+			[...new Set(lines.map(({ table }) => table))].map((table) => [
+				table,
+				new Set(table.cells.map((ref) => keyOf(table.source, ref)))
+			])
+		);
+		const isApart = (sum: ReadonlyMap<string, number>, { table }: Group) =>
+			![...sum.keys()].some((cell) => keys.get(table)!.has(cell));
+
+		const shown = rows.map((row) => ({ ...row, names: row.names.map(cleanName) }));
+		const whole = lines
+			.filter(({ numbers, hidden }) => numbers.length > 0 && hidden.length === 0)
+			.map(({ source, numbers, sum: value, names }) => ({
+				sum: new Map(numbers.map((ref) => [keyOf(source, ref), 1])),
+				value,
+				names
+			}));
+
+		const byName = new Map<string, NamedSum[]>();
+		for (const row of [...shown, ...whole]) {
+			for (const name of new Set(row.names)) {
+				if (name !== '') byName.set(name, [...(byName.get(name) ?? []), row]);
+			}
+		}
+		const sameName = lines.flatMap((group) => {
+			const { numbers, hidden, names, sum: added } = group;
+			const isSame = (value: number) =>
+				numbers.length > 0 && hidden.length === 0 && value === added;
+			return [...new Set(names.flatMap((name) => byName.get(name) ?? []))]
+				.filter(({ value }) => isSame(value) || couldBeTotal(value, group))
+				.filter(({ sum }) => isApart(sum, group))
+				.map((row) => ({ row, group }));
+		});
+		return [...sameName, ...onlyFits(shown), ...onlyFits(whole)];
+
+		function onlyFits(rows: NamedSum[]) {
+			const large = rows.filter(({ value }) => value >= minimum);
+			const fits = groups.flatMap((group) =>
+				large
+					.filter(({ sum, value }) => couldBeTotal(value, group) && isApart(sum, group))
+					.map((row) => ({ row, group }))
+			);
+			const byGroup = new Map<Group, NamedSum[]>();
+			const byRow = new Map<NamedSum, Group[]>();
+			for (const { row, group } of fits) {
+				byGroup.set(group, [...(byGroup.get(group) ?? []), row]);
+				byRow.set(row, [...(byRow.get(row) ?? []), group]);
+			}
+			// One row can be on show twice, such as in two versions of a file.
+			const isOne = (all: { names: string[] }[]) =>
+				all.every(({ names }) => names.some((name) => all[0]!.names.includes(name)));
+			return fits.filter(({ row, group }) => isOne(byGroup.get(group)!) && isOne(byRow.get(row)!));
+		}
+	}
+
+	function couldBeTotal(
+		value: number,
+		{ source, numbers, hidden, sum }: Pick<Group, 'source' | 'numbers' | 'hidden' | 'sum'>
+	): boolean {
 		const mostIn = (refs: CellRef[]) =>
 			add(
 				refs.map((ref) =>
@@ -102,7 +226,7 @@ export function findAssumptions(
 	}
 
 	function assume(
-		group: Group,
+		group: Pick<Group, 'source' | 'numbers' | 'hidden' | 'sum'>,
 		total: ReadonlyMap<string, number>,
 		value: number,
 		certain = false
@@ -121,9 +245,58 @@ export function findAssumptions(
 	}
 }
 
+/**
+ * A total can cover people who are in no group of the table. With 12 women in a total of 16, the
+ * other 4 are as easy to find as if they had a column. An empty cell beside its total is the same.
+ */
+function leftOut(source: Source) {
+	const checks = checkTotals(source)
+		.filter(({ matches }) => !matches)
+		.map(({ total, parts }) => ({ total, parts }));
+	const single = readTables(source).tables.flatMap((table) =>
+		table.numbers
+			.filter((col) => isTotalName(heading(source, col)) && !table.totalCols.has(col))
+			.flatMap((col) => {
+				const parts = table.numbers.filter((other) => other < col);
+				return table.rows.map((row) => ({
+					total: { row, col },
+					parts: parts.map((other) => ({ row, col: other }))
+				}));
+			})
+	);
+	return [...checks, ...single].flatMap(({ total, parts }) => {
+		const readings = [total, ...parts].map((ref) => readAt(source, ref));
+		const isPlain = readings.every((r) => r.kind === 'number' && r.unit === null);
+		if (parts.length === 0 || !isPlain) return [];
+		const others = add([numberAt(source, total), ...parts.map((ref) => -numberAt(source, ref))]);
+		return others >= 0 ? [{ source, total, parts, others }] : [];
+	});
+}
+
 interface Place {
 	source: Source;
 	ref: CellRef;
+}
+
+/** Every number of a table, under the names of its row and of its column. */
+function cellsByName(sources: Source[], names: NamesOf): Map<string, Place[]> {
+	const found = new Map<string, Place[]>();
+	for (const source of sources) {
+		for (const { rows, numbers } of readTables(source).tables) {
+			for (const ref of rows.flatMap((row) => numbers.map((col) => ({ row, col })))) {
+				const reading = readAt(source, ref);
+				if (reading.kind !== 'number' || reading.unit !== null) continue;
+				for (const name of new Set([
+					...names.rows(source, ref.row),
+					...names.cols(source, ref.col)
+				])) {
+					if (!found.has(name)) found.set(name, []);
+					found.get(name)!.push({ source, ref });
+				}
+			}
+		}
+	}
+	return found;
 }
 
 /** A total of one row or one column repeats it, so each number is in the table twice. */
@@ -149,23 +322,53 @@ function sameTwice(source: Source): [Place, Place][] {
 	});
 }
 
-function groupsIn(source: Source): Group[] {
+/** Each total by itself, under the name of the row or column that it is the total of. */
+function totalsIn(source: Source, { rows: rowNames, cols: colNames }: NamesOf): Group[] {
+	return readTables(source).tables.flatMap(({ rows, numbers, totals, totalCols }) => {
+		const table = { source, cells: rows.flatMap((row) => numbers.map((col) => ({ row, col }))) };
+		return table.cells.flatMap((ref) => {
+			const reading = readAt(source, ref);
+			if (reading.kind !== 'number' || reading.unit !== null) return [];
+			const [row, col] = [rowLabel(source, ref.row), heading(source, ref.col)];
+			const names = [
+				...(totalCols.has(ref.col) || isTotalName(col) ? rowNames(source, ref.row) : []),
+				...(totals.has(ref.row) || isTotalName(row) ? colNames(source, ref.col) : [])
+			];
+			const group = { source, table, numbers: [ref], hidden: [], sum: reading.value };
+			return names.length > 0 ? [{ ...group, names }] : [];
+		});
+	});
+}
+
+function groupsIn(source: Source, { rows: rowNames, cols: colNames }: NamesOf): Group[] {
 	return readTables(source).tables.flatMap((table) => {
 		const rows = table.rows.filter((row) => !table.totals.has(row));
+		const whole = {
+			source,
+			cells: table.rows.flatMap((row) => table.numbers.map((col) => ({ row, col })))
+		};
 		const isPart = (col: number) => !table.totalCols.has(col);
 		// Totals at the top are not found by checkTotals, so every row is a candidate here.
 		const unread = [...table.totals].filter((row) => row < (rows[0] ?? 0));
 		return [
 			// A row or column of totals has a total of its own, which can have any name too.
-			...table.numbers.map((col) => [...unread, ...rows].map((row) => ({ row, col }))),
-			...table.rows.map((row) => table.numbers.filter(isPart).map((col) => ({ row, col })))
-		].map((cells): Group => {
+			...table.numbers.map((col) => ({
+				cells: [...unread, ...rows].map((row) => ({ row, col })),
+				names: [...colNames(source, col), ...ownNames.cols(source, source.labelCol)]
+			})),
+			...table.rows.map((row) => ({
+				cells: table.numbers.filter(isPart).map((col) => ({ row, col })),
+				names: rowNames(source, row)
+			}))
+		].map(({ cells, names }): Group => {
 			const plain = cells.filter((ref) => {
 				const reading = readAt(source, ref);
 				return reading.kind === 'number' && reading.unit === null;
 			});
 			return {
 				source,
+				table: whole,
+				names,
 				numbers: plain,
 				hidden: cells.filter((ref) => readAt(source, ref).kind === 'withheld'),
 				sum: add(plain.map((ref) => numberAt(source, ref)))

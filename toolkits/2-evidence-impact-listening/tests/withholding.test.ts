@@ -192,6 +192,9 @@ describe('reports that were already downloaded', () => {
 	it('do not stop a corrected number from being withheld', () => {
 		const corrected = source('Gender,People\nWomen,30\nNB,18\nMen,3\nTotal,51', 'new');
 		const { project: next } = replaceFile(after, 's1', corrected);
-		expect(decideWithheld(next, next.figures).size).toBe(2);
+		const withheld = decideWithheld(next, next.figures);
+		expect(withheld.has('Gender:3:1')).toBe(true);
+		// The first report showed 30 and 17, so a total of 51 would leave about 4.
+		expect(withheld.has('All')).toBe(true);
 	});
 });

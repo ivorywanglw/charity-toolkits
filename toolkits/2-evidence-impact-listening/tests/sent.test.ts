@@ -51,6 +51,179 @@ describe('a sent report keeps protecting', () => {
 	});
 });
 
+describe('a file that changed after a report was sent', () => {
+	const old = 'Age,Women,Men,Total\n0-10,2,38,40\n11-15,25,4,29\n16-17,8,20,28';
+	const sentTotals = () =>
+		send(project({ sources: [source(old, 'old')] }), breakdown('Total', 'D2:D4', 'people', 'old'));
+	/** Whether the men in the first row, 38 of the 40 already sent, are withheld. */
+	const menAreHidden = (work: Project, col = 'C') => {
+		const men = breakdown('Men', `${col}2:${col}4`, 'people', 'new');
+		return decideWithheld({ ...work, figures: [men] }, [men]).has(`Men:1:${col === 'C' ? 2 : 1}`);
+	};
+
+	it.each([
+		['with the same names', old, 'C'],
+		['with a hyphen changed to a dash', old.replace('0-10', '0–10'), 'C'],
+		['with a row renamed', old.replace('0-10', 'Under 11'), 'C'],
+		[
+			'with a row renamed and moved',
+			old.replace('0-10,', 'Under 11,').replace(/(\n.*)(\n.*)(\n.*)$/, '$1$3$2'),
+			'C'
+		],
+		['with a renamed row and nothing but the men', 'Age,Men\nUnder 11,38\n11-15,4\n16-17,20', 'B'],
+		[
+			'with one row renamed and another corrected',
+			'Age,Women,Men,Total\nUnder 11,2,38,40\n11-15,25,4,29\n16-17,9,20,29',
+			'C'
+		],
+		[
+			'with the renamed row itself corrected',
+			'Age,Women,Men,Total\nUnder 11,3,38,41\n11-15,25,4,29\n16-17,8,20,28',
+			'C'
+		],
+		[
+			'with the total one higher',
+			'Age,Women,Men,Total\n0-10,2,39,41\n11-15,25,4,29\n16-17,8,20,28',
+			'C'
+		],
+		['with every name changed', 'Group,F,M,All\nA,2,38,40\nB,25,4,29\nC,8,20,28', 'C']
+	])('keeps the small group hidden %s', (_, text, col) => {
+		const next = source(text, 'new');
+		const work = sentTotals();
+		expect(menAreHidden(replaceFile(work, 'old', next).project, col)).toBe(true);
+		const removed = removeFile(work, 'old');
+		expect(menAreHidden({ ...removed, sources: [next] }, col)).toBe(true);
+		expect(menAreHidden({ ...work, sources: [...work.sources, next] }, col)).toBe(true);
+	});
+
+	it('keeps it hidden when the new file has other columns', () => {
+		const first = source('Age,Women\n0-10,38\n11-15,25\n16-17,8', 'old');
+		const women = breakdown('Women', 'B2:B4', 'people', 'old');
+		const work = send(project({ sources: [first] }), women);
+		const next = source('Age,Men,Total\n0-10,2,40\n11-15,14,39\n16-17,20,28', 'new');
+		const totals = breakdown('Total', 'C2:C4', 'people', 'new');
+		const { project: after } = replaceFile(work, 'old', next);
+		expect(decideWithheld({ ...after, figures: [totals] }, [totals]).has('Total:1:2')).toBe(true);
+	});
+
+	it('protects people whom a total covers but no group shows', () => {
+		const table = source('Age,Women,Total\n0-10,38,40\n11-15,25,39\n16-17,8,28');
+		const figures = [breakdown('Women', 'B2:B4'), breakdown('Total', 'C2:C4')];
+		const work = project({ sources: [table], figures });
+		expect(decideWithheld(work, figures).size).toBe(1);
+		const gap = source('Gender,People\nWomen,40\nMen,30\nNot known,\nTotal,73');
+		const all = [breakdown('Gender', 'B2:B4'), total('All', 'B5')];
+		expect(decideWithheld(project({ sources: [gap], figures: all }), all).size).toBe(1);
+	});
+
+	it('keeps apart the people that two versions leave out of one total', () => {
+		const first = source('Age,Women,Total\nChildren,28,31\nAdults,20,43', 'old');
+		const work = send(project({ sources: [first] }), total('Girls', 'B2', 'people', 'old'));
+		const next = source('Age,Men,Total\nChildren,3,31\nAdults,23,43\nTotal,26,74', 'new');
+		const totals = breakdown('Total', 'C3:C4', 'people', 'new');
+		const after = { ...work, sources: [first, next], figures: [totals] };
+		expect(decideWithheld(after, [totals]).size).toBe(1);
+	});
+
+	it('counts a row as complete when its total leaves nobody out', () => {
+		const table = source('Age,Women,Total\nChildren,72,72\nAdults,1,3');
+		const figures = [total('Women', 'B2:B3'), total('All', 'C2:C3')];
+		expect(decideWithheld(project({ sources: [table], figures }), figures).size).toBe(1);
+	});
+
+	it.each(['B2', 'B4'])('takes either of two renamed rows for %s when both are 16', (cell) => {
+		const old = source('Group,People\nA,16\nB,3\nC,16\nTotal,35', 'old');
+		const figures = [breakdown('One', cell, 'people', 'old'), total('All', 'B5', 'people', 'old')];
+		const work = send(project({ sources: [old] }), ...figures);
+		const next = source('Group,People\nX,16\nY,16\nZ,3\nTotal,35', 'new');
+		const { project: after } = replaceFile(work, 'old', next);
+		const groups = breakdown('Groups', 'B2:B4', 'people', 'new');
+		expect(decideWithheld({ ...after, figures: [groups] }, [groups]).size).toBe(3);
+	});
+
+	it('does not mix up another month with the same names', () => {
+		const text = 'Age,Women,Men,Total\n0-10,30,51,81\n11-15,12,64,76\n16-17,17,33,50';
+		const work = sentTotals();
+		const next = { ...work, sources: [...work.sources, source(text, 'new')] };
+		const men = breakdown('Men', 'C2:C4', 'people', 'new');
+		expect(decideWithheld({ ...next, figures: [men] }, [men]).size).toBe(0);
+	});
+
+	it('lets a number show once it is no longer small', () => {
+		const table = (women: number) =>
+			`Age,Women,Men,Total\n0-10,${women},38,${women + 38}\n11-15,25,14,39\n16-17,8,20,28`;
+		const before = project({ sources: [source(table(2), 'old')] });
+		const work = send(before, breakdown('Total', 'D2:D4', 'people', 'old'));
+		const next = replaceFile(work, 'old', source(table(12), 'new')).project;
+		const women = breakdown('Women', 'B2:B4', 'people', 'new');
+		expect(decideWithheld({ ...next, figures: [women] }, [women]).size).toBe(0);
+	});
+});
+
+describe('a row that another table splits up', () => {
+	const ages = source('Age,People\nChildren,60\nAdults,85', 'ages');
+	const rows = breakdown('Ages', 'B2:B3', 'people', 'ages');
+	const withheldWith = (text: string, range: string, also = '') => {
+		const table = source(text, 'split');
+		const split = breakdown('Split', range, 'people', 'split');
+		const first = also ? source(also, 'ages') : ages;
+		const work = project({ sources: [first, table], figures: [rows, split] });
+		return decideWithheld(work, [rows, split]).size;
+	};
+
+	it('is a total of that table', () => {
+		expect(withheldWith('Children,People\nGirls,57\nBoys,3', 'B2:B3')).toBe(2);
+		expect(withheldWith('Age,Girls,Boys\nChildren,57,3\nGrown-ups,45,41', 'B2:C3')).toBe(2);
+	});
+
+	it('is found by its name when two rows have the same number', () => {
+		const same = 'Age,People\nChildren,60\nAdults,60';
+		expect(withheldWith('Children,People\nGirls,57\nBoys,3', 'B2:B3', same)).toBe(2);
+	});
+
+	describe('when only the 57 girls are on show from it, and the table with the row', () => {
+		const split = source('Children,People\nGirls,57\nBoys,3', 'split');
+		const girls = total('Girls', 'B2', 'people', 'split');
+		const beside = (text: string, range: string) => {
+			const ages = breakdown('Ages', range, 'people', 'ages');
+			const work = project({ sources: [source(text, 'ages'), split], figures: [ages, girls] });
+			return decideWithheld(work, [ages, girls]).size;
+		};
+		it('shows only what the row is made of', () => {
+			expect(beside('Age,North,South\nChildren,35,25\nAdults,20,40', 'B2:C3')).toBe(1);
+		});
+		it('has a total of more columns than it shows', () => {
+			// Nothing shows the 60 children. They are the total less the adults.
+			const text = 'Age,North,Total\nChildren,20,60\nAdults,20,85\nTotal,40,145';
+			expect(beside(text, 'C3:C4')).toBe(1);
+		});
+	});
+
+	it('is found when its file has been renamed since and has other columns', () => {
+		const old = 'Age,Men,Women,Total\nChildren,4,187,216\nAdults,65,187,269';
+		const totals = breakdown('Totals', 'D2:D3', 'people', 'old');
+		const work = send(project({ sources: [source(old, 'old')] }), totals);
+		const next = source('Age,Other,Women\nAdults,17,187\nUnder 18,25,187', 'new');
+		const { project: after } = replaceFile(work, 'old', next);
+		const others = breakdown('Others', 'B2:C3', 'people', 'new');
+		// 216 less 25 and 187 leaves the 4 boys.
+		expect(decideWithheld({ ...after, figures: [others] }, [others]).size).toBeGreaterThan(0);
+	});
+
+	it('is found without its name when its file says it in two ways', () => {
+		// The row adds up to 296, and so does the total beside it.
+		const ages = 'Age,North,South,Total\nChildren,158,138,296\nAdults,100,166,266';
+		const table = source('Kind,People\nA,292\nB,4', 'split');
+		const figures = [
+			total('North', 'B2', 'people', 'ages'),
+			total('South', 'C2', 'people', 'ages'),
+			total('A', 'B2', 'people', 'split')
+		];
+		const work = project({ sources: [source(ages, 'ages'), table], figures });
+		expect(decideWithheld(work, figures).size).toBe(1);
+	});
+});
+
 describe('a report after one that was sent', () => {
 	/** A reader has everything both reports show, and must not be able to work out the small one. */
 	const later = (text: string, first: Figure[], second: Figure[]) => {

@@ -1,0 +1,198 @@
+import { readTables } from '../data/check';
+import { columnCount, heading, range, readAt, type CellRef, type Source } from './table';
+
+/**
+ * Finds the same cells in two versions of a file. Figures move by name only, because a person has
+ * to be able to rely on that. To protect small groups the match is looser: a row that was renamed
+ * or corrected still counts the same people, and someone with both reports would see that.
+ */
+
+/** Row or column numbers in one file, and where they are in the other. */
+export type Lines = ReadonlyMap<number, number>;
+
+export interface Match {
+	rows: Lines;
+	cols: Lines;
+	/** Where a cell of one file is in the other, or null if it is not there. */
+	cell(ref: CellRef): CellRef | null;
+}
+
+export const matchByName = (from: Source, to: Source): Match =>
+	matchOf(matchNames(rowNames(from), rowNames(to)), matchNames(colNames(from), colNames(to)));
+
+/**
+ * Matches names first. The rows and columns that are left are matched by the numbers in them. When
+ * two of them are equally close, `last` takes the second one.
+ */
+export function matchByContent(
+	from: Source,
+	to: Source,
+	compare: Compare = howFar,
+	last = false
+): Match {
+	const rows = matchNames(rowNames(from), rowNames(to));
+	const cols = matchNames(colNames(from), colNames(to));
+	const [a, b] = [gridOf(from), gridOf(to)];
+
+	const sameRows = [...rows].filter(([x, y]) => a.rows.includes(x) && b.rows.includes(y));
+	const inOrder = (lines: number[]) => (last ? lines.toReversed() : lines);
+	matchNumbers(cols, a.cols, inOrder(b.cols), (x, y) => {
+		if (sameRows.length > 0) {
+			return compare(sameRows.map(([p, q]) => [a.at(p, x), b.at(q, y)]));
+		}
+		// Every row has a new name too, so compare the columns whatever order they are in.
+		return compare(closest(numbersIn(a, x), numbersIn(b, y)));
+	});
+	const sameCols = [...cols].filter(([x, y]) => a.cols.includes(x) && b.cols.includes(y));
+	matchNumbers(rows, a.rows, inOrder(b.rows), (x, y) =>
+		compare(sameCols.map(([p, q]) => [a.at(x, p), b.at(y, q)]))
+	);
+	return matchOf(rows, cols);
+}
+
+type Pairs = [number | null, number | null][];
+/** How different two lines of numbers are, or null if they cannot be the same line. */
+type Compare = (pairs: Pairs) => number | null;
+
+/** For a line that only has a new name. */
+export const isEqual: Compare = (pairs) =>
+	pairs.some(([x]) => x !== null) && pairs.every(([x, y]) => x === y) ? 0 : null;
+
+/** For a line that was corrected too: each number has to be within a quarter, or a few people. */
+const howFar: Compare = (pairs) => {
+	const both = pairs.map(([x, y]) => [x ?? 0, y ?? 0] as const);
+	const apart = both.map(([x, y]) => Math.abs(x - y));
+	const isNear = both.every(([x, y], i) => apart[i]! <= Math.max(4, Math.max(x, y) / 4));
+	return isNear && pairs.some(([x]) => x !== null) ? apart.reduce((n, d) => n + d, 0) : null;
+};
+
+/** Pairs each number of the shorter list with the closest one that is left in the longer. */
+function closest(a: number[], b: number[]): Pairs {
+	const [few, many] = a.length <= b.length ? [a, [...b]] : [b, [...a]];
+	return few
+		.sort((x, y) => y - x)
+		.map((x) => {
+			const near = many.reduce(
+				(best, y, i) => (Math.abs(y - x) < Math.abs(many[best]! - x) ? i : best),
+				0
+			);
+			return [x, many.splice(near, 1)[0]!];
+		});
+}
+
+const numbersIn = (grid: Grid, col: number) =>
+	grid.rows.map((row) => grid.at(row, col)).filter((value) => value !== null);
+
+/**
+ * Whether two files seem to count the same people. A file that was replaced or removed only needs
+ * the same names, because its numbers may have been corrected. Two files that are both in use can
+ * have the same names for different months, so most of their numbers have to be the same.
+ */
+export function areVersions(a: Source, b: Source, bothInUse: boolean): boolean {
+	const [cells, others] = [gridOf(a), gridOf(b)];
+	const named = matchNames(rowNames(a), rowNames(b));
+	const shared = cells.rows.filter((row) => others.rows.includes(named.get(row) ?? -1)).length;
+	const smaller = Math.min(cells.rows.length, others.rows.length);
+	if (!bothInUse && smaller > 0 && shared * 2 >= smaller) return true;
+
+	const match = matchByContent(a, b);
+	let [all, equal] = [0, 0];
+	for (const row of cells.rows) {
+		for (const col of cells.cols) {
+			const value = cells.at(row, col);
+			const to = match.cell({ row, col });
+			if (value === null || !to) continue;
+			all += 1;
+			if (others.at(to.row, to.col) === value) equal += 1;
+		}
+	}
+	return equal > 1 && equal * (bothInUse ? 2 : 3) >= all;
+}
+
+function matchOf(rows: Lines, cols: Lines): Match {
+	const cell = (ref: CellRef) => {
+		const [row, col] = [rows.get(ref.row), cols.get(ref.col)];
+		return row === undefined || col === undefined ? null : { row, col };
+	};
+	return { rows, cols, cell };
+}
+
+interface Grid {
+	rows: number[];
+	cols: number[];
+	at(row: number, col: number): number | null;
+}
+
+/** The rows and columns that hold numbers. */
+function gridOf(source: Source): Grid {
+	const { tables } = readTables(source);
+	return {
+		rows: tables.flatMap((table) => table.rows),
+		cols: [...new Set(tables.flatMap((table) => table.numbers))],
+		at(row, col) {
+			const reading = readAt(source, { row, col });
+			return reading.kind === 'number' ? reading.value : null;
+		}
+	};
+}
+
+/** Adds the closest pairs of lines that no name has matched, closest first. */
+function matchNumbers(
+	lines: Map<number, number>,
+	from: number[],
+	to: number[],
+	compare: (a: number, b: number) => number | null
+) {
+	const taken = new Set(lines.values());
+	const left = to.filter((b) => !taken.has(b));
+	from
+		.filter((a) => !lines.has(a))
+		.flatMap((a) =>
+			left.flatMap((b) => {
+				const apart = compare(a, b);
+				return apart === null ? [] : [{ a, b, apart }];
+			})
+		)
+		.sort((x, y) => x.apart - y.apart)
+		.forEach(({ a, b }) => {
+			if (lines.has(a) || taken.has(b)) return;
+			lines.set(a, b);
+			taken.add(b);
+		});
+}
+
+type Names = [index: number, name: string][];
+
+/** “0–10” and “0-10” are the same name. */
+export const cleanName = (text: string | undefined) =>
+	(text ?? '')
+		.trim()
+		.replace(/\s*[‐‑‒–—−]\s*|\s*-\s*/g, '-')
+		.replace(/\s+/g, ' ')
+		.toLowerCase();
+
+export const rowNames = (source: Source): Names =>
+	range(source.headingRow + 1, source.rows.length).map((row) => [
+		row,
+		cleanName(source.rows[row]?.[source.labelCol]?.value)
+	]);
+
+const colNames = (source: Source): Names =>
+	range(0, columnCount(source)).map((col) => [col, cleanName(heading(source, col))]);
+
+/** A name that repeats is matched in order, and only if it repeats as often in both files. */
+function matchNames(from: Names, to: Names): Map<number, number> {
+	const group = (names: Names) => {
+		const places = new Map<string, number[]>();
+		for (const [i, name] of names) places.set(name, [...(places.get(name) ?? []), i]);
+		return places;
+	};
+	const others = group(to);
+	const matched = new Map<number, number>();
+	for (const [name, places] of group(from)) {
+		const found = others.get(name);
+		if (name === '' || found?.length !== places.length) continue;
+		places.forEach((place, i) => matched.set(place, found[i]!));
+	}
+	return matched;
+}

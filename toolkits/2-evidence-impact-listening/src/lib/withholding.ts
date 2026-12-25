@@ -1,4 +1,4 @@
-import { cellKey, findAssumptions, type KeyOf } from './assumptions';
+import { cellKey, findAssumptions, ownNames, type NamesOf } from './assumptions';
 import {
 	breakdownRows,
 	isPair,
@@ -10,9 +10,9 @@ import {
 	type TotalFigure
 } from './figures';
 import type { Project } from './project';
-import { matchCells } from './replace';
 import { decide, type AlreadyOut, type Item, type Sum, type Withheld } from './suppression';
-import { add, heading, numberAt, read, readAt, rowLabel, type CellRef, type Source } from './table';
+import { add, heading, readAt, rowLabel, type CellRef, type Source } from './table';
+import { areVersions, isEqual, matchByContent, matchByName, type Match } from './versions';
 
 /** Turns the figures in reports into the equations that suppression.ts works on. */
 
@@ -36,9 +36,19 @@ export function rowKey(figure: BreakdownFigure, cells: CellRef[]): string {
 	return `${figure.id}:${cells.map(({ row, col }) => `${row}:${col}`).join('+')}`;
 }
 
+interface Place {
+	source: Source;
+	ref: CellRef;
+}
+
+/** Says which cell stands for this one, when two versions of a file have the same cell. */
+type Resolve = (source: Source, ref: CellRef) => Place | null;
+
+const itself: Resolve = (source, ref) => ({ source, ref });
+
 interface Facts {
 	sources: Map<string, Source>;
-	keyOf: KeyOf;
+	resolve: Resolve;
 	figures: Map<string, Figure>;
 	/** The value of every cell met so far. */
 	values: Map<string, number>;
@@ -48,16 +58,37 @@ function sourceOf({ sources }: Facts, figure: TotalFigure | BreakdownFigure): So
 	return sources.get(figure.sourceId)!;
 }
 
-function sumOf(facts: Facts, figure: TotalFigure | BreakdownFigure) {
-	const source = sourceOf(facts, figure);
-	const sum = new Map<string, number>();
-	for (const ref of numberCells(figure, source)) {
-		const key = facts.keyOf(source, ref);
-		sum.set(key, 1);
-		facts.values.set(key, numberAt(source, ref));
-	}
-	return { sum, value: add([...sum.keys()].map((key) => facts.values.get(key)!)) };
+interface Shown {
+	sum: Map<string, number>;
+	value: number;
+	/** What the report itself says, which another version can put differently. */
+	own: number | null;
 }
+
+/** The cells that these stand for, or null if one of them is not there or has no known number. */
+function sumOf(facts: Facts, source: Source, cells: CellRef[]): Shown | null {
+	const sum = new Map<string, number>();
+	let own: number | null = 0;
+	for (const ref of cells) {
+		const here = readAt(source, ref);
+		if (here.kind !== 'number' && here.kind !== 'withheld') continue;
+		own = here.kind === 'number' && own !== null ? add([own, here.value]) : null;
+		const place = facts.resolve(source, ref);
+		if (!place) return null;
+		const reading = readAt(place.source, place.ref);
+		const key = cellKey(place.source, place.ref);
+		if (reading.kind === 'number') facts.values.set(key, reading.value);
+		else if (!facts.values.has(key)) return null;
+		sum.set(key, 1);
+	}
+	return { sum, value: add([...sum.keys()].map((key) => facts.values.get(key)!)), own };
+}
+
+/** What a total or a row says. A total leaves out cells that the file hides, and says so. */
+const sumOfNumbers = (facts: Facts, figure: TotalFigure | BreakdownFigure) => {
+	const source = sourceOf(facts, figure);
+	return sumOf(facts, source, numberCells(figure, source));
+};
 
 /** With more than this, working out what to withhold would freeze the page for many seconds. */
 export const MOST_NUMBERS = 1000;
@@ -74,13 +105,14 @@ export const countsPeople = (figure: TotalFigure | BreakdownFigure) =>
 	isProtected(figure) || figure.measure === 'volunteers';
 
 /** The numbers about people that a figure shows, each of which can be withheld by itself. */
-function itemsOf(facts: Facts, figure: Figure): Item[] {
+function itemsOf(facts: Facts, figure: Figure): (Item & { reveals: Shown[] })[] {
 	const { key, label } = { key: figure.id, label: figure.label };
 	if (isPair(figure)) {
 		const part = facts.figures.get(figure.partId) as TotalFigure;
 		const base = facts.figures.get(figure.wholeId) as TotalFigure;
 		if (!countsPeople(part) && !countsPeople(base)) return [];
-		const reveals = [sumOf(facts, part), sumOf(facts, base)];
+		const reveals = [sumOfNumbers(facts, part), sumOfNumbers(facts, base)];
+		if (!reveals.every((sum) => sum !== null)) return [];
 		return [
 			{
 				key,
@@ -94,28 +126,19 @@ function itemsOf(facts: Facts, figure: Figure): Item[] {
 	}
 	if (!countsPeople(figure)) return [];
 	if (figure.kind === 'total') {
-		return [
-			{ key, label, reveals: [sumOf(facts, figure)], rank: 2, protects: isProtected(figure) }
-		];
+		const total = sumOfNumbers(facts, figure);
+		return total ? [{ key, label, reveals: [total], rank: 2, protects: isProtected(figure) }] : [];
 	}
 	const source = sourceOf(facts, figure);
-	return breakdownRows(figure, source).flatMap(({ label: row, cells, reading }): Item[] => {
+	return breakdownRows(figure, source).flatMap(({ label: row, cells, reading }) => {
 		// A merged row is the sum of its cells, so that it can be compared with any other use of them.
-		const sum = new Map<string, number>();
-		for (const ref of cells) {
-			const at = facts.keyOf(source, ref);
-			const { kind } = readAt(source, ref);
-			if (kind === 'number') facts.values.set(at, numberAt(source, ref));
-			else if (kind !== 'withheld') continue;
-			else if (!facts.values.has(at)) return [];
-			sum.set(at, 1);
-		}
-		if (sum.size === 0) return [];
+		const sum = sumOf(facts, source, cells);
+		if (!sum || sum.sum.size === 0) return [];
 		return [
 			{
 				key: rowKey(figure, cells),
 				label: `${row} (${label})`,
-				reveals: [{ sum, value: add([...sum.keys()].map((at) => facts.values.get(at)!)) }],
+				reveals: [sum],
 				rank: 0,
 				protects: true,
 				hidden: reading.kind === 'withheld'
@@ -124,34 +147,104 @@ function itemsOf(facts: Facts, figure: Figure): Item[] {
 	});
 }
 
-/**
- * Gives a cell the same key in every version of a file, if its names and its number are the same.
- * Then a new report built on the new version is compared with a report sent from the old one.
- */
-function sameCells({ sources, earlier }: Project): KeyOf {
-	const keys = new Map<string, string>();
-	const versions = [...earlier, ...sources];
-	const keyOf: KeyOf = (source, ref) => {
-		const key = cellKey(source, ref);
-		return keys.get(key) ?? key;
+/** Ways to look at the same figures, each of which could give a small number away. */
+interface View {
+	sources: Source[];
+	resolve: Resolve;
+	names: NamesOf;
+}
+
+/** Gives the lines of a file the names that they have in other versions as well. */
+function namesIn(matches: { source: Source; other: Source; match: Match }[]): NamesOf {
+	const more = (kind: 'rows' | 'cols', source: Source, line: number) =>
+		matches.flatMap(({ source: from, other, match }) => {
+			const there = from === source ? match[kind].get(line) : undefined;
+			return there === undefined ? [] : ownNames[kind](other, there);
+		});
+	return {
+		rows: (source, row) => [...ownNames.rows(source, row), ...more('rows', source, row)],
+		cols: (source, col) => [...ownNames.cols(source, col), ...more('cols', source, col)]
 	};
-	earlier.forEach((old, i) => {
-		for (const next of versions.slice(i + 1)) {
-			const find = matchCells(old, next);
-			old.rows.forEach((cells, row) =>
-				cells.forEach((cell, col) => {
-					const to = find({ row, col });
-					if (!to || keys.has(cellKey(next, to))) return;
-					const [before, after] = [read(cell.value), readAt(next, to)];
-					const isSame =
-						(before.kind === 'number' && after.kind === 'number' && before.value === after.value) ||
-						(before.kind === 'withheld' && after.kind === 'withheld');
-					if (isSame) keys.set(cellKey(next, to), keyOf(old, { row, col }));
-				})
-			);
-		}
+}
+
+/**
+ * A file that was corrected, renamed or added twice still counts nearly the same people. So every
+ * report is judged with the versions side by side, matched by name and then by content, and once for
+ * each version as if all of them came from that one.
+ */
+
+function viewsOf(project: Project, used: ReadonlySet<string>): View[] {
+	const all = [...project.earlier, ...project.sources];
+	const isEarlier = new Set(project.earlier);
+	const versions = all.map((source) => {
+		const others = all.filter((other) => {
+			if (other === source || !used.has(other.id)) return false;
+			return areVersions(other, source, !isEarlier.has(other) && !isEarlier.has(source));
+		});
+		return { source, others };
 	});
-	return keyOf;
+	const asOne = versions
+		.filter(({ others }) => others.length > 0)
+		.map(({ source, others }): View => {
+			const finds = new Map(others.map((other) => [other, matchByContent(other, source)]));
+			return {
+				sources: all.filter((other) => !finds.has(other)),
+				names: namesIn(
+					others.map((other) => ({ source, other, match: matchByContent(source, other) }))
+				),
+				resolve(from, ref) {
+					const match = finds.get(from);
+					if (!match) return { source: from, ref };
+					const to = match.cell(ref);
+					return to && { source, ref: to };
+				}
+			};
+		});
+	if (asOne.length === 0) return [{ sources: all, resolve: itself, names: ownNames }];
+	return [
+		linked(all, versions, matchByName),
+		linked(all, versions, (from, to) => matchByContent(from, to, isEqual)),
+		// Two rows with new names and the same number could be either way round.
+		linked(all, versions, (from, to) => matchByContent(from, to, isEqual, true)),
+		...asOne
+	];
+}
+
+/** Keeps every version, and joins the cells that match and have the same number. */
+function linked(
+	all: Source[],
+	versions: { source: Source; others: Source[] }[],
+	match: (from: Source, to: Source) => Match
+): View {
+	const olderOf = new Map(
+		versions.map(({ source, others }) => [
+			source,
+			others
+				.filter((other) => all.indexOf(other) < all.indexOf(source))
+				.map((other): [Source, Match] => [other, match(source, other)])
+		])
+	);
+	const matches = [...olderOf].flatMap(([source, older]) =>
+		older.map(([other, match]) => ({ source, other, match }))
+	);
+	return {
+		sources: all,
+		names: namesIn(matches),
+		resolve(source, ref) {
+			const now = readAt(source, ref);
+			for (const [older, match] of olderOf.get(source)!) {
+				const to = match.cell(ref);
+				if (!to) continue;
+				const then = readAt(older, to);
+				const isSame =
+					now.kind === 'number'
+						? then.kind === 'number' && then.value === now.value
+						: now.kind === 'withheld' && then.kind === 'withheld';
+				if (isSame) return { source: older, ref: to };
+			}
+			return { source, ref };
+		}
+	};
 }
 
 const signature = (sum: Sum) =>
@@ -162,10 +255,23 @@ const signature = (sum: Sum) =>
 
 /** Works out which numbers to withhold if these figures are published together. */
 export function decideWithheld(project: Project, chosen: Figure[]): Map<string, Withheld> {
-	const versions = [...project.earlier, ...project.sources];
+	const figures = [...chosen, ...project.published.flatMap((report) => report.figures)];
+	const used = new Set(figures.flatMap((figure) => (isPair(figure) ? [] : [figure.sourceId])));
+	for (const figure of chosen.filter(isPair)) {
+		for (const part of project.figures) {
+			if (isPair(part) || ![figure.partId, figure.wholeId].includes(part.id)) continue;
+			used.add(part.sourceId);
+		}
+	}
+	const views = viewsOf(project, used).map((view) => decideIn(view, project, chosen));
+	return new Map(views.reverse().flatMap((withheld) => [...withheld]));
+}
+
+function decideIn(view: View, project: Project, chosen: Figure[]): Map<string, Withheld> {
+	const all = [...project.earlier, ...project.sources];
 	const facts: Facts = {
-		sources: new Map(versions.map((source) => [source.id, source])),
-		keyOf: sameCells(project),
+		sources: new Map(all.map((source) => [source.id, source])),
+		resolve: view.resolve,
 		figures: new Map(project.figures.map((f) => [f.id, f])),
 		values: new Map()
 	};
@@ -174,32 +280,55 @@ export function decideWithheld(project: Project, chosen: Figure[]): Map<string, 
 		facts: { ...facts, figures: new Map(report.figures.map((f) => [f.id, f])) }
 	}));
 
-	const parts = (figures: Figure[], among: Facts) =>
+	const partsOf = (figures: Figure[], among: Facts) =>
 		figures
 			.flatMap((f) =>
 				isPair(f) ? [among.figures.get(f.partId)!, among.figures.get(f.wholeId)!] : [f]
 			)
 			.filter((figure) => !isPair(figure))
 			.filter(countsPeople)
-			.flatMap((figure) => [
-				{ ...sumOf(among, figure), breakdown: figure.kind === 'breakdown' },
-				// A merged row can be the total of another table, as any other total can.
-				...(figure.kind === 'breakdown' ? (figure.groups ?? []) : [])
-					.filter(({ cells }) => cells.length > 1)
-					.map(({ cells }) => ({ ...sumOf(among, { ...figure, cells }), breakdown: false }))
-			]);
+			.map((figure) => ({ figure, among }));
+	const parts = [
+		...partsOf(chosen, facts),
+		...sent.flatMap(({ report, facts }) => partsOf(report.figures, facts))
+	];
+	const rows = parts.flatMap(({ figure, among }) => {
+		if (figure.kind !== 'breakdown') return [];
+		const source = sourceOf(among, figure);
+		return breakdownRows(figure, source).flatMap(({ label, cells }) => {
+			const sum = sumOf(among, source, cells);
+			const isMerged = cells.length > 1;
+			const names = [label, ...(cells.length === 1 ? view.names.rows(source, cells[0]!.row) : [])];
+			return sum && sum.sum.size > 0 ? [{ ...sum, names, isMerged }] : [];
+		});
+	});
 	const everySum = [
-		...parts(chosen, facts),
-		...sent.flatMap(({ report, facts }) => parts(report.figures, facts))
+		...parts.flatMap(({ figure, among }) => {
+			const sum = sumOfNumbers(among, figure);
+			return sum ? [{ ...sum, breakdown: figure.kind === 'breakdown' }] : [];
+		}),
+		// A merged row can be the total of another table, as any other total can.
+		...rows.filter(({ isMerged }) => isMerged).map((row) => ({ ...row, breakdown: false }))
 	];
 	const whole = [
 		...new Map(everySum.map((w) => [`${w.breakdown} ${signature(w.sum)}`, w])).values()
 	];
+	const named = new Map<string, Shown & { names: string[] }>();
+	for (const { names, sum, value, own } of rows) {
+		const key = signature(sum);
+		if (!named.has(key)) named.set(key, { sum, value, own, names: [] });
+		named.get(key)!.names.push(...names);
+	}
 	const { equations, values, secret } = findAssumptions(
-		versions,
+		view.sources,
 		whole,
 		project.minimum,
-		facts.keyOf
+		(source, ref) => {
+			const place = facts.resolve(source, ref) ?? { source, ref };
+			return cellKey(place.source, place.ref);
+		},
+		[...named.values()],
+		view.names
 	);
 	for (const [cell, value] of values) facts.values.set(cell, value);
 	// A breakdown also adds up to any figure with the same total, wherever that came from.
@@ -216,6 +345,10 @@ export function decideWithheld(project: Project, chosen: Figure[]): Map<string, 
 		}
 	}
 
+	const isSmall = (value: number) => value > 0 && value < project.minimum;
+	/** A number that is small only in this version says nothing about the small one. */
+	const isUseful = ({ reveals }: { reveals: Shown[] }) =>
+		!reveals.some(({ value, own }) => own !== null && isSmall(value) && !isSmall(own));
 	const out = { shown: new Set<string>(), withheld: new Set<string>() } satisfies AlreadyOut;
 	const isPublic = new Set<string>();
 	const sentItems = sent.flatMap(({ report, facts }) =>
@@ -223,6 +356,7 @@ export function decideWithheld(project: Project, chosen: Figure[]): Map<string, 
 			.flatMap((figure) => itemsOf(facts, figure))
 			// Some figures are recorded only because a comparison used them.
 			.filter(({ key }) => key in report.shown)
+			.filter(isUseful)
 			.map((item) => {
 				const key = `${report.id}/${item.key}`;
 				if (report.shown[item.key]) {
@@ -232,15 +366,16 @@ export function decideWithheld(project: Project, chosen: Figure[]): Map<string, 
 				return { ...item, key };
 			})
 	);
-	const items = chosen.flatMap((figure) => itemsOf(facts, figure));
+	const items = chosen.flatMap((figure) => itemsOf(facts, figure)).filter(isUseful);
 	for (const { key, reveals } of items) {
 		if (reveals.every(({ sum }) => isPublic.has(signature(sum)))) out.shown.add(key);
 	}
 
 	const nameCell = (key: string) => {
-		const [id, row, col] = key.split(':');
+		const [id, row, col, others] = key.split(':');
 		const source = facts.sources.get(id!)!;
-		return `${rowLabel(source, Number(row))}, ${heading(source, Number(col))}`;
+		const name = `${rowLabel(source, Number(row))}, ${heading(source, Number(col))}`;
+		return others ? `people in no group of “${name}”` : name;
 	};
 	const withheld = decide(
 		[...items, ...sentItems],
@@ -263,7 +398,7 @@ export function addSent(
 ): Project {
 	const figures = new Map(project.figures.map((figure) => [figure.id, figure]));
 	const sources = new Map(project.sources.map((source) => [source.id, source]));
-	const facts: Facts = { sources, keyOf: cellKey, figures, values: new Map() };
+	const facts: Facts = { sources, resolve: itself, figures, values: new Map() };
 	const { values } = findAssumptions(project.sources, [], project.minimum, cellKey);
 	for (const [cell, value] of values) facts.values.set(cell, value);
 
