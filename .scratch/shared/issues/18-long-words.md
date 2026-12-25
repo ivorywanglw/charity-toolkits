@@ -13,3 +13,4 @@
 ## Comments
 
 - Seen by the Toolkit 3 builder in the note after a restore. The shared style uses `overflow-wrap: break-word`, which does not let a flex or grid item shrink below its longest word. In a small test page, `anywhere` brought the width from 752 to 375 pixels. It also lets table columns shrink, so the second criterion needs a look.
+- In Toolkit 1, the status now goes under the title of a programme on a narrow screen. Beside it, the title had about 90 pixels, so a word such as "Refurbishment" would break.

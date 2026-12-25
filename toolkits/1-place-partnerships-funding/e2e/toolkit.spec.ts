@@ -500,11 +500,15 @@ test('a lost connection still warns that the browser may delete work', async ({ 
 });
 
 test('nothing overflows on a phone', async ({ page }) => {
-	await page.setViewportSize({ width: 360, height: 740 });
+	await page.setViewportSize({ width: 320, height: 740 });
 	for (const path of ['/', '/partners', '/area', '/sources', '/settings']) {
 		await page.goto(`${path}?${SEARCH}`);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 		const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 		expect(extra, path).toBeLessThanOrEqual(0);
 	}
+	// Beside the status, a title had about 90 pixels, and a word such as "Refurbishment" broke.
+	await page.goto(`/?${SEARCH}`);
+	const title = page.getByRole('article').first().getByRole('heading');
+	expect((await title.boundingBox())?.width).toBeGreaterThan(180);
 });
