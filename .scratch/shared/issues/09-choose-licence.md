@@ -4,12 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** claimed
+**Status:** resolved
 
 - [x] The maintainer has chosen Apache-2.0 or MIT for everything outside Toolkit 1.
-- [ ] LICENSE.md, the folder licences, the README and the licence check agree, and "provisional" is gone.
+- [x] LICENSE.md, the folder licences, the README and the licence check agree, and "provisional" is gone.
 
 ## Comments
 
 - Decided on 25 December 2026: Apache-2.0 for everything outside Toolkit 1, which stays AGPL.
 - Everything is updated except Toolkit 2's README. [Pull request 2](https://github.com/ivorywanglw/charity-toolkits/pull/2) rewrites that file, so it removes the last "provisional" there and resolves this ticket.
+- Finished in [pull request 2](https://github.com/ivorywanglw/charity-toolkits/pull/2).

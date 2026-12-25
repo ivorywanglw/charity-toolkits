@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import type { Figure } from '../src/lib/figures';
+import { decideWithheld } from '../src/lib/withholding';
+import type { Source } from '../src/lib/table';
+import { breakdown, project, share, source, total } from './helpers';
+
+function withhold(sources: Source[], figures: Figure[], published = figures, minimum = 5) {
+	return decideWithheld(project({ sources, figures, minimum }), published);
+}
+const why = (result: ReturnType<typeof withhold>) =>
+	Object.fromEntries([...result].map(([key, { why }]) => [key, why]));
+
+describe('small numbers', () => {
+	const ages = source('Age,People\nUnder 18,40\n18 to 64,97\n65 and over,3\nTotal,140');
+
+	it('withholds a small count and one more, so the total does not give it away', () => {
+		const result = withhold([ages], [breakdown('ages', 'B2:B4'), total('all', 'B5')]);
+		expect(why(result)).toEqual({ 'ages:3:1': 'small', 'ages:1:1': 'linked' });
+		expect(result.get('ages:1:1')?.reveals).toBe('65 and over (ages)');
+	});
+
+	it('withholds only the small count when nothing else gives it away', () => {
+		expect(why(withhold([ages], [breakdown('ages', 'B2:B4')]))).toEqual({ 'ages:3:1': 'small' });
+	});
+
+	it('spots two totals that differ by a small group', () => {
+		const result = withhold([ages], [total('all', 'B2:B4'), total('under65', 'B2:B3')]);
+		expect(why(result)).toEqual({ under65: 'linked' });
+	});
+
+	it('links a breakdown to a matching total elsewhere in the data', () => {
+		const other = source('Measure,Number\nPeople supported,140\nSessions,12', 's2');
+		const result = withhold(
+			[ages, other],
+			[breakdown('ages', 'B2:B4'), total('all', 'B2', 'people', 's2')]
+		);
+		expect(Object.values(why(result)).sort()).toEqual(['linked', 'small']);
+	});
+
+	it('withholds a percentage that gives away a small count, or its opposite', () => {
+		const small = [total('part', 'B4'), total('all', 'B5'), share('percent', 'part', 'all')];
+		expect(why(withhold([ages], small, [small[1]!, small[2]!]))).toEqual({ percent: 'small' });
+		const opposite = [
+			total('part', 'B2:B3'),
+			total('all', 'B2:B4'),
+			share('percent', 'part', 'all')
+		];
+		expect(why(withhold([ages], opposite, [opposite[2]!]))).toEqual({ percent: 'linked' });
+	});
+
+	it('publishes zero, money and activity counts', () => {
+		const table = source('Item,Number\nPeople with no fixed address,0\nSessions,3\nSpend,£4');
+		const figures = [
+			total('none', 'B2'),
+			total('sessions', 'B3', 'activity'),
+			total('spend', 'B4', 'money')
+		];
+		expect(withhold([table], figures).size).toBe(0);
+	});
+
+	it('protects volunteers only when they are split into groups', () => {
+		const table = source('Volunteers,Number\nDisabled,2\nNot disabled,9');
+		expect(withhold([table], [total('v', 'B2', 'volunteers')]).size).toBe(0);
+		expect(why(withhold([table], [breakdown('v', 'B2:B3', 'volunteers')]))).toEqual({
+			'v:1:1': 'small'
+		});
+	});
+
+	it('follows a higher minimum', () => {
+		const table = source('Area,People\nEast,8\nWest,30');
+		expect(withhold([table], [breakdown('a', 'B2:B3')]).size).toBe(0);
+		expect(why(withhold([table], [breakdown('a', 'B2:B3')], undefined, 10))).toEqual({
+			'a:1:1': 'small'
+		});
+	});
+
+	/**
+	 * An attacker who tries every whole number: for random tables and random choices of figures, no
+	 * small count may have only one value that fits everything published.
+	 */
+	it('leaves an attacker who tries every possibility unsure of every small count', () => {
+		let seed = 11;
+		const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+		let checked = 0;
+		for (let round = 0; round < 400; round += 1) {
+			const size = 3 + random(2);
+			const counts = Array.from({ length: size }, () => random(9));
+			const sum = counts.reduce((a, b) => a + b, 0);
+			const table = source(
+				`Group,People\n${counts.map((n, i) => `g${i},${n}`).join('\n')}\nTotal,${sum}`
+			);
+			const last = size + 1;
+			const from = 2 + random(size - 1);
+			const figures: Figure[] = [breakdown('rows', `B2:B${last}`)];
+			if (random(3)) figures.push(total('all', `B${last + 1}`));
+			if (random(2)) figures.push(total('some', `B${from}:B${last}`));
+			if (random(2)) figures.push(total('pair', 'B2:B3'));
+			const result = withhold([table], figures);
+
+			const seen = (guess: number[]) => {
+				const add = (a: number, b: number) => guess.slice(a, b).reduce((x, y) => x + y, 0);
+				// A reader sees which rows are withheld, and knows those are not zero.
+				const rows = guess.map((n, i) => (result.has(`rows:${i + 1}:1`) ? (n > 0 ? 'c' : 'x') : n));
+				const shown: (string | number)[] = [...rows];
+				if (figures.some((f) => f.id === 'all') && !result.has('all')) shown.push(add(0, size));
+				if (figures.some((f) => f.id === 'some') && !result.has('some'))
+					shown.push(add(from - 2, size));
+				if (figures.some((f) => f.id === 'pair') && !result.has('pair')) shown.push(add(0, 2));
+				return shown.join('|');
+			};
+			const truth = seen(counts);
+			const possible: Set<number>[] = counts.map(() => new Set());
+			const guess = counts.map(() => 0);
+			const top = sum + 3;
+			const unknown = counts.map((_, i) => i).filter((i) => result.has(`rows:${i + 1}:1`));
+			counts.forEach((n, i) => (guess[i] = n));
+			const tryAll = (depth: number) => {
+				if (depth === unknown.length) {
+					if (seen(guess) === truth) guess.forEach((n, i) => possible[i]!.add(n));
+					return;
+				}
+				for (let n = 1; n <= top; n += 1) {
+					guess[unknown[depth]!] = n;
+					tryAll(depth + 1);
+				}
+			};
+			if (unknown.length > 3 && top > 25) continue;
+			tryAll(0);
+			counts.forEach((n, i) => {
+				if (n < 1 || n > 4) return;
+				checked += 1;
+				expect(possible[i]!.size, `${counts} ${JSON.stringify(why(result))}`).toBeGreaterThan(1);
+			});
+		}
+		expect(checked).toBeGreaterThan(200);
+	});
+
+	it('stays quick on the largest table it accepts', () => {
+		const rows = Array.from({ length: 498 }, (_, i) => `Area ${i},${(i * 7) % 23},${(i * 5) % 19}`);
+		const table = source(`Area,Women,Men\n${rows.join('\n')}`);
+		const started = performance.now();
+		withhold(
+			[table],
+			[breakdown('w', 'B2:B499'), total('all', 'B2:B499'), total('men', 'C2:C499')]
+		);
+		expect(performance.now() - started).toBeLessThan(2000);
+	});
+});

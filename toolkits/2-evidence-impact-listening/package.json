@@ -1,0 +1,46 @@
+{
+	"name": "evidence-and-impact",
+	"private": true,
+	"version": "0.1.0",
+	"license": "Apache-2.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"format": "prettier --write .",
+		"lint": "prettier --check .",
+		"test": "vitest run",
+		"test:e2e": "playwright test"
+	},
+	"engines": {
+		"node": ">=22.12"
+	},
+	"packageManager": "pnpm@10.28.0",
+	"devDependencies": {
+		"@playwright/test": "1.63.0",
+		"@sveltejs/vite-plugin-svelte": "^7.4.0",
+		"@types/node": "^26.6.12",
+		"@types/papaparse": "^5.5.3",
+		"ajv": "^8.20.0",
+		"ajv-formats": "^3.0.1",
+		"exchange-format": "link:../../packages/exchange-format",
+		"papaparse": "^5.7.2",
+		"playwright": "1.63.0",
+		"prettier": "^3.10.3",
+		"prettier-plugin-svelte": "^4.2.0",
+		"svelte": "^5.63.0",
+		"svelte-check": "^4.8.2",
+		"typescript": "^6.0.3",
+		"vite": "^8.4.6",
+		"vitest": "^5.1.2"
+	},
+	"dependencies": {
+		"@expo-google-fonts/source-sans-3": "^0.4.2",
+		"@fontsource/source-sans-3": "^5.3.2",
+		"@myriaddreamin/typst-ts-web-compiler": "^0.7.0",
+		"@myriaddreamin/typst.ts": "^0.7.0",
+		"docx": "^9.21.0"
+	}
+}
