@@ -8,6 +8,8 @@
 
 - [ ] A small row left out of a report is still protected when its total is shown.
 - [ ] This holds when the total comes first, has a name such as "Everyone", or covers two small rows left out together.
+- [ ] Other marks for a hidden number, such as "under 5", "x", "≤4" and "1-4", are protected like any other.
+- [ ] A difference of 1 to 4 people between two published numbers is withheld or questioned.
 - [ ] When a total sits in another file, the person is asked or warned.
 - [ ] A report that has been downloaded counts as published, and a later report gives way.
 - [ ] The data file quotes no withheld number, volunteers included. Its cell positions and file fingerprint give no clue.
