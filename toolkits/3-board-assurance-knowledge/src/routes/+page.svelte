@@ -3,7 +3,6 @@
 	import { charity } from '#lib/charity/store.svelte.js';
 	import {
 		createIndex,
-		rank,
 		searchGuidance,
 		searchTerms,
 		unknownWords,
@@ -11,6 +10,7 @@
 		type SearchIndex
 	} from '#lib/guidance/search.js';
 	import { CONDITION_TEXT, reach } from '#lib/rules/applies.js';
+	import { findTopics } from '#lib/rules/find.js';
 	import { TOPICS } from '#lib/rules/topics.js';
 	import type { Layer, Topic } from '#lib/rules/types.js';
 	import { reviewStatus } from '#lib/reviews/status.js';
@@ -20,16 +20,12 @@
 
 	const LAYER_ORDER: Layer[] = ['law', 'good-practice', 'charity'];
 
-	const topicIndex = createIndex(
-		TOPICS.map((topic) => ({ topic, title: topic.title, text: searchText(topic) }))
-	);
-
 	let query = $state('');
 	let sections = $state.raw<SearchIndex<SearchEntry> | null>(null);
 	let searchFailed = $state(false);
 
 	const terms = $derived(searchTerms(query));
-	const matches = $derived(rank(topicIndex, query, 0.5).map(({ topic }) => topic));
+	const matches = $derived(findTopics(query));
 	/** Every topic stays in view when none matches, so a failed search is never a dead end. */
 	const topics = $derived(matches.length > 0 ? matches : TOPICS);
 	const hits = $derived(sections ? searchGuidance(sections, query) : []);
@@ -44,16 +40,6 @@
 	$effect(() => {
 		if (terms.length > 0) loadSections();
 	});
-
-	function searchText(topic: Topic): string {
-		return [
-			...topic.situations,
-			...topic.alsoCalled,
-			...topic.boardDecides,
-			...topic.usualDocuments,
-			...topic.rules.map((rule) => rule.plain)
-		].join(' ');
-	}
 
 	function visibleRules(topic: Topic, layer: Layer) {
 		return topic.rules.filter(

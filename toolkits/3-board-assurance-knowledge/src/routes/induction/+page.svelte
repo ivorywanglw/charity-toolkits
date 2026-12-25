@@ -290,9 +290,9 @@
 		}
 
 		.sheet.dense {
-			gap: 0.5rem;
+			gap: 0.45rem;
 			font-size: 9pt;
-			line-height: 1.32;
+			line-height: 1.28;
 		}
 
 		.sheet a {

@@ -912,17 +912,28 @@ export const TOPICS: Topic[] = [
 				condition: 'income-over-25k-or-cio'
 			},
 			{
-				id: 'small-annual-update',
+				id: 'annual-return-deadline',
 				layer: 'law',
-				plain: 'Send the annual update, the shorter parts of the annual return, every year.',
-				section: 'cc3#s5-2',
+				plain: 'Send it within 10 months of the end of the financial year.',
+				section: 'annual-return#when-to-submit-your-annual-return',
 				quote: [
-					'All registered charities:',
-					'must send an annual return (or annual update) and other information to the Commission'
+					'You must submit your annual return within 10 months of the end of your financial year.'
+				],
+				condition: 'income-over-10k-or-cio',
+				caution:
+					'The legal deadline is in sections 163 and 169 of the Charities Act 2011. The Commission can allow longer, so ask before the date passes.'
+			},
+			{
+				id: 'small-annual-update',
+				layer: 'good-practice',
+				plain: 'Send the annual update, the shorter parts of the annual return, every year.',
+				section: 'cc3#s9-1',
+				quote: [
+					'income up to £10,000 should complete the relevant sections of the annual return, which include updates to trustees'
 				],
 				condition: 'income-up-to-10k',
 				caution:
-					'CC3 section 9.1 says “should” for charities of this size. Section 5.2 says every registered charity must do it, so treat it as required.'
+					'CC3 section 5.2 says every registered charity “must” send this. Section 169 of the Charities Act 2011 does not require a return at this income unless the charity is a CIO. Send it anyway, because the Commission expects it.'
 			},
 			{
 				id: 'show-compliance',

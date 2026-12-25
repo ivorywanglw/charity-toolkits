@@ -36,7 +36,9 @@ test('hides a filing rule that does not reach the charity', async ({ page }) => 
 	await page.getByLabel('Structure').selectOption('Trust');
 	await page.getByLabel('Income in the last financial year').selectOption('Up to £10,000');
 	await page.goto('/');
-	await expect(page.getByText('Complete the shorter parts of the annual return')).toBeVisible();
+	await expect(
+		page.getByText('Send the annual update, the shorter parts of the annual return, every year.')
+	).toBeVisible();
 	await expect(page.getByText('File an annual return every year.')).toHaveCount(0);
 	await page.goto('/rules/reporting/');
 	await expect(page.getByText('this is not your charity').first()).toBeVisible();
@@ -129,7 +131,7 @@ test('keeps a saved copy that it cannot read', async ({ page }) => {
 	expect(await readFile(await (await download).path(), 'utf8')).toBe('{"half a file');
 });
 
-test('will not export an entry that holds a phone number', async ({ page }) => {
+test('will not save or export an entry that holds a phone number', async ({ page }) => {
 	await loadExample(page);
 	await page.goto('/charity/');
 	const button = page.getByRole('button', { name: 'Download the records' });
@@ -142,6 +144,16 @@ test('will not export an entry that holds a phone number', async ({ page }) => {
 	await page.getByRole('button', { name: 'Change Risk register' }).click();
 	await page.getByLabel('What it says').fill('Call 020 7946 0018 first.');
 	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Take out what looks like a phone number')).toBeVisible();
+
+	// A record from elsewhere can still hold one.
+	await page.evaluate(() => {
+		const key = 'board-toolkit/1';
+		const data = JSON.parse(localStorage.getItem(key)!);
+		const entry = data.items.find((item: { title: string }) => item.title === 'Risk register');
+		entry.says = 'Call 020 7946 0018 first.';
+		localStorage.setItem(key, JSON.stringify(data));
+	});
 	await page.goto('/charity/');
 	await expect(page.getByText('Risk register (a phone number)')).toBeVisible();
 	await expect(button).toBeDisabled();

@@ -40,43 +40,67 @@ test('the dialogs are accessible', async ({ page }) => {
 	}
 });
 
-test('the induction page prints on one side of A4 when it is as full as it gets', async ({
-	page
-}) => {
-	await loadExample(page);
-	// The longest text that the forms accept, in every place that reaches the page.
-	await page.evaluate(() => {
-		const key = 'board-toolkit/1';
-		const data = JSON.parse(localStorage.getItem(key)!);
-		const words = (length: number) => 'governance matters to us '.repeat(20).slice(0, length - 1);
-		data.profile.name = words(120);
-		data.profile.purposes = words(240);
-		data.items = data.items.slice(0, 8).map((item: object, index: number) => ({
-			...item,
-			kind: index === 0 ? 'governing-document' : 'decision',
-			title: `${index} ${words(78)}`,
-			says: words(120),
-			ownerRole: `${index} ${words(38)}`,
-			onInductionPage: true
-		}));
-		localStorage.setItem(key, JSON.stringify(data));
-	});
-	await page.goto('/induction/');
-	await page.getByLabel('Who is it for?').selectOption('Treasurer');
-	await expect(page.getByText('check that financial controls work')).toBeVisible();
-	await expect(
-		page
-			.getByRole('article')
-			.getByText(/^7 governance/)
-			.first()
-	).toBeVisible();
-	const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
-	expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+// Half full is the most text that still gets the larger print.
+for (const { filled, share } of [
+	{ filled: 'as full as it gets', share: 1 },
+	{ filled: 'half full', share: 0.6 }
+]) {
+	for (const font of ['its own font', 'a substitute font']) {
+		test(`the induction page prints on one side of A4 when it is ${filled}, in ${font}`, async ({
+			page
+		}) => {
+			if (font === 'a substitute font') await page.route('**/*.woff2', (route) => route.abort());
+			await loadExample(page);
+			// The longest text that the forms accept, in every place that reaches the page.
+			await page.evaluate((share) => {
+				const key = 'board-toolkit/1';
+				const data = JSON.parse(localStorage.getItem(key)!);
+				const words = (length: number) =>
+					'governance matters to us '.repeat(20).slice(0, length * share - 1);
+				data.profile.name = words(120);
+				data.profile.purposes = words(240);
+				data.items = data.items.slice(0, 8).map((item: object, index: number) => ({
+					...item,
+					kind: index === 0 ? 'governing-document' : 'decision',
+					title: `${index} ${words(78)}`,
+					says: words(120),
+					ownerRole: `${index} ${words(38)}`,
+					onInductionPage: true
+				}));
+				localStorage.setItem(key, JSON.stringify(data));
+			}, share);
+			await page.goto('/induction/');
+			await page.getByLabel('Who is it for?').selectOption('Treasurer');
+			await expect(page.getByText('check that financial controls work')).toBeVisible();
+			await expect(
+				page
+					.getByRole('article')
+					.getByText(/^7 governance/)
+					.first()
+			).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+			expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
 
-	// Fonts differ a little between computers, so the fullest page must leave some room.
-	await page.emulateMedia({ media: 'print' });
-	const millimetre = 96 / 25.4;
-	await page.setViewportSize({ width: Math.round((210 - 24) * millimetre), height: 900 });
-	const height = await page.getByRole('article').evaluate((sheet) => sheet.scrollHeight);
-	expect(height / ((297 - 20) * millimetre)).toBeLessThan(0.95);
+			// Fonts differ a little between computers, so the fullest page must leave some room.
+			await page.emulateMedia({ media: 'print' });
+			const millimetre = 96 / 25.4;
+			await page.setViewportSize({ width: Math.round((210 - 24) * millimetre), height: 900 });
+			const height = await page.getByRole('article').evaluate((sheet) => sheet.scrollHeight);
+			expect(height / ((297 - 20) * millimetre)).toBeLessThan(0.95);
+		});
+	}
+}
+
+test('a search that matches nothing still leaves every topic to choose from', async ({ page }) => {
+	await page.goto('/');
+	const topics = page.getByRole('rowheader');
+	const all = await topics.count();
+	const search = page.getByLabel('What are you dealing with?');
+	await search.fill('xylophone');
+	await expect(page.getByText('No topic matches “xylophone”')).toBeVisible();
+	await expect(topics).toHaveCount(all);
+	await search.fill('theft');
+	await expect(topics.first()).toContainText('When something goes wrong');
+	expect(await topics.count()).toBeLessThan(all);
 });
