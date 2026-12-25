@@ -26,12 +26,12 @@ pnpm dev
 
 `pnpm build` writes a static site to `dist/`. Any web host can serve it over HTTPS, and there is no server or database. Without HTTPS, the page shows only a message that says so. Someone on the network could change it and read the files, and browsers switch off some of what it needs.
 
-| Check         | Command                                                                         |
-| ------------- | ------------------------------------------------------------------------------- |
-| Types         | `pnpm check`                                                                    |
-| Unit tests    | `pnpm test`                                                                     |
-| Browser tests | `pnpm test:e2e --trace off` (first run `pnpm exec playwright install chromium`) |
-| Formatting    | `pnpm lint`                                                                     |
+| Check         | Command                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| Types         | `pnpm check`                                                                                   |
+| Unit tests    | `pnpm test`                                                                                    |
+| Browser tests | `pnpm test:e2e --trace off` (first run `pnpm exec playwright install chromium firefox webkit`) |
+| Formatting    | `pnpm lint`                                                                                    |
 
 ## Privacy
 
@@ -68,6 +68,10 @@ A figure that you took out and one that is now withheld are both marked as withd
 - **Save your work after each data file.** The saved work remembers what the file said. Without it, the next file starts again and replaces nothing.
 - Give a reader every file, in order. A record can replace one from another report's file.
 - Start new work for a new year. Otherwise its figures replace last year's.
+
+## Browsers
+
+The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone. Saving, opening saved work, and the Word, PDF and data downloads work in all three.
 
 ## How it works
 

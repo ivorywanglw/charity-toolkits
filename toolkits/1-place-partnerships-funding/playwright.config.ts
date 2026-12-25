@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
  * service directories, and the charities are the invented ones in `tests/fixtures/register.sql`, so no network, key or Cloudflare account is needed.
  */
 const port = Number(process.env.E2E_PORT ?? 4173);
+const viewport = { width: 1440, height: 960 };
 
 export default defineConfig({
 	testDir: 'e2e',
@@ -17,11 +18,22 @@ export default defineConfig({
 	reporter: process.env.CI ? 'github' : 'list',
 	use: {
 		baseURL: `http://localhost:${port}`,
-		trace: 'retain-on-failure',
-		// Set E2E_CHROMIUM to use a browser that is already installed.
-		launchOptions: { executablePath: process.env.E2E_CHROMIUM || undefined }
+		trace: 'retain-on-failure'
 	},
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 960 } } }],
+	projects: [
+		{
+			name: 'chromium',
+			use: {
+				...devices['Desktop Chrome'],
+				viewport,
+				// Set E2E_CHROMIUM to use a browser that is already installed.
+				launchOptions: { executablePath: process.env.E2E_CHROMIUM || undefined }
+			}
+		},
+		{ name: 'firefox', use: { ...devices['Desktop Firefox'], viewport } },
+		// The engine behind Safari, not Safari itself.
+		{ name: 'webkit', use: { ...devices['Desktop Safari'], viewport } }
+	],
 	webServer: {
 		command: `pnpm build && pnpm exec wrangler d1 execute tests --local --config e2e/wrangler.jsonc --file tests/fixtures/register.sql && pnpm exec wrangler dev --config e2e/wrangler.jsonc --port ${port}`,
 		url: `http://localhost:${port}`,
