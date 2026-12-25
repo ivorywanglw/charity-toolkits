@@ -1,8 +1,7 @@
-import '@fontsource/source-sans-3/400.css';
-import '@fontsource/source-sans-3/600.css';
-import '@fontsource/source-sans-3/700.css';
 import './app.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
+import NeedsHttps from './components/NeedsHttps.svelte';
 
-mount(App, { target: document.getElementById('app')! });
+// Without HTTPS the page could be changed on its way here, so it cannot promise to keep files private.
+mount(isSecureContext ? App : NeedsHttps, { target: document.getElementById('app')! });

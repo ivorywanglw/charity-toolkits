@@ -1,8 +1,8 @@
 import { FileProblem, decode, readCsv } from './csv';
 import { findInRows, type FileFinding } from './identifiers';
-import { isPair, type Figure } from './figures';
+import { hoursWithoutRate, isPair, isRate, rowCells, type Figure } from './figures';
 import { guessHeadingRow, guessLabelCol, listsPeople } from '../data/check';
-import type { Source } from './table';
+import { cellName, type CellRef, type Source } from './table';
 import { TEMPLATES, type Template } from './templates';
 import type { Published } from './withholding';
 
@@ -183,11 +183,24 @@ function assertComplete(project: Project) {
 			ok(among.get(figure.partId)?.kind === 'total' && among.get(figure.wholeId)?.kind === 'total');
 		} else {
 			const source = sources.get(figure.sourceId);
-			ok((figure.kind === 'total' || figure.kind === 'breakdown') && source !== undefined);
+			ok(['total', 'breakdown', 'value'].includes(figure.kind) && source !== undefined);
 			ok(
 				figure.cells.length > 0 &&
 					figure.cells.every((c) => source!.rows[c.row]?.[c.col] !== undefined)
 			);
+			if (figure.kind === 'breakdown' && figure.groups) {
+				ok(figure.groups.every(({ label }) => typeof label === 'string'));
+				// A cell left out or used twice would leave people out, or count them twice.
+				const names = (cells: CellRef[]) => cells.map(cellName).sort().join();
+				ok(names(rowCells(figure).flat()) === names(figure.cells));
+			}
+			if (figure.kind === 'value') {
+				const priced = figure.rates.flatMap((rate) => rate.cells).map(cellName);
+				const own = new Set(figure.cells.map(cellName));
+				ok(figure.measure === 'hours' && hoursWithoutRate(figure, source!).length === 0);
+				ok(new Set(priced).size === priced.length && priced.every((name) => own.has(name)));
+				ok(figure.rates.every(({ pounds, basis }) => isRate(pounds) && /\S/.test(basis)));
+			}
 		}
 	};
 	project.figures.forEach((figure) => checkFigure(figure, ids, current));

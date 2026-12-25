@@ -6,6 +6,7 @@
  * one it replaces. So each export remembers the ids of what it wrote, and never the words.
  * A fact that has gone since is written as withdrawn, with nothing in it that anyone typed.
  */
+import { newId, personalDataIn } from 'record-helpers';
 import { version } from '../../package.json';
 import { questions } from './questions';
 import type { ExportedRecord, State } from './state';
@@ -246,12 +247,42 @@ export function noteChanges(
 
 function withdrawal(supersedes: string): ExportedRecord {
 	return {
-		id: crypto.randomUUID(),
+		id: newId(),
 		status: 'withdrawn',
 		supersedes,
 		confirmedBy: null,
 		confirmedAt: null,
 	};
+}
+
+/** What stops an export, in words to show beside each field. */
+export function exportProblems(state: State, role: string): { charity?: string; role?: string } {
+	const inRole = personalDataIn(role);
+	return {
+		...(!state.charity.trim() && {
+			charity: 'Enter your charity’s name, because the file has to say whose records these are.',
+		}),
+		...(inRole && { role: `This looks like ${inRole}. Enter a role, such as Treasurer.` }),
+	};
+}
+
+/** Places where an export would repeat what looks like somebody's details, in words to show. */
+export function personalDetailsIn(state: State): string[] {
+	const { sources, drafts: found } = drafts(state);
+	const exported = new Set(sources.map(({ id }) => id));
+	const named = [...state.suppliers, ...state.tools].filter(({ id }) => exported.has(id));
+	const names = new Map(named.map(({ id, name }) => [id, name]));
+	return [
+		...found.flatMap(({ evidence }) =>
+			evidence.map(
+				({ source_id, locator, quote }) => [`${names.get(source_id)}, ${locator}`, quote] as const,
+			),
+		),
+		...named.map(({ name }) => [`The name “${name}”`, name] as const),
+	].flatMap(([where, text]) => {
+		const what = personalDataIn(text);
+		return what ? [`${where}. It may have ${what}.`] : [];
+	});
 }
 
 export interface Export {
@@ -278,7 +309,7 @@ export function buildExchange(state: State, role: string, now: Date): Export {
 		const entry: ExportedRecord = reusable
 			? old
 			: {
-					id: crypto.randomUUID(),
+					id: newId(),
 					status: 'current',
 					supersedes: old?.id ?? null,
 					confirmedBy: checkedBy,

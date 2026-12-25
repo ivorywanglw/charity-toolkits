@@ -48,6 +48,65 @@ export function solve(all: Equation[], least: ReadonlyMap<string, number>): Solu
 	};
 }
 
+/**
+ * Finds the small groups that a reader can count by adding and subtracting what they know. With two
+ * ways of grouping the same people, that can be four people who are in no row by themselves.
+ *
+ * Elimination takes out the largest cells first. Whatever is then left of a row holds small cells
+ * only, and any small group that can be worked out is a sum of a few of those rows.
+ */
+export function findSmallGroups(
+	all: Equation[],
+	least: ReadonlyMap<string, number>,
+	valueOf: (cell: string) => number,
+	minimum: number
+): string[][] {
+	let { equations, known: single } = substitute(all);
+	const { low, high } = tighten(equations, least);
+	const fixed = [...low].filter(([cell, value]) => value === high.get(cell));
+	({ equations, known: single } = substitute([
+		...[...single, ...fixed].map(([cell, value]) => ({ sum: new Map([[cell, 1]]), value })),
+		...equations
+	]));
+	const { rows, pivots } = reduce(equations, (a, b) => valueOf(a) > valueOf(b));
+	const small = [...pivots].flatMap(([cell, i]) =>
+		valueOf(cell) < minimum ? [{ sum: rows[i]!.sum, value: valueOf(cell) }] : []
+	);
+	const rowsWith = new Map<string, number[]>();
+	small.forEach(({ sum }, i) => {
+		for (const cell of sum.keys()) rowsWith.set(cell, [...(rowsWith.get(cell) ?? []), i]);
+	});
+	// One cell here can stand for several that always appear together.
+	const found = new Map(
+		// A wrong guess can give a cell the wrong number here, so its size comes from the file.
+		[...single.keys()]
+			.filter((cell) => valueOf(cell) > 0 && valueOf(cell) < minimum)
+			.map((cell): [string, string[]] => [cell, [cell]])
+	);
+	const seen = new Set<string>();
+	small.forEach((_, i) => add({ sum: new Map(), value: 0 }, [], i));
+	return [...found.values()];
+
+	function add(before: Row, used: number[], i: number) {
+		// The group has at least the people in these cells, and perhaps more in the rest of each row.
+		const atLeast = before.value + small[i]!.value;
+		const now = [...used, i].sort((a, b) => a - b);
+		if (atLeast >= minimum || seen.has(now.join())) return;
+		seen.add(now.join());
+		const next = { sum: new Map(before.sum), value: atLeast };
+		subtract(next, { sum: small[i]!.sum, value: 0 }, -1);
+		// Each cell has to be counted once. If one is not, only another row that uses it can help.
+		const wrong = [...next.sum].find(([, times]) => Math.abs(times - 1) > TINY);
+		if (wrong) {
+			for (const j of rowsWith.get(wrong[0])!) if (!now.includes(j)) add(next, now, j);
+			return;
+		}
+		const cells = [...next.sum.keys()].sort();
+		const people = cells.reduce((n, cell) => n + valueOf(cell), 0);
+		if (people > 0 && people < minimum) found.set(cells.join('+'), cells);
+	}
+}
+
 /** Fills in cells that are published on their own, which leaves far smaller sums to solve. */
 function substitute(all: Equation[]) {
 	const known = new Map<string, number>();
@@ -118,16 +177,17 @@ function table(rows: Row[]) {
 }
 
 /** Gauss-Jordan elimination. Each finished row has one cell, its pivot, that no other row has. */
-function reduce(equations: Equation[]) {
+function reduce(equations: Equation[], isBetter?: (cell: string, than: string) => boolean) {
 	const { rows, rowsWith, pivot } = table(
 		equations.map(({ sum, value }) => ({ sum: new Map(sum), value }))
 	);
 	const pivots = new Map<string, number>();
 	rows.forEach(({ sum }, i) => {
 		// The cell in the fewest other rows costs least to remove from them.
+		const inFewer = (a: string, b: string) => rowsWith.get(a)!.size < rowsWith.get(b)!.size;
 		let best: string | undefined;
 		for (const cell of sum.keys()) {
-			if (best === undefined || rowsWith.get(cell)!.size < rowsWith.get(best)!.size) best = cell;
+			if (best === undefined || (isBetter ?? inFewer)(cell, best)) best = cell;
 		}
 		if (best === undefined) return;
 		pivots.set(best, i);

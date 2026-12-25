@@ -4,12 +4,16 @@ import {
 	MEASURES,
 	breakdownRows,
 	explain,
+	explainRates,
 	format,
+	formatPounds,
 	formatShare,
 	isPair,
 	isProtected,
-	numberCells,
+	noNumber,
 	totalOf,
+	valueOf,
+	type BreakdownFigure,
 	type Figure,
 	type PairFigure,
 	type TotalFigure
@@ -17,7 +21,7 @@ import {
 import { templatesInUse, type Answer, type Project } from './project';
 import type { Withheld } from './suppression';
 import { TOPICS, type Question, type Template } from './templates';
-import { add, heading, numberAt, readAt, type CellRef } from './table';
+import { add, heading, readAt, type CellRef } from './table';
 import { rowKey } from './withholding';
 
 /** The standard government shorthand for a number withheld to protect people. */
@@ -81,6 +85,8 @@ export interface ShownAnswer {
 	limit?: number;
 	paragraphs: Segment[][];
 	figures: ShownFigure[];
+	/** The rate behind each estimate. It stays with the answer, because a copied answer has no notes. */
+	estimates?: string[];
 	/** The answer as plain text, for a funder's online form. */
 	plain: string;
 }
@@ -114,11 +120,14 @@ export interface Report {
 
 export function valueText(
 	project: Project,
-	figure: TotalFigure | PairFigure,
+	figure: Exclude<Figure, BreakdownFigure>,
 	withheld: ReadonlyMap<string, Withheld>
 ): string {
 	if (withheld.has(figure.id)) return WITHHELD;
-	const sourceOf = (f: TotalFigure) => project.sources.find((s) => s.id === f.sourceId)!;
+	const sourceOf = (f: { sourceId: string }) => project.sources.find((s) => s.id === f.sourceId)!;
+	if (figure.kind === 'value') {
+		return `an estimated ${formatPounds(valueOf(figure, sourceOf(figure)))}`;
+	}
 	if (figure.kind === 'total') return format(totalOf(figure, sourceOf(figure)), figure.measure);
 	const [part, whole] = pair(project, figure);
 	const [a, b] = [totalOf(part, sourceOf(part)), totalOf(whole, sourceOf(whole))];
@@ -212,14 +221,15 @@ export function buildReport(
 					return { ...base, value };
 				}
 				const source = project.sources.find((s) => s.id === figure.sourceId)!;
-				const rows = breakdownRows(figure, source).map(({ label, cell, reading }) => {
-					const hide = reading.kind === 'withheld' || withheld.has(rowKey(figure, cell));
+				const rows = breakdownRows(figure, source).map((row) => {
+					const { label, cells, reading } = row;
+					const hide = reading.kind === 'withheld' || withheld.has(rowKey(figure, cells));
 					if (hide) anyWithheld = true;
 					const value = hide
 						? WITHHELD
 						: reading.kind === 'number'
 							? format(reading, figure.measure)
-							: 'Not recorded';
+							: noNumber(row);
 					return { label, value };
 				});
 				return { ...base, rows };
@@ -246,7 +256,16 @@ export function buildReport(
 			problem('check', `“${few[0]}” describes a very small group. Could someone recognise them?`);
 		}
 
-		const plain = plainText(paragraphs, figures);
+		const used = [
+			...paragraphs.flat().flatMap((s) => (s.kind === 'figure' ? [s.figureId] : [])),
+			...answer.figures
+		];
+		const estimates = project.figures.flatMap((figure) => {
+			if (figure.kind !== 'value' || !used.includes(figure.id)) return [];
+			const source = project.sources.find((s) => s.id === figure.sourceId)!;
+			return [`“${figure.label}” is an estimate: ${explainRates(figure, source)}.`];
+		});
+		const plain = plainText(paragraphs, figures, estimates);
 		if (question.limit && plain.length > question.limit) {
 			problem(
 				'check',
@@ -259,6 +278,7 @@ export function buildReport(
 			...(question.limit ? { limit: question.limit } : {}),
 			paragraphs,
 			figures,
+			...(estimates.length > 0 ? { estimates } : {}),
 			plain
 		};
 	});
@@ -453,28 +473,30 @@ function typedNumbers(text: string): Segment[] {
 function withheldValues(project: Project, withheld: ReadonlyMap<string, Withheld>): Set<number> {
 	const values = new Set<number>();
 	for (const figure of project.figures) {
-		if (isPair(figure)) continue;
+		if (isPair(figure) || figure.kind === 'value') continue;
 		const source = project.sources.find((s) => s.id === figure.sourceId)!;
 		if (figure.kind === 'total') {
 			if (withheld.has(figure.id)) values.add(totalOf(figure, source).value);
 			continue;
 		}
-		const cells = numberCells(figure, source);
-		const hidden = cells.filter((cell) => withheld.has(rowKey(figure, cell)));
-		hidden.forEach((cell) => values.add(numberAt(source, cell)));
-		if (hidden.length === 1) values.add(add(cells.map((cell) => numberAt(source, cell))));
+		const rows = breakdownRows(figure, source).flatMap(({ cells, reading }) =>
+			reading.kind === 'number' ? [{ cells, value: reading.value }] : []
+		);
+		const hidden = rows.filter(({ cells }) => withheld.has(rowKey(figure, cells)));
+		hidden.forEach(({ value }) => values.add(value));
+		if (hidden.length === 1) values.add(add(rows.map(({ value }) => value)));
 	}
 	return values;
 }
 
-function plainText(paragraphs: Segment[][], figures: ShownFigure[]): string {
+function plainText(paragraphs: Segment[][], figures: ShownFigure[], estimates: string[]): string {
 	const text = paragraphs.map((segments) => segments.map((s) => s.text).join(''));
 	const lines = figures.map((figure) =>
 		figure.rows
 			? [`${figure.label}:`, ...figure.rows.map((row) => `- ${row.label}: ${row.value}`)].join('\n')
 			: `${figure.label}: ${figure.value}`
 	);
-	return [...text, ...lines].join('\n\n');
+	return [...text, ...lines, ...estimates].join('\n\n');
 }
 
 export function topicName(topic: string): string {

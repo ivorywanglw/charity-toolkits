@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { today } from '#lib/dates.ts';
 	import { download } from '#lib/download.ts';
-	import { buildExchange } from '#lib/exchange.ts';
+	import { buildExchange, exportProblems, personalDetailsIn } from '#lib/exchange.ts';
 	import { plural } from '#lib/format.ts';
 	import { isEmpty, LIMITS, parseState, StateError } from '#lib/state.ts';
 	import { store } from '#lib/store.svelte.ts';
@@ -63,7 +63,19 @@
 		message = 'Everything has been deleted from this browser.';
 	}
 
+	let charityInput = $state<HTMLInputElement>();
+	let roleInput = $state<HTMLInputElement>();
+	let triedToExport = $state(false);
+	const problems = $derived(triedToExport ? exportProblems(store.data, role) : {});
+	const details = $derived(personalDetailsIn(store.data));
+
 	function exportRecords() {
+		triedToExport = true;
+		if (problems.charity || problems.role) {
+			(problems.charity ? charityInput : roleInput)?.focus();
+			return;
+		}
+		triedToExport = false;
 		const { file, exported } = buildExchange($state.snapshot(store.data), role, new Date());
 		download(
 			`it-check-up-records-${today()}.json`,
@@ -121,17 +133,43 @@
 		If you delete or clear something after an export, the next file marks it as withdrawn and does
 		not repeat what it said. Give that file to anyone who has the earlier one.
 	</p>
+	{#if details.length}
+		<div class="notice warn">
+			<p>
+				<strong>Check: these may hold someone’s details, and the file would repeat them.</strong>
+			</p>
+			<ul>
+				{#each details as detail, index (index)}<li>{detail}</li>{/each}
+			</ul>
+		</div>
+	{/if}
+	<p>
+		<label for="charity">Your charity’s name</label>
+		<input
+			id="charity"
+			class="short"
+			bind:this={charityInput}
+			bind:value={store.data.charity}
+			maxlength={LIMITS.name}
+			aria-invalid={problems.charity ? 'true' : undefined}
+			aria-describedby="charity-error"
+		/>
+		<span class="error" id="charity-error">{problems.charity}</span>
+	</p>
 	<label for="role">Your role, if you have checked these records (optional)</label>
 	<span class="hint" id="role-hint">
 		For example, Treasurer. Don’t enter your name. Without a role, records are marked as unchecked.
 	</span>
 	<input
 		id="role"
-		class="role"
+		class="short"
+		bind:this={roleInput}
 		bind:value={role}
 		maxlength={LIMITS.name}
-		aria-describedby="role-hint"
+		aria-invalid={problems.role ? 'true' : undefined}
+		aria-describedby="role-error role-hint"
 	/>
+	<span class="error" id="role-error">{problems.role}</span>
 	<p class="export">
 		<button class="button" onclick={exportRecords} disabled={noRecords}> Export records </button>
 	</p>
@@ -149,8 +187,17 @@
 {/if}
 
 <style>
-	.role {
+	.short {
 		max-width: 360px;
+	}
+	.error {
+		display: block;
+	}
+	.notice {
+		margin: 0 0 16px;
+	}
+	.notice ul {
+		margin: 0;
 	}
 	.export {
 		margin-top: 14px;

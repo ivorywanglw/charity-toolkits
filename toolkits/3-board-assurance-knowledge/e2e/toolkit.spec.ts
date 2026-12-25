@@ -173,6 +173,11 @@ test('keeps no words of a removed document, and can still withdraw its records',
 	await page.getByRole('button', { name: 'Remove from the list' }).click();
 	await page.getByRole('button', { name: 'Yes, remove it and its history' }).click();
 	expect(await stored()).not.toContain('Grievance');
+	const log = await page.evaluate(
+		() => JSON.parse(localStorage.getItem('board-toolkit/1')!).exportLog.entries
+	);
+	expect(log.map((entry: { changed: boolean }) => entry.changed)).toEqual([true, true]);
+	expect(JSON.stringify(log)).not.toMatch(/hash|2026-06-01/);
 
 	await page.goto('/charity/');
 	const second = page.waitForEvent('download');
@@ -187,14 +192,136 @@ test('keeps no words of a removed document, and can still withdraw its records',
 	await expect(page.getByText('the next file withdraws its records')).toBeVisible();
 });
 
+test('removes the hashes that an earlier version stored, as soon as it opens', async ({ page }) => {
+	await loadExample(page);
+	await page.goto('/charity/');
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download the records' }).click();
+	await download;
+	const old = await page.evaluate(() => {
+		const data = JSON.parse(localStorage.getItem('board-toolkit/1')!);
+		for (const entry of data.exportLog.entries) entry.hash = '0123456789abcdef';
+		return JSON.stringify(data);
+	});
+	await saveCopy(page, old);
+	await page.goto('/about/');
+	const stored = () => page.evaluate(() => localStorage.getItem('board-toolkit/1'));
+	await expect.poll(stored).not.toContain('0123456789abcdef');
+	expect(JSON.parse((await stored())!).exportLog.entries).toHaveLength(
+		JSON.parse(old).exportLog.entries.length
+	);
+});
+
+test('leaves the spaces that somebody types alone while another tab is open', async ({
+	page,
+	context
+}) => {
+	const other = await context.newPage();
+	await other.goto('/charity/');
+	await expect(other.getByLabel('Name')).toBeEnabled();
+	await page.goto('/charity/');
+	await page.getByLabel('Name').pressSequentially('Friends of the Park', { delay: 30 });
+	await expect(other.getByLabel('Name')).toHaveValue('Friends of the Park');
+	await expect(page.getByLabel('Name')).toHaveValue('Friends of the Park');
+});
+
+test('sends new versions after a restore that had to change the file, and only then', async ({
+	page
+}) => {
+	await loadExample(page);
+	await page.goto('/charity/');
+	const records = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download the records' }).click();
+	await records;
+	const copy = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Save a copy' }).click();
+	const text = await readFile(await (await copy).path(), 'utf8');
+
+	const changedAfter = async (restored: string) => {
+		await page.getByLabel('Restore a copy').setInputFiles({
+			name: 'copy.json',
+			mimeType: 'application/json',
+			buffer: Buffer.from(restored)
+		});
+		await page.getByRole('button', { name: 'Replace it' }).click();
+		await expect(page.getByText('The file has been restored.')).toBeVisible();
+		return page.evaluate(() => {
+			const { exportLog } = JSON.parse(localStorage.getItem('board-toolkit/1')!);
+			return [...new Set(exportLog.entries.map((entry: { changed: boolean }) => entry.changed))];
+		});
+	};
+	expect(await changedAfter(text)).toEqual([false]);
+	const data = JSON.parse(text);
+	data.items[0].title = 'x'.repeat(90);
+	expect(await changedAfter(JSON.stringify(data, null, 2))).toEqual([true]);
+});
+
+test('keeps a damaged copy when the browser is full, until somebody discards it', async ({
+	page,
+	context
+}) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+	const damaged = `{"hash":"0123456789abcdef","${'our words '.repeat(2000)}`;
+	await saveCopy(page, damaged);
+	const left = await page.evaluate(() => {
+		let filler = '';
+		for (let size = 8 * 1024 * 1024; size >= 1; size /= 2) {
+			try {
+				localStorage.setItem('filler', filler + 'x'.repeat(size));
+				filler += 'x'.repeat(size);
+			} catch {
+				// No room for this much more, so try half.
+			}
+		}
+		try {
+			localStorage.setItem('y', '');
+			return 'room for more';
+		} catch {
+			return 'nothing';
+		}
+	});
+	expect(left).toBe('nothing');
+
+	const other = await context.newPage();
+	await other.goto('/about/');
+	await page.goto('/charity/');
+	const alert = page.getByRole('alert');
+	await expect(alert).toContainText('Nothing is saved until you download that copy');
+	const events = page.evaluate(
+		() =>
+			new Promise((resolve) => {
+				let count = 0;
+				addEventListener('storage', () => (count += 1));
+				setTimeout(() => resolve(count), 500);
+			})
+	);
+	await page.getByLabel('Name').fill('New name');
+	expect(await events).toBe(0);
+	await expect(alert).toContainText('Nothing is saved until you download that copy');
+	await other.close();
+
+	await page.reload();
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download the unreadable copy' }).click();
+	expect(await readFile(await (await download).path(), 'utf8')).toBe(damaged);
+	await page.getByLabel('Name').fill('New name');
+	await page.getByRole('button', { name: 'Discard it' }).click();
+	await expect(alert).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByLabel('Name')).toHaveValue('New name');
+	expect(errors).toEqual([]);
+});
+
 /** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */
-async function saveBroken(page: Page, text: string) {
+async function saveCopy(page: Page, text: string) {
 	await page.goto('/licences.txt');
 	await page.evaluate((copy) => localStorage.setItem('board-toolkit/1', copy), text);
 }
 
 test('deletes everything, a copy that it could not read included', async ({ page }) => {
-	await saveBroken(page, '{"half a file');
+	await saveCopy(page, '{"half a file');
 	await page.goto('/charity/');
 	await page.getByRole('button', { name: 'Delete everything' }).click();
 	await page.getByRole('button', { name: 'Delete it' }).click();
@@ -205,7 +332,7 @@ test('deletes everything, a copy that it could not read included', async ({ page
 });
 
 test('keeps a saved copy that it cannot read', async ({ page }) => {
-	await saveBroken(page, '{"half a file');
+	await saveCopy(page, '{"half a file');
 	await page.goto('/charity/');
 	await expect(page.getByRole('alert')).toContainText('cannot be read');
 	await page.getByLabel('Name').fill('New name');
@@ -219,7 +346,7 @@ test('keeps a saved copy that it cannot read', async ({ page }) => {
 
 test('keeps both when a second copy cannot be read', async ({ page }) => {
 	for (const broken of ['{"first', '{"second']) {
-		await saveBroken(page, broken);
+		await saveCopy(page, broken);
 		await page.goto('/about/');
 		await expect(page.getByRole('alert')).toContainText('cannot be read');
 	}

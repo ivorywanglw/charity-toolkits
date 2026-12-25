@@ -1,0 +1,92 @@
+{
+	"source": {
+		"title": "List of ethnic groups: 2021 Census of England and Wales",
+		"publisher": "Race Disparity Unit",
+		"url": "https://www.ethnicity-facts-figures.service.gov.uk/style-guide/ethnic-groups/",
+		"licence": "Open Government Licence v3.0",
+		"read": "2026-12-25"
+	},
+	"headings": [
+		{
+			"name": "Asian or Asian British",
+			"also": ["Asian", "Asian British"],
+			"groups": [
+				{ "name": "Indian", "also": ["Asian Indian", "Asian or Asian British Indian"] },
+				{ "name": "Pakistani", "also": ["Asian Pakistani", "Asian or Asian British Pakistani"] },
+				{
+					"name": "Bangladeshi",
+					"also": ["Asian Bangladeshi", "Asian or Asian British Bangladeshi"]
+				},
+				{ "name": "Chinese", "also": ["Asian Chinese", "Asian or Asian British Chinese"] },
+				{ "name": "Any other Asian background", "also": ["Asian or Asian British other"] }
+			]
+		},
+		{
+			"name": "Black, Black British, Caribbean or African",
+			"also": ["Black", "Black British"],
+			"groups": [
+				{ "name": "Caribbean", "also": ["Black Caribbean", "Black or Black British Caribbean"] },
+				{ "name": "African", "also": ["Black African", "Black or Black British African"] },
+				{
+					"name": "Any other Black, Black British, or Caribbean background",
+					"also": [
+						"Any other Black background",
+						"Black or Black British other",
+						"Any other Black, African or Caribbean background"
+					]
+				}
+			]
+		},
+		{
+			"name": "Mixed or multiple ethnic groups",
+			"also": ["Mixed", "Multiple ethnic groups"],
+			"groups": [
+				{ "name": "White and Black Caribbean", "also": ["Mixed White and Black Caribbean"] },
+				{ "name": "White and Black African", "also": ["Mixed White and Black African"] },
+				{ "name": "White and Asian", "also": ["Mixed White and Asian"] },
+				{
+					"name": "Any other Mixed or multiple ethnic background",
+					"also": ["Any other Mixed background"]
+				}
+			]
+		},
+		{
+			"name": "White",
+			"also": [],
+			"groups": [
+				{
+					"name": "English, Welsh, Scottish, Northern Irish or British",
+					"also": ["White English, Welsh, Scottish, Northern Irish or British", "White British"],
+					"parts": ["White English", "White Welsh", "White Scottish", "White Northern Irish"]
+				},
+				{ "name": "Irish", "also": ["White Irish"] },
+				{
+					"name": "Gypsy or Irish Traveller",
+					"also": ["White Gypsy or Irish Traveller", "Gypsy or Traveller"],
+					"parts": ["Irish Traveller"]
+				},
+				{ "name": "Roma", "also": ["White Roma"] },
+				{
+					"name": "Any other White background",
+					"also": [],
+					"parts": ["White European", "White Eastern European"]
+				}
+			],
+			"joined": [
+				{
+					"name": "Gypsy, Roma or Traveller",
+					"covers": ["Gypsy or Irish Traveller", "Irish Traveller", "Roma"]
+				},
+				{ "name": "White European", "covers": ["White European", "White Eastern European"] }
+			]
+		},
+		{
+			"name": "Other ethnic group",
+			"also": ["Other"],
+			"groups": [
+				{ "name": "Arab", "also": ["Other ethnic group Arab"] },
+				{ "name": "Any other ethnic group", "also": [] }
+			]
+		}
+	]
+}
