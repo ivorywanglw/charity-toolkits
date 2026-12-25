@@ -139,6 +139,12 @@
 			</button>
 		{/if}
 	</div>
+	{#if rows.length > 0}
+		<p class="notice warn no-print">
+			This list is only in this browser. Some browsers delete saved work after about a week without
+			a visit, so <a href="{resolve('/charity')}#your-copy">save a copy</a> before you leave.
+		</p>
+	{/if}
 	<div role="status">
 		{#if importReport}
 			<div class="notice {importReport.notes.length > 0 ? 'warn' : ''} stack">
@@ -168,6 +174,10 @@
 			Start with the governing document, then the policy you are least sure about. Four or five
 			entries are enough to begin. A spreadsheet needs one column called “Title”; “Last reviewed”
 			and “Owner role” help.
+		</p>
+		<p>
+			If you had a list here before, the browser may have deleted it.
+			<a href="{resolve('/charity')}#your-copy">Restore your copy</a>.
 		</p>
 		<div class="actions">
 			<button class="button" onclick={showExample}> Show me an example charity </button>

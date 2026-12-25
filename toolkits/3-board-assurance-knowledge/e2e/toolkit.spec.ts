@@ -90,6 +90,21 @@ test('spreads the reviews over the year and puts them in a calendar', async ({ p
 	await expect(page.getByRole('button', { name: 'Use this plan' })).toBeVisible();
 });
 
+test('says, as soon as a document is added, that the browser may delete it', async ({ page }) => {
+	const warning = page.getByText('Some browsers delete saved work after about a week');
+	await page.goto('/reviews/');
+	await expect(page.getByText('If you had a list here before')).toBeVisible();
+	await expect(warning).toHaveCount(0);
+	await page.getByRole('button', { name: 'Add a document' }).click();
+	await page.getByLabel('Title').fill('Reserves policy');
+	await page.getByRole('button', { name: 'Add it' }).click();
+	await expect(warning).toBeVisible();
+
+	await page.getByRole('link', { name: 'save a copy' }).click();
+	await expect(page.getByRole('button', { name: 'Save a copy' })).toBeInViewport();
+	await expect(warning).toHaveCount(1);
+});
+
 test('imports a spreadsheet and says what it changed', async ({ page }) => {
 	await page.goto('/reviews/');
 	const input = page.getByLabel('Import a spreadsheet (CSV)');
