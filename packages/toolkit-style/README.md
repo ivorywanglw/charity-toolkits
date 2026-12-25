@@ -2,7 +2,7 @@
 
 The shared look of the four charity toolkits: colours, type, spacing and a few common components. It is plain CSS, with no build step and no framework. Open [`example.html`](example.html) in a browser to see every component.
 
-The look follows the Pilos product interface: a cool grey page, white cards, near-black text and one ultramarine accent. Only style values are shared. This package holds no Pilos code, content or logo, and a toolkit must not use the Pilos logo.
+The look follows the Pilos product interface: a cool grey page, white cards, near-black text and one ultramarine accent. The toolkits are a little livelier than Pilos: each has its own tint and drawing. Only style values are shared. This package holds no Pilos code, content or logo, and a toolkit must not use the Pilos logo.
 
 ## Use it
 
@@ -43,7 +43,41 @@ All rules sit in the cascade layer `toolkit-style`. Any rule in the toolkit's ow
 | `.tag`, with `.accent`, `.good`, `.warn` or `.bad` | A status word |
 | `.field`, `.hint`, `.error` | Forms. Use `aria-invalid` and `aria-describedby` |
 | `.lead`, `.muted`, `.num`, `mark`, `.visually-hidden` | Text |
+| `.hero`, `.hero-art`, `.site-mark`, `.icon-tile` | The livelier parts, below |
 | `.table-scroll`, `.no-print` | Wide tables; things to leave out when printing |
+
+## The livelier parts
+
+Each toolkit has one tint and one drawing that shows what it does. The drawing is the one bold thing on the first screen, so keep everything around it plain.
+
+| Toolkit | `--tint` | Drawing in `art/` | Mark in `icons/` |
+|---|---|---|---|
+| 1, place and funding | `--tint-peach` | `place.svg`: map layers with linked places | `map-pin.svg` |
+| 2, evidence and impact | `--tint-aqua` | `evidence.svg`: a table cell tied to the sentence that uses it | `highlight.svg` |
+| 3, board and trustees | `--tint-lilac` | `board.svg`: law, good practice and the board's own rules | `scale.svg` |
+| 4, IT and cyber | `--tint-sky` | `it.svg`: a checklist with one question still open | `device-laptop.svg` |
+
+```svelte
+<script>
+	import art from 'toolkit-style/art/it.svg';
+</script>
+
+<div class="hero">
+	<div>
+		<h1>…</h1>
+		<p class="lead">…</p>
+		<a class="button primary" href="…">…</a>
+	</div>
+	<img class="hero-art" src={art} alt="" width="360" height="260" />
+</div>
+```
+
+- Set `--tint` once, in the toolkit's `app.css`. Use `.site-mark` for the icon beside the toolkit's name, and `.icon-tile` for an icon beside a choice.
+- Use `.hero` once, on the first screen. Put the page title and the first action in it.
+- A tint means nothing, so never use one for a status. The tests keep every tint away from the accent, the source yellow and the status colours.
+- Keep warnings, legal wording and withheld numbers off the tints, with no drawing or icon that softens them.
+- A drawing settles into place once, in under a second. With reduced motion it is still. Nothing else moves unless someone presses it.
+- When printed, the hero loses its tint, drawing and icons.
 
 ## Where it differs from Pilos
 
@@ -51,8 +85,10 @@ Pilos is a dense desktop tool. The toolkits are used on phones, often by people 
 
 ## Tests
 
-`npm test` checks the contrast of every allowed pair against WCAG 2.2 AA, and that every variable and font file exists.
+`npm test` checks the contrast of every allowed pair against WCAG 2.2 AA, that no tint shares a hue with a colour that means something, and that every variable and font file exists.
 
 ## Licences
 
 The CSS is Apache-2.0. The fonts are not: Outfit and Libre Baskerville are under the SIL Open Font License 1.1 ([Outfit](fonts/Outfit-OFL.txt), [Libre Baskerville](fonts/LibreBaskerville-OFL.txt)). The files are the Latin and extended Latin subsets from Fontsource 5.3.1. A toolkit that ships them should list them in its notices.
+
+The icons are from [Tabler Icons](https://tabler.io/icons) 3.62.0, under the [MIT licence](icons/LICENSE), with the ink colour and a 1.75 stroke set. The drawings in `art/` were made for these toolkits and are Apache-2.0.
