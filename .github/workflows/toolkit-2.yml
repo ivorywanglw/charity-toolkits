@@ -1,0 +1,29 @@
+name: Toolkit 2
+on:
+  pull_request:
+    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', '.github/workflows/toolkit-2.yml']
+  push:
+    branches: [main]
+    paths: ['toolkits/2-evidence-impact-listening/**', 'packages/exchange-format/**', '.github/workflows/toolkit-2.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: toolkits/2-evidence-impact-listening
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: toolkits/2-evidence-impact-listening/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: toolkits/2-evidence-impact-listening/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm check && pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e --trace off

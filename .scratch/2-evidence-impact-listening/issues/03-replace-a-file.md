@@ -4,11 +4,11 @@
 
 **Blocked by:** 01
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] Replacing a file keeps every figure whose cells still exist.
-- [ ] Figures that no longer fit are listed for the person to repair.
-- [ ] Reports built on the file need a new check.
+- [x] Replacing a file keeps every figure whose cells still exist.
+- [x] Figures that no longer fit are listed for the person to repair.
+- [x] Reports built on the file need a new check.
 
 ## Comments
 
