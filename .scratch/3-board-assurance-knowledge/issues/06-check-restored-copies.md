@@ -4,11 +4,12 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] An email address or a phone number in a restored copy is refused or flagged, as in the forms.
-- [ ] A review date in the future is left blank, with a note, as in an import.
+- [x] An email address or a phone number in a restored copy is refused or flagged, as in the forms.
+- [x] A review date in the future is left blank, with a note, as in an import.
 
 ## Comments
 
 - What is left of findings 6 and 7 of the code quality review. The false alarms and the check of a damaged export log are in [Pull request 4](https://github.com/ivorywanglw/charity-toolkits/pull/4).
+- Built in [Pull request 10](https://github.com/ivorywanglw/charity-toolkits/pull/10). Text that the forms would refuse is left blank, and a title is flagged. Imports use the same code.

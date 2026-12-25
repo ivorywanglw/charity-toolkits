@@ -41,6 +41,8 @@ The Charity Governance Code is "All rights reserved". Name its principles and li
 
 ## Update the guidance
 
+`data/thresholds.json` holds the income and asset limits for examinations and audits, with the law behind each and ten worked examples.
+
 `data/guidance.json` holds parts of 19 GOV.UK pages, copied on 25 December 2026. To refresh it:
 
 ```sh

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import AccountsCheck from '#lib/accounts/AccountsCheck.svelte';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import { KIND_LABELS } from '#lib/charity/types.js';
 	import { CONDITION_TEXT, reach } from '#lib/rules/applies.js';
@@ -154,6 +155,15 @@
 		</div>
 	</section>
 </div>
+
+{#if topic.id === 'reporting'}
+	<AccountsCheck
+		guidanceHref={resolve('/guidance/[source]/[anchor]', {
+			source: 'accounts-limits',
+			anchor: 'intro'
+		})}
+	/>
+{/if}
 
 <div class="no-print foot">
 	<button class="button" onclick={() => window.print()}>Print this for a meeting</button>

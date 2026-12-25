@@ -1,0 +1,28 @@
+import { personalDataIn } from './personal-data.js';
+import type { Item } from './types.js';
+
+/**
+ * Holds what comes from a file to the rules of the forms. Returns the entry without what they
+ * would refuse, and a note on each change for the person to read.
+ */
+export function cleanItem(item: Item, today: string): { item: Item; notes: string[] } {
+	const notes: string[] = [];
+	const clean = { ...item, history: item.history.filter(({ on }) => on <= today) };
+	if (clean.lastReviewedOn && clean.lastReviewedOn > today) {
+		notes.push('the last review is in the future, so its date was left blank.');
+		clean.lastReviewedOn = clean.history.at(-1)?.on ?? null;
+	}
+	const inOwner = personalDataIn(item.ownerRole);
+	if (inOwner) {
+		notes.push(`the owner looks like ${inOwner}, so it was left blank. Use a role.`);
+		clean.ownerRole = '';
+	}
+	const inSays = personalDataIn(item.says);
+	if (inSays) {
+		notes.push(`what it says holds ${inSays}, so it was left blank.`);
+		clean.says = '';
+	}
+	const inTitle = personalDataIn(item.title);
+	if (inTitle) notes.push(`the title holds ${inTitle}. Please change it.`);
+	return { item: clean, notes };
+}

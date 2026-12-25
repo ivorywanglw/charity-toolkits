@@ -4,13 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] Checking that the person is eligible comes under "Before you start".
-- [ ] The page fits one side at the longest text the forms accept, with 5% to spare, also in a substitute font.
-- [ ] No person's name or contact details can reach the page through the forms without a warning.
-- [ ] Two independent reviewers, one for how it works and one for code quality, confirm that their blocking findings are fixed.
+- [x] Checking that the person is eligible comes under "Before you start".
+- [x] The page fits one side at the longest text the forms accept, with 5% to spare, also in a substitute font.
+- [x] No person's name or contact details can reach the page through the forms without a warning.
+- [x] Two independent reviewers, one for how it works and one for code quality, confirm that their blocking findings are fixed.
 
 ## Comments
 
 - In [Pull request 4](https://github.com/ivorywanglw/charity-toolkits/pull/4).
+- Merged in pull request 4. Both reviewers confirmed that their blocking findings are fixed. The purposes box did not warn about personal details, so that was added with ticket 06.

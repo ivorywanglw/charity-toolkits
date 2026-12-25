@@ -4,6 +4,7 @@
 	import { version } from '../../../package.json';
 	import { exampleCharity } from '#lib/charity/example.js';
 	import { buildExchange, canExport } from '#lib/charity/exchange.js';
+	import { cleanItem } from '#lib/charity/clean.js';
 	import { parseCharityJson, toJson } from '#lib/charity/parse.js';
 	import { personalDataIn } from '#lib/charity/personal-data.js';
 	import { charity } from '#lib/charity/store.svelte.js';
@@ -20,7 +21,7 @@
 	const uid = $props.id();
 	let confirm: ConfirmDialog;
 	let fileInput: HTMLInputElement;
-	let message = $state<{ text: string; bad: boolean } | null>(null);
+	let message = $state<{ text: string; bad: boolean; notes?: string[] } | null>(null);
 	let confirmedBy = $state('');
 
 	const profile = $derived(charity.data.profile);
@@ -29,6 +30,7 @@
 			? 'This is not a Charity Commission number. They have six or seven digits.'
 			: null
 	);
+	const inPurposes = $derived(personalDataIn(profile.purposes));
 	const roleProblem = $derived(personalDataIn(confirmedBy));
 	/** Entries whose text looks like it holds personal details, so that nobody exports them by accident. */
 	const suspects = $derived(
@@ -58,9 +60,13 @@
 			message = { text: `${result.error} Nothing was changed.`, bad: true };
 			return;
 		}
+		const cleaned = result.data.items.map((item) => cleanItem(item, charity.today));
+		const notes = cleaned.flatMap(({ item, notes }) =>
+			notes.map((note) => `“${item.title}”: ${note}`)
+		);
 		replaceAfterAsking('Replace what is here with the file?', 'Replace it', () => {
-			charity.replace(result.data);
-			message = { text: 'The file has been restored.', bad: false };
+			charity.replace({ ...result.data, items: cleaned.map(({ item }) => item) });
+			message = { text: 'The file has been restored.', bad: false, notes };
 		});
 	}
 
@@ -192,6 +198,9 @@
 					oninput={(event) => set('purposes', event.currentTarget.value)}
 					aria-describedby="{uid}-purposes-hint"></textarea>
 				<p class="hint" id="{uid}-purposes-hint">It appears at the top of the induction page.</p>
+				{#if inPurposes}
+					<p class="error">This looks like it holds {inPurposes}. Take it out before you print.</p>
+				{/if}
 			</div>
 		</section>
 
@@ -237,7 +246,16 @@
 					</button>
 				{/if}
 			</div>
-			<p role="status" class={message?.bad ? 'error' : ''}>{message?.text ?? ''}</p>
+			<div role="status">
+				{#if message}
+					<p class={message.bad ? 'error' : ''}>{message.text}</p>
+					{#if message.notes?.length}
+						<ul class="notice warn notes">
+							{#each message.notes as note (note)}<li>{note}</li>{/each}
+						</ul>
+					{/if}
+				{/if}
+			</div>
 			{#if charity.unreadable !== null}
 				<div class="notice bad stack">
 					<p>
@@ -333,6 +351,11 @@
 	.file:focus-within {
 		outline: 3px solid #e8a100;
 		outline-offset: 2px;
+	}
+
+	.notes {
+		margin-top: 0.6rem;
+		padding-left: 2rem;
 	}
 
 	.role {

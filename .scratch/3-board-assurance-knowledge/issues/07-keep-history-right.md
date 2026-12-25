@@ -4,13 +4,14 @@
 
 **Blocked by:** 02
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] Saving a form keeps a review that was recorded in another window.
-- [ ] A second unreadable copy does not overwrite the first.
-- [ ] No calendar reminder is dated in the past. An overdue review gets today's date.
-- [ ] An imported governing document is never described as something the board can change.
+- [x] Saving a form keeps a review that was recorded in another window.
+- [x] A second unreadable copy does not overwrite the first.
+- [x] No calendar reminder is dated in the past. An overdue review gets today's date.
+- [x] An imported governing document is never described as something the board can change.
 
 ## Comments
 
 - Built in [Pull request 4](https://github.com/ivorywanglw/charity-toolkits/pull/4). Findings 8 to 11 of the code quality review. The second unreadable copy has no test yet.
+- Resolved in [Pull request 10](https://github.com/ivorywanglw/charity-toolkits/pull/10), with a test for the second unreadable copy.
