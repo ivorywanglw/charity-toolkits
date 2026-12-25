@@ -261,7 +261,7 @@ export function followOn(copy: SavedCharity, browser: SavedCharity): ExportLog {
 		return older;
 
 	const log = noteChanges(newer, factsIn(browser), factsIn(copy));
-	const known = new Map(log.entries.map((entry) => [entry.key, entry]));
+	const known = new Set(log.entries.map((entry) => entry.key));
 	// A record also names its source, which differs if two browsers each exported on their own.
 	const moved = older.sourceId !== newer.sourceId;
 	const missing = older.entries
