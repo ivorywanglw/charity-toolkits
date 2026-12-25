@@ -24,6 +24,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps webkit
-      - run: pnpm exec playwright test -c probe --project webkit --project webkit-phone --repeat-each 3 --trace off
-        env:
-          ROUNDS: 60
+      - run: pnpm exec playwright test -c probe --project webkit-phone --repeat-each 600 --workers 6 --trace off

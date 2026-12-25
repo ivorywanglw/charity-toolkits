@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { loadExample } from '../e2e/helpers.js';
 
-const ROUNDS = Number(process.env.ROUNDS ?? 40);
-
 /** Counts what the page did, so that a lost click can be told from a lost download. */
 async function watch(page: Page) {
 	await page.addInitScript(() => {
@@ -37,57 +35,25 @@ async function save(page: Page, name: string) {
 	return { ok, before, after: await counts(page) };
 }
 
-async function rounds(page: Page, label: string, name: string, between: () => Promise<unknown>) {
-	const lost: string[] = [];
-	for (let round = 1; round <= ROUNDS; round++) {
-		await between();
-		const result = await save(page, name);
-		if (!result.ok) {
-			const again = await save(page, name);
-			lost.push(JSON.stringify({ round, ...result, secondPress: again.ok }));
-		}
-	}
-	console.log(`PROBE ${test.info().project.name} | ${label} | lost ${lost.length}/${ROUNDS} ${lost.join(' ')}`);
-}
-
-for (const pause of [0, 1500]) {
-	test(`same page, ${pause} ms apart`, async ({ page }) => {
-		await watch(page);
-		await loadExample(page);
-		await page.goto('/charity/');
-		let turn = 0;
-		await rounds(page, `same page, ${pause} ms`, 'Download the records', async () => {
-			await page.getByLabel('Charity number').fill(turn++ % 2 ? '01234567' : 'SC212345');
-			await page.waitForTimeout(pause);
-		});
-	});
-}
-
-test('page loaded again each time', async ({ page }) => {
+// The steps of the test that failed, each time in a new browser profile.
+test('the failed sequence', async ({ page }) => {
 	await watch(page);
 	await loadExample(page);
 	await page.goto('/charity/');
-	await rounds(page, 'reloaded', 'Download the records', () => page.reload());
-});
-
-test('a bare page with none of our code', async ({ page }) => {
-	await watch(page);
-	await page.route('**/bare.html', (route) =>
-		route.fulfill({
-			contentType: 'text/html',
-			body: `<!doctype html><button>Save</button><script>
-				document.querySelector('button').onclick = () => {
-					const url = URL.createObjectURL(new Blob(['{}'], { type: 'application/json' }));
-					const link = document.createElement('a');
-					link.href = url;
-					link.download = 'bare.json';
-					link.click();
-					setTimeout(() => URL.revokeObjectURL(url), 10000);
-				};
-			</script>`
-		})
-	);
-	await page.goto('/bare.html');
-	await rounds(page, 'bare page', 'Save', async () => {});
-	expect(true).toBe(true);
+	const number = page.getByLabel('Charity number');
+	const name = 'Download the records';
+	const results = [];
+	await number.fill('01234567');
+	await expect(number).toHaveAccessibleDescription(/looks like a company number/);
+	results.push(await save(page, name));
+	await page.reload();
+	results.push(await save(page, name));
+	await number.fill('SC212345');
+	await expect(number).toHaveAccessibleDescription(/covers only charities in England and Wales/);
+	results.push(await save(page, name));
+	if (!results.every(({ ok }) => ok)) {
+		const again = await save(page, name);
+		console.log(`PROBE lost ${JSON.stringify({ results, secondPress: again.ok })}`);
+	}
+	expect(results.map(({ ok }) => ok)).toEqual([true, true, true]);
 });
