@@ -198,7 +198,7 @@ function roundedAway(project: Project, figure: PairFigure): string | null {
 	// “100%” and “0” say everyone and no difference, so being close is not enough.
 	const saysAll = shown.value === 0 || shown.text === '100%';
 	if ((isClose && !saysAll) || shown.text === exact.text) return null;
-	return `“${figure.label}” is ${exact.text} in your data, but this report prints ${shown.text}, because it is worked out from rounded numbers. If that would mislead the funder, give the two numbers instead.`;
+	return `“${figure.label}” is ${exact.text} in your data, but this report prints ${shown.text}, because it is worked out from rounded numbers. If that would mislead the funder, leave it out or explain it in your own words.`;
 }
 
 export function basisText(project: Project, figure: Figure): string {
@@ -547,7 +547,7 @@ export function topicName(topic: string): string {
 
 /** What the withheld marker means, for the reader. */
 export function withheldNote(report: Report): string {
-	return `${WITHHELD} means a number is withheld to protect people’s privacy. Counts of fewer than ${report.minimum} people are withheld, and so are some larger numbers that would let a reader work them out.`;
+	return `${WITHHELD} means a number is withheld to protect people’s privacy. A count of none or of fewer than ${report.minimum} people is withheld, and so are some larger numbers that would let a reader work one out.`;
 }
 
 export function cellsOf(

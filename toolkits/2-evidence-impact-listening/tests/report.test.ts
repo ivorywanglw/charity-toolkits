@@ -133,7 +133,7 @@ describe('reports', () => {
 			['{Joined}', '50'],
 			['{Finished}', '45'],
 			['{Helpers}', '5'],
-			['{Nobody}', '0'],
+			['{Nobody}', '[c]'],
 			['{Staff}', '3'],
 			['{Fewer}', '5'],
 			['{Rate}', '90%']
@@ -259,8 +259,18 @@ describe('cells the file already withholds', () => {
 			answers: { story: answer('{People}') }
 		});
 		expect(result.notes[0]!.basis).toBe(
-			's1.csv, cells B2, B4 added together. The file already withholds B3, so the true total is higher'
+			's1.csv, cells B2, B4 added together. The file already withholds B3, so the true total can be higher'
 		);
+	});
+
+	it('does not say which rows of a breakdown those are, because the others can be none', () => {
+		const result = report({
+			sources: [source('Area,People\nEast,12\nWest,<5\nNorth,0\nSouth,25')],
+			figures: [breakdown('Areas', 'B2:B5')],
+			answers: { story: { text: '', figures: ['Areas'] } }
+		});
+		expect(result.notes[0]!.basis).toBe('s1.csv, cells B2:B5');
+		expect(result.answers[0]!.plain).toContain('- West: [c]\n- North: [c]\n- South: 25');
 	});
 });
 

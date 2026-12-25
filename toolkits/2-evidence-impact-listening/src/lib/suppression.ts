@@ -37,7 +37,7 @@ export interface Equation {
 }
 
 export interface Withheld {
-	/** “small”: the number itself is below the minimum. “linked”: it would reveal one that is. */
+	/** “small”: the number itself is below the minimum, or none. “linked”: it would reveal a small one. */
 	why: 'small' | 'linked';
 	/** For linked items, what a reader could have worked out. */
 	reveals?: string;
@@ -81,8 +81,8 @@ export function decide(
 	/** Items that are withheld for another reason already. */
 	before: ReadonlyMap<string, Withheld> = new Map()
 ): Map<string, Withheld> {
-	// Reports print every zero, so a reader knows, or can find out later, which cells are zero and
-	// that all the others are at least one. Then no later report can add to what is assumed here.
+	// Reports print no zeros, but a reader may know from elsewhere which cells are zero and that all the
+	// others are at least one. Then nothing that comes out later can add to what is assumed here.
 	const isZero = (cell: string) => values.get(cell) === 0;
 	const withoutZeros = <T extends { sum: Sum }>(equation: T): T => ({
 		...equation,
@@ -104,8 +104,12 @@ export function decide(
 
 	for (const item of items) {
 		const values = item.reveals.map(({ value }) => value);
-		if (item.compares === 'difference') values.push(Math.abs(values[0]! - values[1]!));
-		if (item.protects && (item.hidden || values.some(isSmall) || item.reveals.some(isSecret))) {
+		// The rest of “100%” is nobody, and that is as telling as the rest of “98%”.
+		if (item.compares) values.push(Math.abs(values[0]! - values[1]!));
+		// “None” looks the same as “a few”. If it did not, a withheld number would be at least one, and
+		// with rounded numbers beside it that can be enough to tell that it is exactly one.
+		const isFew = values.some((value) => value < minimum);
+		if (item.protects && (item.hidden || isFew || item.reveals.some(isSecret))) {
 			withheld.set(item.key, { why: 'small' });
 		}
 	}
@@ -227,8 +231,7 @@ export function decide(
 	}
 
 	function chooseNext(target: Target): { item: Item; reader: Reader } | undefined {
-		// A zero is always printed. Otherwise “withheld” would stop meaning “at least one person”.
-		// A comparison with a zero in it also shows another number, so that one can be withheld.
+		// Withholding a zero cannot help, because the reader is taken to know it.
 		const candidates = items
 			.filter((item) => !withheld.has(item.key) && !out.shown.has(item.key) && largest(item) > 0)
 			.sort((a, b) => a.rank - b.rank || smallest(a) - smallest(b));

@@ -270,7 +270,10 @@ export function explain(figure: CellFigure, source: Source): string {
 	const missing = figure.cells.filter((ref) =>
 		['blank', 'text'].includes(readAt(source, ref).kind)
 	);
-	const cells = rangeName(used);
+	// Which rows of a breakdown the file hides is for nobody else, because those are not none.
+	const isHere = (ref: CellRef) =>
+		used.includes(ref) || (figure.kind === 'breakdown' && withheld.includes(ref));
+	const cells = rangeName(figure.cells.filter(isHere));
 	const [first] = used;
 	const how =
 		figure.kind === 'breakdown'
@@ -279,9 +282,9 @@ export function explain(figure: CellFigure, source: Source): string {
 				? `cells ${cells} added together`
 				: first && `cell ${cells} (${rowLabel(source, first.row)}, ${heading(source, first.col)})`;
 	const notes = [first && how ? `${source.name}, ${how}` : source.name];
-	if (withheld.length > 0) {
-		const effect = figure.kind === 'breakdown' ? '' : ', so the true total is higher';
-		notes.push(`The file already withholds ${withheld.map(cellName).join(', ')}${effect}`);
+	if (withheld.length > 0 && figure.kind !== 'breakdown') {
+		const names = withheld.map(cellName).join(', ');
+		notes.push(`The file already withholds ${names}, so the true total can be higher`);
 	}
 	if (missing.length > 0) {
 		const names = missing.map(cellName).join(', ');
