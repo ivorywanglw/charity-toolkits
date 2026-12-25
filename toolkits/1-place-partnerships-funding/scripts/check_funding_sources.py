@@ -102,7 +102,7 @@ def closest(words, text):
 
 def about_applying(text):
     """What the page says now about applying, to help whoever reads it again."""
-    return [s for s in sentences(text) if ' ' in s and APPLYING.search(s)][:15]
+    return [s for s in sentences(text) if ' ' in s and APPLYING.search(s)][:12]
 
 
 def check_programmes(programmes, now, fetch=fetch_text):
@@ -126,6 +126,9 @@ def check_programmes(programmes, now, fetch=fetch_text):
                 errors[url] = error
             else:
                 missing = missing_parts(quote, text)
+                if missing and not about_applying(text):
+                    errors[url] = 'The site sent a page that says nothing about applying, such as a "checking your browser" page.'
+                    continue
                 gone += [{'text': part, 'url': url, 'closest': closest(part, text)} for part in missing]
                 if missing:
                     says_now[url] = about_applying(text)
@@ -170,6 +173,23 @@ def summary(report):
     return '\n'.join(lines)
 
 
+def annotate(report):
+    """Repeat the findings in the run's notes, which cut a message off at about 4,000 characters."""
+    def note(level, title, body):
+        for sign, code in (('%', '%25'), ('\n', '%0A')):
+            body, title = body.replace(sign, code), title.replace(sign, code)
+        print(f"::{level} title={title.replace(',', '%2C').replace(':', '%3A')}::{body}")
+
+    groups = summary(report).split('\n## ')[1:]
+    for group in groups:
+        meaning, _, body = group.partition('\n')
+        if meaning != REASONS['words_gone']:
+            note('warning', meaning, body.strip())
+            continue
+        for programme in body.strip().split('\n- ')[:10]:  # GitHub keeps ten notes of each kind
+            note('error', meaning, programme.removeprefix('- '))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--catalogue', type=Path, default=Path('src/lib/data/opportunities.json'))
@@ -181,11 +201,8 @@ def main():
     text = summary(report)
     (args.out / 'funding-review.md').write_text(text)
     print(text)
-    if os.environ.get('GITHUB_ACTIONS'):  # also show each group on the pull request and in the run's notes
-        for group in text.split('\n## ')[1:]:
-            meaning, _, body = group.partition('\n')
-            title = meaning.replace(',', '%2C')
-            print(f"::warning title={title}::" + body.strip().replace('%', '%25').replace('\n', '%0A'))
+    if os.environ.get('GITHUB_ACTIONS'):
+        annotate(report)
     raise SystemExit(any(
         {'words_gone', 'deadline_passed'} & set(row['reasons'])
         or row['status'] == 'open' and 'review_due' in row['reasons'] for row in report['programmes']))

@@ -75,6 +75,8 @@ class RefreshTest(unittest.TestCase):
         found, report = reasons('2026-12-05', quotes=[{'text': 'We are closed'}])
         self.assertEqual(found, ['words_gone'])
         self.assertIn('“We are closed” Nothing similar', summary(report))
+        pages['https://example.org/wait'] = page('Checking your browser. Please wait a moment.')
+        self.assertEqual(reasons('2026-12-05', quotes=[{'text': 'Open', 'url': 'https://example.org/wait'}])[0], ['page_not_read'])
         _, report = reasons('2026-12-05', quotes=[{'text': 'Apply at almost any time.'}])
         self.assertIn('The closest words there now: “Apply at any time.”', summary(report))
         with self.assertRaisesRegex(ValueError, 'too little'): page_text(b'<p>Please turn on JavaScript</p>', 'text/html')
