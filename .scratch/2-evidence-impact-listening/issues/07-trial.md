@@ -2,7 +2,7 @@
 
 **What to build:** A programme manager builds a report they owe a funder, from their own totals, on their own computer.
 
-**Blocked by:** 01, 02, 03, shared/09
+**Blocked by:** 01, 02, 03, 11, shared/10
 
 **Status:** ready-for-human
 
