@@ -1,7 +1,8 @@
 import { readTables } from '../data/check';
 import { hoursWithoutRate, isPair, problemWith, totalOf, type Figure } from './figures';
 import type { Project } from './project';
-import { columnCount, heading, range, type CellRef, type Source } from './table';
+import type { CellRef, Source } from './table';
+import { matchByName, rowNames } from './versions';
 import { problemWithHours } from './volunteering';
 
 /**
@@ -19,7 +20,7 @@ export interface Replacement {
 
 export function replaceFile(project: Project, oldId: string, next: Source): Replacement {
 	const old = project.sources.find((source) => source.id === oldId)!;
-	const moveCell = matchCells(old, next);
+	const moveCell = matchByName(old, next).cell;
 	const sources = project.sources.map((source) => (source.id === oldId ? next : source));
 	const figures = keepWhole(
 		sources,
@@ -94,44 +95,4 @@ function keepWhole(sources: Source[], figures: Figure[]): Figure[] {
 		const source = sources.find(({ id }) => id === whole.sourceId)!;
 		return figure.kind === 'difference' || totalOf(whole, source).value > 0;
 	});
-}
-
-/** Finds the same cell in another version of a file, by row name and column heading. */
-export function matchCells(from: Source, to: Source): (ref: CellRef) => CellRef | null {
-	const rows = matchNames(rowNames(from), rowNames(to));
-	const cols = matchNames(colNames(from), colNames(to));
-	return (ref) => {
-		const [row, col] = [rows.get(ref.row), cols.get(ref.col)];
-		return row === undefined || col === undefined ? null : { row, col };
-	};
-}
-
-type Names = [index: number, name: string][];
-
-const clean = (text: string | undefined) => (text ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-
-const rowNames = (source: Source): Names =>
-	range(source.headingRow + 1, source.rows.length).map((row) => [
-		row,
-		clean(source.rows[row]?.[source.labelCol]?.value)
-	]);
-
-const colNames = (source: Source): Names =>
-	range(0, columnCount(source)).map((col) => [col, clean(heading(source, col))]);
-
-/** A name that repeats is matched in order, and only if it repeats as often in both files. */
-function matchNames(from: Names, to: Names): Map<number, number> {
-	const group = (names: Names) => {
-		const places = new Map<string, number[]>();
-		for (const [i, name] of names) places.set(name, [...(places.get(name) ?? []), i]);
-		return places;
-	};
-	const [before, after] = [group(from), group(to)];
-	const matched = new Map<number, number>();
-	for (const [name, places] of before) {
-		const others = after.get(name);
-		if (name === '' || others?.length !== places.length) continue;
-		places.forEach((place, i) => matched.set(place, others[i]!));
-	}
-	return matched;
 }

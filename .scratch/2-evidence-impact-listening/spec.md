@@ -42,6 +42,7 @@ Everything happens in the browser. No file leaves the charity's computer.
 - A figure stores the cells it uses, not a copy of the number. An outside rate is the exception: it is copied in, so an old report does not change when the list does.
 - Withholding is decided once for all chosen reports together, and again for the data file. Regrouped figures go through the same decision, with no other route.
 - Counts of people from 1 to 4 are never shown. The minimum can be raised and cannot be lowered, even for a private report. This stays strict unless real charities show that it stops them reporting.
+- Numbers of people are also rounded to the nearest 5 in everything that leaves the page, and each report says so. Withholding has to foresee what a reader compares, and rounding does not. The page shows the exact numbers to the person who has the file.
 - What cannot be inferred safely, such as a total in a separate file, is asked or warned about. What remains is listed for the user.
 - Yellow marks a value that came from a spreadsheet cell, and nothing else. An assumed rate must not use it.
 - Only two outside lists are used: the National Living Wage by year and the Census ethnic groups. None of the nine funder forms that were read asks for local population or deprivation figures.

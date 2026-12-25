@@ -20,6 +20,7 @@
 
 #title[#report.heading]
 #for line in report.about [#line \ ]
+#if report.rounded != none { par(report.rounded) }
 
 #for answer in report.answers {
 	heading(level: 2, answer.prompt)

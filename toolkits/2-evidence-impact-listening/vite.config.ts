@@ -105,5 +105,6 @@ export default defineConfig({
 	},
 	optimizeDeps: { exclude: ['@myriaddreamin/typst.ts', '@myriaddreamin/typst-ts-web-compiler'] },
 	server: { fs: { allow: ['../../packages/toolkit-style'] } },
-	test: { include: ['tests/**/*.test.ts'] }
+	// Some tests try thousands of random files, which is slow while other checks run beside them.
+	test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 }
 });

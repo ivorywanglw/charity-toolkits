@@ -46,7 +46,8 @@ const row = (cells: [string, string], header = false) =>
 export function makeWord(report: Printable): Promise<Blob> {
 	const children: (Paragraph | Table)[] = [
 		new Paragraph({ text: report.heading, heading: HeadingLevel.TITLE }),
-		...report.about.map((line) => new Paragraph({ text: line, spacing: { after: 40 } }))
+		...report.about.map((line) => new Paragraph({ text: line, spacing: { after: 40 } })),
+		...(report.rounded ? [new Paragraph(report.rounded)] : [])
 	];
 	for (const answer of report.answers) {
 		children.push(new Paragraph({ text: answer.prompt, heading: HeadingLevel.HEADING_1 }));

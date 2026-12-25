@@ -113,6 +113,8 @@ describe('data files read one after another', () => {
 	it('never settle a small count, for a reader who tries every possibility', () => {
 		const random = randomFrom(9);
 		let small = 0;
+		// What the page prints, which a reader knows from the note on every report.
+		const rounded = (n: number) => (n < 5 ? n : Math.round(n / 5) * 5);
 		for (let round = 0; round < 150; round += 1) {
 			const size = 3 + random(2);
 			const counts = Array.from({ length: size }, () => (random(3) ? 5 + random(5) : random(5)));
@@ -126,12 +128,14 @@ describe('data files read one after another', () => {
 				const sum = (guess: number[]) => guess.reduce((a, b) => a + b, 0);
 				const pair = (guess: number[]) => guess[0]! + guess[1]!;
 				const readings: Record<string, (guess: number[]) => number | string> = {
-					'metric.all': sum,
-					'metric.pair': pair,
-					'metric.rest': (guess) => sum(guess) - pair(guess),
-					'metric.share': (guess) => Math.round((pair(guess) / sum(guess)) * 100)
+					'metric.all': (guess) => rounded(sum(guess)),
+					'metric.pair': (guess) => rounded(pair(guess)),
+					'metric.rest': (guess) => rounded(sum(guess)) - rounded(pair(guess)),
+					'metric.share': (guess) => Math.round((rounded(pair(guess)) / rounded(sum(guess))) * 100)
 				};
-				counts.forEach((_, i) => (readings[`metric.rows_${'abcd'[i]}`] = (guess) => guess[i]!));
+				counts.forEach(
+					(_, i) => (readings[`metric.rows_${'abcd'[i]}`] = (guess) => rounded(guess[i]!))
+				);
 				for (const { attribute, value, state } of records) {
 					if (state !== 'confirmed' || !attribute) continue;
 					if (typeof value === 'number') facts.push((g) => readings[attribute]!(g) === value);

@@ -240,7 +240,7 @@ describe('a merged breakdown elsewhere', () => {
 	it('shows the sums, and a group that cannot be filled as not available', () => {
 		const report = buildReport(work, template, decideWithheld(work, figuresShown(work)));
 		expect(report.answers[0]!.figures[0]!.rows).toEqual([
-			{ label: 'Under 18', value: '73' },
+			{ label: 'Under 18', value: '75' },
 			{ label: '18 to 64', value: '85' },
 			{ label: 'Over 64', value: 'Not available' }
 		]);

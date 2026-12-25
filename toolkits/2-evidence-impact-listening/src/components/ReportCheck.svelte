@@ -5,7 +5,7 @@
 	import { buildExchange } from '../lib/exchange';
 	import { personalDetailIn } from '../lib/identifiers';
 	import { sha256, type Project } from '../lib/project';
-	import { withheldNote, type Report } from '../lib/report';
+	import { ROUNDED, withheldNote, type Report } from '../lib/report';
 	import AnswerText from './AnswerText.svelte';
 
 	let { report }: { report: Report } = $props();
@@ -104,6 +104,7 @@
 		<p class="muted">
 			{[report.organisation, report.project, report.period].filter(Boolean).join(' · ')}
 		</p>
+		{#if report.answers.some((answer) => answer.isRounded)}<p>{ROUNDED}</p>{/if}
 		{#each report.answers as answer (answer.key)}
 			<div class="answer">
 				<h4>{answer.prompt}</h4>

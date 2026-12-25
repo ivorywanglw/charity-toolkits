@@ -17,7 +17,7 @@
 		type TotalFigure
 	} from '../lib/figures';
 	import { groupRows, groupedBy, readGroups } from '../lib/grouping';
-	import { basisText, valueText } from '../lib/report';
+	import { basisText, exactText, valueText } from '../lib/report';
 	import { checkAdding, isTotalRow, namesPeople } from '../data/check';
 	import { heading, rangeName, readAt, rowLabel, type CellRef } from '../lib/table';
 	import { MOST_NUMBERS, countNumbers } from '../lib/withholding';
@@ -193,7 +193,11 @@
 		if (figure.kind === 'breakdown') return `${rowCells(figure).length} rows`;
 		// The words beside it say that this is an estimate, and how it was made.
 		if (figure.kind === 'value') return formatPounds(valueOf(figure, app.source(figure.sourceId)));
-		return valueText(app.project, figure, new Map());
+		const [exact, printed] = [
+			exactText(app.project, figure),
+			valueText(app.project, figure, new Map())
+		];
+		return exact === printed ? exact : `${exact}, printed as ${printed}`;
 	}
 
 	const rows = $derived(

@@ -10,7 +10,7 @@ import { loadProject, saveProject, type Project } from '../src/lib/project';
 import { replaceFile } from '../src/lib/replace';
 import { buildReport, figuresShown } from '../src/lib/report';
 import { TEMPLATES } from '../src/lib/templates';
-import { decideWithheld } from '../src/lib/withholding';
+import { addSent, decideWithheld } from '../src/lib/withholding';
 import { breakdown, cells, project, share, source, total } from './helpers';
 
 const ajv = new Ajv({ strict: false });
@@ -86,7 +86,6 @@ describe('exchange file', () => {
 		);
 		expect(JSON.stringify(file)).not.toContain('characters');
 		expect(find(file, 'metric.areas_north').evidence[0]).toMatchObject({
-			locator: 'B3',
 			quote: '300'
 		});
 	});
@@ -110,16 +109,17 @@ describe('exchange file', () => {
 		const people = find(file, 'metric.people_supported');
 		expect(people).toMatchObject({
 			value: 165,
-			unit: 'people',
+			unit: 'people, rounded to the nearest 5',
 			state: 'confirmed',
 			visibility: 'owner'
 		});
-		expect(people.evidence[0]).toMatchObject({ locator: 'B9', quote: '165' });
+		expect(people.evidence[0]).toMatchObject({ quote: '165' });
+		expect(people.evidence[0].locator).toContain('cell B9');
 	});
 
 	it('leaves out withheld numbers and the fingerprint that could confirm a guess', async () => {
 		const { file } = download(await exampleProject(), 'council-revenue-grant');
-		expect(find(file, 'metric.people_by_age_group_under_11').value).toBe(38);
+		expect(find(file, 'metric.people_by_age_group_under_11').value).toBe(40);
 		expect(find(file, 'metric.people_by_age_group_over_25')).toBeUndefined();
 		expect(find(file, 'metric.people_by_age_group_19_to_25')).toBeUndefined();
 		const spreadsheets = file.sources.filter((s: any) => s.kind === 'spreadsheet');
@@ -137,8 +137,8 @@ describe('exchange file', () => {
 			})
 		);
 		const people = find(file, 'metric.people');
-		expect(people.value).toBe(66);
-		expect(people.evidence.map((e: any) => e.quote)).toEqual(['66']);
+		expect(people.value).toBe(65);
+		expect(people.evidence.map((e: any) => e.quote)).toEqual(['65']);
 		expect(JSON.stringify(file)).not.toMatch(/"quote":"(3|41|22)"/);
 	});
 
@@ -162,23 +162,57 @@ describe('exchange file', () => {
 			})
 		);
 		const people = find(file, 'metric.ages_under_18');
-		expect(people.value).toBe(63);
-		expect(people.evidence.map((e: any) => e.quote)).toEqual(['63']);
+		expect(people.value).toBe(65);
+		expect(people.evidence.map((e: any) => e.quote)).toEqual(['65']);
 		expect(find(file, 'metric.ages_18').evidence[0].quote).toBe('30');
 		expect(find(file, 'metric.ages_65')).toBeUndefined();
 	});
 
-	it('includes the fingerprint when nothing is withheld', () => {
-		const table = source('Area,People\nEast,41\nWest,30', ID);
+	it.each([
+		['includes the fingerprint when it says nothing about people', 'activity', true],
+		['leaves out the fingerprint of exact numbers that a report rounds', 'people', false]
+	] as const)('%s', (_, measure, isGiven) => {
+		const table = source('Area,Sessions,Number\nEast,41,8\nWest,30,9', ID);
 		const file = exported(
 			project({
 				sources: [table],
 				reports: ['small-grant-end'],
-				figures: [breakdown('Areas', 'B2:B3', 'people', ID)],
-				answers: { story: { text: '', figures: ['Areas'] } }
+				figures: [
+					breakdown('Areas', 'B2:B3', measure, ID),
+					breakdown('Sessions', 'C2:C3', 'activity', ID)
+				],
+				answers: { story: { text: '', figures: ['Areas', 'Sessions'] } }
 			})
 		);
-		expect(file.sources[0].sha256).toBe(table.sha256);
+		expect(file.sources[0].sha256).toBe(isGiven ? table.sha256 : null);
+	});
+
+	it('leaves out the fingerprint after a report rounded a number that is no longer a figure', () => {
+		const table = source('Area,Sessions,People\nEast,41,8\nWest,30,9', ID);
+		const sessions = breakdown('Areas', 'B2:B3', 'activity', ID);
+		const people = breakdown('People', 'C2:C3', 'people', ID);
+		const base = { sources: [table], reports: ['small-grant-end'] };
+		const sent = addSent(
+			project({ ...base, figures: [people] }),
+			{ templateId: 'small-grant-end', title: 'A', figureIds: ['People'] },
+			new Map()
+		);
+		const answers = { story: { text: '', figures: ['Areas'] } };
+		expect(exported({ ...sent, figures: [sessions], answers }).sources[0].sha256).toBeNull();
+	});
+
+	it('gives no exact number of people that the report rounds', () => {
+		const table = source('Area,People\nEast,41\nWest,33', ID);
+		const { file } = download(
+			project({
+				sources: [table],
+				reports: ['small-grant-end'],
+				figures: [breakdown('Areas', 'B2:B3', 'people', ID), total('All', 'B2:B3', 'people', ID)],
+				answers: { story: { text: '{All}', figures: ['Areas'] } }
+			})
+		);
+		expect(find(file, 'metric.areas_east').value).toBe(40);
+		expect(JSON.stringify(file.records)).not.toMatch(/\b(41|33|74)\b/);
 	});
 });
 
@@ -209,10 +243,10 @@ describe('one data file after another', () => {
 
 	it('names the record that a corrected figure replaces', () => {
 		const first = download(start());
-		const next = corrected(first.work, 'Area,People\nEast,42\nWest,30\nNorth,22');
+		const next = corrected(first.work, 'Area,People\nEast,46\nWest,30\nNorth,22');
 		const second = download(next);
 		const [before, after] = [first.file, second.file].map((f) => find(f, 'metric.areas_east'));
-		expect([before.value, after.value]).toEqual([41, 42]);
+		expect([before.value, after.value]).toEqual([40, 45]);
 		expect(after.supersedes).toBe(before.id);
 		expect(withdrawnIn(second.file)).toEqual([]);
 	});
@@ -239,9 +273,9 @@ describe('one data file after another', () => {
 		const answers = { story: { text: '{Value}', figures: ['Ages'] } };
 		const first = download(start({ sources: [source(text(41, 30, 10), ID)], figures, answers }));
 		expect(download(first.work).file.records).toEqual(first.file.records);
-		const second = download(corrected(first.work, text(43, 30, 12)));
+		const second = download(corrected(first.work, text(46, 30, 12)));
 		for (const [name, was, now] of [
-			['metric.ages_under_18', 71, 73],
+			['metric.ages_under_18', 70, 75],
 			['metric.value', 150, 180]
 		] as const) {
 			const [before, after] = [first.file, second.file].map((file) => find(file, name));

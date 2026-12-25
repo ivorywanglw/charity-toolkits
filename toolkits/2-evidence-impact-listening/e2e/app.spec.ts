@@ -140,7 +140,7 @@ test('fills two funders’ age groups without giving a small one away @phone', a
 	await page.getByRole('checkbox', { name: /National Lottery/ }).check();
 	const first = page.getByLabel('Show a figure below the text').first();
 	await first.selectOption('Council ages');
-	await expect(page.getByRole('row', { name: /^Under 18/ })).toContainText('117');
+	await expect(page.getByRole('row', { name: /^Under 18/ })).toContainText('115');
 	await first.selectOption('Lottery ages');
 	// 117 people under 18 and 114 under 16 would leave the three aged 16 and 17.
 	await expect(page.getByRole('row', { name: /^Under 16/ })).toContainText('[c]');
@@ -262,6 +262,16 @@ test('shows where a number came from', async ({ page }) => {
 	await expect(panel).toContainText('B9');
 	await page.keyboard.press('Escape');
 	await expect(panel).toBeHidden();
+
+	// Reports round numbers of people. The person who has the file still sees the exact one.
+	await page
+		.getByRole('button', { name: /^80\. / })
+		.first()
+		.click();
+	await expect(panel).toContainText('82');
+	await expect(panel).toContainText('Reports show 80');
+	await page.keyboard.press('Escape');
+	await expect(panel).toBeHidden();
 });
 
 test('withholds small numbers on the page and in every download', async ({ page }) => {
@@ -270,6 +280,8 @@ test('withholds small numbers on the page and in every download', async ({ page 
 	// This report has the age groups, one of which is three people.
 	const report = await approve(page, page.getByRole('region', { name: /^Council revenue/ }));
 	await expect(report.getByText('Checked by Programme manager')).toBeVisible();
+	const rounded = 'Numbers of people are rounded to the nearest 5';
+	await expect(report.getByText(rounded)).toBeVisible();
 
 	const word = await downloaded(page, () =>
 		report.getByRole('button', { name: 'Download Word' }).click()
@@ -281,6 +293,8 @@ test('withholds small numbers on the page and in every download', async ({ page 
 	const lines = inWord.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '');
 	expect(lines).toMatch(/Over 25\n\[c\]/);
 	expect(lines).toMatch(/19 to 25\n\[c\]/);
+	expect(lines).toMatch(/Under 11\n40/);
+	expect(lines).toContain(rounded);
 
 	const pdf = await downloaded(page, () =>
 		report.getByRole('button', { name: 'Download PDF' }).click()
@@ -288,7 +302,10 @@ test('withholds small numbers on the page and in every download', async ({ page 
 	expect(readFileSync(pdf.path).subarray(0, 5).toString()).toBe('%PDF-');
 	// Word and PDF are made from the same content. Reading a PDF needs a tool that may be missing.
 	const read = spawnSync('pdftotext', ['-layout', pdf.path, '-'], { encoding: 'utf8' });
-	if (!read.error) expect(read.stdout).toMatch(/Over 25\s+\[c\]/);
+	if (!read.error) {
+		expect(read.stdout).toMatch(/Over 25\s+\[c\]/);
+		expect(read.stdout).toContain(rounded);
+	}
 
 	const data = await downloaded(page, () =>
 		report.getByRole('button', { name: 'Download the figures as data' }).click()
@@ -573,7 +590,7 @@ test('blocks requests to other websites', async ({ page }) => {
 
 test('says when figures hold too many numbers of people', async ({ page }) => {
 	await page.goto('/');
-	const rows = Array.from({ length: 400 }, (_, i) => `Ward ${i + 1},${i + 20},${i + 30},${i + 40}`);
+	const rows = Array.from({ length: 250 }, (_, i) => `Ward ${i + 1},${i + 20},${i + 30},${i + 40}`);
 	await addFile(page, 'wards.csv', `Ward,Women,Men,Children\n${rows.join('\n')}\n`);
 	await step(page, 'Choose figures').click();
 	const panel = page.getByRole('region', { name: 'New figure' });
@@ -588,7 +605,7 @@ test('says when figures hold too many numbers of people', async ({ page }) => {
 		await panel.getByRole('button', { name: 'Add figure' }).click();
 	}
 	await choose('D');
-	await expect(panel).toContainText('up to 1,000 numbers of people, and they have 800 now');
+	await expect(panel).toContainText('up to 500 numbers of people, and they have 500 now');
 	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeDisabled();
 });
 

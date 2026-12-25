@@ -103,6 +103,17 @@ describe('leaks found by checking random tables with a separate solver', () => {
 	});
 });
 
+it('is not misled by a hidden number that could make any other one a total', () => {
+	const list = source('Group,People\nA,1\nB,6\nC,x', 'list');
+	const all = source('Measure,Number\nPeople supported,8\nSessions,777', 'all');
+	const figures = [
+		breakdown('Groups', 'B2:B4', 'people', 'list'),
+		total('All', 'B2', 'people', 'all')
+	];
+	// 8 less 6 leaves 2 for two groups that are not zero, so both would be 1.
+	expect(hidden([list, all], figures).length).toBeGreaterThan(2);
+});
+
 describe('any small group, found by trying every possibility', () => {
 	it('is never the only one that fits what the reports show', () => {
 		let seed = 11;
@@ -167,6 +178,44 @@ describe('any small group, found by trying every possibility', () => {
 	}, 30_000);
 });
 
+describe('a table that splits up several rows of another together', () => {
+	const shown = (one: string, two: string) => {
+		const sources = [source(one, 'a'), source(two, 'b')];
+		const [first, second] = [one, two].map((text) => text.split('\n').length);
+		const figures = [
+			breakdown('One', `B2:B${first}`, 'people', 'a'),
+			breakdown('Two', `B2:B${second}`, 'people', 'b')
+		];
+		return decideWithheld(project({ sources, figures }), figures);
+	};
+	const areas = 'Area,Boys and girls\nNorth,8\nSouth,8\nEast,5';
+
+	it('gives nobody away who is in neither of them', () => {
+		// 22 less the 21 boys and girls leaves the one of no stated gender, even in rounded numbers.
+		const sources = [
+			source('Group,People\nBoys,13\nGirls,8\nNot stated,1\nTotal,22', 'a'),
+			source(areas, 'b')
+		];
+		const figures = [
+			breakdown('Groups', 'B2:B4', 'people', 'a'),
+			total('All', 'B5', 'people', 'a'),
+			breakdown('Areas', 'B2:B4', 'people', 'b')
+		];
+		expect([...decideWithheld(project({ sources, figures }), figures).keys()]).toContain('All');
+	});
+
+	it('does not give a small part of them away', () => {
+		const ages = 'Age,People\nUnder 18,60\n18 to 64,84\n65 and over,41';
+		const withheld = shown(ages, 'Adults by gender,People\nWomen,122\nMen,3');
+		// 84 and 41 less 122 women would leave the 3 men.
+		expect(withheld.size).toBeGreaterThan(1);
+	});
+
+	it('withholds nothing when no number is small', () => {
+		expect(shown('Group,People\nBoys,13\nGirls,8\nNot stated,6', areas).size).toBe(0);
+	});
+});
+
 describe('reports that were already downloaded', () => {
 	const table = source('Gender,People\nWomen,30\nNB,17\nMen,3\nTotal,50');
 	const rows = breakdown('Gender', 'B2:B4');
@@ -192,6 +241,9 @@ describe('reports that were already downloaded', () => {
 	it('do not stop a corrected number from being withheld', () => {
 		const corrected = source('Gender,People\nWomen,30\nNB,18\nMen,3\nTotal,51', 'new');
 		const { project: next } = replaceFile(after, 's1', corrected);
-		expect(decideWithheld(next, next.figures).size).toBe(2);
+		const withheld = decideWithheld(next, next.figures);
+		expect(withheld.has('Gender:3:1')).toBe(true);
+		// The first report showed 30 and 17, so a total of 51 would leave about 4.
+		expect(withheld.has('All')).toBe(true);
 	});
 });

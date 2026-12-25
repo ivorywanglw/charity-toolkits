@@ -8,9 +8,12 @@ import {
 	format,
 	formatPounds,
 	formatShare,
+	isRounded,
 	isPair,
 	isProtected,
 	noNumber,
+	published,
+	ROUND_TO,
 	totalOf,
 	valueOf,
 	type Amount,
@@ -22,8 +25,10 @@ import {
 import { templatesInUse, type Answer, type Project } from './project';
 import type { Withheld } from './suppression';
 import { TOPICS, type Question, type Template } from './templates';
-import { add, heading, readAt, type CellRef } from './table';
+import { add, heading, readAt, type CellRef, type Source } from './table';
 import { rowKey } from './withholding';
+
+export const ROUNDED = `Numbers of people are rounded to the nearest ${ROUND_TO}, so they may not add up.`;
 
 /** The standard government shorthand for a number withheld to protect people. */
 export const WITHHELD = '[c]';
@@ -88,6 +93,8 @@ export interface ShownAnswer {
 	figures: ShownFigure[];
 	/** The rate behind each estimate. It stays with the answer, because a copied answer has no notes. */
 	estimates?: string[];
+	/** It shows a number of people, or one that was worked out from them. */
+	isRounded: boolean;
 	/** The answer as plain text, for a funder's online form. */
 	plain: string;
 }
@@ -119,25 +126,36 @@ export interface Report {
 	problems: Problem[];
 }
 
+type ReadTotal = (figure: TotalFigure, source: Source) => Amount;
+
+const publishedTotal: ReadTotal = (figure, source) =>
+	published(totalOf(figure, source), figure.measure);
+
+/** What the file itself says, for the person who makes the report and nobody else. */
+export const exactText = (project: Project, figure: Exclude<Figure, BreakdownFigure>) =>
+	valueText(project, figure, new Map(), totalOf);
+
+/** What a report prints. */
 export function valueText(
 	project: Project,
 	figure: Exclude<Figure, BreakdownFigure>,
-	withheld: ReadonlyMap<string, Withheld>
+	withheld: ReadonlyMap<string, Withheld>,
+	read = publishedTotal
 ): string {
 	if (withheld.has(figure.id)) return WITHHELD;
 	const sourceOf = (f: { sourceId: string }) => project.sources.find((s) => s.id === f.sourceId)!;
 	if (figure.kind === 'value') {
 		return `an estimated ${formatPounds(valueOf(figure, sourceOf(figure)))}`;
 	}
-	if (figure.kind === 'total') return format(totalOf(figure, sourceOf(figure)), figure.measure);
-	return compared(project, figure).text;
+	if (figure.kind === 'total') return format(read(figure, sourceOf(figure)), figure.measure);
+	return compared(project, figure, read).text;
 }
 
 /** Two totals compared, as a number for other tools and in the words that a report prints. */
-export function compared(project: Project, figure: PairFigure) {
+export function compared(project: Project, figure: PairFigure, read = publishedTotal) {
 	const [part, whole] = pair(project, figure);
 	const [a, b] = [part, whole].map((f) =>
-		totalOf(
+		read(
 			f,
 			project.sources.find((s) => s.id === f.sourceId)!
 		)
@@ -161,6 +179,25 @@ export function compared(project: Project, figure: PairFigure) {
 function pair(project: Project, figure: PairFigure): [TotalFigure, TotalFigure] {
 	const find = (id: string) => project.figures.find((f) => f.id === id) as TotalFigure;
 	return [find(figure.partId), find(figure.wholeId)];
+}
+
+/** Whether a report prints a rounded number here, or one that was worked out from rounded numbers. */
+function isAboutPeople(project: Project, figure: Figure): boolean {
+	const totals = isPair(figure) ? pair(project, figure) : [figure];
+	return totals.some(({ measure }) => isRounded(measure));
+}
+
+/** A comparison of two rounded numbers can be some way off. Only the person making the report sees this. */
+function roundedAway(project: Project, figure: PairFigure): string | null {
+	const [shown, exact] = [compared(project, figure), compared(project, figure, totalOf)];
+	const isClose =
+		typeof shown.value === 'number' &&
+		typeof exact.value === 'number' &&
+		Math.abs(shown.value - exact.value) <= 2;
+	// “100%” and “0” say everyone and no difference, so being close is not enough.
+	const saysAll = shown.value === 0 || shown.text === '100%';
+	if ((isClose && !saysAll) || shown.text === exact.text) return null;
+	return `“${figure.label}” is ${exact.text} in your data, but this report prints ${shown.text}, because it is worked out from rounded numbers. If that would mislead the funder, give the two numbers instead.`;
 }
 
 export function basisText(project: Project, figure: Figure): string {
@@ -188,7 +225,7 @@ export function buildReport(
 	const notes: Note[] = [];
 	const problems: Problem[] = [];
 	const typed: string[] = [];
-	const hiddenValues = withheldValues(project, withheld);
+	const hiddenValues = privateValues(project, withheld);
 	let anyWithheld = false;
 
 	const noteFor = (figure: Figure) => {
@@ -246,7 +283,7 @@ export function buildReport(
 					const value = hide
 						? WITHHELD
 						: reading.kind === 'number'
-							? format(reading, figure.measure)
+							? format(published(reading, figure.measure), figure.measure)
 							: noNumber(row);
 					return { label, value };
 				});
@@ -260,7 +297,7 @@ export function buildReport(
 			if (hiddenValues.has(value)) {
 				problem(
 					'check',
-					`You typed ${segment.text}. This report withholds a number with that value, or one it would help a reader work out. If it is the same number, take it out.`
+					`You typed ${segment.text}. This report withholds or rounds a number with that value, or one it would help a reader work out. If it is the same number, take it out.`
 				);
 			} else {
 				problem('check', `${segment.text} was typed by hand, so it has no source in your data.`);
@@ -283,7 +320,11 @@ export function buildReport(
 			const source = project.sources.find((s) => s.id === figure.sourceId)!;
 			return [`“${figure.label}” is an estimate: ${explainRates(figure, source)}.`];
 		});
-		const plain = plainText(paragraphs, figures, estimates);
+		const isRoundedHere = project.figures.some(
+			(figure) => used.includes(figure.id) && isAboutPeople(project, figure)
+		);
+		const remarks = [...estimates, ...(isRoundedHere ? [ROUNDED] : [])];
+		const plain = plainText(paragraphs, figures, remarks);
 		if (question.limit && plain.length > question.limit) {
 			problem(
 				'check',
@@ -297,6 +338,7 @@ export function buildReport(
 			paragraphs,
 			figures,
 			...(estimates.length > 0 ? { estimates } : {}),
+			isRounded: isRoundedHere,
 			plain
 		};
 	});
@@ -316,8 +358,10 @@ export function buildReport(
 			text: `“${figure.label}” looks like a count of people, but it is set as “${MEASURES[figure.measure].name}”, so a small number in it is not withheld.`
 		});
 	}
-	for (const text of closeCounts(project, notes, withheld)) {
-		problems.push({ level: 'check', questionKey: null, text });
+	for (const figure of project.figures.filter(isPair)) {
+		const isShown = notes.some(({ figureId }) => figureId === figure.id);
+		const text = isShown && !withheld.has(figure.id) && roundedAway(project, figure);
+		if (text) problems.push({ level: 'check', questionKey: null, text });
 	}
 
 	const blank = answers.filter((answer) => answer.plain === '');
@@ -349,41 +393,6 @@ export function buildReport(
 		typed,
 		problems
 	};
-}
-
-/**
- * Two counts a few apart can reveal a small group if one is part of the other. When the files do not
- * show whether that is so, only a person can say.
- */
-function closeCounts(
-	project: Project,
-	notes: Note[],
-	withheld: ReadonlyMap<string, Withheld>
-): string[] {
-	const counts = figuresShown(project).flatMap((figure) => {
-		if (figure.kind !== 'total' || !isProtected(figure) || withheld.has(figure.id)) return [];
-		const source = project.sources.find((s) => s.id === figure.sourceId)!;
-		return [{ figure, value: totalOf(figure, source).value }];
-	});
-	const files = new Map([...project.earlier, ...project.sources].map((s) => [s.id, s]));
-	for (const report of project.published) {
-		for (const figure of report.figures) {
-			if (figure.kind !== 'total' || !isProtected(figure) || !report.shown[figure.id]) continue;
-			const { value } = totalOf(figure, files.get(figure.sourceId)!);
-			const isHere = counts.some((c) => c.value === value && c.figure.label === figure.label);
-			if (!isHere) counts.push({ figure: { ...figure, id: `${report.id}/${figure.id}` }, value });
-		}
-	}
-	return counts.flatMap((a, i) =>
-		counts.slice(i + 1).flatMap((b) => {
-			const apart = Math.abs(a.value - b.value);
-			if (apart === 0 || apart >= project.minimum) return [];
-			if (!notes.some((n) => n.figureId === a.figure.id || n.figureId === b.figure.id)) return [];
-			return [
-				`“${a.figure.label}” is ${a.value} and “${b.figure.label}” is ${b.value}. If one group is part of the other, a reader can work out a group of ${apart}. In that case, leave one of them out of every report.`
-			];
-		})
-	);
 }
 
 /** A percentage column in the file can give a small count away: 6% of 50 people is 3 people. */
@@ -487,14 +496,19 @@ function typedNumbers(text: string): Segment[] {
 	return result;
 }
 
-/** Withheld values, and the totals of breakdowns with a gap, which would let a reader subtract. */
-function withheldValues(project: Project, withheld: ReadonlyMap<string, Withheld>): Set<number> {
+/**
+ * Exact numbers that no report prints, because they are withheld or rounded. It includes the totals of
+ * breakdowns with a gap, which would let a reader subtract.
+ */
+function privateValues(project: Project, withheld: ReadonlyMap<string, Withheld>): Set<number> {
 	const values = new Set<number>();
 	for (const figure of project.figures) {
 		if (isPair(figure) || figure.kind === 'value') continue;
 		const source = project.sources.find((s) => s.id === figure.sourceId)!;
 		if (figure.kind === 'total') {
-			if (withheld.has(figure.id)) values.add(totalOf(figure, source).value);
+			const total = totalOf(figure, source);
+			const isPrinted = published(total, figure.measure).value === total.value;
+			if (withheld.has(figure.id) || !isPrinted) values.add(total.value);
 			continue;
 		}
 		const rows = breakdownRows(figure, source).flatMap(({ cells, reading }) =>
@@ -502,19 +516,23 @@ function withheldValues(project: Project, withheld: ReadonlyMap<string, Withheld
 		);
 		const hidden = rows.filter(({ cells }) => withheld.has(rowKey(figure, cells)));
 		hidden.forEach(({ value }) => values.add(value));
+		for (const { reading } of breakdownRows(figure, source)) {
+			if (reading.kind !== 'number') continue;
+			if (published(reading, figure.measure).value !== reading.value) values.add(reading.value);
+		}
 		if (hidden.length === 1) values.add(add(rows.map(({ value }) => value)));
 	}
 	return values;
 }
 
-function plainText(paragraphs: Segment[][], figures: ShownFigure[], estimates: string[]): string {
+function plainText(paragraphs: Segment[][], figures: ShownFigure[], remarks: string[]): string {
 	const text = paragraphs.map((segments) => segments.map((s) => s.text).join(''));
 	const lines = figures.map((figure) =>
 		figure.rows
 			? [`${figure.label}:`, ...figure.rows.map((row) => `- ${row.label}: ${row.value}`)].join('\n')
 			: `${figure.label}: ${figure.value}`
 	);
-	return [...text, ...lines, ...estimates].join('\n\n');
+	return [...text, ...lines, ...remarks].join('\n\n');
 }
 
 export function topicName(topic: string): string {

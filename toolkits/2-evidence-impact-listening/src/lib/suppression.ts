@@ -8,7 +8,7 @@
  * The approach is standard primary and secondary suppression. Limits are listed in the README.
  */
 
-import { findSmallGroups, solve } from './solver';
+import { findSmallGroups, solve, type Solution } from './solver';
 
 /** Cell key to the number of times it is counted. */
 export type Sum = ReadonlyMap<string, number>;
@@ -49,6 +49,9 @@ export interface AlreadyOut {
 	withheld: ReadonlySet<string>;
 }
 
+/** When this many likely items have not hidden a number by themselves, it nearly always takes two. */
+const MOST_TRIES = 6;
+
 interface Target {
 	sum: Sum;
 	value: number;
@@ -58,6 +61,10 @@ interface Target {
 interface Reader {
 	/** Whether this reader can work out the number. The quick check can miss a few. */
 	knows(target: { sum: Sum }, exact: boolean, ifUnclear?: boolean): boolean;
+	/** The same reader when this item is withheld too. */
+	without(item: Item): Reader;
+	/** Rules out most items that would not keep this number from the reader. */
+	waysToHide(target: { sum: Sum }): { couldHide(item: Item): boolean; isPrecise: boolean };
 	/** The cells of each small group that this reader can count by adding and subtracting. */
 	smallGroups(): string[][];
 }
@@ -70,7 +77,9 @@ export function decide(
 	nameCell: (key: string) => string,
 	out: AlreadyOut = { shown: new Set(), withheld: new Set() },
 	/** Cells to protect whatever their size, because the file hides them itself. */
-	secret: ReadonlySet<string> = new Set()
+	secret: ReadonlySet<string> = new Set(),
+	/** Items that are withheld for another reason already. */
+	before: ReadonlyMap<string, Withheld> = new Map()
 ): Map<string, Withheld> {
 	// Reports print every zero, so a reader knows, or can find out later, which cells are zero and
 	// that all the others are at least one. Then no later report can add to what is assumed here.
@@ -81,9 +90,10 @@ export function decide(
 	});
 	const items = allItems.map((item) => ({ ...item, reveals: item.reveals.map(withoutZeros) }));
 	const assumptions = allAssumptions.map(withoutZeros);
-	const withheld = new Map<string, Withheld>(
-		[...out.withheld].map((key) => [key, { why: 'linked' }])
-	);
+	const withheld = new Map<string, Withheld>([
+		...before,
+		...[...out.withheld].map((key) => [key, { why: 'linked' }] as const)
+	]);
 	const shown = (hidden: ReadonlyMap<string, Withheld>) =>
 		items
 			.filter((item) => !hidden.has(item.key) || out.shown.has(item.key))
@@ -115,18 +125,24 @@ export function decide(
 	let current = reader.given(withheld);
 	for (let changed = true; changed || !exact;) {
 		exact ||= !changed;
-		changed = false;
 		// Each number withheld can leave a new small group behind, so look again until none is left.
-		for (const target of [...targets, ...remainders(current)]) {
+		changed = hide(targets) || hide(remainders(current));
+	}
+	return withheld;
+
+	/** Withholds more until the reader knows none of these. Says whether it had to. */
+	function hide(targets: Target[]): boolean {
+		let changed = false;
+		for (const target of targets) {
 			if (!current.knows(target, exact) || alreadySent.knows(target, exact, false)) continue;
 			const next = chooseNext(target);
 			if (!next) continue;
-			withheld.set(next.key, { why: 'linked', reveals: target.label });
-			current = reader.given(withheld);
+			withheld.set(next.item.key, { why: 'linked', reveals: target.label });
+			current = next.reader;
 			changed = true;
 		}
+		return changed;
 	}
-	return withheld;
 
 	/** Someone who has everything on show except what is withheld, and makes these assumptions. */
 	function readerOf(assumptions: Equation[]) {
@@ -135,50 +151,116 @@ export function decide(
 		const least = new Map(
 			[...values.keys()].map((cell) => [cell, smaller.countedWith(cell).filter(isOneOrMore).length])
 		);
+		// An item that adds up several cells is a number of its own, which a reader sees or does not.
+		const names = new Map<Sum, string>();
+		const sums = new Map<string, Sum>();
+		const using = new Map<string, Item[]>();
+		for (const item of items) {
+			for (const { sum } of item.reveals) {
+				const cells = [...sum.keys()].sort();
+				const name = cells.length === 1 ? cells[0]! : `sum:${cells.join('+')}`;
+				names.set(sum, name);
+				if (cells.length > 1) sums.set(name, sum);
+				using.set(name, [...(using.get(name) ?? []), item]);
+			}
+		}
+		const nameOf = ({ sum }: { sum: Sum }) => names.get(sum)!;
+		const itemsWith = (all: Iterable<string>) => [...all].flatMap((name) => using.get(name)!);
 		return {
 			given(hidden: ReadonlyMap<string, Withheld>): Reader {
-				const known = [...shown(hidden), ...smaller.equations];
-				const solution = solve(known, least);
-				return {
-					knows(target: { sum: Sum }, exact: boolean, ifUnclear = true) {
-						const sum = smaller.translate(target.sum);
-						return sum !== null && solution.isKnown(sum, exact, ifUnclear);
-					},
-					smallGroups() {
-						const valueOf = (cell: string) => total(smaller.countedWith(cell));
-						return findSmallGroups(known, least, valueOf, minimum).map((group) =>
-							group.flatMap(smaller.countedWith)
-						);
-					}
-				};
+				const seen = items.filter((item) => !hidden.has(item.key) || out.shown.has(item.key));
+				const numbers = new Map(
+					seen.flatMap((item) => item.reveals.map((sum) => [nameOf(sum), sum.value]))
+				);
+				return readerWith(new Set(seen), solve(smaller.equations, sums, numbers, least));
 			},
-			/** Cells that are in a sum with one of these. */
-			near: (target: Target) =>
-				withNeighbours(new Set(target.sum.keys()), [...shown(withheld), ...assumptions]),
+			/** Cells that are in a sum with one of these, and the size of the smallest such sum. */
+			near(target: Target) {
+				const found = new Map<string, number>();
+				for (const { sum } of [...shown(withheld), ...assumptions]) {
+					if (![...target.sum.keys()].some((cell) => sum.has(cell))) continue;
+					for (const cell of sum.keys()) {
+						found.set(cell, Math.min(sum.size, found.get(cell) ?? Infinity));
+					}
+				}
+				return found;
+			},
 			/** Cells linked by any chain of sums. No other cell can make a difference. */
 			related(target: Target) {
 				return withChains(new Set(target.sum.keys()), [...shown(withheld), ...assumptions]);
 			}
 		};
+
+		function readerWith(seen: ReadonlySet<Item>, solution: Solution): Reader {
+			/** The numbers that no other item gives away. */
+			const onlyIn = (item: Item) => {
+				const names = new Set(item.reveals.map(nameOf));
+				for (const other of itemsWith(names)) {
+					if (other === item || !seen.has(other)) continue;
+					for (const sum of other.reveals) names.delete(nameOf(sum));
+				}
+				return [...names];
+			};
+			return {
+				knows(target, exact, ifUnclear = true) {
+					const sum = smaller.translate(target.sum);
+					return sum !== null && solution.isKnown(sum, exact, ifUnclear);
+				},
+				without(item) {
+					const left = new Set(seen);
+					left.delete(item);
+					return readerWith(left, solution.without(onlyIn(item)));
+				},
+				waysToHide(target) {
+					const { couldHide, isPrecise } = solution.waysToHide(smaller.translate(target.sum)!);
+					return { isPrecise, couldHide: (item) => couldHide(onlyIn(item)) };
+				},
+				smallGroups() {
+					const known = [...[...seen].flatMap((item) => item.reveals), ...smaller.equations];
+					const valueOf = (cell: string) => total(smaller.countedWith(cell));
+					return findSmallGroups(known, least, valueOf, minimum).map((group) =>
+						group.flatMap(smaller.countedWith)
+					);
+				}
+			};
+		}
 	}
 
-	function chooseNext(target: Target): Item | undefined {
+	function chooseNext(target: Target): { item: Item; reader: Reader } | undefined {
 		// A zero is always printed. Otherwise “withheld” would stop meaning “at least one person”.
 		// A comparison with a zero in it also shows another number, so that one can be withheld.
 		const candidates = items
 			.filter((item) => !withheld.has(item.key) && !out.shown.has(item.key) && largest(item) > 0)
 			.sort((a, b) => a.rank - b.rank || smallest(a) - smallest(b));
-		const using = (cells: ReadonlySet<string>) => (item: Item) =>
-			item.reveals.some(({ sum }) => [...sum.keys()].some((cell) => cells.has(cell)));
-		const near = candidates.filter(using(reader.near(target)));
-		// Those in the same sum are tried first, because they are nearly always enough.
-		const useful = [...new Set([...near, ...candidates.filter(using(reader.related(target)))])];
-		const enough = useful.find(
-			(item) =>
-				!reader.given(new Map([...withheld, [item.key, { why: 'linked' }]])).knows(target, exact)
+		const cellsOf = (item: Item) => item.reveals.flatMap(({ sum }) => [...sum.keys()]);
+		// Those in the same sum are tried first, and a short sum first of all, because they are nearly
+		// always enough.
+		const sizes = reader.near(target);
+		const distance = new Map(
+			candidates.map((item) => [
+				item,
+				Math.min(...cellsOf(item).map((cell) => sizes.get(cell) ?? Infinity))
+			])
 		);
+		const near = candidates
+			.filter((item) => distance.get(item)! < Infinity)
+			.sort((a, b) => distance.get(a)! - distance.get(b)!);
+		const related = reader.related(target);
+		const others = candidates.filter((item) => cellsOf(item).some((cell) => related.has(cell)));
+		const useful = [...new Set([...near, ...others])];
+		const { couldHide, isPrecise } = current.waysToHide(target);
+		let first = useful[0];
+		let tries = 0;
+		for (const item of useful) {
+			if (!couldHide(item)) continue;
+			if (tries === 0) first = item;
+			tries += 1;
+			const reader = current.without(item);
+			if (!reader.knows(target, exact)) return { item, reader };
+			if (!isPrecise && tries === MOST_TRIES) break;
+		}
 		// If no single item is enough, take the first and look again.
-		return enough ?? useful[0];
+		return first && { item: first, reader: current.without(first) };
 	}
 
 	/** Single cells and differences that must not be known. */
@@ -252,7 +334,7 @@ export function decide(
  */
 function compact(assumptions: Equation[], items: Item[]) {
 	const used = new Set(items.flatMap((item) => item.reveals.flatMap((r) => [...r.sum.keys()])));
-	const partsOf = new Map<string, Sum>();
+	const partsOf = new Map<string, Map<string, number>>();
 	const inParts = (sum: Sum): Sum => {
 		if (![...sum.keys()].some((cell) => partsOf.has(cell))) return sum;
 		const result = new Map<string, number>();
@@ -276,9 +358,7 @@ function compact(assumptions: Equation[], items: Item[]) {
 			continue;
 		}
 		const parts = new Map([...sum].filter(([cell]) => cell !== total));
-		for (const [cell, before] of partsOf) {
-			if (before.has(total)) partsOf.set(cell, replaceIn(before, total, parts));
-		}
+		for (const before of partsOf.values()) if (before.has(total)) replaceIn(before, total, parts);
 		partsOf.set(total, parts);
 	}
 
@@ -315,12 +395,10 @@ function compact(assumptions: Equation[], items: Item[]) {
 	};
 }
 
-function replaceIn(sum: Sum, cell: string, parts: Sum): Sum {
-	const result = new Map(sum);
-	const times = result.get(cell)!;
-	result.delete(cell);
-	for (const [part, n] of parts) result.set(part, (result.get(part) ?? 0) + n * times);
-	return result;
+function replaceIn(sum: Map<string, number>, cell: string, parts: Sum) {
+	const times = sum.get(cell)!;
+	sum.delete(cell);
+	for (const [part, n] of parts) sum.set(part, (sum.get(part) ?? 0) + n * times);
 }
 
 function smallest(item: Item): number {

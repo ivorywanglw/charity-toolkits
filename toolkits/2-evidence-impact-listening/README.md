@@ -41,23 +41,35 @@ pnpm dev
 
 ### Small numbers
 
-Counts of people and attendances from 1 to 4 are shown as `[c]`. So are any other figures that would let a reader work one out by adding or subtracting. It includes numbers your file already hides, such as `<5`, and rows left out of every figure. A total is recognised by its value, so it is found wherever it is and whatever it is called, even in another file. Rows merged for a funder count as the sum of the rows behind them, so two funders' groups cannot give away the people between them.
+Two things protect them:
+
+1. **Withholding.** Counts of people and attendances from 1 to 4 are shown as `[c]`, and so is any other figure that would let a reader work one out.
+2. **Rounding.** All other numbers of people, attendances and volunteers are rounded to the nearest 5 in everything that leaves the page. Percentages and differences are worked out from the rounded numbers. Every report says so, because rounded rows may not add up to their total. The page still shows you the exact number, and tells you when rounding moves a percentage by more than 2 points.
+
+Withholding has to foresee what a reader will compare, and it misses some cases. Rounding makes it rare that one of those gives a small number away, because 45 and 50 do not say exactly how far apart two counts are. It does not make it impossible. [Ticket 13](../../.scratch/2-evidence-impact-listening/issues/13-round-numbers-of-people.md) has the measurements and the public bodies that do the same. To print exact numbers, set `ROUND_TO` in [`figures.ts`](src/lib/figures.ts) to 1. That removes the second protection.
+
+What is withheld includes numbers your file already hides, such as `<5`, and rows left out of every figure. A total is recognised by its value, so it is found wherever it is and whatever it is called, even in another file. Rows merged for a funder count as the sum of the rows behind them, so two funders' groups cannot give away the people between them.
 
 This is decided across all the chosen reports together. A report you download, or copy an answer from, counts as sent. Its numbers cannot be taken back, so later reports withhold whatever would combine with them. If nobody else has seen it, you can tell the page to ignore it. The minimum can be raised to 10 and cannot be lowered. Zeros are shown. Volunteers are protected in breakdowns, not as a single total. If you replace or remove a file that a sent report used, the old file stays in your saved work, so that its numbers still count.
 
-Figures can hold up to 1,000 numbers of people together. More would freeze the page while it works out what to withhold.
+Figures can hold up to 500 numbers of people together. More could freeze the page while it works out what to withhold.
 
-This lowers the risk of identifying someone. It does not remove it, and these gaps remain:
+This lowers the risk of identifying someone. It does not remove it. Our random attacks found nothing in what most reports print. They did find something when one table splits up rows of another, as below.
+
+In these cases withholding misses something, so **only rounding is left, and it does not always hide a group of one**. Say that age groups of 7, 17 and 17 are printed as 5, 15 and 15, and that a second table splits up the first two into 25 women and `[c]` men. The first two are at most 7 and 17, which is 24 people. The women are at least 23. That leaves one man. The page cannot tell from the numbers whether the second table covers the first two groups or the first and the third.
+
+- **A row with a new name and new numbers.** If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. A row that changed in both ways has no match. Keep some names the same, and add a new period as a file of its own.
+- **A table that splits up another.** Girls and boys can split up "Children 60". The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. It also recognises a table that splits up several rows together, if only those rows fit and neither table has more than 100 numbers. Otherwise it does not. [Ticket 14](../../.scratch/2-evidence-impact-listening/issues/14-ask-what-a-table-splits-up.md) will ask you.
+- **Two counts that differ by a few people**, when nothing in your file shows that one group is part of the other.
+
+These gaps have no second protection:
 
 - The record of sent reports is in your saved work file. If you start again without that file, or send numbers another way, the page cannot know.
-- If a file is replaced after a report was sent, the old and new numbers can be compared. The difference may be a small group. Rows in the two files are matched by name, by value or by the totals they add up to, so a renamed row may not be matched, above all in a file with no total row. Then a new report can give away a small number that the old one withheld.
-- An empty cell beside its total can be worked out. With 40, 30, an empty cell and a total of 73, a reader gets 3. Mark a number you left out as `<5` or `*`, and it is protected.
-- When two counts differ by fewer than the minimum, the page asks whether one group is part of the other. It cannot tell by itself unless your file shows it.
-- Numbers and small groups typed by hand are flagged for a person to check, not withheld.
+- Numbers and small groups typed by hand are flagged for a person to check. They are not withheld or rounded.
 - Money or hours shown beside a withheld count can hint at its size.
 - If everyone in a group shares an answer, the report reveals that answer for each of them.
 - A count of people set as something else, such as sessions, is not protected. The page asks when the name of the row or column suggests people.
-- The [`pilos.exchange`](../../packages/exchange-format) file gives cells without character positions, because these show how long the numbers in between are. It also has no fingerprint of a source file that holds a small number, or of any file once a figure has been withdrawn. The saved work file has everything.
+- The [`pilos.exchange`](../../packages/exchange-format) file gives cells without character positions, because these show how long the numbers in between are. It also has no fingerprint of a source file that holds a small number or a number of people that a report rounds, or of any file once a figure has been withdrawn. The saved work file has everything.
 
 ### Correcting a data file
 
@@ -75,17 +87,17 @@ The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behi
 
 ## How it works
 
-| File                                                                                                                                                                 | Job                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| [`csv.ts`](src/lib/csv.ts)                                                                                                                                           | Reads CSV and keeps the start and end of every cell      |
-| [`table.ts`](src/lib/table.ts), [`identifiers.ts`](src/lib/identifiers.ts)                                                                                           | Reads numbers and finds personal details                 |
-| [`data/check/`](src/data/check)                                                                                                                                      | Finds headings and totals, and checks a file for faults  |
-| [`grouping.ts`](src/lib/grouping.ts), [`data/reference/`](src/data/reference)                                                                                        | Fills a funder's groups, and holds the two outside lists |
-| [`volunteering.ts`](src/lib/volunteering.ts)                                                                                                                         | Finds the hourly rate for volunteer hours                |
-| [`figures.ts`](src/lib/figures.ts), [`replace.ts`](src/lib/replace.ts)                                                                                               | Works out figures, and moves them to a newer file        |
-| [`withholding.ts`](src/lib/withholding.ts), [`assumptions.ts`](src/lib/assumptions.ts), [`suppression.ts`](src/lib/suppression.ts), [`solver.ts`](src/lib/solver.ts) | Turns reports into sums and decides what to withhold     |
-| [`report.ts`](src/lib/report.ts), [`exchange.ts`](src/lib/exchange.ts)                                                                                               | Builds each report, its notes and its data file          |
-| [`word.ts`](src/lib/word.ts), [`pdf.ts`](src/lib/pdf.ts)                                                                                                             | Makes the downloads                                      |
+| File                                                                                                                                                                 | Job                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [`csv.ts`](src/lib/csv.ts)                                                                                                                                           | Reads CSV and keeps the start and end of every cell         |
+| [`table.ts`](src/lib/table.ts), [`identifiers.ts`](src/lib/identifiers.ts)                                                                                           | Reads numbers and finds personal details                    |
+| [`data/check/`](src/data/check)                                                                                                                                      | Finds headings and totals, and checks a file for faults     |
+| [`grouping.ts`](src/lib/grouping.ts), [`data/reference/`](src/data/reference)                                                                                        | Fills a funder's groups, and holds the two outside lists    |
+| [`volunteering.ts`](src/lib/volunteering.ts)                                                                                                                         | Finds the hourly rate for volunteer hours                   |
+| [`figures.ts`](src/lib/figures.ts), [`replace.ts`](src/lib/replace.ts), [`versions.ts`](src/lib/versions.ts)                                                         | Works out figures, and finds the same cells in a newer file |
+| [`withholding.ts`](src/lib/withholding.ts), [`assumptions.ts`](src/lib/assumptions.ts), [`suppression.ts`](src/lib/suppression.ts), [`solver.ts`](src/lib/solver.ts) | Turns reports into sums and decides what to withhold        |
+| [`report.ts`](src/lib/report.ts), [`exchange.ts`](src/lib/exchange.ts)                                                                                               | Builds each report, its notes and its data file             |
+| [`word.ts`](src/lib/word.ts), [`pdf.ts`](src/lib/pdf.ts)                                                                                                             | Makes the downloads                                         |
 
 The original plan named [Evidence](https://github.com/evidence-dev/evidence) for the report builder. Evidence builds a site from data on a developer's machine, so it does not suit someone opening their own file in a browser. The reports are built directly instead. PDFs do use [Typst](https://typst.app), as planned. Its compiler is an 11 MB download, fetched only when someone asks for a PDF.
 

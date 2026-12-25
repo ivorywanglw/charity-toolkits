@@ -13,39 +13,241 @@ interface Row {
 	value: number;
 }
 
+/** What is left of a row when a reader fills in the numbers they see, and which those were. */
+interface OpenRow extends Row {
+	seen: string[];
+}
+
 export interface Solution {
 	/**
 	 * True when only one value is possible for this sum. The quick answer can miss a few. The exact
 	 * one is `ifUnclear` when the numbers contradict each other, which proves nothing either way.
 	 */
 	isKnown(target: Sum, exact: boolean, ifUnclear: boolean): boolean;
+	/** The same equations for a reader who does not see these numbers either. */
+	without(names: string[]): Solution;
+	/**
+	 * A test that rules out, at almost no cost, numbers that would not hide a known target. It is
+	 * precise when the target can be worked out by adding and subtracting alone.
+	 */
+	waysToHide(target: Sum): { couldHide(names: string[]): boolean; isPrecise: boolean };
 }
 
-/** `least` is the lowest number that each cell can be, if it is not zero. */
-export function solve(all: Equation[], least: ReadonlyMap<string, number>): Solution {
-	const { known, equations } = substitute(all);
-	const { rows, pivots } = reduce(equations);
-	let limits: ReturnType<typeof tighten> | undefined;
-	let programme: ReturnType<typeof startProgramme> | undefined;
-	return {
-		isKnown(target, exact, ifUnclear) {
-			const unknown = [...target].filter(([cell]) => !known.has(cell));
-			if (unknown.length === 0) return true;
-			const rest: Row = { sum: new Map(unknown), value: 0 };
-			for (const [cell] of unknown) {
-				const row = rows[pivots.get(cell) ?? -1];
-				if (row) subtract(rest, row, rest.sum.get(cell) ?? 0);
+/**
+ * `sums` are the sums that a reader may see, by name. `shown` holds the numbers that they do see,
+ * and `least` the lowest that any other can be, if that is not zero.
+ */
+export function solve(
+	facts: Equation[],
+	sums: ReadonlyMap<string, Sum>,
+	shown: ReadonlyMap<string, number>,
+	least: ReadonlyMap<string, number>
+): Solution {
+	const equations = [
+		...facts,
+		...[...sums].map(([name, sum]) => ({ sum: new Map(sum).set(name, -1), value: 0 }))
+	];
+	const all = [...shown.keys(), ...equations.flatMap(({ sum }) => [...sum.keys()])];
+	const cells = [...new Set(all)].filter((name) => !sums.has(name));
+	const names = [...cells, ...sums.keys()];
+	const columns = new Map(names.map((name, i) => [name, i]));
+	const start = startGrid(equations, columns, cells.length);
+	names.forEach((name, i) => {
+		if (!shown.has(name)) start.open(i);
+	});
+	return solutionOf(start, shown);
+
+	function solutionOf(grid: Grid, shown: ReadonlyMap<string, number>): Solution {
+		let solvedRows: ReturnType<Grid['solved']> | undefined;
+		let limits: ReturnType<typeof tighten<OpenRow>> | undefined;
+		const solved = () => (solvedRows ??= grid.solved(names, shown));
+		const limitsOf = () => {
+			const usable = equations.filter(({ sum }) =>
+				[...sum.keys()].every((name) => !sums.has(name) || shown.has(name))
+			);
+			return (limits ??= tighten([...openPart(usable, shown), ...solved().rows], least));
+		};
+		const isFixed = (name: string) => {
+			const { low, high } = limitsOf();
+			return low.has(name) && low.get(name) === high.get(name);
+		};
+		const openIn = (target: Sum) => [...target].filter(([name]) => !shown.has(name));
+		let programme: ReturnType<typeof startProgramme> | undefined;
+		/** What the reader still has to find out for this sum, or null if nothing says any of it. */
+		const restOf = (target: Sum) => {
+			const row = new Float64Array(names.length);
+			for (const [name, times] of target) {
+				const column = columns.get(name);
+				if (column === undefined) return null;
+				row[column] = times;
 			}
-			if (rest.sum.size === 0) return true;
-			limits ??= tighten([...equations, ...rows], least);
-			const { low, high } = limits;
-			if (unknown.every(([cell]) => low.has(cell) && low.get(cell) === high.get(cell))) return true;
-			// A cell in no equation could be anything.
-			if (!exact || unknown.some(([cell]) => !low.has(cell))) return false;
-			programme ??= startProgramme({ rows, pivots }, least);
-			return programme.hasOneValue(new Map(unknown)) ?? ifUnclear;
+			grid.reduce(row);
+			return row;
+		};
+		const isSettled = (rest: Float64Array) => !grid.isOpen.some((open, i) => open && rest[i] !== 0);
+		return {
+			isKnown(target, exact, ifUnclear) {
+				const rest = restOf(target);
+				if (!rest) return false;
+				if (isSettled(rest)) return true;
+				const unknown = openIn(target);
+				if (unknown.every(([name]) => isFixed(name))) return true;
+				// A cell in no equation could be anything.
+				if (!exact || unknown.some(([name]) => !limitsOf().low.has(name))) return false;
+				programme ??= startProgramme(solved(), least);
+				return programme.hasOneValue(new Map(unknown)) ?? ifUnclear;
+			},
+			without(hidden) {
+				const next = grid.copy();
+				const left = new Map(shown);
+				for (const name of hidden) if (left.delete(name)) next.open(columns.get(name)!);
+				return solutionOf(next, left);
+			},
+			waysToHide(target) {
+				const rest = restOf(target);
+				if (rest && isSettled(rest)) {
+					const columnsOf = (hidden: string[]) => hidden.map((name) => columns.get(name)!);
+					return { isPrecise: true, couldHide: (hidden) => grid.needs(rest, columnsOf(hidden)) };
+				}
+				const cells = openIn(target).map(([name]) => name);
+				// If only the exact answer gives the number away, nothing less can rule out an item.
+				if (!cells.every(isFixed)) return { isPrecise: false, couldHide: () => true };
+				const rows = limitsOf().because(cells);
+				const used = new Set(rows.flatMap(({ seen }) => seen));
+				return { isPrecise: false, couldHide: (hidden) => hidden.some((name) => used.has(name)) };
+			}
+		};
+	}
+}
+
+/** What is left of each equation when the reader fills in the numbers they see. */
+function openPart(equations: Equation[], shown: ReadonlyMap<string, number>): OpenRow[] {
+	return equations.flatMap(({ sum, value }) => {
+		const open: OpenRow = { sum: new Map(), value, seen: [] };
+		for (const [name, times] of sum) {
+			const known = shown.get(name);
+			if (known === undefined) open.sum.set(name, times);
+			else {
+				open.value -= times * known;
+				open.seen.push(name);
+			}
 		}
-	};
+		return open.sum.size > 0 ? [open] : [];
+	});
+}
+
+type Grid = ReturnType<typeof startGrid>;
+
+/**
+ * Gauss-Jordan elimination on the columns that a reader cannot see. A row either has a pivot, which
+ * is an open column that no other row has, or it is spare and has no open column at all. Opening
+ * one more column then takes a single step, instead of solving everything again.
+ */
+function startGrid(
+	equations: Equation[],
+	columns: ReadonlyMap<string, number>,
+	/** Sums that a reader can see or not come after the single cells. */
+	firstSum: number
+) {
+	const width = columns.size + 1;
+	const cells = new Float64Array(equations.length * width);
+	equations.forEach(({ sum, value }, i) => {
+		for (const [name, times] of sum) cells[i * width + columns.get(name)!] = times;
+		cells[i * width + width - 1] = value;
+	});
+	const isOpen = Array.from({ length: columns.size }, () => false);
+	const pivots = equations.map(() => -1);
+	return gridOf(cells, isOpen, pivots);
+
+	function gridOf(cells: Float64Array, isOpen: boolean[], pivots: number[]) {
+		return {
+			isOpen,
+			copy: () => gridOf(cells.slice(), [...isOpen], [...pivots]),
+			open(column: number) {
+				isOpen[column] = true;
+				let at = rowWith(column, (pivot) => pivot === -1);
+				// A sum that nobody sees says nothing about its parts, so it gets a row to itself.
+				if (at === -1 && column >= firstSum) at = rowWith(column, (pivot) => pivot < firstSum);
+				if (at === -1) return;
+				pivots[at] = column;
+				const row = cells.subarray(at * width, (at + 1) * width);
+				const scale = row[column]!;
+				const used: number[] = [];
+				row.forEach((times, i) => {
+					if (times === 0) return;
+					row[i] = times / scale;
+					used.push(i);
+				});
+				for (let start = column, i = 0; start < cells.length; start += width, i += 1) {
+					if (i !== at && cells[start] !== 0) take(cells, i * width, row, used, cells[start]!);
+				}
+			},
+			/** Takes out the pivots, so that only numbers nothing gives away are left. */
+			reduce(target: Float64Array) {
+				pivots.forEach((column, i) => {
+					if (column === -1 || target[column] === 0) return;
+					const times = target[column]!;
+					for (let c = 0; c < width - 1; c += 1) {
+						const left = target[c]! - times * cells[i * width + c]!;
+						target[c] = Math.abs(left) < TINY ? 0 : left;
+					}
+				});
+			},
+			/** Whether the reader cannot do without all of these columns to work out the target. */
+			needs(target: Float64Array, hidden: number[]) {
+				const rows = pivots.flatMap((column, i) =>
+					column === -1 ? [Float64Array.from(hidden, (c) => cells[i * width + c]!)] : []
+				);
+				const rest = Float64Array.from(hidden, (c) => target[c]!);
+				return hidden.some((_, c) => {
+					const with_ = rows.findIndex((row) => row[c] !== 0);
+					if (with_ === -1) return rest[c] !== 0;
+					const [row] = rows.splice(with_, 1) as [Float64Array];
+					const all = hidden.map((_, i) => i);
+					for (const other of [...rows, rest]) take(other, 0, row, all, other[c]! / row[c]!);
+					return false;
+				});
+			},
+			/** The rows with a pivot, without the columns that the reader sees. */
+			solved(names: string[], shown: ReadonlyMap<string, number>) {
+				const rows: OpenRow[] = [];
+				const pivotOf = new Map<string, number>();
+				pivots.forEach((pivot, i) => {
+					if (pivot === -1 || pivot >= firstSum) return;
+					const row: OpenRow = { sum: new Map(), value: cells[(i + 1) * width - 1]!, seen: [] };
+					names.forEach((name, c) => {
+						const times = cells[i * width + c]!;
+						if (times === 0) return;
+						if (isOpen[c]) row.sum.set(name, times);
+						else {
+							row.value -= times * shown.get(name)!;
+							row.seen.push(name);
+						}
+					});
+					pivotOf.set(names[pivot]!, rows.length);
+					rows.push(row);
+				});
+				return { rows, pivots: pivotOf };
+			}
+		};
+
+		function rowWith(column: number, canUse: (pivot: number) => boolean): number {
+			let [best, most] = [-1, 0];
+			pivots.forEach((pivot, i) => {
+				const size = canUse(pivot) ? Math.abs(cells[i * width + column]!) : 0;
+				if (size > most) [best, most] = [i, size];
+			});
+			return best;
+		}
+	}
+}
+
+/** Subtracts a row from the one that starts here, in the columns that it uses. */
+function take(from: Float64Array, start: number, row: Float64Array, used: number[], times: number) {
+	for (const i of used) {
+		const left = from[start + i]! - times * row[i]!;
+		from[start + i] = Math.abs(left) < TINY ? 0 : left;
+	}
 }
 
 /**
@@ -90,9 +292,11 @@ export function findSmallGroups(
 	function add(before: Row, used: number[], i: number) {
 		// The group has at least the people in these cells, and perhaps more in the rest of each row.
 		const atLeast = before.value + small[i]!.value;
+		if (atLeast >= minimum) return;
 		const now = [...used, i].sort((a, b) => a - b);
-		if (atLeast >= minimum || seen.has(now.join())) return;
-		seen.add(now.join());
+		const name = now.join();
+		if (seen.has(name)) return;
+		seen.add(name);
 		const next = { sum: new Map(before.sum), value: atLeast };
 		subtract(next, { sum: small[i]!.sum, value: 0 }, -1);
 		// Each cell has to be counted once. If one is not, only another row that uses it can help.
@@ -197,18 +401,21 @@ function reduce(equations: Equation[], isBetter?: (cell: string, than: string) =
 }
 
 /** Narrows each cell's range using whole numbers: two hidden cells adding to 2 must both be 1. */
-function tighten(rows: Equation[], lowest: ReadonlyMap<string, number>) {
+function tighten<R extends Equation>(rows: R[], lowest: ReadonlyMap<string, number>) {
 	const low = new Map<string, number>();
 	const high = new Map<string, number>();
+	const usedFor = new Map<string, Set<R>>();
 	for (const { sum } of rows) {
 		for (const cell of sum.keys()) {
 			low.set(cell, lowest.get(cell) ?? 0);
 			high.set(cell, Infinity);
+			usedFor.set(cell, new Set());
 		}
 	}
 	for (let pass = 0; pass < 50; pass += 1) {
 		let changed = false;
-		for (const { sum, value } of rows) {
+		for (const row of rows) {
+			const { sum, value } = row;
 			// The least and most that the whole row can add up to. No limit is counted separately.
 			let [least, most, noLeast, noMost] = [0, 0, 0, 0];
 			const ends = [...sum].map(([cell, times]) => {
@@ -230,17 +437,34 @@ function tighten(rows: Equation[], lowest: ReadonlyMap<string, number>) {
 				const to = Math.floor(Math.max(...range) + TINY);
 				if (from > low.get(cell)!) {
 					low.set(cell, from);
+					usedFor.get(cell)!.add(row);
 					changed = true;
 				}
 				if (to < high.get(cell)!) {
 					high.set(cell, to);
+					usedFor.get(cell)!.add(row);
 					changed = true;
 				}
 			}
 		}
 		if (!changed) break;
 	}
-	return { low, high };
+	return {
+		low,
+		high,
+		/** Every row that helped to narrow these cells, directly or through another cell. */
+		because(cells: string[]): R[] {
+			const found = new Set<R>();
+			const seen = new Set(cells);
+			for (const cell of seen) {
+				for (const row of usedFor.get(cell)!) {
+					found.add(row);
+					for (const other of row.sum.keys()) seen.add(other);
+				}
+			}
+			return [...found];
+		}
+	};
 }
 
 const MOST_STEPS = 2000;
@@ -254,87 +478,123 @@ function startProgramme(
 	solved: { rows: Row[]; pivots: ReadonlyMap<string, number> },
 	lowestOf: ReadonlyMap<string, number>
 ) {
+	const names = [...new Set(solved.rows.flatMap(({ sum }) => [...sum.keys()]))];
+	const columns = new Map(names.map((name, i) => [name, i]));
 	// Count from each cell's lowest value, so that nothing goes below zero.
-	const basis: string[] = [];
-	const start: Row[] = [];
-	const shortfall = new Map<string, number>();
-	for (const [cell, i] of solved.pivots) {
-		const sum = new Map(solved.rows[i]!.sum);
-		let value = solved.rows[i]!.value;
-		for (const [other, times] of sum) value -= times * (lowestOf.get(other) ?? 0);
-		if (value < -TINY) {
-			// This row needs a stand-in, which the first run then brings down to zero.
-			for (const [other, times] of sum) sum.set(other, -times);
-			const standIn = `short:${i}`;
-			sum.set(standIn, 1);
-			shortfall.set(standIn, 1);
-			basis.push(standIn);
-			value = -value;
-		} else basis.push(cell);
-		start.push({ sum, value });
+	const start = [...solved.pivots].map(([cell, i]) => {
+		const { sum, value } = solved.rows[i]!;
+		const above = [...sum].reduce(
+			(left, [other, times]) => left - times * (lowestOf.get(other) ?? 0),
+			value
+		);
+		return { cell, sum, above, isShort: above < -TINY };
+	});
+	// A row that is short needs a stand-in, which the first run then brings down to zero.
+	const standIns = start.filter(({ isShort }) => isShort).length;
+	const width = names.length + standIns + 1;
+	const last = width - 1;
+	const basis: number[] = [];
+	const rows = start.map(({ cell, sum, above, isShort }) => {
+		const row = new Float64Array(width);
+		for (const [other, times] of sum) row[columns.get(other)!] = isShort ? -times : times;
+		row[last] = Math.abs(above);
+		const standIn = names.length + basis.filter((column) => column >= names.length).length;
+		basis.push(isShort ? standIn : columns.get(cell)!);
+		row[basis.at(-1)!] = 1;
+		return row;
+	});
+	/** The people still missing from short rows. Only when there are none do the corners count. */
+	let missing: number | null | undefined;
+	/** The least and most that each cell has been at any corner, which settles most of them. */
+	const least = new Float64Array(width).fill(Infinity);
+	const most = new Float64Array(width).fill(-Infinity);
+	function visit() {
+		const corner = new Float64Array(width);
+		basis.forEach((column, i) => (corner[column] = rows[i]![last]!));
+		for (let column = 0; column < last; column += 1) {
+			if (corner[column]! < least[column]!) least[column] = corner[column]!;
+			if (corner[column]! > most[column]!) most[column] = corner[column]!;
+		}
 	}
-	const { rows, rowsWith, pivot } = table(start);
-	/** Values at the corners visited. Two that differ prove that a sum is not known. */
-	const seen: Map<string, number>[] = [];
 
-	/** Returns the lowest value, or null if it takes too many steps. */
-	function lowest(goal: Sum): number | null {
-		const cost: Row = { sum: new Map(goal), value: 0 };
-		basis.forEach((cell, i) => subtract(cost, rows[i]!, cost.sum.get(cell) ?? 0));
-		for (let step = 0; step < MOST_STEPS; step += 1) {
-			let enter: string | undefined;
-			for (const [cell, n] of cost.sum) {
-				if (n >= -TINY) continue;
-				// Taking the first name in order is slower, but it cannot go round in circles.
-				const isBetter =
-					enter === undefined || (step < 200 ? n < cost.sum.get(enter)! : cell < enter);
-				if (isBetter) enter = cell;
+	function pivot(i: number, column: number, cost?: Float64Array) {
+		const row = rows[i]!;
+		const scale = row[column]!;
+		const used: number[] = [];
+		row.forEach((times, c) => {
+			if (times === 0) return;
+			row[c] = times / scale;
+			used.push(c);
+		});
+		for (const other of cost ? [...rows, cost] : rows) {
+			if (other !== row && other[column] !== 0) take(other, 0, row, used, other[column]!);
+		}
+		basis[i] = column;
+	}
+
+	/**
+	 * Returns the lowest value, or null if it takes too many steps. It can stop at the first value
+	 * that is low enough.
+	 */
+	function lowest(goal: Float64Array, isEnough = (_: number) => false): number | null {
+		const cost = goal.slice();
+		const all = Array.from({ length: width }, (_, i) => i);
+		basis.forEach((column, i) => {
+			if (cost[column] !== 0) take(cost, 0, rows[i]!, all, cost[column]!);
+		});
+		for (let steps = 0; steps < MOST_STEPS; steps += 1) {
+			let enter = -1;
+			for (let column = 0; column < last; column += 1) {
+				if (cost[column]! >= -TINY) continue;
+				// Taking the first one in order is slower, but it cannot go round in circles.
+				if (enter === -1 || (steps < 200 && cost[column]! < cost[enter]!)) enter = column;
 			}
-			if (enter === undefined) return -cost.value;
+			if (enter === -1 || isEnough(-cost[last]!)) return -cost[last]!;
 			let leave = -1;
-			let least = Infinity;
-			for (const i of rowsWith.get(enter)!) {
-				const times = rows[i]!.sum.get(enter)!;
-				if (times < TINY) continue;
-				const ratio = rows[i]!.value / times;
-				const isTie = Math.abs(ratio - least) < TINY;
-				if (isTie ? basis[i]! < basis[leave]! : ratio < least) [leave, least] = [i, ratio];
-			}
+			let step = Infinity;
+			rows.forEach((row, i) => {
+				const times = row[enter]!;
+				if (times < TINY) return;
+				const ratio = row[last]! / times;
+				const isTie = Math.abs(ratio - step) < TINY;
+				if (isTie ? basis[i]! < basis[leave]! : ratio < step) [leave, step] = [i, ratio];
+			});
 			if (leave === -1) return -Infinity;
-			pivot(leave, enter);
-			basis[leave] = enter;
-			subtract(cost, rows[leave]!, cost.sum.get(enter) ?? 0);
-			seen.push(new Map(basis.map((cell, i) => [cell, rows[i]!.value])));
-			if (seen.length > 12) seen.shift();
+			pivot(leave, enter, cost);
+			if (missing !== undefined) visit();
 		}
 		return null;
 	}
 
-	const missing = shortfall.size > 0 ? lowest(shortfall) : 0;
-	seen.length = 0;
+	const isStandIn = (column: number) => column >= names.length && column < last;
+	missing =
+		standIns > 0 ? lowest(Float64Array.from({ length: width }, (_, i) => +isStandIn(i))) : 0;
 	const works = missing !== null && Math.abs(missing) < 1e-5;
-	rows.forEach(({ sum }, i) => {
-		if (!works || !shortfall.has(basis[i]!)) return;
-		const cell = [...sum.keys()].find((other) => !shortfall.has(other));
-		if (cell) {
-			pivot(i, cell);
-			basis[i] = cell;
-		}
+	rows.forEach((row, i) => {
+		if (!works || !isStandIn(basis[i]!)) return;
+		const column = row.findIndex((times, c) => times !== 0 && c < names.length);
+		if (column !== -1) pivot(i, column);
 	});
-	for (const { sum } of rows) for (const standIn of shortfall.keys()) sum.delete(standIn);
+	for (const row of rows) row.fill(0, names.length, last);
+	visit();
 
 	return {
 		hasOneValue(target: Sum): boolean | null {
 			if (!works) return null;
-			const values = seen.map((corner) =>
-				[...target].reduce((n, [cell, times]) => n + times * (corner.get(cell) ?? 0), 0)
+			const goal = new Float64Array(width);
+			for (const [cell, times] of target) goal[columns.get(cell)!] = times;
+			const column = target.size === 1 ? columns.get([...target.keys()][0]!)! : last;
+			if (wholeNumbers(least[column]!, most[column]!) > 1) return false;
+			// Two values are enough to know that there is not one.
+			const start = basis.reduce((n, c, i) => n + goal[c]! * rows[i]![last]!, 0);
+			const from = lowest(goal, (value) => wholeNumbers(value, start) > 1);
+			if (from === null) return null;
+			if (wholeNumbers(from, start) > 1) return false;
+			const to = lowest(
+				goal.map((times) => -times),
+				(value) => wholeNumbers(from, -value) > 1
 			);
-			if (values.length > 1 && wholeNumbers(Math.min(...values), Math.max(...values)) > 1)
-				return false;
-			const least = lowest(target);
-			const most = lowest(new Map([...target].map(([cell, times]) => [cell, -times])));
-			if (least === null || most === null) return null;
-			return wholeNumbers(least, -most) <= 1;
+			return to === null ? null : wholeNumbers(from, -to) <= 1;
 		}
 	};
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { app } from '../lib/app.svelte';
 	import { breakdownRows, type Figure } from '../lib/figures';
-	import { WITHHELD, basisText, cellsOf, valueText } from '../lib/report';
+	import { WITHHELD, basisText, cellsOf, exactText, valueText } from '../lib/report';
 	import { rowKey } from '../lib/withholding';
 	import { range, type CellRef, type Source } from '../lib/table';
 	import SheetView from './SheetView.svelte';
@@ -43,11 +43,13 @@
 				<button class="button" onclick={() => dialog?.close()}>Close</button>
 			</div>
 			{#if figure.kind !== 'breakdown'}
+				{const printed = $derived(valueText(app.project, figure, app.withheld))}
 				<p class="value number">
 					<svelte:element this={figure.kind === 'value' ? 'span' : 'mark'}>
-						{valueText(app.project, figure, app.withheld)}
+						{exactText(app.project, figure)}
 					</svelte:element>
 				</p>
+				{#if printed !== exactText(app.project, figure)}<p>Reports show {printed}.</p>{/if}
 			{/if}
 			<p>{basisText(app.project, figure)}.</p>
 			{#if hiddenCount(figure) > 0}

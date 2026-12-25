@@ -24,6 +24,11 @@ export const MEASURES = {
 
 export type Measure = keyof typeof MEASURES;
 
+const COUNTS_PEOPLE: Measure[] = ['people', 'attendances', 'volunteers'];
+
+/** Set this to 1 to print exact numbers of people again. */
+export const ROUND_TO = 5;
+
 interface Common {
 	id: string;
 	/** Unique, because answers refer to figures by label: “We reached {People supported}”. */
@@ -117,7 +122,7 @@ export function problemWith(
 			return 'These cells mix pounds with other numbers, so they cannot be added together.';
 		}
 	}
-	if (['people', 'attendances', 'volunteers'].includes(figure.measure)) {
+	if (COUNTS_PEOPLE.includes(figure.measure)) {
 		const bad = numbers.some((r) => r.value < 0 || !Number.isInteger(r.value) || r.unit !== null);
 		if (bad)
 			return 'A count of people has to be a whole number. Choose a different kind of figure.';
@@ -137,6 +142,19 @@ export function totalOf(figure: Pick<TotalFigure, 'cells'>, source: Source): Amo
 		unit: numbers[0]?.unit ?? null
 	};
 }
+
+/**
+ * The number that leaves this page. Withholding cannot foresee everything that a reader may compare,
+ * and a rounded number does not say exactly how two counts differ. Rows and their total are rounded
+ * one by one, so the same count always looks the same. Only a total of volunteers can be shown below
+ * 5, and then it is exact.
+ */
+export function published<T extends Amount>(amount: T, measure: Measure): T {
+	if (!isRounded(measure) || amount.value < ROUND_TO) return amount;
+	return { ...amount, value: Math.round(amount.value / ROUND_TO) * ROUND_TO };
+}
+
+export const isRounded = (measure: Measure) => ROUND_TO > 1 && COUNTS_PEOPLE.includes(measure);
 
 export function numberCells(figure: Pick<CellFigure, 'cells'>, source: Source): CellRef[] {
 	return figure.cells.filter((ref) => readAt(source, ref).kind === 'number');
