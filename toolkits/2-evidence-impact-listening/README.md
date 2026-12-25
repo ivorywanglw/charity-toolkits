@@ -1,5 +1,7 @@
 # Toolkit 2: Evidence, Impact & Listening
 
+> **Do not use this with real data yet.** We are still finding ways to work out small numbers that a report withholds. This notice stays until two independent reviewers find none. See [ticket 11](../../.scratch/2-evidence-impact-listening/issues/11-same-people-in-two-files.md).
+
 A web page that turns the totals a charity already keeps into reports for several funders. Write an answer once, use it in every report that asks the same thing, and trace every figure back to the spreadsheet cell it came from.
 
 This is the first version. It covers reports only. Case-study anonymising, meeting transcripts and spreadsheet clean-up are planned and not built.
