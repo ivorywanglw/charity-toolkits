@@ -62,14 +62,12 @@ export function readSettings(raw: unknown): AppSettings {
 	return settings as AppSettings;
 }
 
+/** Reads only. A write here would undo settings that another tab is storing at the same time. */
 export function loadSettings(): AppSettings {
 	if (typeof localStorage === 'undefined') return { ...DEFAULT_SETTINGS };
 	try {
 		const raw = localStorage.getItem(SETTINGS_KEY);
-		if (!raw) return { ...DEFAULT_SETTINGS };
-		const settings = readSettings(JSON.parse(raw));
-		saveSettings(settings);
-		return settings;
+		return raw ? readSettings(JSON.parse(raw)) : { ...DEFAULT_SETTINGS };
 	} catch {
 		return { ...DEFAULT_SETTINGS };
 	}

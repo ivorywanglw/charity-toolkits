@@ -63,7 +63,8 @@ class Workspace {
 	load() {
 		if (this.ready) return;
 		this.#readAll();
-		// An earlier version kept a removed programme's words here. Saving again drops them.
+		// Earlier versions kept contact details, and a removed programme's words. Saving again drops them.
+		saveSettings(this.settings);
 		if (this.#withdrawn.length) this.#setWithdrawn(this.#withdrawn);
 		// Another tab saved something. Without this, the next save here would undo it.
 		window.addEventListener('storage', () => this.#readAll());
