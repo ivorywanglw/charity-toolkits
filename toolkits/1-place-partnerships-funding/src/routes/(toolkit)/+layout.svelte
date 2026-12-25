@@ -54,7 +54,7 @@
 <div class="shell">
 	<header class="site-header">
 		<a class="site-name" href="/">
-			<img class="site-mark" src={mark} alt="" /><span>Place, Partnerships &amp; Funding</span>
+			<img class="site-mark" src={mark} alt="" />Place, Partnerships &amp; Funding
 		</a>
 		<nav class="site-nav" aria-label="Views">
 			{#each views as view}
@@ -135,7 +135,7 @@
 	header :global(.display-panel) {
 		right: 0;
 	}
-	/* The name takes two lines on a phone, and they line up beside the mark. */
+	/* The name takes two lines on a phone. They line up beside the mark. */
 	.site-name {
 		display: flex;
 		align-items: center;
@@ -186,6 +186,9 @@
 		font-size: var(--text-sm);
 	}
 	@media (max-width: 520px) {
+		.site-name {
+			font-size: var(--text);
+		}
 		nav a {
 			padding: 0.5rem 0.6rem;
 		}

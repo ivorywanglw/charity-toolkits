@@ -586,6 +586,7 @@ for (const [colours, easier] of [
 				)
 				.toEqual([]);
 			await page.setViewportSize({ width: 375, height: 740 });
+			await expect(page.getByRole('link', { name: 'Place, Partnerships & Funding' })).toBeVisible();
 			const wide = await page.evaluate(() =>
 				document.documentElement.scrollWidth > innerWidth
 					? [...document.querySelectorAll('main *, header *')]

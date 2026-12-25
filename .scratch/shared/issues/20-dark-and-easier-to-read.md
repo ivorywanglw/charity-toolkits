@@ -13,9 +13,9 @@
 - [x] Every page fits a phone 375 pixels wide in each of the four looks.
 - [x] Printed pages, and the Word and PDF reports, do not change.
 - [x] The menu works with a keyboard, and nothing about the choice is sent anywhere.
-- [ ] Toolkit 2 has it, and its builder has checked it.
-- [ ] Toolkit 3 has it, and its builder has checked it.
-- [ ] Toolkit 4 has it, and its builder has checked it.
+- [x] Toolkit 2 has it, and its builder has checked it.
+- [x] Toolkit 3 has it, and its builder has checked it.
+- [x] Toolkit 4 has it, and its builder has checked it.
 - [x] Toolkit 1 has it, including the maps, from its builder.
 
 ## Comments
