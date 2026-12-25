@@ -34,6 +34,24 @@ for (const path of PAGES) {
 	});
 }
 
+test('a very long word in a title does not widen any page', async ({ page }) => {
+	await loadExample(page);
+	await page.evaluate(() => {
+		const key = 'board-toolkit/1';
+		const data = JSON.parse(localStorage.getItem(key)!);
+		for (const item of data.items) item.title = 'long'.repeat(20);
+		localStorage.setItem(key, JSON.stringify(data));
+	});
+	for (const path of ['/', '/rules/conflicts/', '/reviews/', '/induction/']) {
+		await page.goto(path, { waitUntil: 'networkidle' });
+		await expect(page.getByText('long'.repeat(20)).first()).toBeAttached();
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+		expect(overflow, path).toBe(0);
+	}
+});
+
 test('the dialogs are accessible', async ({ page }) => {
 	await loadExample(page);
 	for (const name of ['Add a document', 'Record a review of Risk register']) {

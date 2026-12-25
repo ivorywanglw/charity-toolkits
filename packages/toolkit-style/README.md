@@ -23,6 +23,8 @@ server: { fs: { allow: ['../../packages/toolkit-style'] } }
 
 All rules sit in the cascade layer `toolkit-style`. Any rule in the toolkit's own CSS therefore wins, whatever its selector. Delete the old rule when you want the shared one.
 
+A very long word, such as a web address, breaks rather than widening the page. Table cells keep their words whole on wide screens, and break only on a phone. A table that scrolls in its own box can set `overflow-wrap: break-word` on its cells to keep them whole there too.
+
 ## Rules
 
 1. **Use the variables in [`tokens.css`](tokens.css).** Do not write a new colour in a component. Map and chart scales are the exception: they belong to the toolkit.

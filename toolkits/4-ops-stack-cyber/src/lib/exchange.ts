@@ -250,6 +250,33 @@ export function noteChanges(
 	};
 }
 
+/**
+ * The backup, with the export history to go on with. A backup may be older than this browser's last
+ * export, and then its history names records that have been replaced since. The browser's history
+ * goes on in that case, unless it belongs to another charity.
+ */
+export function followOn(backup: State, browser: State): State {
+	// Slots start with the id of a supplier or tool, and outlive it.
+	const owner = (slot: string) => slot.slice(0, slot.indexOf('/'));
+	const known = new Set([
+		...[...backup.suppliers, ...backup.tools].map(({ id }) => id),
+		...Object.keys(backup.exported).map(owner),
+	]);
+	if (
+		browser.exportedAt <= backup.exportedAt ||
+		!Object.keys(browser.exported).some((slot) => known.has(owner(slot)))
+	) {
+		return backup;
+	}
+	const newer =
+		noteChanges(browser.exported, factsIn(browser), factsIn(backup)) ?? browser.exported;
+	return {
+		...backup,
+		exported: { ...backup.exported, ...newer },
+		exportedAt: browser.exportedAt,
+	};
+}
+
 function withdrawal(supersedes: string): ExportedRecord {
 	return {
 		id: newId(),
@@ -297,7 +324,7 @@ export function personalDetailsIn(state: State): string[] {
 
 export interface Export {
 	file: ExchangeFile;
-	/** Store this as `state.exported` once the file has been handed to the person. */
+	/** Store this as `state.exported`, with the file's time, once the person has the file. */
 	exported: Record<string, ExportedRecord>;
 }
 

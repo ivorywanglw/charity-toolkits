@@ -2,7 +2,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import schema from 'exchange-format/schema';
 import { describe, expect, it } from 'vitest';
-import { buildExchange, factsIn, noteChanges } from '../src/lib/exchange';
+import { buildExchange, factsIn, followOn, noteChanges } from '../src/lib/exchange';
 import { emptyState, forget, parseState, type State } from '../src/lib/state';
 import { exampleState } from './example';
 
@@ -195,6 +195,78 @@ describe('buildExchange', () => {
 			(r) => r.kind === 'statement' && r.subject.startsWith('tool:'),
 		);
 		expect(file.records.filter((r) => r.state !== 'withdrawn')).toEqual(tools);
+	});
+
+	describe('after restoring a backup from before the last export', () => {
+		const first = buildExchange(exampleState(), 'Treasurer', now);
+		const saved = (state: State, { file, exported }: ReturnType<typeof buildExchange>): State => ({
+			...state,
+			exported,
+			exportedAt: file.exported_at,
+		});
+		const backup = saved(exampleState(), first);
+
+		/** Edits and exports in this browser, restores the backup, and exports again. */
+		function thirdFile(to: State, from = backup) {
+			const second = exportAgain(first, exampleState(), to, 'Treasurer');
+			const state = followOn(from, saved(to, second));
+			const third = buildExchange(state, 'Treasurer', new Date('2026-12-27T10:00:00Z'));
+			expectValid(third.file);
+			return { second: second.file.records, third: third.file.records, state };
+		}
+		const ids = (records: { id: string }[]) => records.map(({ id }) => id);
+
+		it('replaces the record in the second file, and repeats those that did not change', () => {
+			const { second, third } = thirdFile(edited((s) => (s.tools[0]!.annualCost = 300)));
+			second.forEach((record, index) => {
+				if (record.supersedes)
+					expect(third[index]).toMatchObject({ value: 240, supersedes: record.id });
+				else expect(third[index]).toEqual(record);
+			});
+			expect(ids(third)).not.toEqual(ids(second));
+		});
+
+		it('brings withdrawn records back under new ids', () => {
+			const { second, third } = thirdFile(
+				edited((s) => {
+					for (const { id } of [...s.suppliers, ...s.tools]) forget(s, id);
+				}),
+			);
+			expect(new Set(second.map((r) => r.state))).toEqual(new Set(['withdrawn']));
+			expect(new Set(third.map((r) => r.state))).toEqual(new Set(['confirmed']));
+			expect(third.map((r) => r.supersedes)).toEqual(ids(second));
+		});
+
+		it('withdraws the records of a tool that the backup does not have', () => {
+			const id = '44444444-4444-4444-8444-444444444444';
+			const { second, third } = thirdFile(
+				edited((s) => s.tools.push({ ...s.tools[1]!, id, name: 'Added later' })),
+			);
+			expect(third.at(-1)).toMatchObject({
+				state: 'withdrawn',
+				supersedes: second.at(-1)!.id,
+				subject: 'tool:44444444',
+			});
+			expect(JSON.stringify(third)).not.toContain('added-later');
+		});
+
+		it('carries on with a backup from before the first export', () => {
+			const { second, third } = thirdFile(exampleState(), exampleState());
+			expect(third).toEqual(second);
+		});
+
+		it('leaves the backup alone if this browser has no history, an older one or another', () => {
+			const { state: newer } = thirdFile(edited((s) => (s.tools[0]!.annualCost = 300)));
+			expect(followOn(newer, backup)).toEqual(newer);
+			expect(followOn(backup, emptyState())).toEqual(backup);
+			expect(followOn(backup, backup)).toEqual(backup);
+			const other = {
+				...emptyState(),
+				tools: [{ ...exampleState().tools[0]!, id: ids(first.file.records)[0]! }],
+			};
+			const browser = saved(other, buildExchange(other, '', later));
+			expect(followOn(backup, browser)).toEqual(backup);
+		});
 	});
 
 	it('leaves out history it cannot place, such as from an edited backup', () => {

@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] In Toolkits 3 and 4: export, save a copy, change a record, export again, restore the copy and export a third time. The third file replaces the record in the second, not the one in the first.
-- [ ] A record that was withdrawn before the restore comes back under a new ID.
-- [ ] A copy restored in another browser, which has no history of its own, works as it does today.
-- [ ] Neither the browser nor a copy keeps words that were deleted, nor a hash of them.
-- [ ] The README of Toolkit 3 says to delete words in the toolkit and save a new copy, and not to edit a saved copy by hand.
+- [x] In Toolkits 3 and 4: export, save a copy, change a record, export again, restore the copy and export a third time. The third file replaces the record in the second, not the one in the first.
+- [x] A record that was withdrawn before the restore comes back under a new ID.
+- [x] A copy restored in another browser, which has no history of its own, works as it does today.
+- [x] Neither the browser nor a copy keeps words that were deleted, nor a hash of them.
+- [x] The README of Toolkit 3 says to delete words in the toolkit and save a new copy, and not to edit a saved copy by hand.
 
 ## Comments
 
@@ -18,4 +18,5 @@
 - Toolkit 1 is gaining saved copies in [pull request 46](https://github.com/ivorywanglw/charity-toolkits/pull/46). Check it too.
 - Toolkit 2 keeps its work only in a file, so it cannot know about a newer one. It is not part of this ticket.
 - Not urgent: nothing reads the files yet. Do it before anything does.
-- Toolkit 1 had the fault too, shown by failing tests, and is fixed in `src/lib/funding/board-restore.ts`. Each answer now remembers when a file last carried it. If this browser saved a file later than the copy did, the copy's words come back under IDs that follow on from that file, unless the copy holds another charity's work. A file that Toolkit 1 saved before this fix has no such time, so the rule starts with the next file. The criteria above for Toolkits 3 and 4 stay open. Known limit: with no charity number, a name that changed and two later files, no record is in common any more, so Toolkit 1 takes the copy for another charity's work.
+- Resolved for Toolkits 3 and 4 in [Pull request 51](https://github.com/ivorywanglw/charity-toolkits/pull/51). The fault was real in both.
+- Toolkit 1 had the fault too, shown by failing tests, and is fixed in `src/lib/funding/board-restore.ts`. Each answer now remembers when a file last carried it. If this browser saved a file later than the copy did, the copy's words come back under IDs that follow on from that file, unless the copy holds another charity's work. A file that Toolkit 1 saved before this fix has no such time, so the rule starts with the next file. Known limit: with no charity number, a name that changed and two later files, no record is in common any more, so Toolkit 1 takes the copy for another charity's work. [Pull request 52](https://github.com/ivorywanglw/charity-toolkits/pull/52).

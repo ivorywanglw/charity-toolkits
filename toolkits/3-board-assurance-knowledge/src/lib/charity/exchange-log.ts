@@ -8,6 +8,8 @@ import { isDate } from '../reviews/dates.js';
 export interface ExportLog {
 	/** The id of the "register" source, the same in every export. */
 	sourceId: string | null;
+	/** When the last export was made, to tell which of two logs is the newer one. */
+	exportedAt: string | null;
 	entries: ExportLogEntry[];
 }
 
@@ -34,7 +36,7 @@ export type Outline =
 	| { kind: 'commitment'; round: number }
 	| { kind: 'chain_event'; event_date: string; commitment_id: string };
 
-export const EMPTY_LOG: ExportLog = { sourceId: null, entries: [] };
+export const EMPTY_LOG: ExportLog = { sourceId: null, exportedAt: null, entries: [] };
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -95,5 +97,6 @@ export function parseExportLog(value: unknown): ExportLog {
 		return structuredClone(EMPTY_LOG);
 	const entries = value.entries.map(parseEntry);
 	if (!entries.every((entry) => entry !== null)) return structuredClone(EMPTY_LOG);
-	return { sourceId: value.sourceId, entries };
+	const exportedAt = isTime(value.exportedAt) ? value.exportedAt : null;
+	return { sourceId: value.sourceId, exportedAt, entries };
 }

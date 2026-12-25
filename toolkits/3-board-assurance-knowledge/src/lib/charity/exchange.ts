@@ -244,6 +244,33 @@ export function noteRepairs(copy: string, { exportLog, ...data }: SavedCharity):
 }
 
 /**
+ * The log to go on with after a restore. A copy may be older than this browser's last export, and
+ * then its log names records that have been replaced since. The browser's log goes on in that case,
+ * unless it belongs to another charity.
+ */
+export function followOn(copy: SavedCharity, browser: SavedCharity): ExportLog {
+	const [older, newer] = [copy.exportLog, browser.exportLog];
+	const documents = new Set([
+		...copy.items.map((item) => item.id),
+		...older.entries.map((entry) => entry.itemId)
+	]);
+	if (
+		(newer.exportedAt ?? '') <= (older.exportedAt ?? '') ||
+		!newer.entries.some((entry) => documents.has(entry.itemId))
+	)
+		return older;
+
+	const log = noteChanges(newer, factsIn(browser), factsIn(copy));
+	const known = new Set(log.entries.map((entry) => entry.key));
+	// A record also names its source, which differs if two browsers each exported on their own.
+	const moved = older.sourceId !== newer.sourceId;
+	const missing = older.entries
+		.filter(({ key }) => !known.has(key) && !known.has(`${key}/done`))
+		.map((entry) => ({ ...entry, changed: entry.changed || moved }));
+	return { ...log, entries: [...log.entries, ...missing] };
+}
+
+/**
  * An exported record is never edited. If it has changed since the last export, the new one points
  * back to it. If it has gone, an empty withdrawn one does. A planned review that was
  * carried out is followed by a completion instead, and is not sent again.
@@ -279,10 +306,15 @@ export function buildExchange(
 	const add = ({ key, content, evidence, outline }: Draft, itemId: string) => {
 		current.add(key);
 		const before = earlier.get(key);
+		// The log forgets a planned review once it is done, except in the claim that it was.
+		const claim = earlier.get(`${key}/done`)?.outline;
+		const claimed = claim?.kind === 'chain_event' ? claim.commitment_id : null;
 		// A later export without a role does not undo what somebody confirmed.
 		const unchanged =
 			before &&
 			!before.changed &&
+			// A review can be undone by restoring an older copy, and then be done on another day.
+			JSON.stringify(before.outline) === JSON.stringify(outline) &&
 			before.state !== 'withdrawn' &&
 			(before.state === 'confirmed' || confirmedBy === null);
 		const entry: ExportLogEntry = unchanged
@@ -291,7 +323,7 @@ export function buildExchange(
 					key,
 					itemId,
 					id: newId(),
-					supersedes: before?.id ?? null,
+					supersedes: before?.id ?? claimed,
 					state: confirmedBy ? 'confirmed' : 'proposed',
 					confirmedBy,
 					confirmedAt: confirmedBy ? timestamp : null,
@@ -310,7 +342,9 @@ export function buildExchange(
 		const { key, itemId, outline } = entry;
 		if (current.has(key)) continue;
 		if (outline.kind === 'chain_event') {
-			add(completion(key, outline.commitment_id, outline.event_date), itemId);
+			const round = Number(key.split('/').at(-2));
+			const on = byId.get(itemId)?.history[round]?.on ?? outline.event_date;
+			add(completion(key, outline.commitment_id, on), itemId);
 			continue;
 		}
 		if (outline.kind === 'commitment' && entry.state !== 'withdrawn') {
@@ -352,6 +386,6 @@ export function buildExchange(
 			],
 			records
 		},
-		log: { sourceId, entries }
+		log: { sourceId, exportedAt: timestamp, entries }
 	};
 }
