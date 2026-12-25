@@ -79,6 +79,7 @@ export const TOPICS: Topic[] = [
 			'A trustee’s employer, friend or relative could benefit',
 			'A trustee also sits on another board we work with'
 		],
+		alsoCalled: ['nepotism', 'relative on the board', 'bias'],
 		duty: 3,
 		codePrinciples: [1],
 		rules: [
@@ -135,6 +136,7 @@ export const TOPICS: Topic[] = [
 		id: 'trustee-payments',
 		title: 'Paying trustees and expenses',
 		situations: ['We want to pay a trustee for work', 'A trustee is claiming expenses'],
+		alsoCalled: ['salary', 'wages', 'fee', 'mileage', 'receipts'],
 		duty: 3,
 		codePrinciples: [4],
 		rules: [
@@ -205,7 +207,7 @@ export const TOPICS: Topic[] = [
 				]
 			}
 		],
-		boardDecides: ['Which expenses to cover, with what limits', 'Who approves a claim'],
+		boardDecides: ['Which claims need approval, and any limits', 'Who approves a claim'],
 		usualDocuments: ['Trustee expenses policy'],
 		reviewEveryMonths: 24
 	},
@@ -216,6 +218,7 @@ export const TOPICS: Topic[] = [
 			'One person can make payments alone',
 			'We are not sure how much to keep in reserve'
 		],
+		alsoCalled: ['bank account', 'cheque', 'fraud', 'theft', 'stolen', 'controls', 'savings'],
 		duty: 4,
 		codePrinciples: [6, 3],
 		rules: [
@@ -290,6 +293,7 @@ export const TOPICS: Topic[] = [
 			'A trustee disagrees with a decision',
 			'We need to decide something between meetings'
 		],
+		alsoCalled: ['vote', 'quorum', 'minutes', 'meeting', 'agm', 'email decision'],
 		duty: 3,
 		codePrinciples: [5],
 		rules: [
@@ -351,6 +355,16 @@ export const TOPICS: Topic[] = [
 		id: 'joining-the-board',
 		title: 'Who can be a trustee',
 		situations: ['A new trustee is joining', 'A trustee is leaving or has stopped coming'],
+		alsoCalled: [
+			'resign',
+			'remove',
+			'eligibility',
+			'bankrupt',
+			'criminal record',
+			'dbs',
+			'induction',
+			'recruit'
+		],
 		duty: 2,
 		codePrinciples: [1, 8],
 		rules: [
@@ -362,6 +376,15 @@ export const TOPICS: Topic[] = [
 				section: 'cc3#disqualification',
 				quote: [
 					'You must not act as a trustee if you are disqualified under the Charities Act, unless your disqualification has been waived by the Commission.'
+				]
+			},
+			{
+				id: 'minimum-age',
+				layer: 'law',
+				plain: 'Be at least 18, or 16 for a charitable company or a CIO.',
+				section: 'cc3#minimum-age',
+				quote: [
+					'You must be at least 16 years old to be a trustee of a charitable company or a charitable incorporated organisation (CIO), unless the charity’s governing document says you must be older. You must be at least 18 to be a trustee of any other type of charity.'
 				]
 			},
 			{
@@ -406,6 +429,16 @@ export const TOPICS: Topic[] = [
 			'Money is missing, or someone has been harmed',
 			'We are not sure whether to report something'
 		],
+		alsoCalled: [
+			'fraud',
+			'theft',
+			'stolen',
+			'abuse',
+			'police',
+			'data breach',
+			'whistleblowing',
+			'fire'
+		],
 		duty: 6,
 		codePrinciples: [],
 		rules: [
@@ -413,13 +446,11 @@ export const TOPICS: Topic[] = [
 				id: 'report-serious-incidents',
 				layer: 'good-practice',
 				plain:
-					'Report a serious incident to the Commission as soon as possible. Treat this as required.',
-				section: 'cc3#s5-2',
+					'Report a serious incident to the Commission promptly, whether or not the charity is registered. Treat this as required.',
+				section: 'serious-incidents#declaration-in-the-annual-return',
 				quote: [
-					'All registered charities:',
-					'should report to the Commission any serious incident in their charity, as soon as possible after it occurs (see section 8.3 for more details)'
+					'As a matter of good practice, all charities, regardless of size or income, should report serious incidents to the Commission promptly.'
 				],
-				condition: 'registered',
 				caution:
 					'The word here is “should”, but CC3 section 8.3 says the Commission “requires charities to report serious incidents” and may treat a failure to report as mismanagement.'
 			},
@@ -457,6 +488,7 @@ export const TOPICS: Topic[] = [
 			'We work with children or adults at risk',
 			'Someone has raised a concern about a volunteer'
 		],
+		alsoCalled: ['dbs', 'background check', 'abuse', 'children', 'vulnerable'],
 		duty: 4,
 		codePrinciples: [4, 6],
 		rules: [
@@ -526,6 +558,7 @@ export const TOPICS: Topic[] = [
 			'We want staff or a committee to decide things',
 			'The chair is making decisions alone'
 		],
+		alsoCalled: ['committee', 'chair', 'chief executive', 'authority'],
 		duty: 6,
 		codePrinciples: [5, 3],
 		rules: [
@@ -569,6 +602,7 @@ export const TOPICS: Topic[] = [
 			'We want to change our constitution',
 			'We are not sure how many trustees must be at a meeting'
 		],
+		alsoCalled: ['constitution', 'articles', 'quorum', 'agm', 'amend', 'rules'],
 		duty: 2,
 		codePrinciples: [1],
 		rules: [
@@ -619,6 +653,7 @@ export const TOPICS: Topic[] = [
 		id: 'purposes',
 		title: 'Purposes and public benefit',
 		situations: ['We want to start a new project', 'A funder wants us to do something different'],
+		alsoCalled: ['objects', 'aims', 'mission', 'charitable'],
 		duty: 1,
 		codePrinciples: [2],
 		rules: [
@@ -662,6 +697,7 @@ export const TOPICS: Topic[] = [
 		id: 'risk',
 		title: 'Risk',
 		situations: ['We have never written down our risks', 'We are about to sign a big contract'],
+		alsoCalled: ['insurance', 'contract', 'hazard'],
 		duty: 4,
 		codePrinciples: [6],
 		rules: [
@@ -699,6 +735,7 @@ export const TOPICS: Topic[] = [
 		id: 'data-and-cyber',
 		title: 'Data and cyber security',
 		situations: ['We hold personal data about people we help', 'Someone clicked a suspicious link'],
+		alsoCalled: ['gdpr', 'data breach', 'privacy', 'hacked', 'phishing', 'password'],
 		duty: 4,
 		codePrinciples: [6],
 		rules: [
@@ -743,6 +780,7 @@ export const TOPICS: Topic[] = [
 		id: 'people',
 		title: 'Staff and volunteers',
 		situations: ['We are taking on our first employee', 'A volunteer’s role is unclear'],
+		alsoCalled: ['employ', 'hire', 'contract', 'payroll', 'equality', 'health and safety'],
 		duty: 4,
 		codePrinciples: [3, 7],
 		rules: [
@@ -778,6 +816,7 @@ export const TOPICS: Topic[] = [
 			'We want to try a new way of raising money',
 			'We have been offered a gift we are unsure about'
 		],
+		alsoCalled: ['fundraising', 'donation', 'grant', 'lottery', 'raffle', 'trading'],
 		duty: 4,
 		codePrinciples: [4, 6],
 		rules: [
@@ -793,9 +832,22 @@ export const TOPICS: Topic[] = [
 				condition: 'income-over-10k'
 			},
 			{
-				id: 'income-on-target-and-lawful',
+				id: 'fundraising-law',
+				layer: 'law',
+				plain: 'Follow the law on whatever way you raise money.',
+				section: 'cc3#comply-with-your-charitys-governing-document-and-the-law',
+				quote: [
+					'You and your co-trustees must:',
+					'comply with charity law requirements and other laws that apply to your charity'
+				],
+				caution:
+					'Lotteries, street collections, trading and marketing messages each have rules of their own.'
+			},
+			{
+				id: 'check-income',
 				layer: 'good-practice',
-				plain: 'If you already raise money, check that it is on target, lawful and not too risky.',
+				plain:
+					'If you already raise money, check that it is on target, within the law and not too risky.',
 				section: 'cc3#s7-3',
 				quote: [
 					'you and your co-trustees should ensure that its income generation is on target, complies with the law and is not exposing the charity to undue risk.'
@@ -813,6 +865,7 @@ export const TOPICS: Topic[] = [
 			'Our accounts or annual return are due',
 			'Our entry on the register is out of date'
 		],
+		alsoCalled: ['deadline', 'audit', 'independent examination', 'accountant', 'register', 'late'],
 		duty: 6,
 		codePrinciples: [6, 4],
 		rules: [
@@ -860,14 +913,25 @@ export const TOPICS: Topic[] = [
 			},
 			{
 				id: 'small-annual-update',
-				layer: 'good-practice',
-				plain: 'Complete the shorter parts of the annual return each year.',
-				section: 'cc3#s9-1',
+				layer: 'law',
+				plain: 'Send the annual update, the shorter parts of the annual return, every year.',
+				section: 'cc3#s5-2',
 				quote: [
-					'Registered charities with:',
-					'income up to £10,000 should complete the relevant sections of the annual return, which include updates to trustees'
+					'All registered charities:',
+					'must send an annual return (or annual update) and other information to the Commission'
 				],
-				condition: 'income-up-to-10k'
+				condition: 'income-up-to-10k',
+				caution:
+					'CC3 section 9.1 says “should” for charities of this size. Section 5.2 says every registered charity must do it, so treat it as required.'
+			},
+			{
+				id: 'show-compliance',
+				layer: 'good-practice',
+				plain: 'Be able to show that the charity follows the law and is well run.',
+				section: 'cc3#s9-2',
+				quote: [
+					'should be able to demonstrate that it is legally compliant, well run and effective in carrying out its purposes.'
+				]
 			}
 		],
 		boardDecides: ['Who prepares and files each report', 'When the board signs the accounts off'],
@@ -881,6 +945,7 @@ export const TOPICS: Topic[] = [
 			'Nobody on the board knows about this',
 			'A trustee has not been reading the papers'
 		],
+		alsoCalled: ['training', 'lawyer', 'solicitor', 'skills'],
 		duty: 5,
 		codePrinciples: [8],
 		rules: [
@@ -923,26 +988,45 @@ export const TOPICS: Topic[] = [
 			'We want to speak out about a policy',
 			'A politician wants to visit us before an election'
 		],
+		alsoCalled: ['election', 'lobbying', 'protest', 'politician', 'social media'],
 		duty: 1,
 		codePrinciples: [2, 6],
 		rules: [
 			{
+				id: 'campaign-for-purposes',
+				layer: 'law',
+				plain: 'Campaign politically only to support the charity’s purposes.',
+				section: 'cc9#s1-1',
+				quote: [
+					'political campaigning, or political activity, as defined in this guidance, must be undertaken by a charity only in the context of supporting the delivery of its charitable purposes.'
+				]
+			},
+			{
+				id: 'campaign-within-the-rules',
+				layer: 'law',
+				plain: 'Check that the governing document allows it before you start.',
+				section: 'cc3#comply-with-your-charitys-governing-document-and-the-law',
+				quote: [
+					'You and your co-trustees must:',
+					'make sure that the charity complies with its governing document'
+				]
+			},
+			{
 				id: 'no-party-support',
 				layer: 'law',
-				plain: 'Stay independent and never support a political party.',
+				plain: 'Give no support or money to a political party, candidate or politician.',
 				section: 'cc9#s1-1',
 				quote: [
 					'A charity must not give support or funding to a political party, nor to a candidate or politician.'
 				]
 			},
 			{
-				id: 'political-decision',
+				id: 'advertising-code',
 				layer: 'good-practice',
-				plain: 'Before you campaign, check the governing document allows it.',
-				section: 'campaigning#deciding-to-engage-in-political-activity',
+				plain: 'Follow the advertising code if your campaign uses adverts.',
+				section: 'cc9#s1-1',
 				quote: [
-					'To help you make your decision, you should:',
-					'act within your charity’s governing document'
+					'Where applicable they should also comply with the Code of the Advertising Standards Authority'
 				]
 			}
 		],

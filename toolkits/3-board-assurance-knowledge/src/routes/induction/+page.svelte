@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { exampleCharity } from '#lib/charity/example.js';
 	import { charity } from '#lib/charity/store.svelte.js';
-	import { FIRST_STEPS, ROLES, type Role } from '#lib/induction/content.js';
+	import { BEFORE_START, FIRST_STEPS, ROLES, type Role } from '#lib/induction/content.js';
 	import { buildInductionPage, MAX_ITEMS } from '#lib/induction/page.js';
 	import { formatDate } from '#lib/reviews/dates.js';
 	import { DUTIES } from '#lib/rules/topics.js';
@@ -73,7 +73,7 @@
 	{/if}
 </div>
 
-<article class="sheet" aria-label="Induction page">
+<article class={{ sheet: true, dense: sheet.dense }} aria-label="Induction page">
 	<header>
 		<h2>Welcome to the board{profile.name ? ` of ${profile.name}` : ''}</h2>
 		<p>For: <span class="blank"></span> joining as {extra.label.toLowerCase()}</p>
@@ -99,7 +99,11 @@
 			{/if}
 		</section>
 		<section>
-			<h3>In your first three months</h3>
+			<h3>Before you start</h3>
+			<ul class="ticks">
+				<li><a href={guidancePath(BEFORE_START.section)}>{BEFORE_START.text}</a></li>
+			</ul>
+			<h3 class="later">In your first three months</h3>
 			<ul class="ticks">
 				{#each FIRST_STEPS as step (step.text)}
 					<li><a href={guidancePath(step.section)}>{step.text}</a></li>
@@ -204,7 +208,8 @@
 		margin-bottom: 0.4rem;
 	}
 
-	.sheet .role {
+	.sheet .role,
+	.sheet .later {
 		margin-top: 0.8rem;
 	}
 
@@ -282,6 +287,12 @@
 			border: 0;
 			box-shadow: none;
 			font-size: 9.5pt;
+		}
+
+		.sheet.dense {
+			gap: 0.5rem;
+			font-size: 9pt;
+			line-height: 1.32;
 		}
 
 		.sheet a {

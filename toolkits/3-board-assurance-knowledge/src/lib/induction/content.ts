@@ -29,12 +29,14 @@ export const ROLES: Record<Role, { label: string; heading: string | null; lines:
 	}
 };
 
+/** A disqualified person must not act at all, so this cannot wait until after they join. */
+export const BEFORE_START: Line = {
+	text: 'Check that you are eligible and sign the eligibility declaration',
+	section: 'cc3#before-you-start---make-sure-you-are-eligible-to-be-a-charity-trustee'
+};
+
 /** Adapted from trustee-guide's 90-day checklist (MIT, see THIRD-PARTY-NOTICES.md). */
 export const FIRST_STEPS: Line[] = [
-	{
-		text: 'Check that you are eligible and sign the eligibility declaration',
-		section: 'cc3#before-you-start---make-sure-you-are-eligible-to-be-a-charity-trustee'
-	},
 	{
 		text: 'Read the governing document',
 		section: 'welcome#understand-your-charitys-purposes'

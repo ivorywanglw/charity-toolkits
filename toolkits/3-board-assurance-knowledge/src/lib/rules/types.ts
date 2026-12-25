@@ -35,6 +35,8 @@ export interface Topic {
 	title: string;
 	/** Ours: what a trustee might be facing, in their words. The search looks here too. */
 	situations: [string, string];
+	/** Ours: everyday words that should find this topic. Only the search uses them. */
+	alsoCalled: string[];
 	duty: DutyNumber;
 	rules: PublishedRule[];
 	/** Ours: what the published rules leave to the board. */

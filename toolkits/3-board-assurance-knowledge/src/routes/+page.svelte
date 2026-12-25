@@ -29,9 +29,9 @@
 	let searchFailed = $state(false);
 
 	const terms = $derived(searchTerms(query));
-	const topics = $derived(
-		terms.length === 0 ? TOPICS : rank(topicIndex, query, 0.5).map(({ topic }) => topic)
-	);
+	const matches = $derived(rank(topicIndex, query, 0.5).map(({ topic }) => topic));
+	/** Every topic stays in view when none matches, so a failed search is never a dead end. */
+	const topics = $derived(matches.length > 0 ? matches : TOPICS);
 	const hits = $derived(sections ? searchGuidance(sections, query) : []);
 	const unknown = $derived(sections ? unknownWords(sections, query) : []);
 	const attention = $derived(
@@ -48,6 +48,7 @@
 	function searchText(topic: Topic): string {
 		return [
 			...topic.situations,
+			...topic.alsoCalled,
 			...topic.boardDecides,
 			...topic.usualDocuments,
 			...topic.rules.map((rule) => rule.plain)
@@ -117,61 +118,63 @@
 </div>
 
 <p class="visually-hidden" role="status">
-	{#if terms.length > 0}{topics.length} topics and {hits.length} guidance sections match.{/if}
+	{#if terms.length > 0}{matches.length} topics and {hits.length} guidance sections match.{/if}
 </p>
 
-{#if topics.length > 0}
-	<div class="matrix" role="table" aria-label="Rules by topic">
-		<div class="row head" role="row">
-			<span role="columnheader" class="corner"><span class="visually-hidden">Topic</span></span>
-			{#each LAYER_ORDER as layer (layer)}
-				<div role="columnheader" class="column {layer}">
-					<LayerTag {layer} />
-					<p>{LAYERS[layer].meaning}</p>
-				</div>
-			{/each}
-		</div>
+{#if terms.length > 0 && matches.length === 0}
+	<p class="notice">No topic matches “{query}”, so here are all of them.</p>
+{/if}
 
-		{#each topics as topic (topic.id)}
-			{const own = $derived(ownItems(topic))}
-			<div class="row" role="row">
-				<div role="rowheader" class="topic">
-					<h2><a href={resolve('/rules/[topic]', { topic: topic.id })}>{topic.title}</a></h2>
-					<p class="hint">{topic.situations[0]}</p>
-				</div>
-				{#each ['law', 'good-practice'] as const as layer (layer)}
-					<div role="cell" class="cell {layer}">
-						<span class="in-cell"><LayerTag {layer} /></span>
-						<ul>
-							{#each visibleRules(topic, layer) as rule (rule.id)}
-								<li>
-									{rule.plain}
-									{#if rule.condition && reach(rule.condition, charity.data.profile) === 'depends'}
-										<span class="hint">{CONDITION_TEXT[rule.condition]}.</span>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-					</div>
-				{/each}
-				<div role="cell" class="cell charity">
-					<span class="in-cell"><LayerTag layer="charity" /></span>
-					{#if own.length > 0}
-						<ul>
-							{#each own as item (item.id)}
-								<li>
-									<strong>{item.title}</strong>{#if item.says}. {item.says}{/if}
-								</li>
-							{/each}
-						</ul>
-					{:else}
-						<p class="hint">Up to the board: {lowerFirst(topic.boardDecides[0]!)}.</p>
-					{/if}
-				</div>
+<div class="matrix" role="table" aria-label="Rules by topic">
+	<div class="row head" role="row">
+		<span role="columnheader" class="corner"><span class="visually-hidden">Topic</span></span>
+		{#each LAYER_ORDER as layer (layer)}
+			<div role="columnheader" class="column {layer}">
+				<LayerTag {layer} />
+				<p>{LAYERS[layer].meaning}</p>
 			</div>
 		{/each}
 	</div>
-{/if}
+
+	{#each topics as topic (topic.id)}
+		{const own = $derived(ownItems(topic))}
+		<div class="row" role="row">
+			<div role="rowheader" class="topic">
+				<h2><a href={resolve('/rules/[topic]', { topic: topic.id })}>{topic.title}</a></h2>
+				<p class="hint">{topic.situations[0]}</p>
+			</div>
+			{#each ['law', 'good-practice'] as const as layer (layer)}
+				<div role="cell" class="cell {layer}">
+					<span class="in-cell"><LayerTag {layer} /></span>
+					<ul>
+						{#each visibleRules(topic, layer) as rule (rule.id)}
+							<li>
+								{rule.plain}
+								{#if rule.condition && reach(rule.condition, charity.data.profile) === 'depends'}
+									<span class="hint">{CONDITION_TEXT[rule.condition]}.</span>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/each}
+			<div role="cell" class="cell charity">
+				<span class="in-cell"><LayerTag layer="charity" /></span>
+				{#if own.length > 0}
+					<ul>
+						{#each own as item (item.id)}
+							<li>
+								<strong>{item.title}</strong>{#if item.says}. {item.says}{/if}
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="hint">Up to the board: {lowerFirst(topic.boardDecides[0]!)}.</p>
+				{/if}
+			</div>
+		</div>
+	{/each}
+</div>
 
 {#if terms.length > 0}
 	<section class="hits stack" aria-labelledby="hits-heading">

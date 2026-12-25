@@ -19,7 +19,12 @@ export interface InductionPage {
 	leftOut: string[];
 	/** Roles to ask, most used first. Names are written in by hand. */
 	contacts: string[];
+	/** So much text that it needs smaller print to stay on one side of A4. */
+	dense: boolean;
 }
+
+/** Characters of the charity's own text. The end-to-end test prints the page on both sides of it. */
+export const DENSE_FROM = 1500;
 
 const topicOrder = new Map(TOPICS.map((topic, index) => [topic.id, index]));
 
@@ -42,6 +47,12 @@ export function buildInductionPage(data: CharityData, today: string): InductionP
 	for (const { ownerRole } of data.items) {
 		if (ownerRole) uses.set(ownerRole, (uses.get(ownerRole) ?? 0) + 1);
 	}
+	const contacts = [...uses.entries()]
+		.sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+		.slice(0, MAX_CONTACTS)
+		.map(([role]) => role);
+	const { name, purposes } = data.profile;
+	const text = [name, purposes, ...shown.flatMap(({ title, says }) => [title, says]), ...contacts];
 	return {
 		items: shown.map((item) => ({
 			item,
@@ -49,9 +60,7 @@ export function buildInductionPage(data: CharityData, today: string): InductionP
 			overdue: reviewStatus(item, today) === 'overdue'
 		})),
 		leftOut: chosen.slice(MAX_ITEMS).map((item) => item.title),
-		contacts: [...uses.entries()]
-			.sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
-			.slice(0, MAX_CONTACTS)
-			.map(([role]) => role)
+		contacts,
+		dense: text.join('').length > DENSE_FROM
 	};
 }
