@@ -1,8 +1,7 @@
 /**
  * What the three views share: the search result, the shortlist, the funding board and saved
  * workspaces. The last three live in this browser's storage. The board and saved workspaces never
- * leave it. The server sees the shortlist when it checks trustees or drafts a summary, and keeps
- * none of it.
+ * leave it. The server sees the shortlist only when it drafts a summary, and keeps none of it.
  */
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from '#lib/client/settings.js';
 import {

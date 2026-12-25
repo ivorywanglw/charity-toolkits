@@ -5,7 +5,7 @@ For a small charity that asks "who would fund this, who could we do it with, and
 | Screen | What it does |
 | --- | --- |
 | **Funding** (opens first) | Compares your project with each programme's published rules and shows which rule fails. A verification board records what you have confirmed with each funder, exports deadlines to a calendar and saves confirmed facts as a file. The other toolkits cannot open that file yet. |
-| **Partners** | Puts any number of charities side by side, counts trustees they may share without naming them, and writes a neutral summary by fixed rules. |
+| **Partners** | Puts any number of charities side by side, counts trustees that London charities share without naming them, and writes a neutral summary by fixed rules. |
 | **Area picture** | A map with layers you switch on and off: local need, charities from your search, services in public directories, places nearby, and boroughs where need outruns provision. Click a borough, ward or neighbourhood for its figures. |
 
 The search bar at the top (issue, charity number, postcode, size) follows you between the three screens, and the address holds the whole search, so a link reproduces it. Saved workspaces, the shortlist and the board stay in your browser.
@@ -32,6 +32,17 @@ pnpm test:e2e     # builds the app and tests it in a browser, with invented data
 
 If Chromium is already installed, set `E2E_CHROMIUM` to its path. Otherwise run `pnpm exec playwright install chromium` once.
 
+### Load the charity registers
+
+The charity look-up reads the app's own database, which starts empty. One command downloads the three official registers and fills it. It needs Python 3.11 or later.
+
+```sh
+pnpm register:load --local     # the database on this computer. No account needed
+pnpm register:load --remote    # your own Cloudflare database
+```
+
+It takes a few minutes, because it asks Postcodes.io where each of about 140,000 postcodes is. Run it again to bring the facts up to date. The app moves to a new copy only when the copy is complete, and every result shows the date of the copy it came from. `pnpm register:load --check` reads the registers and reports what is in them, without loading anything.
+
 The development server of SvelteKit 3.4 answers a redirect with an error page. The built app does not, so check old addresses such as `/funders` with `pnpm preview`.
 
 Both keys are optional. Put them in `.env.development.local`, which Git ignores, or in a Worker secret.
@@ -53,20 +64,24 @@ SvelteKit 3, Svelte 5, TypeScript and Leaflet, on Cloudflare Workers.
 | `src/lib/partners/`, `src/lib/collaborate/` | Comparison table and the partner fit rules |
 | `src/lib/place/` | Map layers (`modes/`), area figures (`dossier/`), loaders and sources |
 | `src/lib/oruk/` | Reader for Open Referral UK v3 services, and the list of feeds |
-| `src/lib/server/` | Calls to the register, funders' pages and service feeds |
+| `src/lib/server/` | Charity look-up in the app's own database, and calls to funders' pages and service feeds |
 | `static/place/` | Open data for London, exported by `scripts/place/` |
 
 Colours, type and common components come from [`packages/toolkit-style`](../../packages/toolkit-style). Exported facts follow [`packages/exchange-format`](../../packages/exchange-format).
 
 ## Put it online
 
-`wrangler.jsonc` holds a placeholder database ID. Create your own Cloudflare D1 database, put its ID there, then run `pnpm build && pnpm exec wrangler deploy`. Without grant history in the database, the app reads the bundled London copy. This repository does not deploy by itself.
+`wrangler.jsonc` holds a placeholder database ID. Create your own Cloudflare D1 database, put its ID there, then run `pnpm register:load --remote` and `pnpm build && pnpm exec wrangler deploy`. Without grant history in the database, the app reads the bundled London copy. This repository does not deploy by itself.
+
+The charity look-up needs Cloudflare's paid plan. The three registers hold more than 420,000 charities, and the free plan lets a database take [100,000 new rows a day](https://developers.cloudflare.com/d1/platform/pricing/) (read on 25 December 2026). On your own computer everything is free.
 
 ## Data sources
 
 | Source | Used for | Key |
 | --- | --- | --- |
-| [OpenCharities](https://opencharities.uk/data) | Register search and charity details | None |
+| Charity Commission for England and Wales, [daily extract](https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download) | Look-up, status, income and purposes | None |
+| Scottish Charity Regulator, [register download](https://www.oscr.org.uk/about-charities/search-the-register/download-the-scottish-charity-register/) | The same, for Scotland | None |
+| Charity Commission for Northern Ireland, [register](https://www.charitycommissionni.org.uk/charity-search/) | The same, for Northern Ireland | None |
 | [Postcodes.io](https://postcodes.io/) | Turning postcodes into points | None |
 | [Open Referral UK](https://openreferraluk.org/) feeds | Services | None |
 | [360Giving](https://www.360giving.org/) | Past awards | None |
@@ -89,15 +104,15 @@ Exported to `static/place/` by `scripts/place/`. Each layer and value in the app
 | Overture Maps Foundation | CDLA-Permissive-2.0 |
 | 360Giving GrantNav (data published by each funder) | CC BY 4.0, plus each publisher's own licence. Some chose CC BY-SA 4.0, so share the combined files under that |
 
-Attribution: contains public sector information licensed under the Open Government Licence v3.0. Contains OS data © Crown copyright and database right. Map data © OpenStreetMap contributors, available under the Open Database Licence. Includes data from Overture Maps Foundation.
+Attribution: contains public sector information licensed under the Open Government Licence v3.0. © Crown Copyright and database right [year of the copy]. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0. The Scottish regulator forbids using its register for direct marketing, or presenting a copy as the Scottish Charity Register. Contains OS data © Crown copyright and database right. Map data © OpenStreetMap contributors, available under the Open Database Licence. Includes data from Overture Maps Foundation.
 
 Directories without an open licence (for example the Kingston and Hounslow service directories) are not included.
 
 ## Privacy
 
 - Use public information only. Never enter personal data or casework.
-- Trustee names are compared on the server and thrown away. Only counts reach the browser.
-- The funding board and saved workspaces stay in the browser. The server sees a search, a shortlist (to compare trustees or draft a summary) and the amount and country of a web search, and stores none of them.
+- The app never downloads the register file that names trustees. Trustees in common are counts, made in advance for London charities. Any other pair is shown as not compared.
+- The funding board and saved workspaces stay in the browser. The server sees a search, a shortlist (to draft a summary) and the amount and country of a web search, and stores none of them.
 - With `TAVILY_API_KEY` set, the web search sends the issue, area, country and amount to Tavily. If nobody typed an issue, it sends the register's description of the charity, which may name it. The database keeps the pages found, under a one-way hash of the request, and deletes them at the first search after seven days.
 - With `OPENROUTER_API_KEY` set, the summary sends the issue, the charity's name and the public facts about up to six shortlisted charities to OpenRouter. Each key is limited to 30 calls an hour, counted in the database. Without a database the AI summary stays off.
 

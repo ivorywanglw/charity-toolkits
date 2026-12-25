@@ -25,7 +25,9 @@ it('warns only when the register gives a reason', () => {
 		'This charity left the register on 1 Mar 2026.'
 	);
 	expect(funderCaution(funder({ status: 'removed', same_name_now_registered: 'GB-CHC-2' }))).toMatch(/same name is registered now/);
-	expect(funderCaution(funder({ in_administration: true }))).toMatch(/in administration/);
+	expect(funderCaution(funder({ in_administration: true }))).toMatch(/this charity is in administration\.$/);
+	expect(funderCaution(funder({ insolvent: true }))).toMatch(/this charity is insolvent\.$/);
+	expect(funderCaution(funder({ insolvent: true, in_administration: true }))).toMatch(/insolvent and in administration/);
 	expect(funderCaution(funder({ says_no_unsolicited_requests: 'No unsolicited applications.' }))).toContain(
 		'“No unsolicited applications.”'
 	);

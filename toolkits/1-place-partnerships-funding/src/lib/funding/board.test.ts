@@ -228,7 +228,7 @@ describe('correcting facts that were already exported', () => {
 
 describe('typedNumber', () => {
 	it('accepts the long form that funders use', () => {
-		expect(['GB-CHC-1164277', ' 1164277 ', 'gb-sc-SC012345'].map(typedNumber)).toEqual(['1164277', '1164277', 'SC012345']);
+		expect(['GB-CHC-1164277', ' 1164277 ', 'gb-sc-SC012345', 'GB-NIC-100123'].map(typedNumber)).toEqual(['1164277', '1164277', 'SC012345', 'NIC100123']);
 	});
 });
 

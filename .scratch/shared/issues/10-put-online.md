@@ -15,4 +15,5 @@
 ## Comments
 
 - Question for the maintainer: which host and address? Toolkits 2, 3 and 4 are static sites and fit any host. Toolkit 1 was written for Cloudflare Workers.
+- Toolkit 1's charity look-up needs Cloudflare's paid plan, because the free plan takes too few new rows a day. Its README has the figures.
 - On hold since 25 December 2026, at the maintainer's request. Do not start it.

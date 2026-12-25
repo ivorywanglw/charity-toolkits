@@ -75,7 +75,7 @@ test('register mappings preserve zeroes and never confuse countries or self peer
 	assert.throws(() => parseFunderRequest({ charityId: 'ew/302947', peerIds: ['GB-CHC-302947'] }));
 });
 
-test('OpenCharities peers join historical awards and preserve existing-funder exclusion', async () => {
+test('peers from the register join historical awards and preserve existing-funder exclusion', async () => {
 	const sql = new DatabaseSync(':memory:');
 	sql.exec(`CREATE TABLE grant_library_meta(key TEXT, value TEXT);
 		CREATE TABLE grant_library_0123456789abcdef(id TEXT, recipient_id TEXT, recipient_name TEXT, funder_id TEXT, funder_name TEXT, award_date TEXT, currency TEXT, amount REAL);

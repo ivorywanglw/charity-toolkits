@@ -6,10 +6,12 @@
  * "disabled" and "disability"); other terms also match a plain plural.
  */
 
-/** Lower case, with every run of punctuation or space reduced to one space. */
+/** Lower case and without accents, with every run of punctuation or space reduced to one space. */
 export function normaliseText(text: string): string {
 	return text
 		.toLowerCase()
+		.normalize('NFD')
+		.replace(/\p{M}/gu, '')
 		.replace(/['’]/g, '')
 		.replace(/[^\p{L}\p{N}]+/gu, ' ')
 		.trim();
