@@ -7,6 +7,7 @@
 **Status:** ready-for-agent
 
 - [ ] After a document is deleted or changed, the export history holds no hash of its old words, even before the next export.
+- [ ] Hashes that an earlier version stored, in the browser or in an old saved copy, are removed when it is opened or restored.
 - [ ] An unchanged record still keeps its ID, and a changed one still replaces the old one.
 - [ ] The README no longer says that a hash is kept.
 

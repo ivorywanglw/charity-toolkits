@@ -2,7 +2,7 @@
 
 **What to build:** Someone who holds two files from the funding board can trust that a record with the same ID says the same thing in both. A programme that the charity removes leaves none of its words behind.
 
-**Blocked by:** None (can start immediately)
+**Blocked by:** 06
 
 **Status:** ready-for-agent
 
@@ -14,4 +14,4 @@
 ## Comments
 
 - From the review of all four toolkits (shared/08). Toolkits 3 and 4 already pass the first check.
-- The shared `parseOrgId` does the third. Ticket 06 is changing it at the moment, so take its latest version.
+- The shared `parseOrgId` does the third. Ticket 06 is changing it, so this waits for 06.
