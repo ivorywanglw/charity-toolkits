@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { loadExample } from './helpers.js';
+import { test } from './print.js';
+
+// A button that fades from grey to its own colour has too little contrast on the way.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 const PAGES = [
 	'/',
@@ -47,7 +51,9 @@ for (const { filled, share } of [
 ]) {
 	for (const font of ['its own font', 'a substitute font']) {
 		test(`the induction page prints on one side of A4 when it is ${filled}, in ${font}`, async ({
-			page
+			page,
+			print,
+			browserName
 		}) => {
 			if (font === 'a substitute font') await page.route('**/*.woff2', (route) => route.abort());
 			await loadExample(page);
@@ -79,8 +85,8 @@ for (const { filled, share } of [
 					.first()
 			).toBeVisible();
 			await page.evaluate(() => document.fonts.ready);
-			const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
-			expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+			const sheets = await print(page, page.getByRole('button', { name: 'Print the page' }));
+			expect(sheets).toBe(browserName === 'webkit' ? undefined : 1);
 
 			// Fonts differ a little between computers, so the fullest page must leave some room.
 			await page.emulateMedia({ media: 'print' });

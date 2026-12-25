@@ -31,7 +31,7 @@ pnpm format:check  # `pnpm format` puts it right
 pnpm test:e2e     # builds the app and tests it in a browser, with invented data and no network
 ```
 
-If Chromium is already installed, set `E2E_CHROMIUM` to its path. Otherwise run `pnpm exec playwright install chromium` once.
+Run `pnpm exec playwright install chromium firefox webkit` once. If Chromium is already installed, you can set `E2E_CHROMIUM` to its path. Add `--project=chromium` to test in one browser.
 
 ### Load the charity registers
 
@@ -108,6 +108,12 @@ Exported to `static/place/` by `scripts/place/`. Each layer and value in the app
 Attribution: contains public sector information licensed under the Open Government Licence v3.0. © Crown Copyright and database right [year of the copy]. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v.3.0. The Scottish regulator forbids using its register for direct marketing, or presenting a copy as the Scottish Charity Register. Contains OS data © Crown copyright and database right. Map data © OpenStreetMap contributors, available under the Open Database Licence. Includes data from Overture Maps Foundation.
 
 Directories without an open licence (for example the Kingston and Hounslow service directories) are not included.
+
+## Browsers
+
+The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone.
+
+Safari deletes what a site has saved after [seven days of using Safari](https://webkit.org/tracking-prevention/) without a click or a key press on that site. That includes the board and saved workspaces, and the app cannot yet save a copy of either. The file it downloads holds only confirmed facts.
 
 ## Privacy
 

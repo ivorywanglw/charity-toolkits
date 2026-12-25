@@ -4,6 +4,7 @@
  * is trusted until `parseState` has rebuilt it field by field.
  */
 import { newId, personalDataIn } from 'record-helpers';
+import { registers, type Register } from './charity-number';
 import { isIsoDate } from './dates';
 import { isFunctionId, type FunctionId } from './tech-library';
 
@@ -47,6 +48,10 @@ export interface Tool {
 export interface State {
 	version: 1;
 	charity: string;
+	/** The charity's register number as typed, or ''. See charity-number.ts. */
+	charityNumber: string;
+	/** Where the number comes from, for a number that does not say. */
+	register: Register | '';
 	suppliers: Supplier[];
 	tools: Tool[];
 	/** What earlier exports wrote, by fact. See exchange.ts. */
@@ -73,7 +78,15 @@ const statuses = ['current', 'changed', 'withdrawn'] as const;
 export const LIMITS = { suppliers: 50, tools: 500, text: 5000, name: 200, amount: 999_999_999 };
 
 export function emptyState(): State {
-	return { version: 1, charity: '', suppliers: [], tools: [], exported: {} };
+	return {
+		version: 1,
+		charity: '',
+		charityNumber: '',
+		register: '',
+		suppliers: [],
+		tools: [],
+		exported: {},
+	};
 }
 
 /** True when there is nothing at all to back up or delete. */
@@ -168,6 +181,8 @@ export function parseState(value: unknown): State {
 	return {
 		version: 1,
 		charity: text(raw.charity, LIMITS.name),
+		charityNumber: text(raw.charityNumber, LIMITS.name),
+		register: registers.find(({ id }) => id === raw.register)?.id ?? '',
 		suppliers: list(raw.suppliers, 'The supplier list', LIMITS.suppliers).map((entry) => {
 			const supplier = fields(entry, 'A supplier');
 			return {

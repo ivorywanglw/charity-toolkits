@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      identifiers:
+        specifier: link:../../packages/identifiers
+        version: link:../../packages/identifiers
       papaparse:
         specifier: ^5.7.2
         version: 5.7.2

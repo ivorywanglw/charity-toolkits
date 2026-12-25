@@ -24,7 +24,7 @@ pnpm test           # rules and data
 pnpm test:e2e       # browser tests, including accessibility
 ```
 
-`pnpm test:e2e` needs Chromium: run `pnpm exec playwright install chromium`, or set `CHROMIUM_PATH` to one you have. To serve the site from a sub-folder, build with `BASE_PATH=/folder`.
+Before `pnpm test:e2e`, run `pnpm exec playwright install chromium firefox webkit`. If you already have Chromium, you can set `CHROMIUM_PATH` to it. To serve the site from a sub-folder, build with `BASE_PATH=/folder`.
 
 ## Where things are
 
@@ -34,7 +34,14 @@ pnpm test:e2e       # browser tests, including accessibility
 - `src/lib/software.ts`, `csv.ts`: the software list
 - `src/lib/summary.ts`: the trustee summary
 - `src/lib/state.ts`, `store.svelte.ts`: saved data, and how it is checked when read back
+- `src/lib/charity-number.ts`: reads the charity's register number, which is optional and only goes into the export
 - `src/lib/exchange.ts`: the export. A fact that was deleted or cleared since the last file is written as withdrawn, without its words
+
+## Browsers
+
+The browser tests run in Chromium, Firefox and WebKit. WebKit is the engine behind Safari, not Safari itself, and nobody has yet checked this toolkit on a Mac or an iPhone.
+
+Safari deletes what a site has saved after [seven days of using Safari](https://webkit.org/tracking-prevention/) without a click or a key press on that site. Download a backup after each session.
 
 ## Not in this version
 
