@@ -67,4 +67,4 @@ The first command prints every section that changed. A failing test names each q
 
 ## Licence
 
-Apache-2.0 (provisional), see [LICENSE](LICENSE). The guidance and the code we adapted keep their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Apache-2.0, see [LICENSE](LICENSE). The guidance and the code we adapted keep their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

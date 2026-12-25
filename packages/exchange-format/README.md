@@ -28,4 +28,4 @@ Rules
 
 This folder is the only copy. Add it to a toolkit with `"exchange-format": "link:../../packages/exchange-format"` in `package.json`, then import `exchange-format/schema`. It must not depend on any toolkit.
 
-Licence: Apache-2.0 (provisional). See [LICENSE](LICENSE).
+Licence: Apache-2.0. See [LICENSE](LICENSE).

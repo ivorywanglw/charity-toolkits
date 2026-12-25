@@ -28,7 +28,7 @@ The four toolkits stay separate products. They share only what a user would noti
 ## Implementation Decisions
 
 - Each toolkit runs, builds and is released by itself. There is no shared application, account or server, and no root install.
-- Toolkit 1 is AGPL. The other toolkits and the shared packages are Apache-2.0, provisionally. Nothing outside Toolkit 1 may import or copy its code.
+- Toolkit 1 is AGPL. The other toolkits and the shared packages are Apache-2.0. Nothing outside Toolkit 1 may import or copy its code.
 - The shared style is plain CSS with fonts served from the same site. It follows the Pilos interface: a cool grey page, white cards, near-black text and one ultramarine accent. Livelier touches, such as an illustration and a tint for each toolkit, stay away from warnings, legal wording and withheld numbers.
 - Colours that carry meaning in a toolkit keep that meaning when the style changes. Each toolkit's builder checks the change before it merges.
 - An organisation or place ID always carries its register, such as `GB-CHC-1069833`. A missing value is null, never zero.
