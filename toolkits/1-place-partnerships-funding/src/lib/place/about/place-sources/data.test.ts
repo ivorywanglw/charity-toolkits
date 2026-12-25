@@ -116,20 +116,20 @@ const FILES: Record<string, unknown> = {
 		// Must never turn an internal-only source Live or carry its records into the page.
 		prov('connected-kingston-2026-12-04', { evidence_type: 'directory_listing' })
 	],
-	'/place/data/funders/provenance.json': [
-		prov('grantnav-london', {
-			licence: 'CC BY-SA 4.0 (GrantNav); original publisher licences retained per publisher',
-			licence_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
-			resolution: 'organisation (registered charity, GB-CHC id)'
+	'/funding/provenance.json': [
+		prov('grantnav-uk', {
+			licence: 'CC BY 4.0',
+			licence_url: 'https://creativecommons.org/licenses/by/4.0/',
+			resolution: 'organisation'
 		}),
-		prov('ccew-london-charities', { licence: 'OGL v3.0', resolution: 'organisation (registered main charity)' })
+		prov('ccew-register', { licence: 'OGL v3.0', resolution: 'organisation' })
 	],
-	'/place/data/funders/licences.json': {
-		columns: ['publisher', 'licence_url', 'awards', 'funder_ids'],
+	'/funding/licences.json': {
+		columns: ['publisher', 'licence_url', 'awards'],
 		rows: [
-			['Funder A', 'https://creativecommons.org/licenses/by/4.0/', 3, ['GB-CHC-1']],
-			['Funder A', 'https://creativecommons.org/licenses/by-sa/4.0/', 1, ['GB-CHC-1']],
-			['Funder B', 'https://creativecommons.org/licenses/by/4.0/', 2, ['GB-CHC-2']]
+			['Funder A', 'https://creativecommons.org/licenses/by/4.0/', 3],
+			['Funder A', 'https://creativecommons.org/licenses/by-sa/4.0/', 1],
+			['Funder B', 'https://creativecommons.org/licenses/by/4.0/', 2]
 		]
 	}
 };
@@ -207,9 +207,9 @@ describe('getPlaceSources', () => {
 	it('normalises free-text and combined licence fields', async () => {
 		const sources = await load();
 		const grants = byId(sources, '360giving-grantnav');
-		expect(grants.licences).toEqual([{ id: 'CC-BY-SA-4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }]);
+		expect(grants.licences).toEqual([{ id: 'CC-BY-4.0', url: 'https://creativecommons.org/licenses/by/4.0/' }]);
 		expect(grants.licenceTerms).toBe(
-			'GrantNav is CC BY-SA 4.0, and each of the 2 publishers in this export keeps its own licence.'
+			'GrantNav is CC BY 4.0, and each of the 2 publishers in this export keeps its own licence. Some are share-alike, so the combined files are shared under CC BY-SA 4.0.'
 		);
 		expect(byId(sources, 'place-charities-provision').licences).toEqual([{ id: 'OGL-UK-3.0' }, { id: 'CC-BY-4.0' }]);
 		const ccew = byId(sources, 'charity-commission');
@@ -218,7 +218,7 @@ describe('getPlaceSources', () => {
 	});
 
 	it('still loads when the publisher licence list is missing', async () => {
-		const { ['/place/data/funders/licences.json']: _dropped, ...files } = FILES;
+		const { ['/funding/licences.json']: _dropped, ...files } = FILES;
 		const grants = byId(await load(files), '360giving-grantnav');
 		expect(grants.status).toBe('live');
 		expect(grants.licenceTerms).toMatch(/each funder’s own publishing licence also applies/);
@@ -333,7 +333,7 @@ describe('catalogue', () => {
 		expect(spec['overture-places'].licence.id).toBe('CDLA-Permissive-2.0');
 		expect(spec.openstreetmap.licence.id).toBe('ODbL-1.0');
 		expect(spec.openstreetmap.licenceTerms).toMatch(/share-alike/i);
-		expect(spec['360giving-grantnav'].licence.id).toBe('CC-BY-SA-4.0');
+		expect(spec['360giving-grantnav'].licence.id).toBe('CC-BY-4.0');
 		for (const id of ['connected-kingston', 'hounslow-connect']) {
 			expect(spec[id].redistributable, id).toBe(false);
 			expect(spec[id].licenceTerms, id).toMatch(/internal analysis only/i);

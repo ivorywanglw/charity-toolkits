@@ -9,10 +9,12 @@ The Funding screen compares a project with programme rules that a person has rea
 | Rule checks | `src/lib/funding/matching.ts`, `programme-conditions.ts` |
 | Reviewed programmes | `src/lib/data/opportunities.json` |
 | Verification board, calendar and exchange file | `src/lib/funding/board.ts`, `deadlines-ics.ts`, `board-exchange.ts` |
-| Awards to similar charities | `src/lib/funding/peer-awards.ts`, from D1 or the bundled London copy |
+| Awards to similar charities | `src/lib/funding/peer-awards.ts`, from `static/funding/` |
+| What each funder usually gives, and what the register says about it | `src/lib/funding/funder-facts.ts`, from `static/funding/` |
+| How the award files are built, and why each source was kept or left out | `scripts/data/README.md` |
 | Web search | `src/lib/server/live-funding.ts` |
 
-Register numbers such as `ew/302947` become `GB-CHC-302947` before they are joined to award data. The join never uses a charity's name.
+Register numbers such as `ew/302947`, `sc/SC012345` and `ni/100123` become `GB-CHC-302947`, `GB-SC-SC012345` and `GB-NIC-100123` before they are joined to award data. The join never uses a charity's name.
 
 ## Programme matching
 
@@ -45,6 +47,11 @@ Purpose does not override mismatches or change the checked project focus. The pl
 300 historical funder candidates before matching programmes;
 the independent API retains its five-funder default. Peer evidence is funder-level and does not prove
 eligibility for a particular programme. No success probability or model performance is claimed.
+
+A request more than twice the top of the funder's usual awards, or less than half of the bottom, adds one
+question, **Usual award**. The usual range is the middle half of the awards that the funder published in the last
+five years, and it comes from the whole funder, not one programme. It is asked only when the programme's own
+limits do not settle the amount, and it never rules a programme out.
 
 ## Live opportunity discovery
 
@@ -130,9 +137,11 @@ recipients in the London GrantNav export, including recipients outside the old L
 It is not complete UK grant coverage. Full-text searches are literal words, not SQL/FTS expressions.
 The library preserves multiple currencies and source attribution per award.
 
-## Loading more award history
+## Loading single awards
 
-The app reads a bundled copy for London recipients. To hold more in D1, use Python 3.11 or later:
+The files in `static/funding/` cover charities in all four UK nations, as totals for each funder and charity.
+`scripts/data/README.md` says how to rebuild them. To search single awards as well, load the London export into D1
+with Python 3.11 or later:
 
 ```sh
 python3 scripts/refresh_funder_data.py --output data/snapshots/UNIQUE_RUN_ID
@@ -151,19 +160,24 @@ programme's rules stop counting as a pass or a fail and the screen shows **Needs
 its recorded deadline has passed, because the funder may have opened a new round. Within the 14 days, a
 recorded deadline closes a programme at that moment.
 
-`pnpm funding:check` compares the funders' pages with the last review and lists what a person must read
-again: changed pages, pages that did not load, past deadlines and reviews that are due. It exits with 0
-when nothing needs doing, 1 when a review is needed and 2 when a page could not be read. Nothing runs it
-on a schedule yet.
+`pnpm funding:check` looks for each quotation, word for word, on the funder's page and lists what must be
+read again: words that are gone, deadlines that have passed and reviews of open programmes that are running
+out. For words that are gone it also shows the closest wording now on the page. It exits with 1 when any of
+these is found. Pages it cannot read are listed without failing the check, because some funders turn away
+automatic readers; open those by hand. GitHub runs it every Monday and on any change to the list, in
+`.github/workflows/toolkit-1-programmes.yml`.
 
 For each programme on the list:
 
 1. Read the funder's page and guidance.
 2. Update the status, amounts, eligibility, deadline and the `conditions` that matching uses. Leave a rule
    unknown when the page does not settle it.
-3. Set `reviewedAt`, and copy the report's `sha256` to `sourceSha256`.
+3. Copy the words that settle the status into `quotes`, exactly as the funder wrote them, with the most telling
+   first. The screen shows the first one beside the review date.
+4. Set `reviewedAt` to the day you read the page.
 
-A page that loads does not prove that a programme is open. Never renew a review date without reading.
+Words that are still on the page do not prove that a programme is open. When nobody can confirm that it is, set the
+status to `unknown`. Never renew a review date without reading.
 
 ## If a refresh fails
 

@@ -14,7 +14,7 @@ The search bar at the top (issue, charity number, postcode, size) follows you be
 
 - **A match is not eligibility.** It is a reason to read the funder's page. Web results are always labelled "Verification still needed".
 - **Reviewed programme rules expire after 14 days.** After that they no longer count as a pass or a fail, and the screen says so. Someone has to read the funders' pages again: see [docs/funders.md](docs/funders.md#reviewing-current-programmes).
-- **Need figures and the bundled copy of past grants cover London only.** The register search covers the UK.
+- **Need figures cover London only.** Past grants and the register search cover the UK. Past grants leave out funders that do not publish: see [the data note](static/funding/README.md).
 - **Few areas publish service directories** in the Open Referral UK format. "No feed here" does not mean "no services".
 - A registered address is not where a charity works. Missing data is shown as missing, never as zero.
 
@@ -87,7 +87,7 @@ Exported to `static/place/` by `scripts/place/`. Each layer and value in the app
 | Open Sessions; Sport England | CC BY 4.0 |
 | OpenStreetMap contributors | ODbL 1.0 |
 | Overture Maps Foundation | CDLA-Permissive-2.0 |
-| 360Giving GrantNav (data published by each funder) | CC BY-SA 4.0, plus each publisher's own licence |
+| 360Giving GrantNav (data published by each funder) | CC BY 4.0, plus each publisher's own licence. Some chose CC BY-SA 4.0, so share the combined files under that |
 
 Attribution: contains public sector information licensed under the Open Government Licence v3.0. Contains OS data © Crown copyright and database right. Map data © OpenStreetMap contributors, available under the Open Database Licence. Includes data from Overture Maps Foundation.
 

@@ -1,6 +1,7 @@
 /**
- * Documented links between two charities, from the London extracts served with the app. They cover
- * the England and Wales register only, so other pairs come back empty instead of guessed.
+ * Documented links between two charities, from the files served with the app. Funders in common cover
+ * all three UK registers. The rest covers London charities on the England and Wales register, so other
+ * pairs come back empty instead of guessed.
  */
 import { commonFunders, communityNeed, sharedBoroughs, sharedTrusteeCount } from '#lib/place/collaborate/inputs.js';
 import type { Org } from '../collaborate/match.ts';
@@ -24,12 +25,12 @@ const settled = async <T>(work: Promise<T>): Promise<T | null> => {
 	}
 };
 
-export async function pairEvidence(you: Charity, peer: Charity): Promise<PairEvidence | null> {
-	if (!you.id.startsWith('ew/') || !peer.id.startsWith('ew/')) return null;
+export async function pairEvidence(you: Charity, peer: Charity): Promise<PairEvidence> {
+	const london = you.id.startsWith('ew/') && peer.id.startsWith('ew/');
 	const [need, trustees, boroughs, funders] = await Promise.all([
-		settled(communityNeed(you, peer)),
-		settled(sharedTrusteeCount(you, peer)),
-		settled(sharedBoroughs(you, peer)),
+		london ? settled(communityNeed(you, peer)) : null,
+		london ? settled(sharedTrusteeCount(you, peer)) : null,
+		london ? settled(sharedBoroughs(you, peer)) : null,
 		settled(commonFunders(you, peer))
 	]);
 	return {

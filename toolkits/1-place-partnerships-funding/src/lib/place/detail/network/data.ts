@@ -6,9 +6,8 @@
  *   them. Each link names its method: `trustee_id` (same register trustee ID on both boards,
  *   shown as documented) or `name_match` (same normalised name under different IDs, lower
  *   confidence, shown as inferred).
- * - Common funders: `commonFunders(a, b, window)` over 360Giving grants in the GrantNav London
- *   export, for the last five years (default) or every award date in the export. Funders are
- *   organisations, so their names are shown, with each side's grant count.
+ * - Common funders: `commonFunders(a, b)` over the UK award links, for the last five years. Funders
+ *   are organisations, so their names are shown, with each side's grant count.
  *
  * First degree: this charity and each peer in the workspace's peer set. Second degree: peers with
  * no direct link that connect to a first-degree peer (shared trustees or common funders), and
@@ -27,19 +26,18 @@ import {
 	type SharedTrusteeMethod
 } from '../../real/charities.js';
 import {
+	awardWindow,
 	charityNumber,
 	commonFunders,
-	fundersIndex,
 	getFunders,
 	provenance as fundersProvenance,
+	type AwardWindow,
 	type FunderSide,
-	type FunderWindow,
-	type FundersIndex,
 	type SharedFunder
 } from '../../real/funders.js';
 import type { CharityRef, Provenance } from '../../types.js';
 
-export type { FunderWindow, SharedTrusteeMethod };
+export type { SharedTrusteeMethod };
 
 export type EdgeStatus = 'documented' | 'calculated' | 'inferred';
 export type RelationshipType = 'shared_trustees' | 'common_funders';
@@ -82,16 +80,14 @@ export type NetworkEdge = {
 /** Whether each source covers a charity. `false` means "No data", which is different from 0. */
 export type Coverage = { trustees: boolean; grants: boolean };
 
-/** Grant period for common funders. `from` is null for every award date in the export. */
-export type GrantPeriod = { window: FunderWindow; from: string | null; to: string };
-
 export type NetworkResult = {
 	charityId: string;
 	nodes: NetworkNode[];
 	edges: NetworkEdge[];
 	/** Coverage for this charity and every peer id passed in. */
 	coverage: Record<string, Coverage>;
-	period: GrantPeriod;
+	/** First and last award date behind the common funders. */
+	period: AwardWindow;
 	/** Trustee relationships describe current appointments on this register extract date. */
 	trusteesAsOf: string;
 	/** Other London charities outside the peer set that share trustees with this charity directly (not drawn). */
@@ -106,17 +102,9 @@ export type NetworkResult = {
 export type CharityKey = Pick<CharityRef, 'id'> & { number?: string | null };
 
 export type NetworkOptions = {
-	/** Grant period for common funders. Default `5y`. */
-	window?: FunderWindow;
 	/** Pass SvelteKit's `fetch` in a load function. Defaults to the global fetch. */
 	fetchFn?: typeof fetch;
 };
-
-export const PERIOD_OPTIONS: readonly { value: FunderWindow; label: string }[] = [
-	{ value: '5y', label: 'Last 5 years' },
-	{ value: 'all', label: 'All years in the data' }
-];
-export const DEFAULT_WINDOW: FunderWindow = '5y';
 
 /** Charities outside the peer set drawn at most (the rest are counted in `outsideNotShown`). */
 export const MAX_OUTSIDE_NODES = 12;
@@ -131,22 +119,8 @@ const METHOD_STATUS: Record<SharedTrusteeMethod, EdgeStatus> = {
 	name_match: 'inferred'
 };
 
-function dayBefore(iso: string): string {
-	const d = new Date(`${iso}T00:00:00Z`);
-	d.setUTCDate(d.getUTCDate() - 1);
-	return d.toISOString().slice(0, 10);
-}
-
-/** The grant period for a window, from the funders export's own window dates. */
-export function grantPeriod(window: FunderWindow, windows: FundersIndex['windows']): GrantPeriod {
-	const w = windows[window];
-	return { window, from: w.start ?? null, to: dayBefore(w.end_exclusive) };
-}
-
-/** "between 2021-12-05 and 2026-12-04", or "in any year up to 2026-12-04" for every award date. */
-export function periodText(period: GrantPeriod): string {
-	return period.from ? `between ${period.from} and ${period.to}` : `in any year up to ${period.to}`;
-}
+/** "between 2021-12-26 and 2026-12-25" */
+export const periodText = ({ start, end }: AwardWindow): string => `between ${start} and ${end}`;
 
 type Charity = { id: string; no: number | null };
 
@@ -185,7 +159,7 @@ function funderEdge(
 	source: string,
 	target: string,
 	shared: SharedFunder[],
-	period: GrantPeriod
+	period: AwardWindow
 ): NetworkEdge {
 	const funders = shared
 		.map((f): FunderRef => ({
@@ -225,7 +199,6 @@ export async function getNetwork(
 	options: NetworkOptions = {}
 ): Promise<NetworkResult> {
 	const fetchFn = options.fetchFn ?? fetch;
-	const window = options.window ?? DEFAULT_WINDOW;
 	const centre: Charity = { id: idOf(charity), no: numberOf(charity) };
 
 	// Unique peers by id and by charity number; never this charity.
@@ -241,16 +214,15 @@ export async function getNetwork(
 	}
 	const all = [centre, ...peerList];
 
-	const [index, fIndex, cProv, fProv, profiles, funderLists] = await Promise.all([
+	const [index, period, cProv, fProv, profiles, funderLists] = await Promise.all([
 		getCharitiesIndex(fetchFn),
-		fundersIndex(fetchFn),
+		awardWindow(fetchFn),
 		charitiesProvenance(fetchFn),
 		fundersProvenance(fetchFn),
 		Promise.all(all.map((c) => (c.no === null ? null : getCharityProfile(c.no, fetchFn)))),
 		Promise.all(all.map((c) => (c.no === null ? null : getFunders(chc(c.no), fetchFn))))
 	]);
 	const asOf = index.as_of;
-	const period = grantPeriod(window, fIndex.windows);
 
 	const profile = new Map<string, CharityProfile | null>();
 	const coverage: Record<string, Coverage> = {};
@@ -270,7 +242,7 @@ export async function getNetwork(
 	const funderEdges = async (a: Charity, b: Charity): Promise<NetworkEdge[]> => {
 		if (a.no === null || b.no === null || !coverage[a.id].grants || !coverage[b.id].grants)
 			return [];
-		const shared = await commonFunders(chc(a.no), chc(b.no), window, fetchFn);
+		const shared = await commonFunders(chc(a.no), chc(b.no), fetchFn);
 		return shared?.length ? [funderEdge(a.id, b.id, shared, period)] : [];
 	};
 	const pairEdges = async (a: Charity, b: Charity) => [
