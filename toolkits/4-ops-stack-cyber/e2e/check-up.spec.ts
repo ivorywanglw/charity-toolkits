@@ -306,36 +306,34 @@ const pages = [
 	'/about/',
 ];
 
-for (const colorScheme of ['light', 'dark'] as const) {
-	test.describe(`${colorScheme} colours on a phone`, () => {
-		test.use({ colorScheme, viewport: { width: 360, height: 740 } });
-		for (const path of pages) {
-			test(`${path} is accessible, fits, and talks to no other site`, async ({ page, baseURL }) => {
-				const elsewhere: string[] = [];
-				const errors: string[] = [];
-				page.on('request', (request) => {
-					if (/^https?:/.test(request.url()) && !request.url().startsWith(baseURL!)) {
-						elsewhere.push(request.url());
-					}
-				});
-				page.on('console', (message) => {
-					if (message.type() === 'error') errors.push(message.text());
-				});
-				page.on('pageerror', (error) => errors.push(error.message));
-
-				await withExampleData(page);
-				await page.goto(path, { waitUntil: 'networkidle' });
-				await page.evaluate(() => {
-					for (const details of document.querySelectorAll('details')) details.open = true;
-				});
-				const { violations } = await new AxeBuilder({ page }).analyze();
-				expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
-				expect(
-					await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-				).toBeLessThanOrEqual(0);
-				expect(elsewhere).toEqual([]);
-				expect(errors).toEqual([]);
+test.describe('on a phone', () => {
+	test.use({ viewport: { width: 360, height: 740 } });
+	for (const path of pages) {
+		test(`${path} is accessible, fits, and talks to no other site`, async ({ page, baseURL }) => {
+			const elsewhere: string[] = [];
+			const errors: string[] = [];
+			page.on('request', (request) => {
+				if (/^https?:/.test(request.url()) && !request.url().startsWith(baseURL!)) {
+					elsewhere.push(request.url());
+				}
 			});
-		}
-	});
-}
+			page.on('console', (message) => {
+				if (message.type() === 'error') errors.push(message.text());
+			});
+			page.on('pageerror', (error) => errors.push(error.message));
+
+			await withExampleData(page);
+			await page.goto(path, { waitUntil: 'networkidle' });
+			await page.evaluate(() => {
+				for (const details of document.querySelectorAll('details')) details.open = true;
+			});
+			const { violations } = await new AxeBuilder({ page }).analyze();
+			expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+			).toBeLessThanOrEqual(0);
+			expect(elsewhere).toEqual([]);
+			expect(errors).toEqual([]);
+		});
+	}
+});

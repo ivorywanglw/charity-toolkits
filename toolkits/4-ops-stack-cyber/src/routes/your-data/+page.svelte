@@ -102,7 +102,9 @@
 
 	<h2>Back up</h2>
 	<p>You have {counts} saved here.</p>
-	<button class="btn" onclick={backUp} disabled={isEmpty(store.data)}>Download a backup</button>
+	<button class="button primary" onclick={backUp} disabled={isEmpty(store.data)}>
+		Download a backup
+	</button>
 
 	<h2>Restore a backup</h2>
 	<label for="restore">Backup file</label>
@@ -137,7 +139,7 @@
 		aria-describedby="role-hint"
 	/>
 	<p class="export">
-		<button class="btn quiet" onclick={exportRecords} disabled={noRecords || exporting}>
+		<button class="button" onclick={exportRecords} disabled={noRecords || exporting}>
 			Export records
 		</button>
 	</p>
@@ -149,7 +151,7 @@
 			withdrawn. Tell anyone who has one of your files.
 		</p>
 	{/if}
-	<button class="btn danger" onclick={clear} disabled={nothing}>
+	<button class="button danger" onclick={clear} disabled={nothing}>
 		Delete my data from this browser
 	</button>
 {/if}
@@ -160,9 +162,5 @@
 	}
 	.export {
 		margin-top: 14px;
-	}
-	button:disabled {
-		opacity: 0.55;
-		cursor: not-allowed;
 	}
 </style>

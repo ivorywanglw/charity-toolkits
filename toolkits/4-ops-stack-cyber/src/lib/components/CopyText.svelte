@@ -22,13 +22,13 @@
 
 <textarea bind:this={box} readonly rows="9" aria-label={label} value={text}></textarea>
 <div class="row">
-	<button class="btn" type="button" onclick={copy}>Copy</button>
+	<button class="button primary" type="button" onclick={copy}>Copy</button>
 	<span role="status">{message}</span>
 </div>
 
 <style>
 	textarea {
 		margin-bottom: 10px;
-		background: var(--bg);
+		background: var(--ground);
 	}
 </style>

@@ -27,5 +27,6 @@ export default defineConfig({
 			},
 		}),
 	],
+	server: { fs: { allow: ['../../packages/toolkit-style'] } },
 	test: { include: ['tests/**/*.test.ts'] },
 });
