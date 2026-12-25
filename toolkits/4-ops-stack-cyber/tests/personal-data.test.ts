@@ -10,6 +10,14 @@ describe('personalDataIn', () => {
 		['+44 20 7946 0018', 'a phone number'],
 		['Mrs Example', 'a person’s name'],
 		['Dr. Jane Example', 'a person’s name'],
+		['Ask Ms Example', 'a person’s name'],
+		['Prof Example', 'a person’s name'],
+		['MR EXAMPLE', 'a person’s name'],
+		['DR JANE EXAMPLE', 'a person’s name'],
+		['mr example', 'a person’s name'],
+		['MR Example', 'a person’s name'],
+		['0044 7700 900123', 'a phone number'],
+		['07700.900.123', 'a phone number'],
 	])('notices %s', (text, what) => expect(personalDataIn(text)).toBe(what));
 
 	it.each([
@@ -18,6 +26,18 @@ describe('personalDataIn', () => {
 		'We test on 2026-12-01, for £1,000',
 		'Staff who miss Training are followed up.',
 		'Within 14 days, on all 25 laptops',
+		'MS Office 2016',
+		'MS OFFICE',
+		'MS Teams',
+		'Ms Access',
+		'MS Exchange is patched',
+		'MS Office administrator',
+		'DR Lead',
+		'DR Plan tested in May',
+		'DR PLAN',
+		'Our DR Site',
+		'MX Records',
+		'Firewall at 192.168.100.200',
 	])('accepts %s', (text) => expect(personalDataIn(text)).toBeNull());
 });
 
