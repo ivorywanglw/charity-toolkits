@@ -223,7 +223,6 @@
 					{unmapped} directly connected {unmapped === 1 ? 'charity has' : 'charities have'} no location and
 					{unmapped === 1 ? 'is' : 'are'} not drawn.
 				{/if}
-				{#if !place.enabled}Lines appear when Place layers are switched on for the map.{/if}
 			</p>
 		{/if}
 

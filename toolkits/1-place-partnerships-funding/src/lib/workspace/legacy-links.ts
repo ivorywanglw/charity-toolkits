@@ -34,7 +34,7 @@ export function fromPlace(old: URLSearchParams): string | null {
 	next.delete('place');
 	next.delete('pmode');
 	if (['1', 'true'].includes(old.get('place') ?? '') && !next.has('layers'))
-		next.set('layers', old.get('pmode') || 'around');
+		next.set('layers', `${old.get('pmode') || 'around'},peers`);
 	return withQuery('/area', next);
 }
 

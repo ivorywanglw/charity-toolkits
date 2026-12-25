@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { resetGeoCache } from '../../real/geo.js';
-import { clearIndicatorCache } from '../../real/indicators.js';
-import type { SelectedArea } from '../../types.js';
+import { resetGeoCache } from '../real/geo.js';
+import { clearIndicatorCache } from '../real/indicators.js';
+import type { SelectedArea } from '../types.js';
 import { boroughForArea, EXPLAIN_INDICATORS, getAreaFigures, type AreaFigure, type AreaFigures } from './data.js';
 import { fakeFetch, TOWER_HAMLETS } from './test-fixtures.js';
 

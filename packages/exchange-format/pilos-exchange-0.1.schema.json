@@ -63,10 +63,18 @@
         "confirmed_at": { "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
         "visibility": { "enum": ["owner", "parties", "public"], "description": "A label, not a permission. Use owner unless the charity chose otherwise." },
         "supersedes": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }], "description": "The record this one replaces. Never edit an exported record." },
-        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/evidence" } }
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" }, "description": "Empty only on a withdrawn record, so that withdrawing one does not keep words the charity deleted." }
       },
-      "if": { "properties": { "state": { "const": "confirmed" } } },
-      "then": { "properties": { "confirmed_by": { "$ref": "#/$defs/text" }, "confirmed_at": { "type": "string", "format": "date-time" } } }
+      "allOf": [
+        {
+          "if": { "properties": { "state": { "const": "confirmed" } } },
+          "then": { "properties": { "confirmed_by": { "$ref": "#/$defs/text" }, "confirmed_at": { "type": "string", "format": "date-time" } } }
+        },
+        {
+          "if": { "properties": { "state": { "enum": ["proposed", "confirmed"] } } },
+          "then": { "properties": { "evidence": { "minItems": 1 } } }
+        }
+      ]
     },
     "commitment": {
       "$ref": "#/$defs/base", "type": "object", "unevaluatedProperties": false,

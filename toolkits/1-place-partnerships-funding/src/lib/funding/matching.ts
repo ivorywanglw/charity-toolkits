@@ -244,7 +244,7 @@ export function assessProgramme(
 			});
 	};
 	const availability = AVAILABILITY[fresh ? status : programme.status];
-	add('availability', 'Applications', {
+	add('availability', 'Open to applications', {
 		...availability,
 		detail: fresh ? `${availability.detail} Checked ${reviewed}.` : availability.detail
 	});

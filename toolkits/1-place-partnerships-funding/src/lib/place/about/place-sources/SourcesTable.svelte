@@ -14,14 +14,14 @@
 
 	let {
 		sources,
-		caption = 'Place data sources and licences',
+		caption = 'Area data sources and licences',
 		showCaption = false
 	}: { sources: PlaceSource[]; caption?: string; showCaption?: boolean } = $props();
 
 	const statusHint: Record<PlaceSource['status'], string> = {
-		live: 'Real data is exported for Place and shown today.',
+		live: 'Real data is loaded and shown today.',
 		internal: 'Used for internal analysis only: never shown as a layer or republished.',
-		planned: 'In the Place plan, with no data exported yet.'
+		planned: 'We plan to add it. No data is loaded yet.'
 	};
 </script>
 
@@ -61,7 +61,7 @@
 								{s.name}
 							{/if}
 							{#if s.usedIn.length}
-								<span class="sub">In Place: {s.usedIn.join(', ')}</span>
+								<span class="sub">Used in: {s.usedIn.join(', ')}</span>
 							{/if}
 							{#if s.layers?.length}
 								<span class="sub">Layers: {s.layers.join(', ')}</span>

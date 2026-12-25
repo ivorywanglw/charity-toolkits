@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { resetGeoCache } from '../../real/geo.js';
-import { clearIndicatorCache } from '../../real/indicators.js';
-import type { AreaLevel, Provenance, SelectedArea } from '../../types.js';
+import { resetGeoCache } from '../real/geo.js';
+import { clearIndicatorCache } from '../real/indicators.js';
+import type { AreaLevel, Provenance, SelectedArea } from '../types.js';
 import { getAreaFigures, type AreaFigure, type AreaFigures, type Count, type Gap } from './data.js';
 import { compareWord, formatNumber, formatRate, narrate } from './narrate.js';
 import { fakeFetch, TOWER_HAMLETS } from './test-fixtures.js';

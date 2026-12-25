@@ -23,7 +23,15 @@
 	const measure = $derived(values.measure);
 	const provisionByCode = $derived(new Map((provision?.rows ?? []).map((r) => [r.code, r])));
 	const sessions = $derived(provision?.sessions_relevant ?? false);
-	const sorted = $derived([...values.rows].sort((a, b) => a.name.localeCompare(b.name, 'en-GB')));
+	/** Null when the source gives the indicator no better or worse direction. */
+	const worseFirst = $derived(values.indicator.higher_is_worse);
+	const ranked = $derived(
+		[...values.rows].sort((a, b) => {
+			if (a.value === null || b.value === null)
+				return Number(a.value === null) - Number(b.value === null) || a.name.localeCompare(b.name, 'en-GB');
+			return worseFirst === false ? a.value - b.value : b.value - a.value;
+		})
+	);
 	/** Numerator and denominator columns only for rates. */
 	const fractions = $derived(values.rows.some((r) => hasFraction(r, measure)));
 	const london = $derived(
@@ -34,7 +42,9 @@
 <div class="table-wrap" role="region" aria-labelledby="{uid}-caption">
 	<table>
 		<caption id="{uid}-caption">
-			{values.label} and local charities for {activityLabel}, by borough, in alphabetical order.
+			{values.label} and local charities for {activityLabel}, by borough, {worseFirst === null
+				? 'highest value first'
+				: 'greatest need first'}. Boroughs with no figure come last.
 			Local charity counts are not added up for London: one charity can list several boroughs.
 		</caption>
 		<thead>
@@ -53,7 +63,7 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each sorted as row (row.code)}
+			{#each ranked as row (row.code)}
 				{@const p = provisionByCode.get(row.code)}
 				<tr class:active={row.code === selectedCode}>
 					<th scope="row">

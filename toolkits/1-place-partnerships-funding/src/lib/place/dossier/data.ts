@@ -1,5 +1,5 @@
 /**
- * Figures for "Explain this area", read from the real indicator exports (`real/indicators.ts`)
+ * Figures for the Area Dossier, read from the real indicator exports (`real/indicators.ts`)
  * and London geography (`real/geo.ts`). Nothing here estimates or invents a value.
  *
  * For each indicator in EXPLAIN_INDICATORS:
@@ -11,10 +11,10 @@
  *   here only when every borough has both parts. Rates are never averaged.
  * Missing, suppressed and unpublished values stay null with the reason, never 0.
  */
-import { LONDON_BOROUGHS } from '../../boroughs.js';
-import { getLookups } from '../../real/geo.js';
-import { areaStatus, getIndicator, getIndicatorMeta, type IndicatorData } from '../../real/indicators.js';
-import type { AreaLevel, Provenance, SelectedArea } from '../../types.js';
+import { LONDON_BOROUGHS } from '../boroughs.js';
+import { getLookups } from '../real/geo.js';
+import { areaStatus, getIndicator, getIndicatorMeta, type IndicatorData } from '../real/indicators.js';
+import type { AreaLevel, Provenance, SelectedArea } from '../types.js';
 
 /** A rate with its parts, as published. `rate` is a share (0–1) or a rate per 1,000 (see `unit`). */
 export type Count = { numerator: number | null; denominator: number | null; rate: number | null };

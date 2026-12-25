@@ -206,7 +206,7 @@
 <section class="around" aria-labelledby="around-title">
 	<header class="head">
 		<div>
-			<p class="kicker">Around me</p>
+			<p class="kicker">Nearby</p>
 			<h2 id="around-title">Near {centre.label}</h2>
 		</div>
 	</header>
@@ -215,11 +215,11 @@
 		{#if centre.source === 'origin'}
 			Centred on your search location.
 		{:else if centre.source === 'focus'}
-			Centred on your charity's registered address. Search a postcode in the workspace to centre
+			Centred on your charity's registered address. Search a postcode above to centre
 			elsewhere.
 		{:else}
 			No location set, so this view is centred on central London. Search a postcode or pick a
-			charity in the workspace to centre it.
+			charity above to centre it.
 		{/if}
 		Charities appear at their registered address, which is often a head office rather than where they
 		work.
@@ -234,7 +234,7 @@
 				onclick={() => pickRadius(opt.km, opt.fromWorkspace)}
 			>
 				Within {opt.label}{#if opt.fromWorkspace}<span class="chip-note">
-						{' · workspace'}
+						{' · your search'}
 					</span>{/if}
 			</button>
 		{/each}
@@ -315,12 +315,12 @@
 				{/if}
 				{#if !hasWorkspaceCharities}
 					<p class="muted small">
-						Search for a charity in the workspace to see it and its matched peers here.
+						Search for charities above to see them here.
 					</p>
 				{/if}
 				{#if charities?.outsideRadius}
 					<p class="muted small">
-						{nf.format(charities.outsideRadius)} of your workspace charities {charities.outsideRadius ===
+						{nf.format(charities.outsideRadius)} of the charities you found {charities.outsideRadius ===
 						1
 							? 'has a'
 							: 'have'} registered address outside this radius.
@@ -328,7 +328,7 @@
 				{/if}
 				{#if charities?.unmapped}
 					<p class="muted small">
-						{nf.format(charities.unmapped)} of your workspace charities {charities.unmapped === 1
+						{nf.format(charities.unmapped)} of the charities you found {charities.unmapped === 1
 							? 'has'
 							: 'have'} no mappable registered address (No data).
 					</p>

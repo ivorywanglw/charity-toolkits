@@ -212,7 +212,7 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 8000) 
 	try {
 		const headers = new Headers(init.headers);
 		if (!headers.has('user-agent')) {
-			headers.set('user-agent', 'charity-toolkits/0.1 (open data)');
+			headers.set('user-agent', 'open-data-client/0.1');
 		}
 		return await fetch(url, { ...init, headers, signal: ctrl.signal });
 	} finally {
@@ -383,7 +383,7 @@ async function searchOpenCharities(input: {
 			error: data.error ?? null
 		};
 	} catch {
-		return { results: [], count: 0, error: 'OpenCharities search timed out — try a tighter radius.' };
+		return { results: [], count: 0, error: 'The charity register (OpenCharities) did not answer. Try again, or search a smaller area.' };
 	}
 }
 

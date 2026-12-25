@@ -599,9 +599,9 @@
 				{#if !ready}
 					Loading map…
 				{:else if !points.length}
-					Waiting for peers
+					No charities to show yet
 				{:else}
-					{points.filter((p) => p.kind === 'peer').length} peers · {basemap === 'modern'
+					{points.filter((p) => p.kind === 'peer').length} charities · {basemap === 'modern'
 						? 'Colour basemap'
 						: 'OSM'}
 				{/if}
@@ -621,12 +621,12 @@
 			{#if points.length}
 				<div class="map-overlay" aria-hidden="true">
 					<span><i class="swatch focus"></i> Your charity</span>
-					<span><i class="swatch peer"></i> Peer</span>
+					<span><i class="swatch peer"></i> Other charity</span>
 					<span><i class="swatch origin"></i> Postcode</span>
 				</div>
 			{:else if !placeLayers.length}
 				<div class="empty-overlay">
-					<p class="muted">Matched peers will appear on the map after a search.</p>
+					<p class="muted">Charities appear here after a search.</p>
 				</div>
 			{/if}
 			{#if placeError && placeLayers.length}

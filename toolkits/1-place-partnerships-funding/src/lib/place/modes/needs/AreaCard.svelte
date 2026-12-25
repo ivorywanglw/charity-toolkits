@@ -135,7 +135,7 @@
 		padding: 0.7rem 0.75rem;
 		border: 1px solid #a5f3fc;
 		border-radius: var(--radius);
-		background: linear-gradient(165deg, #ffffff 0%, #ecfeff 100%);
+		background: var(--surface-2);
 	}
 	header {
 		display: grid;

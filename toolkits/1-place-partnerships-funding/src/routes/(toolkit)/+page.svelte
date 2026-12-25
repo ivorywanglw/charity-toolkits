@@ -11,7 +11,7 @@
 	import ProjectForm from '#lib/funding/ProjectForm.svelte';
 	import WebSearch from '#lib/funding/WebSearch.svelte';
 	import { day, plural } from '#lib/format.js';
-	import { peerText } from '#lib/workspace/shortlist.js';
+	import { describePeer } from '#lib/partners/compare.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
 	let { data } = $props();
@@ -77,7 +77,7 @@
 	);
 	const you = $derived({ name: focus?.name ?? 'Your charity', purpose, income: project.annualIncome });
 	const partners = $derived(
-		workspace.shortlist.map((p) => ({ id: p.id, name: p.name, purpose: peerText(p), income: p.income }))
+		workspace.shortlist.map((p) => ({ id: p.id, name: p.name, purpose: describePeer(p), income: p.income }))
 	);
 </script>
 

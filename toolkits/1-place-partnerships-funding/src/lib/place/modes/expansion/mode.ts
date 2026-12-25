@@ -2,9 +2,8 @@ import type { PlaceMode } from '#lib/place/types.js';
 
 export const mode: PlaceMode = {
 	id: 'expansion',
-	label: 'Expansion candidates',
-	description:
-		'Need against relevant provision by borough, as a bivariate map and a scatter plot, with boroughs worth investigating further.',
+	label: 'Where need outruns provision',
+	description: 'Boroughs where a need is high and few local charities name it as their area. London only.',
 	order: 30,
 	load: () => import('./ExpansionMode.svelte')
 };

@@ -1,8 +1,8 @@
 /**
- * Plain-English templates for "Explain this area". They only repeat figures in `AreaFigures`
+ * Plain-English templates for the Area Dossier. They only repeat figures in `AreaFigures`
  * (formatted, never recalculated or invented) and compare two of them in words.
  */
-import type { AreaLevel, Provenance } from '../../types.js';
+import type { AreaLevel, Provenance } from '../types.js';
 import type { AreaFigure, AreaFigures, Count, Gap, RateUnit } from './data.js';
 
 export type Sentence = {
@@ -113,7 +113,7 @@ export function narrate(data: AreaFigures): Narrative {
 
 	if (!borough || !level) {
 		return {
-			intro: `${requested.name} could not be matched to a London borough, so there are no figures to explain.`,
+			intro: `${requested.name} could not be matched to a London borough, so there are no figures to show.`,
 			sentences: [],
 			limitations
 		};

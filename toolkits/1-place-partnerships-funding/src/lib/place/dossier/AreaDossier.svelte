@@ -1,46 +1,36 @@
 <script lang="ts">
 	/**
-	 * Explain this area: a short plain-English summary of published figures for the selected
-	 * area (or its borough summary), its borough and London. Template-based; every number shown
-	 * comes from `getAreaFigures`, which reads the real indicator exports.
+	 * Area Dossier: published figures for the area someone clicked, next to its borough and London.
+	 * Fixed sentence templates write it, and every number comes from `getAreaFigures`.
 	 */
 	import { place } from '#lib/place/state.svelte.js';
+	import type { SelectedArea } from '#lib/place/types.js';
 	import ProvenanceNote from '#lib/place/ui/ProvenanceNote.svelte';
 	import { getAreaFigures, type AreaFigures, type Count, type Gap, type RateUnit } from './data.js';
 	import { formatNumber, formatRate, GAP_SHORT, narrate } from './narrate.js';
 
-	const hintId = $props.id();
-	let open = $state(false);
-	let asTable = $state(false);
-	let loading = $state(false);
-	let failed = $state(false);
-	let figures = $state<AreaFigures | null>(null);
+	let { area }: { area: SelectedArea } = $props();
 
-	const area = $derived(place.selectedArea);
+	const LEVEL = { borough: 'Borough', ward: 'Ward', msoa: 'Neighbourhood (MSOA)', lsoa: 'Neighbourhood (LSOA)' };
+	let asTable = $state(false);
+	let failed = $state(false);
+	let figures = $state.raw<AreaFigures | null>(null);
+	const loading = $derived(!figures && !failed);
 	const story = $derived(figures ? narrate(figures) : null);
 
 	$effect(() => {
-		const current = area;
-		if (!open || !current) {
-			figures = null;
-			return;
-		}
-		let cancelled = false;
+		let current = true;
 		figures = null;
-		loading = true;
 		failed = false;
-		getAreaFigures(current)
-			.then((f) => {
-				if (!cancelled) figures = f;
+		getAreaFigures(area)
+			.then((found) => {
+				if (current) figures = found;
 			})
 			.catch(() => {
-				if (!cancelled) failed = true;
-			})
-			.finally(() => {
-				if (!cancelled) loading = false;
+				if (current) failed = true;
 			});
 		return () => {
-			cancelled = true;
+			current = false;
 		};
 	});
 
@@ -62,26 +52,22 @@
 	const gapLabel = (gap: Gap | null) => (gap ? GAP_SHORT[gap] : null);
 </script>
 
-<div class="explain">
-	{#if !area}
-		<button type="button" class="secondary" disabled aria-describedby={hintId}>Explain this area</button>
-		<p class="hint" id={hintId}>Select an area on the map to explain it.</p>
-	{:else if !open}
-		<button type="button" class="secondary" onclick={() => (open = true)}>Explain {area.name}</button>
-		<p class="hint">A short summary of published figures for this area, its borough and London, with their sources.</p>
-	{:else}
-		<div class="head">
-			<div class="view" role="group" aria-label="Show explanation as">
-				<button type="button" class="toggle" aria-pressed={!asTable} onclick={() => (asTable = false)}>Summary</button>
-				<button type="button" class="toggle" aria-pressed={asTable} onclick={() => (asTable = true)}>Table</button>
-			</div>
-			<button type="button" class="ghost" onclick={() => (open = false)}>Hide</button>
+<article class="card explain" aria-labelledby="dossier-title" data-testid="area-dossier">
+	<header>
+		<div>
+			<h2 id="dossier-title">{area.name}</h2>
+			<p class="hint">{LEVEL[area.level]} · {area.code}</p>
 		</div>
-
+		<div class="view" role="group" aria-label="Show figures as">
+			<button type="button" class="toggle" aria-pressed={!asTable} onclick={() => (asTable = false)}>Summary</button>
+			<button type="button" class="toggle" aria-pressed={asTable} onclick={() => (asTable = true)}>Table</button>
+		</div>
+		<button type="button" class="ghost" onclick={() => (place.selectedArea = null)}>Close</button>
+	</header>
 		<div aria-live="polite" aria-busy={loading}>
 			{#if failed}
 				<p class="error">Figures could not be loaded. Try again in a moment.</p>
-			{:else if loading && !story}
+			{:else if loading}
 				<p class="hint">Loading figures…</p>
 			{:else if story && figures}
 				<p class="intro">{story.intro}</p>
@@ -152,20 +138,13 @@
 				</details>
 			{/if}
 		</div>
-	{/if}
-</div>
+</article>
 
 <style>
 	.explain {
 		display: grid;
 		gap: 0.5rem;
 		font-size: 0.85rem;
-	}
-	.explain > button {
-		justify-self: start;
-	}
-	.explain > button:disabled {
-		cursor: not-allowed;
 	}
 	.hint,
 	.intro {
@@ -177,11 +156,17 @@
 		color: var(--ink-soft);
 		font-size: 0.85rem;
 	}
-	.head {
+	header {
 		display: flex;
-		justify-content: space-between;
-		align-items: center;
+		flex-wrap: wrap;
+		align-items: start;
 		gap: 0.5rem;
+	}
+	header > :first-child {
+		margin-right: auto;
+	}
+	h2 {
+		font-size: 1.3rem;
 	}
 	.view {
 		display: inline-flex;

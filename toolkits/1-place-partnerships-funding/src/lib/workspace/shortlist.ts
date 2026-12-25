@@ -40,11 +40,6 @@ export function toShortlistPeer(peer: ShortlistPeer): ShortlistPeer {
 	};
 }
 
-/** Everything the charity says about what it does, for matching. */
-export function peerText(peer: Pick<ShortlistPeer, 'purpose' | 'classifications'>): string {
-	return [peer.purpose, ...(peer.classifications ?? [])].join(' ').trim();
-}
-
 const string = (value: unknown) => (typeof value === 'string' ? value : '');
 const number = (value: unknown) =>
 	typeof value === 'number' && Number.isFinite(value) ? value : null;

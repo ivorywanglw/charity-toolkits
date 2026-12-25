@@ -171,11 +171,6 @@
 						Show areas as a table
 					</button>
 				</div>
-				{#if showOnMap && !place.enabled}
-					<p class="muted small" role="status">
-						The areas appear on the map when Place is turned on.
-					</p>
-				{/if}
 
 				<div class="pp-table" id="{uid}-areas-table" hidden={!showTable}>
 					<table>

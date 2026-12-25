@@ -13,7 +13,7 @@
 	}
 </script>
 
-<div class="place-detail" role="group" aria-label="Place details for {charity.name}">
+<div class="place-detail" role="group" aria-label="More about {charity.name}">
 	{#each sections as section (section.id)}
 		<details class="pd-section" ontoggle={(e) => onToggle(section.id, e)}>
 			<summary>{section.label}</summary>

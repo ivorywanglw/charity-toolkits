@@ -138,12 +138,6 @@
 </script>
 
 <div class="expansion">
-	<header class="head">
-		<div class="title">
-			<p class="kicker">Place</p>
-			<h2>Expansion candidates</h2>
-		</div>
-	</header>
 	<p class="lede">
 		Compare a need with local charity provision in each London borough. Boroughs where need is in the higher third
 		and provision in the lower third are listed as worth investigating further. There is no score and no ranking.

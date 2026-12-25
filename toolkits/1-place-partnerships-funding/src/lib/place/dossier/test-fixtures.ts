@@ -2,8 +2,8 @@
  * Tiny stand-ins for the static indicator and geography files, served by a fake `fetch`, so the
  * Explain tests never read the real exports. Shapes match `real/indicators.ts` and `real/geo.ts`.
  */
-import { LONDON_BOROUGHS } from '../../boroughs.js';
-import type { Provenance } from '../../types.js';
+import { LONDON_BOROUGHS } from '../boroughs.js';
+import type { Provenance } from '../types.js';
 
 type Triple = [number | null, number | null, number | null] | null;
 
