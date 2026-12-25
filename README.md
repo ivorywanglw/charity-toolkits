@@ -9,7 +9,7 @@ Four open-source toolkits for UK charities, in one repository. Each toolkit has 
 | 3 | Board, Assurance & Knowledge: what trustees must do, what is expected and what the board decides, with review dates and an induction page | [`toolkits/3-board-assurance-knowledge`](toolkits/3-board-assurance-knowledge) | Apache-2.0 | Working app |
 | 4 | Ops, Stack & Cyber Readiness: software, IT suppliers and cyber checks | [`toolkits/4-ops-stack-cyber`](toolkits/4-ops-stack-cyber) | Apache-2.0 | Working app, first version |
 
-Shared code lives in [`packages/`](packages). The [exchange format](packages/exchange-format) lets one toolkit read another's records. [Identifiers](packages/identifiers) gives every toolkit the same way to name an organisation and a place. [Toolkit style](packages/toolkit-style) gives them one look: colours, type, spacing and common components.
+Shared code lives in [`packages/`](packages). All four can save records in one [exchange format](packages/exchange-format). No toolkit reads these files yet. [Identifiers](packages/identifiers) gives every toolkit the same way to name an organisation and a place. [Toolkit style](packages/toolkit-style) gives them one look: colours, type, spacing and common components.
 
 ## Licences
 
@@ -19,7 +19,7 @@ Shared code lives in [`packages/`](packages). The [exchange format](packages/exc
 
 New work starts from a ticket. Specs and tickets are Markdown files in [`.scratch/`](.scratch), and `node scripts/tickets.mjs` lists what can start now. [How the tickets work](docs/agents/issue-tracker.md).
 
-There is no root install. Go into the toolkit's folder and follow its README. Each folder has its own `package.json` and lockfile.
+You need Node 22.12 or later and pnpm 10. There is no root install. Go into the toolkit's folder and follow its README. Each folder has its own `package.json` and lockfile.
 
 - Keep changes inside your toolkit's folder, unless the change is to a shared package.
 - Give each toolkit its own workflow in `.github/workflows/`, limited to its folder with `paths`. GitHub ignores workflow files anywhere else.
