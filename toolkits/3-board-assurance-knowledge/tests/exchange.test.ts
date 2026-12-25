@@ -8,9 +8,17 @@ import {
 	canExport,
 	factsIn,
 	noteChanges,
+	noteRepairs,
 	type ExchangeRecord
 } from '#lib/charity/exchange.js';
 import { exampleCharity } from '#lib/charity/example.js';
+import {
+	FILE_FORMAT,
+	parseCharityJson,
+	toCopy,
+	toJson,
+	type SavedCharity
+} from '#lib/charity/parse.js';
 import type { CharityData, Item } from '#lib/charity/types.js';
 import { item, TODAY } from './helpers.js';
 
@@ -202,6 +210,75 @@ describe('buildExchange', () => {
 		);
 	});
 
+	describe('after a restore', () => {
+		const kept = item({ id: 'kept' });
+		const edited = item({ id: 'edited' });
+		const gone = item({ id: 'gone' });
+		const first = run(charity([kept, edited, gone]));
+
+		/** Saves a copy and reads it back as the page does. */
+		const restore = (saved: SavedCharity, edit = (text: string) => text) => {
+			const text = edit(toCopy(saved));
+			const result = parseCharityJson(text);
+			if (!result.ok) throw new Error(result.error);
+			return { ...result.data, exportLog: noteRepairs(text, result.data) };
+		};
+		const statesAfter = (saved: SavedCharity) => {
+			const data = restore(saved);
+			const { records } = run(data, { data, log: data.exportLog }).file;
+			return records.map((record) => [
+				record.kind === 'statement' && record.subject,
+				record.supersedes ? record.state : 'same as before'
+			]);
+		};
+
+		it('replaces what was edited, and withdraws what was removed, before the copy was saved', () => {
+			const data = charity([kept, { ...edited, title: 'New title', reviewEveryMonths: 6 }]);
+			const exportLog = noteChanges(first.log, factsIn(first.data), factsIn(data));
+			expect(statesAfter({ ...data, exportLog })).toEqual([
+				['document:kept', 'same as before'],
+				['document:kept', 'same as before'],
+				['document:edited', 'confirmed'],
+				['document:edited', 'confirmed'],
+				['document:gone', 'withdrawn'],
+				['document:gone', 'withdrawn']
+			]);
+		});
+
+		const saved: SavedCharity = { ...first.data, exportLog: first.log };
+		const changedAfter = (edit: (text: string) => string) => [
+			...new Set(restore(saved, edit).exportLog.entries.map((entry) => entry.changed))
+		];
+
+		it('replaces only what had to be repaired in a copy that nobody edited', () => {
+			const repaired = { ...saved, items: [kept, { ...edited, says: '' }, gone] };
+			const { entries } = noteRepairs(toCopy(saved), repaired);
+			expect(entries.filter((entry) => entry.changed).map((entry) => entry.key)).toEqual([
+				'edited/rule_basis'
+			]);
+		});
+
+		it('replaces nothing when only the layout of the file has changed', () => {
+			expect(changedAfter((text) => text)).toEqual([false]);
+			expect(changedAfter((text) => JSON.stringify(JSON.parse(text)))).toEqual([false]);
+			expect(changedAfter((text) => text.replaceAll('\n', '\r\n'))).toEqual([false]);
+		});
+
+		it.each([
+			['a changed title', 'Safeguarding policy', 'Protection policy'],
+			['a number removed', /"number": .*/, ''],
+			['a role removed', /"ownerRole": .*/, ''],
+			['a month that cannot be read', '"plannedMonth": null', '"plannedMonth": "May"'],
+			['no checksum, as in older copies', /,\s*"checksum": .*/, '']
+		])('replaces everything after an edit by hand: %s', (_, from, to) => {
+			const edit = (text: string) => {
+				expect(text).toMatch(from);
+				return text.replace(from, to);
+			};
+			expect(changedAfter(edit)).toEqual([true]);
+		});
+	});
+
 	it('drops a log that is damaged', () => {
 		const { log } = run(charity([item()]));
 		expect(parseExportLog(log)).toEqual(log);
@@ -215,9 +292,40 @@ describe('buildExchange', () => {
 		const owner = (number: string, registered: boolean | null = true) =>
 			run({ ...example, profile: { ...example.profile, number, registered } }).file.owner.org_id;
 		expect(owner('1069833')).toBe('GB-CHC-1069833');
+		expect(owner('1,069,833')).toBe('GB-CHC-1069833');
 		expect(owner('123')).toBeNull();
+		expect(owner('01234567')).toBeNull();
+		expect(owner('SC212345')).toBeNull();
 		expect(owner('')).toBeNull();
 		expect(owner('1069833', false)).toBeNull();
+	});
+
+	it('replaces reviews once if an earlier version read their charity from a company number', () => {
+		const { log } = run(example);
+		const reload = (text: string) => {
+			const result = parseCharityJson(text);
+			if (!result.ok) throw new Error(result.error);
+			return result.data;
+		};
+		const kinds = ({ exportLog }: SavedCharity) =>
+			new Set(exportLog.entries.filter((e) => e.changed).map((e) => e.outline.kind));
+		const savedBefore = (number: string) =>
+			JSON.stringify({
+				format: FILE_FORMAT,
+				...example,
+				profile: { ...example.profile, number },
+				exportLog: log
+			});
+		expect(kinds(reload(savedBefore('1234567')))).toEqual(new Set());
+
+		// Only a planned review names the charity.
+		const first = reload(savedBefore('01234567'));
+		expect(kinds(first)).toEqual(new Set(['commitment']));
+		// Not yet exported, so still to do after another reload.
+		expect(kinds(reload(toJson(first)))).toEqual(new Set(['commitment']));
+
+		const next = run(first, { data: first, log: first.exportLog });
+		expect(kinds(reload(toJson({ ...first, exportLog: next.log })))).toEqual(new Set());
 	});
 
 	it('needs a name and a document', () => {

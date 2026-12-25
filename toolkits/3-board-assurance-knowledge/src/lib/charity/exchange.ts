@@ -2,12 +2,12 @@
  * Builds a pilos.exchange/0.1 file (packages/exchange-format) from the charity's records.
  * Nothing is sent anywhere: the charity downloads the file.
  */
-import { parseOrgId } from 'identifiers';
 import { newId as randomId } from 'record-helpers';
 import { formatMonth, lastDayOf } from '../reviews/dates.js';
 import { reviewBy } from '../reviews/status.js';
 import type { ExportLog, ExportLogEntry, Outline } from './exchange-log.js';
-import type { SavedCharity } from './parse.js';
+import { readNumber } from './number.js';
+import { readUnedited, type SavedCharity } from './parse.js';
 import type { CharityData, Item, Profile } from './types.js';
 
 export const EXCHANGE_FORMAT = 'pilos.exchange/0.1';
@@ -207,7 +207,7 @@ const partyOf =
 	({ name, number, registered }: Profile) =>
 	(post: string | null): Party => ({
 		name: name.trim(),
-		org_id: registered === false ? null : parseOrgId(`GB-CHC-${number}`).id,
+		org_id: registered === false ? null : readNumber(number).id,
 		post
 	});
 
@@ -218,12 +218,6 @@ export function factsIn({ profile, items }: CharityData): Map<string, string> {
 		drafts.map(({ key, content, evidence }) => [key, JSON.stringify([content, evidence])])
 	);
 }
-
-/** For a file from outside: we cannot tell which of its records still say what was exported. */
-export const allChanged = (log: ExportLog): ExportLog => ({
-	...log,
-	entries: log.entries.map((entry) => ({ ...entry, changed: true }))
-});
 
 /** Marks the exported records that an edit has changed or removed. */
 export function noteChanges(
@@ -237,6 +231,16 @@ export function noteChanges(
 			before.get(entry.key) === after.get(entry.key) ? entry : { ...entry, changed: true }
 		)
 	};
+}
+
+/**
+ * Marks the exported records that may say something else now that a copy has been read: those that
+ * reading it changed, or all of them if somebody has edited the copy.
+ */
+export function noteRepairs(copy: string, { exportLog, ...data }: SavedCharity): ExportLog {
+	const saved = readUnedited(copy);
+	if (saved) return noteChanges(exportLog, factsIn(saved), factsIn(data));
+	return { ...exportLog, entries: exportLog.entries.map((entry) => ({ ...entry, changed: true })) };
 }
 
 /**

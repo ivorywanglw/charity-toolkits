@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import CopyText from '#lib/components/CopyText.svelte';
+	import { store } from '#lib/store.svelte.ts';
 	import { chosenLabel, decide, handover, steps, type Answers, type StepId } from '#lib/scam.ts';
 
 	// Kept in memory only: closing or reloading the page forgets the answers.
@@ -66,9 +67,20 @@
 		<p class="muted">Question {position + 1} of {steps.length}</p>
 		<h2 id="step" bind:this={heading} tabindex="-1">{step.question}</h2>
 		<p class="muted">{step.hint}</p>
+		{#if !store.ready}
+			<p class="loading">
+				This page is still loading. If you can’t choose an answer soon, load it again.
+			</p>
+		{/if}
 		<div class="options">
 			{#each step.options as { value, label } (value)}
-				<button class="option" onclick={(event) => choose(event, step.id, value)}>{label}</button>
+				<button
+					class="option"
+					disabled={!store.ready}
+					onclick={(event) => choose(event, step.id, value)}
+				>
+					{label}
+				</button>
 			{/each}
 		</div>
 	</section>
@@ -247,7 +259,32 @@
 		text-align: left;
 		cursor: pointer;
 	}
-	.option:hover {
+	.option:disabled {
+		color: var(--muted);
+		cursor: default;
+	}
+	/*
+	 * Only on a slow connection. It lies over the page, because people press an answer as soon as it
+	 * goes: if the answers moved then, they would give the wrong one.
+	 */
+	.loading {
+		position: fixed;
+		inset: auto 0 0;
+		max-width: none;
+		margin: 0;
+		padding: 16px;
+		border-top: 2px solid var(--line-strong);
+		background: var(--surface);
+		font-weight: 600;
+		text-align: center;
+		animation: appear 0s 1.5s backwards;
+	}
+	@keyframes appear {
+		from {
+			visibility: hidden;
+		}
+	}
+	.option:not(:disabled):hover {
 		border-color: var(--accent);
 		background: var(--accent-soft);
 	}

@@ -254,30 +254,58 @@ test('leaves the spaces that somebody types alone while another tab is open', as
 	await expect(page.getByLabel('Name')).toHaveValue('Friends of the Park');
 });
 
-test('sends new versions after a restore that had to change the file, and only then', async ({
+/** Exports, saves a copy and restores it without a reload. Returns how a second export starts. */
+async function exportAndRestore(page: Page, change = (text: string) => text) {
+	const records = () => downloaded(page, 'Download the records');
+	const first = JSON.parse(await records()).records;
+	await restoreOver(page, change(await downloaded(page, 'Save a copy')));
+	await expect(page.getByText('The file has been restored.')).toBeVisible();
+	const earlier = new Set(first.map(({ id }: { id: string }) => id));
+	const second: { id: string; supersedes: string | null }[] = JSON.parse(await records()).records;
+	return { first, second, replaced: second.filter(({ id }) => !earlier.has(id)) };
+}
+
+test('replaces no record of the example after a restore without a reload', async ({ page }) => {
+	await page.goto('/charity/');
+	await page.getByRole('button', { name: 'Load an example charity' }).click();
+	const { first, second } = await exportAndRestore(page);
+	expect(first).toHaveLength(17);
+	expect(second).toEqual(first);
+});
+
+test('replaces no record of a charity’s own entries after a restore without a reload', async ({
 	page
 }) => {
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Add a document' }).click();
+	await page.getByLabel('Title').fill('Reserves policy ');
+	await page.getByLabel('Last reviewed').fill('2026-06-01');
+	await page.getByRole('button', { name: 'Add it' }).click();
+	await page.getByLabel('Import a spreadsheet (CSV)').setInputFiles({
+		name: 'list.csv',
+		mimeType: 'text/csv',
+		buffer: Buffer.from('Title,Last reviewed\nRisk register,01/04/2026\n')
+	});
+	await expect(page.getByText('1 document was added.')).toBeVisible();
+	await page.getByRole('link', { name: 'Your charity' }).click();
+	// The space stays in the browser until the page is opened again.
+	await page.getByLabel('Name').fill('Friends of the Park ');
+	const { first, second } = await exportAndRestore(page);
+	expect(first).toHaveLength(4);
+	expect(second).toEqual(first);
+});
+
+test('replaces every record after a restore of a copy that somebody edited', async ({ page }) => {
 	await loadExample(page);
 	await page.goto('/charity/');
-	const records = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Download the records' }).click();
-	await records;
-	const copy = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Save a copy' }).click();
-	const text = await readFile(await (await copy).path(), 'utf8');
-
-	const changedAfter = async (restored: string) => {
-		await restoreOver(page, restored);
-		await expect(page.getByText('The file has been restored.')).toBeVisible();
-		return page.evaluate(() => {
-			const { exportLog } = JSON.parse(localStorage.getItem('board-toolkit/1')!);
-			return [...new Set(exportLog.entries.map((entry: { changed: boolean }) => entry.changed))];
-		});
-	};
-	expect(await changedAfter(text)).toEqual([false]);
-	const data = JSON.parse(text);
-	data.items[0].title = 'x'.repeat(90);
-	expect(await changedAfter(JSON.stringify(data, null, 2))).toEqual([true]);
+	const { first, second, replaced } = await exportAndRestore(page, (text) =>
+		text.replace(/"number": .*/, '')
+	);
+	expect(second).toHaveLength(first.length);
+	expect(replaced.map(({ supersedes }) => supersedes)).toEqual(
+		first.map(({ id }: { id: string }) => id)
+	);
+	expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('checksum');
 });
 
 test('keeps a damaged copy when the browser is full, until somebody discards it', async ({
@@ -337,6 +365,12 @@ test('deletes a short damaged copy when the browser is full, and tells the other
 	expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('our words');
 	await expect(other.getByRole('alert')).toHaveCount(0);
 });
+
+async function downloaded(page: Page, button: string) {
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: button }).click();
+	return readFile(await (await download).path(), 'utf8');
+}
 
 /** Waits for the app first: Playwright hands over a file even while the control is disabled. */
 async function restoreOver(page: Page, text: string) {
@@ -481,6 +515,34 @@ test('says whether the accounts need an examination or an audit', async ({ page 
 
 	await end.fill('2014-12-31');
 	await expect(check.getByText('Earlier ones had other limits.')).toBeVisible();
+});
+
+test('refuses a number that is not from the charity register of England and Wales', async ({
+	page
+}) => {
+	await loadExample(page);
+	await page.goto('/charity/');
+	const number = page.getByLabel('Charity number');
+	const read = async () => {
+		const download = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Download the records' }).click();
+		return JSON.parse(await readFile(await (await download).path(), 'utf8'));
+	};
+	const orgId = async () => (await read()).owner.org_id;
+	await number.fill('01234567');
+	await expect(number).toHaveAccessibleDescription(/looks like a company number/);
+	const { owner, records } = await read();
+	expect(owner.org_id).toBeNull();
+	await page.reload();
+	expect((await read()).records).toEqual(records);
+	await number.fill('SC212345');
+	await expect(number).toHaveAccessibleDescription(/covers only charities in England and Wales/);
+	expect(await orgId()).toBeNull();
+	await number.fill('1,234,567');
+	await expect(number).toHaveAccessibleDescription('');
+	await page.reload();
+	await expect(number).toHaveValue('1,234,567');
+	expect(await orgId()).toBe('GB-CHC-1234567');
 });
 
 test('will not save or export an entry that holds a phone number', async ({ page }) => {

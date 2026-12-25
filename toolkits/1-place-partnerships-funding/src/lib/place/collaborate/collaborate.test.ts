@@ -86,10 +86,10 @@ function meta(id: string) {
 		evidence_type: 'administrative_count',
 		higher_is_worse: true,
 		theme: 'work_skills',
-		featured: false,
+		counts: 'What it counts.',
+		why: 'Why it is here.',
 		period: '2021',
 		source_id: `src-${id}`,
-		related: [],
 		levels: [
 			{
 				level: 'borough',
@@ -114,8 +114,8 @@ type ProfileRow = {
 function files(opts: {
 	focus: ProfileRow;
 	partner: ProfileRow;
-	unemployed?: Record<string, number | null>;
-	employment?: Record<string, number | null> | 'absent';
+	disabled?: Record<string, number | null>;
+	caring?: Record<string, number | null> | 'absent';
 	services?: unknown[][];
 }): Files {
 	const profile = (p: ProfileRow) => ({
@@ -128,7 +128,7 @@ function files(opts: {
 		areas: p.areas,
 		throughout_london: p.throughout_london ?? false,
 		national: false,
-		ukcat: p.ukcat ?? [['EC', 'Economic and community development']],
+		ukcat: p.ukcat ?? [['SC', 'Social care']],
 		shared_trustees: p.shared_trustees ?? []
 	});
 	const out: Files = {
@@ -145,16 +145,15 @@ function files(opts: {
 		'/place/data/indicators/registry.json': {
 			version: 1,
 			themes: [],
-			indicators: [meta('census21_unemployed'), meta('imd25_employment_score')],
-			language_detail: {}
+			indicators: [meta('census21_disabled_limited_a_lot'), meta('census21_unpaid_care_20h_plus')]
 		},
 		'/place/data/indicators/provenance.json': [
-			prov('src-census21_unemployed'),
-			prov('src-imd25_employment_score')
+			prov('src-census21_disabled_limited_a_lot'),
+			prov('src-census21_unpaid_care_20h_plus')
 		],
-		'/place/data/indicators/census21_unemployed.borough.json': indicatorFile(
-			'census21_unemployed',
-			opts.unemployed
+		'/place/data/indicators/census21_disabled_limited_a_lot.borough.json': indicatorFile(
+			'census21_disabled_limited_a_lot',
+			opts.disabled
 		),
 		'/place/data/services/services.json': {
 			columns: [
@@ -178,10 +177,10 @@ function files(opts: {
 			prov('ons-lad-2021-bgc', 'reference_geography')
 		]
 	};
-	if (opts.employment !== 'absent')
-		out['/place/data/indicators/imd25_employment_score.borough.json'] = indicatorFile(
-			'imd25_employment_score',
-			opts.employment
+	if (opts.caring !== 'absent')
+		out['/place/data/indicators/census21_unpaid_care_20h_plus.borough.json'] = indicatorFile(
+			'census21_unpaid_care_20h_plus',
+			opts.caring
 		);
 	return out;
 }
@@ -234,7 +233,7 @@ describe('communityNeed', () => {
 		expect(r.sharedBoroughs).toEqual([B2]);
 		expect(r.evidence[0]).toMatch(/^Method:/);
 		expect(r.evidence.join(' ')).toContain('top third');
-		expect(r.provenance.map((p) => p.source_id)).toContain('src-census21_unemployed');
+		expect(r.provenance.map((p) => p.source_id)).toContain('src-census21_disabled_limited_a_lot');
 	});
 
 	it('is 0.5 for the middle third and 0 for the bottom third', async () => {
@@ -256,7 +255,7 @@ describe('communityNeed', () => {
 		const r = await communityNeed(
 			FOCUS,
 			PARTNER,
-			fakeFetch(files({ ...pair([B8], [B8]), employment: 'absent' }))
+			fakeFetch(files({ ...pair([B8], [B8]), caring: 'absent' }))
 		);
 		expect(r.level).toBe(0.5);
 		expect(r.lookups.some((l) => l.status === 'not_loaded')).toBe(true);
@@ -266,9 +265,7 @@ describe('communityNeed', () => {
 		const noValues = await communityNeed(
 			FOCUS,
 			PARTNER,
-			fakeFetch(
-				files({ ...pair([B4], [B4]), unemployed: { [B4]: null }, employment: { [B4]: null } })
-			)
+			fakeFetch(files({ ...pair([B4], [B4]), disabled: { [B4]: null }, caring: { [B4]: null } }))
 		);
 		expect(noValues.level).toBeNull();
 		expect(noValues.level === null && noValues.reason).toMatch(/No value is available/);

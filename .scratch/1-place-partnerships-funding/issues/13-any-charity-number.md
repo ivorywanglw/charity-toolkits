@@ -11,5 +11,5 @@
 
 ## Comments
 
-- Found by the functional review of [Pull request 19](https://github.com/ivorywanglw/charity-toolkits/pull/19). Six digits without SC count as Scottish only while Scotland is chosen, because any six digits could be.
+- Found by the functional review of [Pull request 19](https://github.com/ivorywanglw/charity-toolkits/pull/19). Six digits without SC fit Scotland as well as another register, so the chosen register decides. A number that fits only one register, such as 012345, goes to that one.
 - Delivered in [Pull request 36](https://github.com/ivorywanglw/charity-toolkits/pull/36).

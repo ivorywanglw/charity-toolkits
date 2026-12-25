@@ -36,6 +36,20 @@ Use the [org-id.guide](https://org-id.guide) form: a register prefix, then the n
 5. These are links between different organisations. Never add their figures together: a charity that merged into another, a linked charity and its main charity, members of a federation. Find that Charity's lookups label register mergers `sameas`, so filter that file out.
 6. Status `local` means a publisher made the ID up, such as `360G-…`. It can be joined within that publisher's data and nowhere else.
 
+### Numbers that people type
+
+Use `readCharityNumber(typed, register)` for a form field, and `parseOrgId` for data files. In a data file a leading zero is usually padding. A person who types one usually has a company number, and dropping the zero would give another charity's number.
+
+```js
+readCharityNumber('SC012345', '').id; // 'GB-SC-SC012345'
+readCharityNumber('1234567', '').problem; // 'choose_register'
+readCharityNumber('01234567', 'GB-CHC').problem; // 'company_number'
+```
+
+Each toolkit writes its own words for a `problem`. Two mistakes cannot be noticed: a company number typed without its leading zero, and a Scottish company number, which has the same form as a Scottish charity number. Ask for the number on the charity register, and say that a company number is not wanted.
+
+`identifiers.py` has no such function, because data scripts read nothing that a person types.
+
 ## Places
 
 1. Store a place as an ONS area code, such as `E09000012`, with the year of the boundaries. Do not join on place names.
@@ -55,6 +69,6 @@ Record the source link, publisher, licence, date retrieved, the date the data de
 
 ## Tests
 
-`npm test` runs both versions against `cases.json`. The examples come from real faults in the 360Giving data for London, retrieved on 25 December 2026.
+`npm test` runs both versions against `cases.json`, and tests `readCharityNumber` in JavaScript only. The examples come from real faults in the 360Giving data for London, retrieved on 25 December 2026.
 
 Limits: this checks the form of a number, not that the organisation exists. Council codes changed in April 2026, if any, are not in `area-changes.json` yet.
