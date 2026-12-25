@@ -15,3 +15,4 @@
 
 - Found by comparing the files of all four toolkits for shared/12. Toolkits 2, 3 and 4 agree on every number tried.
 - shared/14 left Toolkit 1 out because the search shows the charity it found. The export takes the number from Settings, where nobody sees a match. The shared `readCharityNumber` gives the answers above.
+- [Pull request 61](https://github.com/ivorywanglw/charity-toolkits/pull/61).
