@@ -105,9 +105,9 @@
 		</p>
 		<p>
 			Your board and saved workspaces never leave this browser. Our server sees the rest only to answer
-			you: your search goes to the public registers, your shortlist is checked for shared
-			trustees when you compare charities and summarised when you ask, and your amount and country go
-			into a web search when you press that button. The server does not store any of it.
+			you: it looks your search up in its own copy of the charity registers and asks Postcodes.io where
+			a postcode is, it summarises your shortlist when you ask, and your amount and country go into a web
+			search when you press that button. The server does not store any of it.
 		</p>
 		{#if confirming}
 			<p>This deletes your board and saved workspaces for good.</p>

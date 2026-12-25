@@ -36,6 +36,12 @@ describe('replacing a file with a newer version', () => {
 		expect(plan.lost.map((f) => f.id)).toEqual(['Areas', 'North', 'Share']);
 	});
 
+	it('removes a percentage of something that is now zero', () => {
+		const next = source('Area,People\nEast,0\nWest,0\nNorth,0\nTotal,0', 'new');
+		const plan = replaceFile(project({ sources: [old], figures }), 'old', next);
+		expect(plan.lost.map((f) => f.id)).toEqual(['Share']);
+	});
+
 	it('does not guess between two rows with the same name', () => {
 		const next = source('Area,People\nEast,40\nNorth,3\nNorth,5\nWest,30\nTotal,78', 'new');
 		const plan = replaceFile(project({ sources: [old], figures }), 'old', next);

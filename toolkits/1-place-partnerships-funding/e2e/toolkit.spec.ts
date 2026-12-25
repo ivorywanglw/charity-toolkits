@@ -22,6 +22,55 @@ test('Funding opens first and carries the search to the other screens', async ({
 	await expect(page).toHaveURL(/\/partners\?.*postcode=E2/);
 });
 
+test('works when the scripts arrive late', async ({ page }) => {
+	await page.route('**/*.js', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 1200));
+		await route.continue();
+	});
+	await page.goto('/', { waitUntil: 'commit' });
+	const loading = page.getByText('This page is still loading');
+	await expect(loading).toBeVisible();
+	await page.getByLabel('Issue or purpose').fill('youth football');
+	await expect(loading).toHaveCount(0);
+	await page.getByLabel('Your charity number').fill('1000001');
+	await page.getByLabel('Size of charity').selectOption('Under £100k');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: 'Search', exact: true }).click();
+	await expect(page).toHaveURL(/q=youth\+football&number=1000001.*&size=/);
+
+	await page.goto(`/?${SEARCH}`, { waitUntil: 'commit' });
+	await page.getByLabel('Amount (£)').fill('5000');
+	await page.reload();
+	await expect(page.getByLabel('Amount (£)')).toHaveValue('5000');
+
+	await page.goto(`/area?${SEARCH}`, { waitUntil: 'commit' });
+	const services = page.getByRole('checkbox', { name: /Services in public directories/ });
+	await services.check();
+	await expect(page.getByRole('combobox', { name: /^Directory/ })).toBeVisible();
+	await expect(services).toBeChecked();
+});
+
+test('a page whose scripts never arrive says so and offers to load again', async ({ page }) => {
+	await page.route('**/*.js', (route) => route.abort());
+	await page.goto(`/?${SEARCH}`);
+	await expect(page.getByText('This page is still loading')).toBeVisible();
+	await page.unroute('**/*.js');
+	await page.getByRole('link', { name: 'load it again' }).click();
+	await expect(page.getByLabel('Issue or purpose')).toBeEnabled();
+	await expect(page.getByLabel('Issue or purpose')).toHaveValue('youth football');
+});
+
+test('a browser without JavaScript is told that the page needs it', async ({ browser }) => {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await page.goto('/');
+	// Playwright's own text checks skip this element.
+	const note = page.locator('main noscript');
+	await expect(note).toBeVisible();
+	expect(await note.innerText()).toBe('It needs JavaScript, which is off in this browser.');
+	await context.close();
+});
+
 test('a programme can be put on the verification board and is still there after a reload', async ({ page }) => {
 	await page.goto(`/?${SEARCH}`);
 	await page.getByRole('button', { name: /^Add to board/ }).first().click();
@@ -48,14 +97,24 @@ test('confirmed facts can be saved, corrected and withdrawn', async ({ page }) =
 	await open.getByRole('radio', { name: 'Yes' }).check();
 	await open.getByLabel(/What the funder says/).fill('We are open all year.');
 	await open.getByRole('button', { name: 'Save' }).click();
-	await page.getByText('Save confirmed facts for the other toolkits').click();
+	await page.getByText('Save confirmed facts as a file').click();
 	await page.getByLabel('Your organisation').fill('Elm Trust');
 	await page.getByLabel('Role of whoever checked them').selectOption('Fundraiser');
 	const first = await save();
 	expect(first.owner).toMatchObject({ name: 'Elm Trust', org_id: null });
 	expect(first.records).toMatchObject([{ state: 'confirmed', value: true, supersedes: null }]);
 
+	await page.getByLabel('Role of whoever checked them').selectOption('Trustee');
+	const again = await save();
+	expect(again.records).toEqual(first.records);
+	expect(again.sources).toEqual(first.sources);
+
+	const title = first.sources[0].title;
 	await page.getByRole('button', { name: /^Remove/ }).click();
+	const stored = await page.evaluate(() => localStorage.getItem('toolkit1_withdrawn_programmes'));
+	expect(stored).toContain(first.records[0].id);
+	expect(stored).not.toContain(title);
+	expect(stored).not.toContain('http');
 	await expect(page.getByText(/It also withdraws 1 answer/)).toBeVisible();
 	const second = await save();
 	expect(second.records).toMatchObject([
@@ -131,13 +190,69 @@ test('your charity stays on top, and the key shows the marks the map uses', asyn
 	await expect(folded.getByText('Your charity')).toBeVisible();
 });
 
-test('Partners compares any number of charities and counts shared trustees without naming them', async ({ page }) => {
+test('a charity number shows what the register says and when, or that the charity was removed', async ({ page }) => {
+	await page.goto('/partners?number=1000001');
+	const search = page.getByRole('region', { name: 'Your search' });
+	await expect(search).toContainText('Marsh Lane Youth Club (registered, £82,000 in the year to 31 Mar 2026)');
+	await expect(search).toContainText('Youth football and evening sessions');
+	await expect(search).toContainText('From the register for England and Wales, 25 Dec 2026');
+	await expect(page.getByText(/on the register for England and Wales, as it stood on 25 Dec 2026/)).toBeVisible();
+
+	await page.goto('/partners?number=1000007');
+	await expect(page.getByRole('alert')).toContainText('Old Mill Boxing Club was removed from the register for England and Wales on 29 Feb 2024');
+	await page.goto('/partners?number=1999999');
+	await expect(page.getByRole('alert')).toContainText('has no charity with the number 1999999');
+});
+
+test('a register link leads to the regulator’s own page', async ({ request }) => {
+	const known = await request.get('/charity/ew/1000001', { maxRedirects: 0 });
+	expect(known.status()).toBe(303);
+	expect(known.headers().location).toMatch(/^https:\/\/register-of-charities\.charitycommission\.gov\.uk\/.*\/1000002$/);
+	for (const wrong of ['ew/1999999', 'constructor/1', 'ew/SC012345'])
+		expect((await request.get(`/charity/${wrong}`, { maxRedirects: 0 })).status(), wrong).toBe(404);
+});
+
+test('Partners says which trustees were counted, and never calls an unchecked charity clear', async ({ page }) => {
+	const profile = (shared: unknown[] = []) => ({ name: '', areas: [], ukcat: [], shared_trustees: shared });
+	const copies: Record<string, unknown> = {
+		'01': { 1000001: profile([[1000002, 2, 'trustee_id']]) },
+		'02': { 1000002: profile() },
+		'03': { 1000003: profile() }
+	};
+	await page.route('**/charities/profiles/*.json', (route) =>
+		route.fulfill({ json: copies[route.request().url().slice(-7, -5)] ?? {} })
+	);
+	await page.goto(`/partners?${SEARCH}&number=1000001`);
+	const card = page.getByRole('region', { name: 'Trustees in common' });
+	for (const name of ['Riverside', 'Canal Street']) await page.getByRole('button', { name: new RegExp(`^Compare.*${name}`) }).click();
+	await expect(card).toContainText('Marsh Lane Youth Club and Riverside Football for All: 2 trustees');
+	await expect(card).toContainText('We compared 3 charities as they stood on 4 Dec 2026 and found no other trustee in common');
+	await expect(card).not.toContainText('Not compared');
+	await page.getByRole('button', { name: /^Compare.*Bow Youth/ }).click();
+	await expect(card).toContainText('Not compared: Bow Youth Sports Project');
+	await expect(card.getByRole('link', { name: 'Bow Youth Sports Project' })).toHaveAttribute('href', /\/1000005\/trustees$/);
+	await expect(card.getByRole('link', { name: 'your own list' })).toHaveAttribute('href', /\/1000002\/trustees$/);
+});
+
+test('Partners asks the register for the order someone chooses, and the other views do not', async ({ page }) => {
+	await page.goto(`/partners?${SEARCH}`);
+	const order = page.getByLabel('Sort by');
+	const first = page.getByRole('region', { name: 'Charities like yours' }).getByRole('heading', { level: 3 }).first();
+	await order.focus();
+	await order.selectOption('Largest income');
+	await expect(page).toHaveURL(/sort=income/);
+	await expect(first).toHaveText('Bow Youth Sports Project');
+	await expect(order).toBeFocused();
+	await order.selectOption('Nearest');
+	await expect(first).toHaveText('Riverside Football for All');
+	await expect(page.getByRole('link', { name: 'Funding', exact: true })).not.toHaveAttribute('href', /sort=/);
+});
+
+test('Partners compares any number of charities', async ({ page }) => {
 	await page.goto(`/partners?${SEARCH}`);
 	await page.getByRole('button', { name: 'Add the top 3 to compare' }).click();
 	await page.getByRole('button', { name: /^Compare.*Bow Youth/ }).click();
 	await expect(page.getByRole('table').first().getByRole('columnheader')).toHaveCount(5);
-	await expect(page.getByText(/2 possible shared trustees/)).toBeVisible();
-	await expect(page.locator('body')).not.toContainText('Alex Example');
 	await page.getByRole('button', { name: 'Write a draft' }).click();
 	await expect(page.getByRole('region', { name: 'Draft summary' })).toContainText('Marsh Lane Youth Club: yearly income £82,000');
 });

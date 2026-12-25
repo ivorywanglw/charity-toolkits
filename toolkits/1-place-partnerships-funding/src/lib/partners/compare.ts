@@ -40,8 +40,8 @@ export function milesApart(
 	return Math.round(km * MILES_PER_KM * 10) / 10;
 }
 
-export function describePeer(peer: Pick<ShortlistPeer, 'purpose' | 'classifications' | 'whoHelps' | 'whatDoes'>) {
-	return [peer.purpose, ...(peer.classifications ?? []), ...(peer.whoHelps ?? []), ...(peer.whatDoes ?? [])]
+export function describePeer(peer: Pick<ShortlistPeer, 'purpose' | 'whoHelps' | 'whatDoes'>) {
+	return [peer.purpose, ...peer.whoHelps, ...peer.whatDoes]
 		.join('. ')
 		.trim();
 }
@@ -63,7 +63,7 @@ export function compare(you: You, peer: ShortlistPeer, need?: Org['need']): Comp
 		peer.income === null ? 'income' : '',
 		peer.purpose ? '' : 'what they do',
 		miles === null ? 'distance' : '',
-		peer.whoHelps?.length ? '' : 'who they help',
+		peer.whoHelps.length ? '' : 'who they help',
 		...criteria.filter((c) => c.value === null && c.key === 'need').map(() => 'local need')
 	].filter(Boolean);
 	// Being close, or in a needy area, is no reason to partner unless the work itself connects.
@@ -97,18 +97,19 @@ const cell = (value: string | number | null) => {
 	return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 
-export function comparisonCsv(rows: Comparison[], sharedTrustees: Record<string, string>): string {
+export function comparisonCsv(rows: Comparison[], trustees: Record<string, string>): string {
 	const header = [
-		'Charity', 'Register number', 'Register link', 'Website', 'What they do', 'Yearly income (GBP)',
+		'Charity', 'Register number', 'Register link', 'Date of register', 'Website', 'What they do', 'Yearly income (GBP)', 'Income for the year to',
 		'Registered postcode', 'Miles between registered addresses', 'Fit score (0-100)',
 		...(rows[0]?.criteria.map((c) => c.label) ?? []),
-		'Possible shared trustees', 'Not known'
+		'Trustees in common', 'Not known'
 	];
 	const lines = rows.map((row) => [
-		row.peer.name, row.peer.number, row.peer.href, row.peer.website ?? null, row.peer.purpose, row.peer.income,
+		row.peer.name, row.peer.number, row.peer.href, row.peer.asOf, row.peer.website, row.peer.purpose, row.peer.income,
+		row.peer.income === null ? null : row.peer.accountsTo,
 		row.peer.postcode, row.miles, row.score,
 		...row.criteria.map((c) => (c.value === null ? 'Not assessed' : c.value)),
-		sharedTrustees[row.peer.id] ?? 'Not checked', row.unknown.join('; ')
+		trustees[row.peer.id] ?? 'Not compared', row.unknown.join('; ')
 	]);
 	return [header, ...lines].map((line) => line.map(cell).join(',')).join('\r\n') + '\r\n';
 }

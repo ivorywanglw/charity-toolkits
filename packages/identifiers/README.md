@@ -21,7 +21,7 @@ Use the [org-id.guide](https://org-id.guide) form: a register prefix, then the n
 
 | Organisation | Form | Example |
 |---|---|---|
-| Charity, England and Wales | `GB-CHC-` and 6 or 7 digits | `GB-CHC-1069833` |
+| Charity, England and Wales | `GB-CHC-` and 6 or 7 digits (one charity has 8, `GB-CHC-19262026`) | `GB-CHC-1069833` |
 | Linked charity | main number, then its own number | `GB-CHC-219432-49` |
 | Charity, Scotland | `GB-SC-SC` and 6 digits | `GB-SC-SC002327` |
 | Charity, Northern Ireland | `GB-NIC-` and 6 digits | `GB-NIC-100041` |

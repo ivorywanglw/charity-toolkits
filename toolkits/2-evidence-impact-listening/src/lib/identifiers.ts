@@ -1,3 +1,4 @@
+import { personalDataIn } from 'record-helpers';
 import { cellName, read, type CellRef } from './table';
 import type { Cell } from './csv';
 
@@ -78,6 +79,10 @@ export function findInText(text: string): Finding[] {
 		[...text.matchAll(pattern)].some((match) => !test || test(match[0]))
 	).map(({ what, level }) => ({ what, level }));
 }
+
+/** For a box that asks for a role, where “Dr Jane Smith” is wrong as well. */
+export const personalDetailIn = (text: string): string | null =>
+	findInText(text)[0]?.what ?? personalDataIn(text);
 
 export interface FileFinding extends Finding {
 	/** Where it is. The value itself is never repeated. */

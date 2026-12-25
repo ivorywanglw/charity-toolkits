@@ -88,8 +88,8 @@ export function registeredAddressProvenance(asOf = today()): Provenance {
 	return {
 		source_id: 'around:charity-register',
 		title: 'Charity register entries (your charity and matched peers)',
-		publisher: 'Charity Commission for England and Wales, via OpenCharities',
-		source_url: 'https://opencharities.uk',
+		publisher: 'Charity Commission for England and Wales',
+		source_url: 'https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download',
 		licence: 'Open Government Licence v3.0',
 		licence_url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
 		attribution:
@@ -102,9 +102,9 @@ export function registeredAddressProvenance(asOf = today()): Provenance {
 	};
 }
 
-/** Public register page for a charity number (the same site the workspace links to). */
+/** Leads to the charity's page on the Charity Commission's own site. */
 export function registerHref(number: string): string {
-	return `https://opencharities.uk/ew/${encodeURIComponent(number)}`;
+	return `/charity/ew/${encodeURIComponent(number)}`;
 }
 
 /** Registered charity number of a workspace charity (`CharityRef.number`, else a `GB-CHC-<n>` id). */

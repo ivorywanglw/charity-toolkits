@@ -4,7 +4,8 @@
  * An answer that an earlier file carried and that no longer stands is withdrawn.
  */
 import type { AppSettings } from '../client/settings.ts';
-import { BOARD_CHECK_KEYS, isWebUrl, type BoardCheckKey, type BoardItem } from './board.ts';
+import { awardId } from '../place/real/funders.js';
+import { answerUrl, BOARD_CHECK_KEYS, type BoardCheckKey, type BoardItem, type WithdrawnItem } from './board.ts';
 import { grantOrganisationId } from './identifiers.ts';
 
 const ATTRIBUTE: Record<BoardCheckKey, string> = {
@@ -44,37 +45,44 @@ export function exchangeOwner(
 	const id = useSearch ? focus.id : settingsId;
 	if (!name || (typedName !== undefined && typedName.trim() !== name.trim()))
 		return { name: typedName?.trim() ?? '', orgId: null };
-	const orgId = id && grantOrganisationId(id);
-	// An ID that did not convert is not a register number.
-	return { name: name.trim(), orgId: orgId === id ? null : orgId };
+	return { name: name.trim(), orgId: id && awardId(grantOrganisationId(id)) };
 }
 
-type Exportable = { item: BoardItem; key: BoardCheckKey };
+type Exportable<T> = { item: T; key: BoardCheckKey };
 
-const each = (items: BoardItem[], test: (item: BoardItem, key: BoardCheckKey) => boolean): Exportable[] =>
+const each = <T extends WithdrawnItem>(
+	items: T[],
+	test: (item: T, key: BoardCheckKey) => boolean
+): Exportable<T>[] =>
 	items.flatMap((item) => BOARD_CHECK_KEYS.filter((key) => test(item, key)).map((key) => ({ item, key })));
 
-function isFact(item: BoardItem, key: BoardCheckKey): boolean {
+const onBoard = (item: WithdrawnItem): item is BoardItem => 'url' in item;
+
+function isFact(item: WithdrawnItem, key: BoardCheckKey): boolean {
 	const check = item.checks[key];
-	if (check.answer === 'unknown' || !check.recordId || !check.quote.trim()) return false;
+	if (!onBoard(item) || check.answer === 'unknown' || !check.recordId || !check.quote.trim()) return false;
 	return key !== 'deadline' || (check.answer === 'yes' && item.deadline !== null);
 }
 
-const isWithdrawal = (item: BoardItem, key: BoardCheckKey) =>
+const isWithdrawal = (item: WithdrawnItem, key: BoardCheckKey) =>
 	!isFact(item, key) && item.checks[key].recordId !== null && item.checks[key].supersedes !== null;
 
-export const exportableChecks = (items: BoardItem[]) => each(items, isFact);
-export const withdrawnChecks = (items: BoardItem[]) => each(items, isWithdrawal);
+export const exportableChecks = (items: WithdrawnItem[]) => each(items.filter(onBoard), isFact);
+export const withdrawnChecks = (items: WithdrawnItem[]) => each(items, isWithdrawal);
 
-/** Call after the file is saved, so that later changes replace what it carried. */
-export function markExported(items: BoardItem[]): BoardItem[] {
+/** Call after the file is saved, so that later files repeat or replace what it carried. */
+export function markExported<T extends WithdrawnItem>(items: T[], role: string): T[] {
 	return items.map((item) => ({
 		...item,
 		checks: Object.fromEntries(
 			BOARD_CHECK_KEYS.map((key) => [
 				key,
 				isFact(item, key) || isWithdrawal(item, key)
-					? { ...item.checks[key], exported: true }
+					? {
+							...item.checks[key],
+							exported: true,
+							confirmedBy: item.checks[key].confirmedBy ?? role.trim()
+						}
 					: item.checks[key]
 			])
 		) as BoardItem['checks']
@@ -82,28 +90,19 @@ export function markExported(items: BoardItem[]): BoardItem[] {
 }
 
 export function boardExchange(
-	items: BoardItem[],
+	items: WithdrawnItem[],
 	owner: ExchangeOwner,
-	/** The role of the person who made the checks. Never their name. */
+	/** The role of whoever checked the answers that no file has carried yet. Never their name. */
 	role: string,
-	now: Date,
-	newId: () => string = () => crypto.randomUUID()
+	now: Date
 ) {
 	const sources = new Map<string, { id: string; kind: 'web_page'; title: string; url: string; sha256: null }>();
-	const sourceId = (item: BoardItem, url: string) => {
-		let source = sources.get(url);
-		if (!source) {
-			source = { id: newId(), kind: 'web_page', title: item.title, url, sha256: null };
-			sources.set(url, source);
-		}
-		return source.id;
-	};
-	const common = ({ item, key }: Exportable) => {
+	const common = ({ item, key }: Exportable<WithdrawnItem>) => {
 		const check = item.checks[key];
 		return {
 			id: check.recordId!,
 			kind: 'statement' as const,
-			confirmed_by: role.trim(),
+			confirmed_by: check.confirmedBy ?? role.trim(),
 			confirmed_at: check.checkedAt!,
 			visibility: 'owner' as const,
 			supersedes: check.supersedes,
@@ -115,16 +114,12 @@ export function boardExchange(
 	};
 	const facts = exportableChecks(items).map(({ item, key }) => {
 		const check = item.checks[key];
+		const id = check.sourceId!;
+		sources.set(id, { id, kind: 'web_page', title: item.title, url: answerUrl(item, check), sha256: null });
 		return {
 			...common({ item, key }),
 			state: 'confirmed' as const,
-			evidence: [
-				{
-					source_id: sourceId(item, isWebUrl(check.url) ? check.url : item.url),
-					locator: null,
-					quote: check.quote
-				}
-			],
+			evidence: [{ source_id: id, locator: null, quote: check.quote }],
 			value: key === 'deadline' ? item.deadline! : check.answer === 'yes'
 		};
 	});

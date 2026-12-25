@@ -38,11 +38,25 @@
 	<article class="card">
 		<h2>Charity register</h2>
 		<p>
-			OpenCharities republishes the three UK charity registers. We use the name, latest income,
-			purpose, postcode and website. We compare trustee lists on the server to count shared board
-			members, and we never send or show their names.
+			The app keeps its own copy of the three official registers: name, status, latest income,
+			purpose, website and postcode. Each result gives the date of the copy. If a fact is wrong, ask the
+			charity to correct its register entry.
 		</p>
-		<a href="https://opencharities.uk/data" target="_blank" rel="noreferrer">OpenCharities</a>
+		<p>
+			Trustees in common are counts made from the Charity Commission’s data for London charities. The app
+			holds no trustee’s name.
+		</p>
+		<p>
+			Contains public sector information licensed under the Open Government Licence v3.0. Contains
+			information from the Scottish Charity Register supplied by the Office of the Scottish Charity
+			Regulator and licensed under the Open Government Licence v.3.0. This app is not the Scottish Charity
+			Register.
+		</p>
+		<ul>
+			<li><a href="https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download" target="_blank" rel="noreferrer">England and Wales</a></li>
+			<li><a href="https://www.oscr.org.uk/about-charities/search-the-register/download-the-scottish-charity-register/" target="_blank" rel="noreferrer">Scotland</a></li>
+			<li><a href="https://www.charitycommissionni.org.uk/charity-search/" target="_blank" rel="noreferrer">Northern Ireland</a></li>
+		</ul>
 	</article>
 	<article class="card">
 		<h2>Service directories</h2>

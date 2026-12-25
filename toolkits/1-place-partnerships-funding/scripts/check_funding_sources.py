@@ -4,8 +4,9 @@ It reads the pages quoted in src/lib/data/opportunities.json and looks for each 
 word. It never changes the list: words that are still there do not prove that a programme is open.
 
 Exit code 1: quoted words are gone, a deadline has passed, or the review of an open programme is
-running out. Pages that this check cannot read are listed but do not fail it, because some funders
-turn away automatic readers. Reading PDF pages needs the pypdf package.
+running out. Pages that this check cannot read are listed. They fail it only when there are more than
+MOST_UNREADABLE allows, because some funders always turn away automatic readers. Those programmes are
+still read by hand, because an open one fails this check before its review runs out. Reading PDF pages needs the pypdf package.
 """
 import argparse
 import concurrent.futures
@@ -22,9 +23,11 @@ import unicodedata
 import urllib.request
 
 MAX_BYTES = 8 * 1024 * 1024
+MOST_UNREADABLE = 8  # three always are. The rest allows for one funder's site being down for a day
 DUE_SOON_DAYS = 7  # the check runs weekly, so this is the last warning before a review runs out
 
 APPLYING = re.compile(r'\b(clos(ed?|es|ing)|re-?open\w*|open (to|for)|now open|paus\w+|suspend\w*|deadline|'
+                      r'end(ed|s|ing)|finish(ed|es|ing)|withdr[ae]wn?|discontinu\w*|no longer|fully (committed|allocated|spent)|'
                       r'at any time|all year|rolling|accept\w*|invit\w+|unsolicited|between £|up to £)', re.I)
 
 REASONS = {
@@ -153,7 +156,8 @@ def summary(report):
     rows = report['programmes']
     pending = [r for r in rows if r['reasons']]
     lines = ['# Funding programmes to read again', '',
-             f"Checked {report['checkedAt'][:10]}. {len(pending)} of {len(rows)} programmes need a look.", '']
+             f"Checked {report['checkedAt'][:10]}. {len(pending)} of {len(rows)} programmes need a look, "
+             f"{sum('page_not_read' in r['reasons'] for r in rows)} of them because their page could not be read.", '']
     for reason, meaning in REASONS.items():  # each programme is listed once, under its most urgent reason
         found = [r for r in pending if r['reasons'][0] == reason]
         if not found:
@@ -180,7 +184,8 @@ def annotate(report):
             body, title = body.replace(sign, code), title.replace(sign, code)
         print(f"::{level} title={title.replace(',', '%2C').replace(':', '%3A')}::{body}")
 
-    groups = summary(report).split('\n## ')[1:]
+    head, *groups = summary(report).split('\n## ')
+    note('notice', 'Funding programmes', head.split('\n\n')[1])
     for group in groups:
         meaning, _, body = group.partition('\n')
         if meaning != REASONS['words_gone']:
@@ -188,6 +193,14 @@ def annotate(report):
             continue
         for programme in body.strip().split('\n- ')[:10]:  # GitHub keeps ten notes of each kind
             note('error', meaning, programme.removeprefix('- '))
+
+
+def check_failed(report):
+    rows = report['programmes']
+    unread = sum('page_not_read' in row['reasons'] for row in rows)
+    return unread > MOST_UNREADABLE or any(
+        {'words_gone', 'deadline_passed'} & set(row['reasons'])
+        or row['status'] == 'open' and 'review_due' in row['reasons'] for row in rows)
 
 
 def main():
@@ -203,9 +216,7 @@ def main():
     print(text)
     if os.environ.get('GITHUB_ACTIONS'):
         annotate(report)
-    raise SystemExit(any(
-        {'words_gone', 'deadline_passed'} & set(row['reasons'])
-        or row['status'] == 'open' and 'review_due' in row['reasons'] for row in report['programmes']))
+    raise SystemExit(check_failed(report))
 
 
 if __name__ == '__main__':

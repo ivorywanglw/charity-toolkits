@@ -2,10 +2,10 @@
 	import { downloadFile } from '#lib/client/download.js';
 	import { compare, comparisonCsv, type You } from '#lib/partners/compare.js';
 	import DraftSummary from '#lib/partners/DraftSummary.svelte';
-	import { pairEvidence, trusteeNote, type Governance, type PairEvidence } from '#lib/partners/evidence.js';
+	import { pairEvidence, trusteeNote, type PairEvidence, type TrusteeCheck } from '#lib/partners/evidence.js';
 	import FactTable from '#lib/partners/FactTable.svelte';
-	import GovernanceStrip from '#lib/partners/GovernanceStrip.svelte';
 	import PeerList from '#lib/partners/PeerList.svelte';
+	import Trustees from '#lib/partners/Trustees.svelte';
 	import { MAX_SHORTLIST } from '#lib/workspace/shortlist.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
@@ -38,7 +38,7 @@
 		};
 	});
 
-	let governance = $state.raw<Governance | null>(null);
+	let trustees = $state.raw<TrusteeCheck | null>(null);
 	const names = $derived(
 		new Map([...(you.id ? [[you.id, you.name] as const] : []), ...workspace.shortlist.map((p) => [p.id, p.name] as const)])
 	);
@@ -54,7 +54,7 @@
 			'text/csv',
 			comparisonCsv(
 				rows,
-				Object.fromEntries(rows.map(({ peer }) => [peer.id, trusteeNote(peer.id, governance, names) ?? 'Not checked']))
+				Object.fromEntries(rows.map(({ peer }) => [peer.id, trusteeNote(peer.id, trustees, names)]))
 			)
 		);
 </script>
@@ -78,7 +78,7 @@
 			<p class="notice">Add an issue or your charity number above. Without one there is nothing to compare these charities with.</p>
 		{/if}
 		<FactTable {rows} {you} {evidence} />
-		<GovernanceStrip {you} shortlist={rows.map((r) => r.peer)} bind:found={governance} />
+		<Trustees own={focus} shortlist={rows.map((r) => r.peer)} bind:check={trustees} />
 		{#if workspace.settings.draftSummaries}
 			<DraftSummary {rows} {you} issue={data.filters.q} usesAi={data.draftSummariesUseAi} />
 		{/if}
@@ -89,10 +89,10 @@
 	<h2 id="results-title">Charities like yours</h2>
 	{#if !data.searched}
 		<p class="card">Search above by issue, postcode or your charity number to find charities to compare.</p>
-	{:else if workspace.searching}
-		<p class="card muted">Searching the charity register…</p>
 	{:else if result?.peers.length}
 		<PeerList {result} sort={data.filters.sort} />
+	{:else if workspace.searching}
+		<p class="card muted">Searching the charity register…</p>
 	{:else if result && !result.searchError}
 		<p class="card">
 			No charity matches. Try fewer words, a wider distance{data.filters.size === 'any' ? '' : ', any size'}{data.filters.hasWebsite || data.filters.hasAccounts || data.filters.registeredAfter ? ', or fewer of the extra filters' : ''}.

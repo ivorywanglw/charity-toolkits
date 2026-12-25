@@ -3,8 +3,8 @@
 	import { app, download, fileName } from '../lib/app.svelte';
 	import { printable } from '../lib/document';
 	import { buildExchange } from '../lib/exchange';
-	import { findInText } from '../lib/identifiers';
-	import { sha256 } from '../lib/project';
+	import { personalDetailIn } from '../lib/identifiers';
+	import { sha256, type Project } from '../lib/project';
 	import { withheldNote, type Report } from '../lib/report';
 	import AnswerText from './AnswerText.svelte';
 
@@ -30,12 +30,12 @@
 	let ticked = $state<string[]>([]);
 	let role = $state('');
 	let readIt = $state(false);
-	const roleProblem = $derived(findInText(role).length > 0);
+	const inRole = $derived(personalDetailIn(role));
 	const ready = $derived(
 		stops.length === 0 &&
 			checks.every((text) => ticked.includes(text)) &&
 			role.trim() !== '' &&
-			!roleProblem &&
+			!inRole &&
 			readIt
 	);
 
@@ -50,6 +50,7 @@
 	let working = $state('');
 	let failed = $state('');
 	let copied = $state('');
+	let hasData = $state(false);
 	const name = $derived(fileName(report.project || report.organisation, report.title));
 
 	async function make(kind: 'Word' | 'PDF') {
@@ -82,9 +83,12 @@
 
 	function exportData() {
 		if (!approval) return;
-		const file = buildExchange(app.project, [{ report, approval }], app.withheld, version);
+		const work = $state.snapshot(app.project) as Project;
+		const { file, exported } = buildExchange(work, report, app.withheld, version);
 		download(`${name}.exchange.json`, JSON.stringify(file, null, '\t'));
+		app.project.exported = exported;
 		app.markPublished(report);
+		hasData = true;
 	}
 
 	async function copy(key: string, text: string) {
@@ -165,6 +169,12 @@
 					For other tools that read the pilos.exchange format. It leaves out everything this report
 					withholds.
 				</p>
+				{#if hasData && app.hasWork()}
+					<p class="notice" role="status">
+						Now press “Save work” at the top. Your next data file can replace these figures only if
+						you open that saved work first.
+					</p>
+				{/if}
 				{#if failed}<p class="notice bad" role="alert">{failed}</p>{/if}
 			</div>
 		{:else}
@@ -201,7 +211,9 @@
 					/>
 				</label>
 				<p class="muted">Your role is printed on the report. Do not put your name.</p>
-				{#if roleProblem}<p class="problem">Use a role, not contact details.</p>{/if}
+				{#if inRole}<p class="problem">
+						This looks like {inRole}. Enter a role, such as Treasurer.
+					</p>{/if}
 				<button class="button primary" disabled={!ready}>Mark as checked</button>
 			</form>
 		{/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { newId, personalDataIn } from 'record-helpers';
 	import { contactIn } from '#lib/charity/clean.js';
-	import { personalDataIn } from '#lib/charity/personal-data.js';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import {
 		EFFORT_LABELS,
@@ -10,7 +10,6 @@
 		type Item,
 		type ItemKind
 	} from '#lib/charity/types.js';
-	import { newId } from '#lib/new-id.js';
 	import { TOPICS, topicById } from '#lib/rules/topics.js';
 
 	const uid = $props.id();

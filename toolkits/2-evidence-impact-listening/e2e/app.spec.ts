@@ -193,7 +193,7 @@ test('puts a value on volunteer hours, at a funder’s rate or the legal minimum
 	await expect(panel.getByRole('radio', { name: 'One the funder gives' })).toBeChecked();
 	await panel.getByLabel('Pounds an hour').fill('15');
 	await expect(addValue).toBeDisabled();
-	await panel.getByLabel('Where the rate comes from').fill('Elm Fund guidance, 2026');
+	await panel.getByLabel('Where the rate comes from').fill('Sir Halley Stewart Trust, 2026');
 	await expect(panel.getByText('£4,500')).toBeVisible();
 	await addValue.click();
 	await expect(panel.getByText('Added “Value of volunteer time”.')).toBeVisible();
@@ -455,6 +455,53 @@ test('remembers which reports were downloaded', async ({ page }) => {
 	await expect(report.getByText('Checked by Programme manager')).toBeVisible();
 	await sent.getByRole('button', { name: /ignore it/ }).click();
 	await expect(sent).toHaveCount(0);
+});
+
+test('says in the next data file which record a corrected figure replaces', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	const records = async () => {
+		const report = await approve(page);
+		const { path } = await downloaded(page, () =>
+			report.getByRole('button', { name: 'Download the figures as data' }).click()
+		);
+		await expect(report.getByText('Now press “Save work”')).toBeVisible();
+		return JSON.parse(readFileSync(path, 'utf8')).records;
+	};
+	const find = (all: { id: string; attribute: string }[]) =>
+		all.find(({ attribute }) => attribute === 'metric.survey_answers')!;
+	const first = find(await records());
+	const saved = await downloaded(page, () =>
+		page.getByRole('button', { name: 'Save work' }).click()
+	);
+	await expect(page.getByText('Now press “Save work”')).toHaveCount(0);
+
+	await page.reload();
+	await page.getByLabel('Open saved work').setInputFiles(saved.path);
+	await step(page, 'Add your data').click();
+	const { sources } = JSON.parse(readFileSync(saved.path, 'utf8'));
+	const { name, text } = sources.find((s: { text: string }) => s.text.includes('survey'));
+	await addFile(page, name, text.replace('survey,92', 'survey,150'));
+	await page.getByRole('button', { name: 'Replace the older file' }).click();
+	await step(page, 'Check and download').click();
+	expect(find(await records())).toMatchObject({
+		value: 150,
+		supersedes: first.id
+	});
+});
+
+test('refuses a name where a role belongs', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Check and download').click();
+	const report = lottery(page);
+	for (const box of await report.getByRole('checkbox').all()) await box.check();
+	const role = report.getByLabel('Your role');
+	const check = report.getByRole('button', { name: 'Mark as checked' });
+	await role.fill('Dr Jane Smith');
+	await expect(report.getByText('This looks like a person’s name')).toBeVisible();
+	await expect(check).toBeDisabled();
+	await role.fill('Programme manager');
+	await expect(check).toBeEnabled();
 });
 
 test('shows a sheet with two tables that have the same gap', async ({ page }) => {

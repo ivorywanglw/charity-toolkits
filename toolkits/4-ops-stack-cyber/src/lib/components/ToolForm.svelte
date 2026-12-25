@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { newId } from 'record-helpers';
 	import { parsePounds } from '#lib/csv.ts';
 	import { DATE_PROBLEM, isIsoDate } from '#lib/dates.ts';
-	import { newId } from '#lib/new-id.ts';
 	import { LIMITS, type Tool } from '#lib/state.ts';
 	import { findTool, isFunctionId, library } from '#lib/tech-library.ts';
 
