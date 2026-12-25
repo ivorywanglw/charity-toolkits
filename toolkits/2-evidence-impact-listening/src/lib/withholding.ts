@@ -13,7 +13,14 @@ import {
 import type { Project } from './project';
 import { decide, type AlreadyOut, type Item, type Sum, type Withheld } from './suppression';
 import { add, heading, readAt, rowLabel, type CellRef, type Source } from './table';
-import { areVersions, isEqual, matchByContent, matchByName, type Match } from './versions';
+import {
+	areVersions,
+	isEqual,
+	isSameMatch,
+	matchByContent,
+	matchByName,
+	type Match
+} from './versions';
 
 /** Turns the figures in reports into the equations that suppression.ts works on. */
 
@@ -92,7 +99,7 @@ const sumOfNumbers = (facts: Facts, figure: TotalFigure | BreakdownFigure) => {
 };
 
 /** With more than this, working out what to withhold would freeze the page for many seconds. */
-export const MOST_NUMBERS = 1000;
+export const MOST_NUMBERS = 600;
 
 /** How many numbers of people the figures hold, each of which might have to be withheld. */
 export const countNumbers = (figures: Figure[]) =>
@@ -202,13 +209,20 @@ function viewsOf(project: Project, used: ReadonlySet<string>): View[] {
 			};
 		});
 	if (asOne.length === 0) return [{ sources: all, resolve: itself, names: ownNames }];
-	return [
-		linked(all, versions, matchByName),
-		linked(all, versions, (from, to) => matchByContent(from, to, isEqual)),
+	const matchers = [
+		matchByName,
+		(from: Source, to: Source) => matchByContent(from, to, isEqual),
 		// Two rows with new names and the same number could be either way round.
-		linked(all, versions, (from, to) => matchByContent(from, to, isEqual, true)),
-		...asOne
+		(from: Source, to: Source) => matchByContent(from, to, isEqual, true)
 	];
+	const pairs = versions.flatMap(({ source, others }) => others.map((other) => [source, other]));
+	const isNew = (match: (typeof matchers)[number], i: number) =>
+		!matchers
+			.slice(0, i)
+			.some((before) =>
+				pairs.every(([from, to]) => isSameMatch(match(from!, to!), before(from!, to!)))
+			);
+	return [...matchers.filter(isNew).map((match) => linked(all, versions, match)), ...asOne];
 }
 
 /** Keeps every version, and joins the cells that match and have the same number. */
@@ -264,11 +278,19 @@ export function decideWithheld(project: Project, chosen: Figure[]): Map<string, 
 			used.add(part.sourceId);
 		}
 	}
-	const views = viewsOf(project, used).map((view) => decideIn(view, project, chosen));
-	return new Map(views.reverse().flatMap((withheld) => [...withheld]));
+	// What one view withholds stays withheld in the next, which then has little left to do.
+	return viewsOf(project, used).reduce(
+		(withheld, view) => decideIn(view, project, chosen, withheld),
+		new Map<string, Withheld>()
+	);
 }
 
-function decideIn(view: View, project: Project, chosen: Figure[]): Map<string, Withheld> {
+function decideIn(
+	view: View,
+	project: Project,
+	chosen: Figure[],
+	before: ReadonlyMap<string, Withheld>
+): Map<string, Withheld> {
 	const all = [...project.earlier, ...project.sources];
 	const facts: Facts = {
 		sources: new Map(all.map((source) => [source.id, source])),
@@ -385,10 +407,11 @@ function decideIn(view: View, project: Project, chosen: Figure[]): Map<string, W
 		project.minimum,
 		nameCell,
 		out,
-		secret
+		secret,
+		before
 	);
 	const keys = new Set(items.map(({ key }) => key));
-	return new Map([...withheld].filter(([key]) => keys.has(key)));
+	return new Map([...before, ...[...withheld].filter(([key]) => keys.has(key))]);
 }
 
 /** Records what a report shows at the moment it is downloaded or copied. */

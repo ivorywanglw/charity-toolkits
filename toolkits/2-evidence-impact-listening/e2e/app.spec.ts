@@ -553,7 +553,7 @@ test('blocks requests to other websites', async ({ page }) => {
 
 test('says when figures hold too many numbers of people', async ({ page }) => {
 	await page.goto('/');
-	const rows = Array.from({ length: 400 }, (_, i) => `Ward ${i + 1},${i + 20},${i + 30},${i + 40}`);
+	const rows = Array.from({ length: 250 }, (_, i) => `Ward ${i + 1},${i + 20},${i + 30},${i + 40}`);
 	await addFile(page, 'wards.csv', `Ward,Women,Men,Children\n${rows.join('\n')}\n`);
 	await step(page, 'Choose figures').click();
 	const panel = page.getByRole('region', { name: 'New figure' });
@@ -568,7 +568,7 @@ test('says when figures hold too many numbers of people', async ({ page }) => {
 		await panel.getByRole('button', { name: 'Add figure' }).click();
 	}
 	await choose('D');
-	await expect(panel).toContainText('up to 1,000 numbers of people, and they have 800 now');
+	await expect(panel).toContainText('up to 600 numbers of people, and they have 500 now');
 	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeDisabled();
 });
 

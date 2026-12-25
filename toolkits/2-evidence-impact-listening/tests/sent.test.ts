@@ -125,6 +125,20 @@ describe('a file that changed after a report was sent', () => {
 		expect(decideWithheld(after, [totals]).size).toBe(1);
 	});
 
+	it('does not take one shared row of zeros for a sign that two columns are the same', () => {
+		// Found by random attack. The total was taken for the women, and then no renamed row matched.
+		const old = 'Area,Men,Total\nA,0,0\nB,38,72\nC,35,42\nD,8,8\nE,17,19\nF,14,20';
+		const totals = breakdown('Totals', 'C2:C7', 'people', 'old');
+		const some = breakdown('Some men', 'B3', 'people', 'old');
+		const work = send(project({ sources: [source(old, 'old')] }), totals, some);
+		const renamed = 'Area,Women,Men\nD2,0,8\nA,0,0\nB2,34,38\nC2,7,35\nF2,6,14\nE2,2,17';
+		const { project: after } = replaceFile(work, 'old', source(renamed, 'new'));
+		// 55 less the 38 men in area B is 17 men in area E, and the 19 people there leave 2 women.
+		const men = total('Men in two areas', 'C4', 'people', 'new');
+		men.cells.push(...cells('C7'));
+		expect(decideWithheld({ ...after, figures: [men] }, [men]).size).toBe(1);
+	});
+
 	it('counts a row as complete when its total leaves nobody out', () => {
 		const table = source('Age,Women,Total\nChildren,72,72\nAdults,1,3');
 		const figures = [total('Women', 'B2:B3'), total('All', 'C2:C3')];

@@ -37,10 +37,10 @@ export function matchByContent(
 	const sameRows = [...rows].filter(([x, y]) => a.rows.includes(x) && b.rows.includes(y));
 	const inOrder = (lines: number[]) => (last ? lines.toReversed() : lines);
 	matchNumbers(cols, a.cols, inOrder(b.cols), (x, y) => {
-		if (sameRows.length > 0) {
-			return compare(sameRows.map(([p, q]) => [a.at(p, x), b.at(q, y)]));
-		}
-		// Every row has a new name too, so compare the columns whatever order they are in.
+		const same = compare(sameRows.map(([p, q]) => [a.at(p, x), b.at(q, y)]));
+		if (sameRows.length * 2 >= Math.min(a.rows.length, b.rows.length)) return same;
+		if (sameRows.length > 0 && same === null) return null;
+		// Most rows have new names too, so compare whole columns whatever order they are in.
 		return compare(closest(numbersIn(a, x), numbersIn(b, y)));
 	});
 	const sameCols = [...cols].filter(([x, y]) => a.cols.includes(x) && b.cols.includes(y));
@@ -108,6 +108,9 @@ export function areVersions(a: Source, b: Source, bothInUse: boolean): boolean {
 	}
 	return equal > 1 && equal * (bothInUse ? 2 : 3) >= all;
 }
+
+export const isSameMatch = (a: Match, b: Match) =>
+	[...a.rows, ...a.cols].join() === [...b.rows, ...b.cols].join();
 
 function matchOf(rows: Lines, cols: Lines): Match {
 	const cell = (ref: CellRef) => {
