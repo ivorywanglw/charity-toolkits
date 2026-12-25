@@ -53,5 +53,9 @@ export function combineFundingResults(
 		results.push(...checked.slice(i * 2, i * 2 + 2));
 		if (discoveries[i]) results.push(discoveries[i]);
 	}
-	return [...results, ...reviewed.filter((item) => item.category === 'not-fit')];
+	return [
+		...results,
+		...reviewed.filter((item) => item.category === 'unlikely'),
+		...reviewed.filter((item) => item.category === 'not-fit')
+	];
 }

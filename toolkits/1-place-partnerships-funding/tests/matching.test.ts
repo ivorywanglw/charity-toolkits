@@ -115,8 +115,10 @@ test('unknown information is not a match or a rejection; stale rules cannot reje
 		{ ...project, amount: 30000 },
 		new Date('2026-12-18T00:00:00Z')
 	);
-	assert.equal(expired.category, 'check');
+	assert.equal(expired.category, 'unlikely');
 	assert.ok(!expired.checks.some((c) => c.status === 'fail'));
+	assert.deepEqual(expired.blockers.map((c) => c.key), ['amount']);
+	assert.match(expired.blockers[0].detail, /4 December 2026, so check it again/);
 	assert.equal(assess('city-bridge-access-to-justice').category, 'not-fit');
 	assert.equal(check('heritage-10k-250k', 'focus').status, 'unknown');
 });
@@ -199,4 +201,23 @@ test('purpose survives the peer handoff and is bounded on read', () => {
 		2000
 	);
 	assert.throws(() => validateProject({ ...project, description: 'x'.repeat(2001) }, now));
+});
+
+test('funders that are paused or invitation-only are ruled out with the date checked', () => {
+	for (const status of ['paused', 'invitation-only', 'closed'] as const) {
+		const result = assessProgramme({ ...p('sport-england-movement'), status }, project, now);
+		assert.equal(result.category, 'not-fit');
+		assert.equal(result.blockers[0].key, 'availability');
+		assert.match(result.blockers[0].detail, /Checked 4 December 2026/);
+	}
+});
+
+test('programmes can be ruled out before the charity has described a project', () => {
+	const blank = { ...project, amount: null, startDate: null, focus: null, expense: null, description: '' };
+	validateProject(blank, now);
+	const result = assessProgramme(p('sport-england-movement'), blank, now);
+	assert.notEqual(result.category, 'shortlist');
+	assert.equal(result.checks.find((c) => c.key === 'amount')!.status, 'unknown');
+	const scotland = matchProgrammes(programmes, { ...blank, country: 'Scotland' }, now);
+	assert.ok(scotland.some((m) => m.category === 'not-fit' && m.blockers[0].key === 'location'));
 });

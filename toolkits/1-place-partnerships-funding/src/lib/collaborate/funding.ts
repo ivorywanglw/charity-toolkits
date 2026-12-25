@@ -3,7 +3,8 @@
 // heuristic alignment score (0 / 0.5 / 1 per criterion, weighted 50/30/20). Never combined
 // with the partnership score. See docs/specs/collaboration-suggestions.md.
 
-import { opportunityStatus, type Opportunity } from '../funding/opportunities.ts';
+import { opportunityLabels, opportunityStatus, type Opportunity } from '../funding/opportunities.ts';
+import type { Country } from '../funding/programme-conditions.ts';
 import { purposeOverlap } from '../funding/purpose.ts';
 import type { PeerEvidence } from '../funding/matching.ts';
 import { detectBeneficiaries, detectServices, type Level } from './match.ts';
@@ -36,30 +37,40 @@ function programmeText(p: Opportunity) {
 
 const PARTNERSHIP_WORDS = /\b(partnership|partners?|consortium|consortia|collaborat\w*|joint)\b/i;
 
-export function eligibility(p: Opportunity, lead: PairMember, now: Date): GateCheck[] {
+export function eligibility(
+	p: Opportunity,
+	lead: PairMember,
+	now: Date,
+	country: Country = 'England'
+): GateCheck[] {
 	const checks: GateCheck[] = [];
 	const status = opportunityStatus(p, now);
+	// Rules from an expired review can neither pass nor rule out a programme.
+	const rules = status === 'needs-review' ? undefined : p.conditions;
 	checks.push({
 		key: 'open',
 		label: 'Open now',
-		status: status === 'open' ? 'pass' : status === 'closed' || status === 'upcoming' ? 'fail' : 'unknown',
+		status:
+			status === 'open'
+				? 'pass'
+				: status === 'needs-review' || status === 'unknown'
+					? 'unknown'
+					: 'fail',
 		detail:
 			status === 'open'
 				? `Open at the last review (${p.reviewedAt}).`
-				: status === 'closed'
-					? 'Closed at the latest check.'
-					: status === 'upcoming'
-						? 'Not open yet.'
-						: 'Review is out of date: check the application window.'
+				: status === 'needs-review'
+					? `Last reviewed ${p.reviewedAt}: check it is still open.`
+					: `${opportunityLabels[status]} at the latest check.`
 	});
-	const countries = p.conditions?.countries;
+	const countries = rules?.countries;
 	checks.push({
 		key: 'area',
-		label: 'Area (London)',
-		status: countries ? (countries.includes('England') ? 'pass' : 'fail') : 'unknown',
-		detail: countries ? `Funds in ${countries.join(', ')}.` : 'Area not recorded for this programme.'
+		label: `Area (${country})`,
+		status: countries ? (countries.includes(country) ? 'pass' : 'fail') : 'unknown',
+		detail: countries ? `Funds in ${countries.join(', ')}.` : 'Confirm which areas are eligible.'
 	});
-	const { incomeMin: min, incomeMax: max, incomeMaxExclusive: excl } = p.conditions ?? {};
+	const { incomeMin: min, incomeMax: max, incomeMaxExclusive: excl } = rules ?? {};
 	if ((min === undefined && max === undefined) || lead.income == null) {
 		checks.push({
 			key: 'lead',
@@ -147,10 +158,11 @@ export function fundingTogether(
 	programmes: Opportunity[],
 	lead: PairMember,
 	partner: PairMember,
-	now: Date
+	now: Date,
+	country?: Country
 ) {
 	const rows = programmes.map((p) => {
-		const gate = eligibility(p, lead, now);
+		const gate = eligibility(p, lead, now, country);
 		return {
 			programme: p,
 			gate,

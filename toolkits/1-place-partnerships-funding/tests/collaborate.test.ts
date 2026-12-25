@@ -11,11 +11,12 @@ test('youth employment + youth mental health pair scores as expected', () => {
 	assert.equal(v.complementarity, 1);
 	assert.equal(v.geography, 1);
 	assert.equal(v.mission, 0.5);
-	// mission 0.5, beneficiaries 0.5 (young people), geography 1, complementarity 1, need 0.5
-	assert.equal(score(c), 75);
+	// mission 0.5, beneficiaries 0.5 (young people), geography 1, complementarity 1; need not assessed
+	assert.equal(v.need, null);
+	assert.equal(score(c), 78);
 	c.find((x) => x.key === 'mission')!.value = 1;
 	c.find((x) => x.key === 'beneficiaries')!.value = 1;
-	assert.equal(score(c), 95);
+	assert.equal(score(c), 100);
 });
 
 test('the same service is similarity, not complementarity', () => {
@@ -29,7 +30,7 @@ test('services come from plain keywords', () => {
 });
 
 test('score is a weighted sum on a 0–100 scale', () => {
-	assert.equal(score([{ weight: 0.3, value: 1 }, { weight: 0.2, value: 0.5 }]), 40);
+	assert.equal(score([{ weight: 0.6, value: 1 }, { weight: 0.4, value: 0.5 }]), 80);
 });
 
 import { eligibility, fundingTogether, warmRoutes } from '../src/lib/collaborate/funding.ts';
