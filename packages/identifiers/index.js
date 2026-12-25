@@ -4,7 +4,8 @@
  */
 import areaChanges from './area-changes.json' with { type: 'json' };
 
-const CHARITY_EW = /^0*([2-9]\d{5}|1\d{6})(?:-(\d{1,3}))?$/;
+/** Six or seven digits, and one exception: the Queen Elizabeth Trust was given the number 19262026. */
+const CHARITY_EW = /^0*([2-9]\d{5}|1\d{6}|19262026)(?:-(\d{1,3}))?$/;
 const SCOTTISH = /^SC\d{6}$/;
 /** Eight characters: digits, or two letters (SC, CE, IP...) then digits, sometimes with letters at the end. */
 const COMPANY = /^(\d{8}|R\d{7}|(?=.{8}$)[A-Z]{2}\d{3,6}[A-Z]{0,3})$/;

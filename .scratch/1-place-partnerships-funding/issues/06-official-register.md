@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 05
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] Looking up a charity by name or number gives its status, income, purposes and the date of the data.
 - [ ] A removed charity or funder is clearly marked.
@@ -15,4 +15,4 @@
 
 ## Comments
 
-- The Toolkit 1 data thread plans to take this next.
+- Held by the Toolkit 1 data thread. The builder has agreed the design: the three regulators' daily files, loaded into the app's own database with one command.
