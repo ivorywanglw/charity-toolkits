@@ -178,21 +178,30 @@ test('says so when the browser blocks storage', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('New supplier');
 });
 
-test('deleting a supplier removes their words, even after an export', async ({ page }) => {
+test('deleting a supplier removes their words and withdraws what was exported', async ({
+	page,
+}) => {
 	await withExampleData(page);
 	page.on('dialog', (dialog) => dialog.accept());
 	await page.goto('/your-data/');
-	const downloading = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Export records' }).click();
-	const file = JSON.parse(String(await readFile(await (await downloading).path())));
-	expect(JSON.stringify(file)).toContain('We back up every night.');
+	async function exportRecords(): Promise<string> {
+		const downloading = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Export records' }).click();
+		return String(await readFile(await (await downloading).path()));
+	}
+	expect(await exportRecords()).toContain('We back up every night.');
 
 	await page.goto('/check/supplier/?id=11111111-1111-4111-8111-111111111111');
 	await page.getByRole('button', { name: 'Delete this supplier' }).click();
 	await expect(page).toHaveURL(/\/check\/?$/);
 	const saved = () => page.evaluate(() => localStorage.getItem('it-check-up'));
-	await expect.poll(saved).not.toContain('11111111');
+	await expect.poll(saved).not.toContain('Larkspur');
 	expect(await saved()).not.toContain('every night');
+
+	await page.goto('/your-data/');
+	const next = await exportRecords();
+	expect(next).toContain('"withdrawn"');
+	expect(next).not.toMatch(/larkspur|every night/i);
 });
 
 test('refuses a mistyped year and says so', async ({ page }) => {

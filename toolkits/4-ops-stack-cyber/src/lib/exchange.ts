@@ -4,9 +4,7 @@
  *
  * The format says an exported record is never edited: a changed record gets a new id and names the
  * one it replaces. So each export remembers the id and a hash of what it wrote, and never the words.
- *
- * Known limit: a fact that has been removed is left out of the next file, with no withdrawn record.
- * The format wants a quote on those too, and we do not keep the words of something deleted.
+ * A fact that has gone since is written as withdrawn, with nothing in it that anyone typed.
  */
 import { version } from '../../package.json';
 import { questions } from './questions';
@@ -27,7 +25,7 @@ interface Evidence {
 
 interface Base {
 	id: string;
-	state: 'proposed' | 'confirmed';
+	state: 'proposed' | 'confirmed' | 'withdrawn';
 	confirmed_by: string | null;
 	confirmed_at: string | null;
 	visibility: 'owner';
@@ -39,17 +37,19 @@ interface Statement extends Base {
 	kind: 'statement';
 	subject: string;
 	attribute: string;
-	value: string | number;
+	/** Null only on a withdrawn record. */
+	value: string | number | null;
 	unit: string | null;
 	as_of: string | null;
 }
 
 interface Commitment extends Base {
 	kind: 'commitment';
-	debtor: Party;
-	creditor: Party;
+	/** Null, like the promise itself, only on a withdrawn record. */
+	debtor: Party | null;
+	creditor: Party | null;
 	antecedent: null;
-	consequent: string;
+	consequent: string | null;
 	due_text: string | null;
 	due_date: string | null;
 }
@@ -99,6 +99,10 @@ function label(prefix: string, { id, name }: { id: string; name: string }): stri
 	return `${prefix}:${slug || 'unnamed'}-${id.slice(0, 8)}`;
 }
 
+function controlAttribute(questionKey: string): string {
+	return `control.${questionKey.replaceAll('-', '_')}`;
+}
+
 function drafts(state: State): { sources: Source[]; drafts: Draft[] } {
 	const sources: Source[] = [];
 	const result: Draft[] = [];
@@ -121,7 +125,7 @@ function drafts(state: State): { sources: Source[]; drafts: Draft[] } {
 					content: {
 						kind: 'statement',
 						subject: label('supplier', supplier),
-						attribute: `control.${key.replaceAll('-', '_')}`,
+						attribute: controlAttribute(key),
 						value: answer.verdict,
 						unit: null,
 						as_of,
@@ -182,10 +186,49 @@ function drafts(state: State): { sources: Source[]; drafts: Draft[] } {
 	return { sources, drafts: result };
 }
 
+/** What a fact was about, from its slot alone. Null for a slot this version does not know. */
+function withdrawnContent(slot: string): Content | null {
+	const [, id, key, part] =
+		/^([0-9a-f-]{36})\/([a-z][a-z0-9_.-]*)(?:\/(verdict|promise))?$/.exec(slot) ?? [];
+	if (!id || !key) return null;
+	if (part === 'promise') {
+		return {
+			kind: 'commitment',
+			debtor: null,
+			creditor: null,
+			antecedent: null,
+			consequent: null,
+			due_text: null,
+			due_date: null,
+		};
+	}
+	if (!part && !key.startsWith('tool.')) return null;
+	return {
+		kind: 'statement',
+		// The usual subject also holds the name that the charity typed, which may be deleted by now.
+		subject: `${part ? 'supplier' : 'tool'}:${id.slice(0, 8)}`,
+		attribute: part ? controlAttribute(key) : key,
+		value: null,
+		unit: null,
+		as_of: null,
+	};
+}
+
 async function hash(value: unknown): Promise<string> {
 	const bytes = new TextEncoder().encode(JSON.stringify(value));
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function withdrawal(supersedes: string): ExportedRecord {
+	return {
+		id: crypto.randomUUID(),
+		hash: '',
+		supersedes,
+		confirmedBy: null,
+		confirmedAt: null,
+		withdrawn: true,
+	};
 }
 
 export interface Export {
@@ -202,7 +245,7 @@ export async function buildExchange(state: State, role: string, now: Date): Prom
 	const at = now.toISOString();
 	const checkedBy = role.trim() || null;
 	const { sources, drafts: found } = drafts(state);
-	// Start from the old list, so that a fact which goes and comes back still supersedes itself.
+	// Start from the old list, so that a fact which goes and comes back replaces its withdrawn record.
 	const exported = { ...state.exported };
 	const records: ExchangeRecord[] = [];
 
@@ -218,6 +261,7 @@ export async function buildExchange(state: State, role: string, now: Date): Prom
 					supersedes: old?.id ?? null,
 					confirmedBy: checkedBy,
 					confirmedAt: checkedBy && at,
+					withdrawn: false,
 				};
 		exported[slot] = entry;
 		records.push({
@@ -228,6 +272,25 @@ export async function buildExchange(state: State, role: string, now: Date): Prom
 			visibility: 'owner',
 			supersedes: entry.supersedes,
 			evidence,
+			...content,
+		} as ExchangeRecord);
+	}
+
+	const present = new Set(found.map(({ slot }) => slot));
+	for (const [slot, old] of Object.entries(exported)) {
+		const content = present.has(slot) ? null : withdrawnContent(slot);
+		if (!content) continue;
+		// Later files repeat the same withdrawn record, for a reader who missed the first one.
+		const entry = old.withdrawn ? old : withdrawal(old.id);
+		exported[slot] = entry;
+		records.push({
+			id: entry.id,
+			state: 'withdrawn',
+			confirmed_by: null,
+			confirmed_at: null,
+			visibility: 'owner',
+			supersedes: entry.supersedes,
+			evidence: [],
 			...content,
 		} as ExchangeRecord);
 	}

@@ -55,11 +55,13 @@ export interface State {
 /** Enough to recognise a record again, without keeping a second copy of anyone's words. */
 export interface ExportedRecord {
 	id: string;
-	/** SHA-256 of what the record says. */
+	/** SHA-256 of what the record says, or '' once that has been deleted or withdrawn. */
 	hash: string;
 	supersedes: string | null;
 	confirmedBy: string | null;
 	confirmedAt: string | null;
+	/** True once a file has said that the fact no longer holds. */
+	withdrawn: boolean;
 }
 
 export const LIMITS = { suppliers: 50, tools: 500, text: 5000, name: 200, amount: 999_999_999 };
@@ -73,13 +75,17 @@ export function isEmpty(state: State): boolean {
 	return JSON.stringify(state) === JSON.stringify(emptyState());
 }
 
-/** Takes a supplier or tool off the list, with everything an earlier export noted about it. */
+/**
+ * Takes a supplier or tool off the list. The ids of what earlier exports said about it stay, so that
+ * the next one can withdraw them. The hashes go, because a short answer could be guessed from one.
+ */
 export function forget(state: State, id: string): void {
 	state.suppliers = state.suppliers.filter((supplier) => supplier.id !== id);
 	state.tools = state.tools.filter((tool) => tool.id !== id);
-	state.exported = Object.fromEntries(
-		Object.entries(state.exported).filter(([slot]) => !slot.startsWith(`${id}/`)),
-	);
+	for (const [slot, record] of Object.entries(state.exported)) {
+		if (!slot.startsWith(`${id}/`)) continue;
+		state.exported[slot] = { ...record, hash: '', confirmedBy: null, confirmedAt: null };
+	}
 }
 
 export function emptyAnswer(): Answer {
@@ -201,6 +207,7 @@ export function parseState(value: unknown): State {
 							supersedes: isUuid(record.supersedes) ? record.supersedes : null,
 							confirmedBy: by || null,
 							confirmedAt: by ? at : null,
+							withdrawn: record.withdrawn === true,
 						},
 					],
 				];

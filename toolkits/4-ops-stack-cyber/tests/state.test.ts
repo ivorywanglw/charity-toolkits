@@ -63,14 +63,36 @@ it('keeps only what it needs from an export history', () => {
 	});
 	// A role with no date is not a confirmation.
 	expect(exported).toEqual({
-		a: { id, hash: 'abc', supersedes: null, confirmedBy: null, confirmedAt: null },
+		a: {
+			id,
+			hash: 'abc',
+			supersedes: null,
+			confirmedBy: null,
+			confirmedAt: null,
+			withdrawn: false,
+		},
 	});
 });
 
-it('forgets a supplier or tool completely', async () => {
+it('forgets everything about a supplier or tool but the ids it exported', async () => {
 	const state = exampleState();
-	state.exported = (await buildExchange(state, 'Treasurer', new Date())).exported;
+	const before = (await buildExchange(state, 'Treasurer', new Date())).exported;
+	state.exported = { ...before };
 	for (const { id } of [...state.suppliers, ...state.tools]) forget(state, id);
-	state.charity = '';
-	expect(isEmpty(state)).toBe(true);
+	expect([state.suppliers, state.tools]).toEqual([[], []]);
+	expect(state.exported).toEqual(
+		Object.fromEntries(
+			Object.entries(before).map(([slot, { id }]) => [
+				slot,
+				{
+					id,
+					hash: '',
+					supersedes: null,
+					confirmedBy: null,
+					confirmedAt: null,
+					withdrawn: false,
+				},
+			]),
+		),
+	);
 });

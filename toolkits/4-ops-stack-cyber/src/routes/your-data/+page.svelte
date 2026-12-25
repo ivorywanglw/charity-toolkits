@@ -14,7 +14,12 @@
 		`${plural(store.data.suppliers.length, 'supplier')} and ${plural(store.data.tools.length, 'tool')}`,
 	);
 	const nothing = $derived(isEmpty(store.data) && store.problem !== 'unreadable');
-	const noRecords = $derived(!store.data.suppliers.length && !store.data.tools.length);
+	// With an empty list there can still be earlier records to withdraw.
+	const noRecords = $derived(
+		!store.data.suppliers.length &&
+			!store.data.tools.length &&
+			!Object.keys(store.data.exported).length,
+	);
 	const replaceQuestion = $derived(
 		store.problem === 'unreadable'
 			? 'This browser has saved data that we could not read. Delete it and use this backup? To keep it, cancel and download it first.'
@@ -117,8 +122,8 @@
 		replies you typed, so read them first and take out any names of people.
 	</p>
 	<p>
-		If you delete or clear something after an export, the next file leaves it out but does not say
-		it was withdrawn. Tell anyone who has the earlier file.
+		If you delete or clear something after an export, the next file marks it as withdrawn and does
+		not repeat what it said. Give that file to anyone who has the earlier one.
 	</p>
 	<label for="role">Your role, if you have checked these records (optional)</label>
 	<span class="hint" id="role-hint">
@@ -138,6 +143,12 @@
 	</p>
 
 	<h2>Delete everything</h2>
+	{#if Object.keys(store.data.exported).length}
+		<p>
+			This also deletes the note of what you exported, so a later file can’t mark those records as
+			withdrawn. Tell anyone who has one of your files.
+		</p>
+	{/if}
 	<button class="btn danger" onclick={clear} disabled={nothing}>
 		Delete my data from this browser
 	</button>

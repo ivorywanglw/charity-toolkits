@@ -3,7 +3,7 @@ import addFormats from 'ajv-formats';
 import schema from 'exchange-format/schema';
 import { describe, expect, it } from 'vitest';
 import { buildExchange, type ExchangeRecord } from '../src/lib/exchange';
-import { emptyState, parseState, type State } from '../src/lib/state';
+import { emptyState, forget, parseState, type State } from '../src/lib/state';
 import { exampleState } from './example';
 
 const ajv = new Ajv2020({ strict: false, allErrors: true });
@@ -105,22 +105,74 @@ describe('buildExchange', () => {
 		}
 	});
 
-	it('supersedes a fact that goes away and comes back different', async () => {
+	it('withdraws a fact that goes away, and replaces that when it comes back', async () => {
 		const state = exampleState();
 		const first = await buildExchange(state, 'Treasurer', now);
 		const mfa = state.suppliers[0]!.answers.mfa!;
-		const isMfa = (r: ExchangeRecord) => r.kind === 'statement' && r.attribute === 'control.mfa';
+		const find = ({ file }: Awaited<ReturnType<typeof buildExchange>>) =>
+			file.records.find((r) => r.kind === 'statement' && r.attribute === 'control.mfa')!;
 
 		mfa.verdict = null;
 		const second = await exportAgain(state, first.exported, 'Treasurer');
-		expect(second.file.records.some(isMfa)).toBe(false);
-
-		mfa.verdict = 'concern';
-		const third = await exportAgain(state, second.exported, 'Treasurer');
-		expect(third.file.records.find(isMfa)).toMatchObject({
-			value: 'concern',
-			supersedes: first.file.records.find(isMfa)!.id,
+		expect(find(second)).toEqual({
+			id: expect.not.stringContaining(find(first).id),
+			kind: 'statement',
+			state: 'withdrawn',
+			confirmed_by: null,
+			confirmed_at: null,
+			visibility: 'owner',
+			supersedes: find(first).id,
+			evidence: [],
+			subject: 'supplier:11111111',
+			attribute: 'control.mfa',
+			value: null,
+			unit: null,
+			as_of: null,
 		});
+
+		// Nothing has changed, so the next file repeats the same record.
+		const third = await exportAgain(state, second.exported, '');
+		expect(find(third)).toEqual(find(second));
+
+		mfa.verdict = 'good';
+		const fourth = await exportAgain(state, third.exported, 'Treasurer');
+		expect(find(fourth)).toMatchObject({
+			state: 'confirmed',
+			value: 'good',
+			supersedes: find(second).id,
+		});
+	});
+
+	it('withdraws everything about a deleted supplier or tool without its words', async () => {
+		const state = exampleState();
+		const first = await buildExchange(state, 'Treasurer', now);
+		state.exported = first.exported;
+		for (const { id } of [...state.suppliers, ...state.tools]) forget(state, id);
+		const { file } = await exportAgain(state, state.exported, 'Treasurer');
+
+		expect(file.records.map((r) => r.supersedes)).toEqual(first.file.records.map((r) => r.id));
+		expect(new Set(file.records.map((r) => r.state))).toEqual(new Set(['withdrawn']));
+		expect(file.sources).toEqual([]);
+		const text = JSON.stringify(file);
+		for (const words of [
+			'larkspur',
+			'Larkspur',
+			'back up',
+			'restore and',
+			'ailchimp',
+			'revo',
+			'240',
+		]) {
+			expect(text).not.toContain(words);
+		}
+	});
+
+	it('leaves out history it cannot place, such as from an edited backup', async () => {
+		const { exported } = await buildExchange(exampleState(), '', now);
+		const [record] = Object.values(exported);
+		const strange = { Jane: record!, '11111111-1111-4111-8111-111111111111/Jane Smith': record! };
+		const { file } = await exportAgain(emptyState(), strange, '');
+		expect(file.records).toEqual([]);
 	});
 
 	it('keeps an unchanged record confirmed when the next export gives no role', async () => {

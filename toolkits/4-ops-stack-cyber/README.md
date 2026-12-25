@@ -32,11 +32,7 @@ pnpm test:e2e       # browser tests, including accessibility
 - `src/lib/software.ts`, `csv.ts`: the software list
 - `src/lib/summary.ts`: the trustee summary
 - `src/lib/state.ts`, `store.svelte.ts`: saved data, and how it is checked when read back
-- `src/lib/exchange.ts`: the export
-
-## Known limit
-
-If someone deletes or clears a fact after an export, the next export leaves it out and does not mark it as withdrawn. The exchange format wants a quote on a withdrawn record, and this app does not keep words that a person has deleted. The export page says so.
+- `src/lib/exchange.ts`: the export. A fact that was deleted or cleared since the last file is written as withdrawn, without its words
 
 ## Not in this version
 
