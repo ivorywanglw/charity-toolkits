@@ -64,14 +64,20 @@ export type PeerSearchInput = {
 };
 
 /**
- * Drop school PTAs / pre-schools / “friends of school” bodies that appear in the
- * register but are rarely useful peer matches for service charities.
+ * School funds, parent groups and pre-schools are on the register but are rarely useful to a service
+ * charity. The name decides. A purpose decides only for a parent group, because many good matches
+ * mention a school that they work with.
  */
-const SCHOOL_PTA_NOISE =
+const SCHOOL_NAME =
 	/\b(?:p\.?\s*t\.?\s*a\.?|parent[- ]?teacher|parents['’]? (?:and|&) teachers?|parents? and school association|friends of .{0,60}\bschool\b|school (?:pta|association|fund|friends)|pre[- ]?school|preschool|nursery school|infant school|junior school|primary school|secondary school|high school|grammar school|school governors|governors of .{0,60}\bschool\b|playgroup association|parent association|academy (?:trust|school)|free school)\b/i;
+const PARENT_GROUP = /\b(?:p\.?\s*t\.?\s*[af]\.?|parent[- ]?teacher|parents['’]? (?:and|&) teachers?)\b/i;
 
 export function isSchoolOrPtaNoise(name: string, about?: string | null) {
-	return SCHOOL_PTA_NOISE.test(`${name} ${about ?? ''}`);
+	return (
+		SCHOOL_NAME.test(name) ||
+		PARENT_GROUP.test(about ?? '') ||
+		(/^(?:the )?friends of\b/i.test(name) && /\bschool\b/i.test(about ?? ''))
+	);
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = 8000) {

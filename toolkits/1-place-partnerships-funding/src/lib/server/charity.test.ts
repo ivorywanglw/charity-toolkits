@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asD1, inventedRegisters } from '../../../tests/register-database.ts';
-import { findPeers, type PeerSearchInput } from './charity.ts';
+import { findPeers, isSchoolOrPtaNoise, type PeerSearchInput } from './charity.ts';
 
 const places: Record<string, object> = {
 	E27DG: { latitude: 51.529, longitude: -0.069, postcode: 'E2 7DG', admin_district: 'Tower Hamlets', country: 'England' },
@@ -92,4 +92,17 @@ describe('findPeers', () => {
 		expect(none.searchError).not.toMatch(/no charity with the number/);
 		expect(none.source).toBeNull();
 	});
+});
+
+it('leaves out school funds and parent groups, and keeps charities that work with schools', () => {
+	for (const [name, purpose] of [
+		['Elm Primary School Fund', null], ['Elm Pre-School', null], ['Elm Fund', 'We are the parent teacher association.'],
+		['Friends of Elm', 'Raises money for Elm School.']
+	] as const)
+		expect(isSchoolOrPtaNoise(name, purpose), name).toBe(true);
+	for (const [name, purpose] of [
+		['Calm Minds', 'Counselling for primary school children.'], ['Elm Village Hall', 'Home to a pre-school and a youth club.'],
+		['Friends of Elm Park', 'Looks after the park.']
+	] as const)
+		expect(isSchoolOrPtaNoise(name, purpose), name).toBe(false);
 });

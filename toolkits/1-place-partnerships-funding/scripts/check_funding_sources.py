@@ -23,7 +23,7 @@ import unicodedata
 import urllib.request
 
 MAX_BYTES = 8 * 1024 * 1024
-MOST_UNREADABLE = 1 / 3  # of all programmes
+MOST_UNREADABLE = 8  # three always are. The rest allows for one funder's site being down for a day
 DUE_SOON_DAYS = 7  # the check runs weekly, so this is the last warning before a review runs out
 
 APPLYING = re.compile(r'\b(clos(ed?|es|ing)|re-?open\w*|open (to|for)|now open|paus\w+|suspend\w*|deadline|'
@@ -198,7 +198,7 @@ def annotate(report):
 def check_failed(report):
     rows = report['programmes']
     unread = sum('page_not_read' in row['reasons'] for row in rows)
-    return unread > MOST_UNREADABLE * len(rows) or any(
+    return unread > MOST_UNREADABLE or any(
         {'words_gone', 'deadline_passed'} & set(row['reasons'])
         or row['status'] == 'open' and 'review_due' in row['reasons'] for row in rows)
 

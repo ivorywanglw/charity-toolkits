@@ -90,8 +90,8 @@ class RefreshTest(unittest.TestCase):
         def failed(unread, of, **row):
             rows = [{'status': 'open', 'reasons': ['page_not_read'] if i < unread else []} for i in range(of)]
             return check_failed({'programmes': [{**rows[0], **row}, *rows[1:]]})
-        self.assertFalse(failed(20, 65))
-        self.assertTrue(failed(22, 65))
+        self.assertFalse(failed(8, 65))
+        self.assertTrue(failed(9, 65))
         self.assertTrue(failed(65, 65))
         self.assertTrue(failed(0, 65, reasons=['words_gone']))
         self.assertTrue(failed(0, 65, reasons=['review_due']))
