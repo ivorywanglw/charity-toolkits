@@ -1,10 +1,10 @@
 name: Toolkit 1
 on:
   pull_request:
-    paths: ['toolkits/1-place-partnerships-funding/**', 'packages/exchange-format/**', 'packages/identifiers/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-1.yml']
+    paths: ['toolkits/1-place-partnerships-funding/**', 'packages/exchange-format/**', 'packages/identifiers/**', 'packages/record-helpers/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-1.yml']
   push:
     branches: [main]
-    paths: ['toolkits/1-place-partnerships-funding/**', 'packages/exchange-format/**', 'packages/identifiers/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-1.yml']
+    paths: ['toolkits/1-place-partnerships-funding/**', 'packages/exchange-format/**', 'packages/identifiers/**', 'packages/record-helpers/**', 'packages/toolkit-style/**', '.github/workflows/toolkit-1.yml']
 permissions:
   contents: read
 defaults:

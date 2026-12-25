@@ -2,6 +2,7 @@
  * A copy of everything this browser holds for the toolkit, as a file someone can keep and restore.
  * It includes the record IDs that later files of confirmed facts need to correct earlier ones.
  */
+import { isUnedited, withChecksum } from 'record-helpers';
 import { readSettings, type AppSettings } from '../client/settings.ts';
 import {
 	parseBoard,
@@ -9,6 +10,7 @@ import {
 	type BoardItem,
 	type WithdrawnItem
 } from '../funding/board.ts';
+import { renewRecords } from '../funding/board-restore.ts';
 import { parseProject, type SavedProject } from '../funding/project.ts';
 import { plural } from '../format.ts';
 import {
@@ -40,7 +42,11 @@ export const parseWork = (raw: Record<string, unknown>): Work => ({
 });
 
 export const writeCopy = (work: Work, now: Date): string =>
-	JSON.stringify({ format: FORMAT, savedOn: now.toISOString(), ...parseWork(work) }, null, 2);
+	JSON.stringify(
+		withChecksum({ format: FORMAT, savedOn: now.toISOString(), ...parseWork(work) }),
+		null,
+		2
+	);
 
 /** True when nothing that the file holds was dropped or changed in reading it. */
 function kept(raw: unknown, read: unknown): boolean {
@@ -53,8 +59,11 @@ function kept(raw: unknown, read: unknown): boolean {
 	);
 }
 
+/** `edited` is also true for copies from before this toolkit wrote a checksum. */
+export type Copy = { savedOn: string; edited: boolean; work: Work };
+
 /** Throws, in words for the page, unless all of the file can be used. */
-export function readCopy(text: string): { savedOn: string; work: Work } {
+export function readCopy(text: string): Copy {
 	let raw: Record<string, unknown> | null;
 	try {
 		raw = JSON.parse(text);
@@ -65,12 +74,13 @@ export function readCopy(text: string): { savedOn: string; work: Work } {
 		throw new Error(
 			'This file is not a copy from this toolkit. A file of confirmed facts cannot bring your board back.'
 		);
-	const { format: _, savedOn, ...rest } = raw;
+	const { format: _, savedOn, checksum, ...rest } = raw;
 	const work = parseWork(rest);
 	const whole = Object.keys(work).every((key) => key in rest) && kept(rest, work);
 	if (!whole || typeof savedOn !== 'string' || !Number.isFinite(Date.parse(savedOn)))
 		throw new Error('This copy is damaged.');
-	return { savedOn, work };
+	const edited = !isUnedited(raw);
+	return { savedOn, edited, work: edited ? { ...work, ...renewRecords(work) } : work };
 }
 
 /** What someone would lose or get back, in a few words. */

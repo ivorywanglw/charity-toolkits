@@ -423,7 +423,12 @@ test('a copy brings everything back after the browser has deleted it', async ({ 
 			.setInputFiles({ name, mimeType: 'application/json', buffer });
 	await open('cut.json', copy.subarray(0, 300));
 	await expect(panel).toContainText('Nothing has changed.');
+	await open('edited.json', Buffer.from(String(copy).replace('8000', '9000')));
+	await expect(panel).toContainText('Somebody changed this file');
+	await panel.getByRole('button', { name: 'Keep what is here' }).click();
 	await open('copy.json', copy);
+	await expect(panel).toContainText('It replaces everything here now');
+	await expect(panel).not.toContainText('Somebody changed this file');
 	const held = '1 programme on the board, 3 shortlisted charities and 1 saved workspace';
 	await expect(panel).toContainText(`has ${held}. It replaces everything here now`);
 	await expect(panel).toContainText('0 programmes on the board');
