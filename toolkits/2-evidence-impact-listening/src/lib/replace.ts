@@ -1,5 +1,5 @@
 import { readTables } from '../data/check';
-import { isPair, type Figure } from './figures';
+import { hoursWithoutRate, isPair, type Figure } from './figures';
 import type { Project } from './project';
 import { columnCount, heading, range, type CellRef, type Source } from './table';
 
@@ -28,6 +28,11 @@ export function replaceFile(project: Project, oldId: string, next: Source): Repl
 			const moved = { ...figure, sourceId: next.id, cells };
 			if (moved.kind === 'breakdown' && moved.groups) {
 				moved.groups = moved.groups.map((group) => ({ ...group, cells: moveCells(group.cells) }));
+			}
+			if (moved.kind === 'value') {
+				moved.rates = moved.rates.map((rate) => ({ ...rate, cells: moveCells(rate.cells) }));
+				// Hours that were missing before have no rate, and only a person can say which one.
+				if (hoursWithoutRate(moved, next).length > 0) return [];
 			}
 			return [moved];
 		})

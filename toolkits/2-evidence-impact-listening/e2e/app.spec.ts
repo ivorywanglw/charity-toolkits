@@ -172,6 +172,65 @@ test('asks where a group belongs before it is added to a funder’s', async ({ p
 	await expect(page.getByText('“Other ethnic group” is Latin American')).toBeVisible();
 });
 
+test('puts a value on volunteer hours, at a funder’s rate or the legal minimum @phone', async ({
+	page
+}) => {
+	await page.goto('/');
+	await addFile(
+		page,
+		'hours.csv',
+		'Month,Volunteer hours\nFebruary 2026,100\nMarch 2026,80\nApril 2026,120\n'
+	);
+	await step(page, 'Choose figures').click();
+	const newFigure = page.getByRole('region', { name: 'New figure' });
+	await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
+	await newFigure.getByLabel('What does it count?').selectOption('hours');
+	await newFigure.getByRole('button', { name: 'Add figure' }).click();
+
+	await page.getByText('Show what volunteer time was worth').click();
+	const panel = page.getByRole('group').filter({ hasText: 'Only if a funder asks' });
+	const addValue = panel.getByRole('button', { name: 'Add this value' });
+	await expect(panel.getByRole('radio', { name: 'One the funder gives' })).toBeChecked();
+	await panel.getByLabel('Pounds an hour').fill('15');
+	await expect(addValue).toBeDisabled();
+	await panel.getByLabel('Where the rate comes from').fill('Elm Fund guidance, 2026');
+	await expect(panel.getByText('£4,500')).toBeVisible();
+	await addValue.click();
+	await expect(panel.getByText('Added “Value of volunteer time”.')).toBeVisible();
+
+	// The rate went up on 1 April, and the file says which hours came after that.
+	await panel.getByRole('radio', { name: /National Living Wage/ }).check();
+	await expect(panel.getByRole('combobox')).toHaveCount(0);
+	await expect(panel.getByText('£3,723')).toBeVisible();
+	await addValue.click();
+
+	await step(page, 'Write answers').click();
+	await page.getByRole('checkbox', { name: /^Council revenue/ }).check();
+	const question = page.getByRole('region', { name: 'What was the volunteers’ time worth?' });
+	const show = question.getByLabel('Show a figure below the text');
+	await show.selectOption('Value of volunteer time 2');
+	await expect(question.getByRole('button', { name: /^an estimated £3,723/ })).toBeVisible();
+	await expect(question).toContainText('is an estimate: 180 hours at £12.21 an hour');
+	// Yellow means that a number is in the spreadsheet.
+	await expect(question.locator('mark')).toHaveCount(0);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('asks when volunteer hours were given if the file does not say', async ({ page }) => {
+	await openExample(page);
+	await step(page, 'Choose figures').click();
+	await page.getByText('Show what volunteer time was worth').click();
+	const panel = page.getByRole('group').filter({ hasText: 'Only if a funder asks' });
+	await panel.getByRole('radio', { name: /National Living Wage/ }).check();
+	const addValue = panel.getByRole('button', { name: 'Add this value' });
+	await expect(addValue).toBeDisabled();
+	await panel
+		.getByLabel('When were the hours in “Hours volunteers gave” given?')
+		.selectOption({ label: 'April 2024 to March 2025, £11.44 an hour' });
+	await expect(panel.getByText('£12,813')).toBeVisible();
+	await expect(addValue).toBeEnabled();
+});
+
 test('stays quick with a large file', async ({ page }) => {
 	const rows = Array.from({ length: 480 }, (_, r) =>
 		[`Activity number ${r}`, ...Array.from({ length: 30 }, (_, c) => ((r * c) % 50) + 5)].join(',')

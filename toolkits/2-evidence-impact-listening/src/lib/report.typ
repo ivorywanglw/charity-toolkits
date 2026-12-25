@@ -46,6 +46,7 @@
 			par[#figure.label: *#figure.value* #cite-note(figure.note)]
 		}
 	}
+	for estimate in answer.estimates { par(estimate) }
 }
 
 #if report.withheld != none {

@@ -14,7 +14,7 @@ export function printable(report: Report, approval: Approval) {
 		].filter(Boolean),
 		answers: report.answers
 			.filter((answer) => answer.plain !== '')
-			.map(({ prompt, paragraphs, figures }) => ({
+			.map(({ prompt, paragraphs, figures, estimates = [] }) => ({
 				prompt,
 				paragraphs: paragraphs.map((segments) =>
 					segments.map((segment) =>
@@ -23,7 +23,8 @@ export function printable(report: Report, approval: Approval) {
 							: { text: segment.text }
 					)
 				),
-				figures
+				figures,
+				estimates
 			})),
 		notes: report.notes.map(({ number, label, basis }) => ({ number, label, basis })),
 		withheld: report.anyWithheld ? withheldNote(report) : null,

@@ -43,7 +43,11 @@
 				<button class="button" onclick={() => dialog?.close()}>Close</button>
 			</div>
 			{#if figure.kind !== 'breakdown'}
-				<p class="value number"><mark>{valueText(app.project, figure, app.withheld)}</mark></p>
+				<p class="value number">
+					<svelte:element this={figure.kind === 'value' ? 'span' : 'mark'}>
+						{valueText(app.project, figure, app.withheld)}
+					</svelte:element>
+				</p>
 			{/if}
 			<p>{basisText(app.project, figure)}.</p>
 			{#if hiddenCount(figure) > 0}

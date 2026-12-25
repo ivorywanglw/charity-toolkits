@@ -6,12 +6,15 @@
 
 **Status:** claimed
 
-- [ ] A funder's own rate comes before the national one.
-- [ ] Hours on either side of 1 April use the right rate for each.
-- [ ] The report gives the rate, its dates and its source, and calls the result an estimate.
-- [ ] The value is not marked as coming from the spreadsheet.
-- [ ] An old report does not change when the list of rates does.
+- [x] A funder's own rate comes before the national one.
+- [x] Hours on either side of 1 April use the right rate for each. When the file does not date them, the person says which year they were given in.
+- [x] The report gives the rate, its dates and its source, and calls the result an estimate.
+- [x] The value is not marked as coming from the spreadsheet.
+- [x] An old report does not change when the list of rates does.
+- [x] Days and minutes are never multiplied by an hourly rate.
 
 ## Comments
 
-- Held by the Toolkit 2 data thread. The rates and their update script are written.
+- Held by the Toolkit 2 data thread.
+- Changed while building, with the spec thread's agreement: the criterion on days, and what happens when the file does not date the hours.
+- The rate is printed with the answer as well as in the notes, because an answer copied into a funder's website has no notes with it.

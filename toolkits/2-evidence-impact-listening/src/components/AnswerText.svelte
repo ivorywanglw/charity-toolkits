@@ -7,12 +7,14 @@
 </script>
 
 {#snippet value(id: string, label: string, text: string)}
+	{const isEstimate = $derived(app.figure(id)?.kind === 'value')}
 	<button
 		class={['link-button', { withheld: text === WITHHELD }]}
 		onclick={() => (app.tracing = id)}
 		aria-label={`${text === WITHHELD ? 'Number withheld' : text}. Show where “${label}” comes from`}
 	>
-		<mark class="number">{text}</mark>
+		<!-- Only a number from the spreadsheet is highlighted. -->
+		<svelte:element this={isEstimate ? 'span' : 'mark'} class="number">{text}</svelte:element>
 	</button>
 {/snippet}
 
@@ -53,6 +55,7 @@
 		<p>{figure.label}: {@render value(figure.figureId, figure.label, figure.value ?? '')}</p>
 	{/if}
 {/each}
+{#each answer.estimates ?? [] as text (text)}<p>{text}</p>{/each}
 
 <style>
 	p + p {
