@@ -15,6 +15,7 @@
 			--ink: #eceef3;
 			--ink-2: #c6cad5;
 			--muted: #a9b0bf;
+			--example: #a9b0bf;
 
 			--line: #343945;
 			--line-strong: #838b9c;
@@ -56,6 +57,7 @@
 			--ink: #0b0c10;
 			--ink-2: #23262e;
 			--muted: #3a3f4a;
+			--example: #4f5563; /* 7.5:1, but lighter than an answer, so it is not taken for one */
 
 			--line: #858c99; /* card edges and dividers reach 3:1 too */
 			--line-strong: #4b515e;
@@ -83,6 +85,7 @@
 			--ink: #ffffff;
 			--ink-2: #e6e9ef;
 			--muted: #d6dae3;
+			--example: #a9b0bf;
 
 			--line: #838b9c;
 			--line-strong: #b7bdca;

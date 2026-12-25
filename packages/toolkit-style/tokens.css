@@ -12,6 +12,7 @@
 		--ink: #15171c; /* 17.9:1 */
 		--ink-2: #3f434c; /* 9.9:1, field keys and quieter controls */
 		--muted: #5b6270; /* 6.1:1, hints and captions; the lightest text allowed */
+		--example: #5b6270; /* 6.1:1 on a field, an example shown inside an empty one */
 
 		/* Lines */
 		--line: #e4e6ea; /* dividers and card edges only */

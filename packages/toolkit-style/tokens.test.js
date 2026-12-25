@@ -90,6 +90,7 @@ const text = [
 	...['ink', 'ink-2', 'muted', 'accent'].flatMap((ink) =>
 		tints.map((tint) => [ink, `hero, ${tint}`])
 	),
+	['example', 'surface'],
 	['good', 'good-soft'],
 	['warn', 'warn-soft'],
 	['bad', 'bad-soft'],

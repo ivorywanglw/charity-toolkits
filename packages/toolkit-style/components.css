@@ -117,6 +117,10 @@
 		font-weight: 400;
 	}
 
+	.display-panel input {
+		margin: 0;
+	}
+
 	.display-panel legend {
 		margin: 0;
 	}
