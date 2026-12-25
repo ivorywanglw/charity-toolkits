@@ -6,7 +6,7 @@
 	import { buildExchange, canExport, noteRepairs } from '#lib/charity/exchange.js';
 	import { cleanItem } from '#lib/charity/clean.js';
 	import { readNumber } from '#lib/charity/number.js';
-	import { parseCharityJson, toJson } from '#lib/charity/parse.js';
+	import { parseCharityJson, toCopy } from '#lib/charity/parse.js';
 	import { charity } from '#lib/charity/store.svelte.js';
 	import {
 		INCOME_LABELS,
@@ -44,7 +44,7 @@
 		download(
 			`board-toolkit-${charity.today}.json`,
 			'application/json',
-			toJson($state.snapshot(charity.data))
+			toCopy($state.snapshot(charity.data))
 		);
 
 	async function restore() {
@@ -64,7 +64,7 @@
 		];
 		replaceAfterAsking('Replace what is here with the file?', 'Replace it', () => {
 			const data = { ...result.data, items: cleaned.map(({ item }) => item) };
-			charity.replace({ ...data, exportLog: noteRepairs(JSON.parse(text), data) });
+			charity.replace({ ...data, exportLog: noteRepairs(text, data) });
 			message = { text: 'The file has been restored.', bad: false, notes };
 		});
 	}

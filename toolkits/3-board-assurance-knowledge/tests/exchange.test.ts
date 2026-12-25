@@ -12,7 +12,13 @@ import {
 	type ExchangeRecord
 } from '#lib/charity/exchange.js';
 import { exampleCharity } from '#lib/charity/example.js';
-import { FILE_FORMAT, parseCharityJson, toJson, type SavedCharity } from '#lib/charity/parse.js';
+import {
+	FILE_FORMAT,
+	parseCharityJson,
+	toCopy,
+	toJson,
+	type SavedCharity
+} from '#lib/charity/parse.js';
 import type { CharityData, Item } from '#lib/charity/types.js';
 import { item, TODAY } from './helpers.js';
 
@@ -210,14 +216,15 @@ describe('buildExchange', () => {
 		const gone = item({ id: 'gone' });
 		const first = run(charity([kept, edited, gone]));
 
-		/** Reads a file as the page does. */
-		const restore = (file: object) => {
-			const result = parseCharityJson(JSON.stringify({ format: FILE_FORMAT, ...file }));
+		/** Saves a copy and reads it back as the page does. */
+		const restore = (saved: SavedCharity, edit = (text: string) => text) => {
+			const text = edit(toCopy(saved));
+			const result = parseCharityJson(text);
 			if (!result.ok) throw new Error(result.error);
-			return { ...result.data, exportLog: noteRepairs(file, result.data) };
+			return { ...result.data, exportLog: noteRepairs(text, result.data) };
 		};
-		const statesAfter = (file: object) => {
-			const data = restore(file);
+		const statesAfter = (saved: SavedCharity) => {
+			const data = restore(saved);
 			const { records } = run(data, { data, log: data.exportLog }).file;
 			return records.map((record) => [
 				record.kind === 'statement' && record.subject,
@@ -238,10 +245,37 @@ describe('buildExchange', () => {
 			]);
 		});
 
-		it('replaces everything when the file is too damaged to tell what it said', () => {
-			const damaged = { ...kept, plannedMonth: 'May' };
-			const { exportLog } = restore({ ...first.data, items: [damaged], exportLog: first.log });
-			expect(exportLog.entries.every((entry) => entry.changed)).toBe(true);
+		const saved: SavedCharity = { ...first.data, exportLog: first.log };
+		const changedAfter = (edit: (text: string) => string) => [
+			...new Set(restore(saved, edit).exportLog.entries.map((entry) => entry.changed))
+		];
+
+		it('replaces only what had to be repaired in a copy that nobody edited', () => {
+			const repaired = { ...saved, items: [kept, { ...edited, says: '' }, gone] };
+			const { entries } = noteRepairs(toCopy(saved), repaired);
+			expect(entries.filter((entry) => entry.changed).map((entry) => entry.key)).toEqual([
+				'edited/rule_basis'
+			]);
+		});
+
+		it('replaces nothing when only the layout of the file has changed', () => {
+			expect(changedAfter((text) => text)).toEqual([false]);
+			expect(changedAfter((text) => JSON.stringify(JSON.parse(text)))).toEqual([false]);
+			expect(changedAfter((text) => text.replaceAll('\n', '\r\n'))).toEqual([false]);
+		});
+
+		it.each([
+			['a changed title', 'Safeguarding policy', 'Protection policy'],
+			['a number removed', /"number": .*/, ''],
+			['a role removed', /"ownerRole": .*/, ''],
+			['a month that cannot be read', '"plannedMonth": null', '"plannedMonth": "May"'],
+			['no checksum, as in older copies', /,\s*"checksum": .*/, '']
+		])('replaces everything after an edit by hand: %s', (_, from, to) => {
+			const edit = (text: string) => {
+				expect(text).toMatch(from);
+				return text.replace(from, to);
+			};
+			expect(changedAfter(edit)).toEqual([true]);
 		});
 	});
 

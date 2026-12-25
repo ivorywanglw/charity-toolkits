@@ -178,3 +178,21 @@ export function toJson(data: SavedCharity): string {
 	const mark = startsWithZero(data.profile) ? { zeroRefused: true } : {};
 	return JSON.stringify({ format: FILE_FORMAT, ...data, ...mark }, null, 2);
 }
+
+const checksumOf = (content: object) =>
+	[...JSON.stringify(content)].reduce(
+		(sum, char) => (Math.imul(sum, 31) + char.codePointAt(0)!) | 0,
+		0
+	);
+
+/** The file for "Save a copy". Its checksum shows later whether somebody has edited it. */
+export function toCopy(data: SavedCharity): string {
+	const content = JSON.parse(toJson(data));
+	return JSON.stringify({ ...content, checksum: checksumOf(content) }, null, 2);
+}
+
+/** What a copy says, or null if it was edited or comes from before copies had a checksum. */
+export function readUnedited(copy: string): CharityData | null {
+	const { checksum, ...content } = JSON.parse(copy);
+	return checksum === checksumOf(content) ? content : null;
+}

@@ -7,7 +7,7 @@ import { formatMonth, lastDayOf } from '../reviews/dates.js';
 import { reviewBy } from '../reviews/status.js';
 import type { ExportLog, ExportLogEntry, Outline } from './exchange-log.js';
 import { readNumber } from './number.js';
-import type { SavedCharity } from './parse.js';
+import { readUnedited, type SavedCharity } from './parse.js';
 import type { CharityData, Item, Profile } from './types.js';
 
 export const EXCHANGE_FORMAT = 'pilos.exchange/0.1';
@@ -234,19 +234,13 @@ export function noteChanges(
 }
 
 /**
- * Marks the exported records that say something else now that a file has been read, for example
- * because a long title was cut. `written` is the file as it stood, which nobody has checked.
+ * Marks the exported records that may say something else now that a copy has been read: those that
+ * reading it changed, or all of them if somebody has edited the copy.
  */
-export function noteRepairs(written: unknown, { exportLog, ...data }: SavedCharity): ExportLog {
-	try {
-		return noteChanges(exportLog, factsIn(written as CharityData), factsIn(data));
-	} catch {
-		// Too damaged to tell what its records said, so count each of them as changed.
-		return {
-			...exportLog,
-			entries: exportLog.entries.map((entry) => ({ ...entry, changed: true }))
-		};
-	}
+export function noteRepairs(copy: string, { exportLog, ...data }: SavedCharity): ExportLog {
+	const saved = readUnedited(copy);
+	if (saved) return noteChanges(exportLog, factsIn(saved), factsIn(data));
+	return { ...exportLog, entries: exportLog.entries.map((entry) => ({ ...entry, changed: true })) };
 }
 
 /**

@@ -261,8 +261,7 @@ async function exportAndRestore(page: Page, change = (text: string) => text) {
 	await restoreOver(page, change(await downloaded(page, 'Save a copy')));
 	await expect(page.getByText('The file has been restored.')).toBeVisible();
 	const earlier = new Set(first.map(({ id }: { id: string }) => id));
-	const second: { id: string; supersedes: string | null; evidence: { quote: string }[] }[] =
-		JSON.parse(await records()).records;
+	const second: { id: string; supersedes: string | null }[] = JSON.parse(await records()).records;
 	return { first, second, replaced: second.filter(({ id }) => !earlier.has(id)) };
 }
 
@@ -296,21 +295,17 @@ test('replaces no record of a charity’s own entries after a restore without a 
 	expect(second).toEqual(first);
 });
 
-test('replaces only the records that a restore had to change', async ({ page }) => {
+test('replaces every record after a restore of a copy that somebody edited', async ({ page }) => {
 	await loadExample(page);
 	await page.goto('/charity/');
-	const title =
-		'How we choose, induct and thank the people who sit on our board and its two small committees';
-	const { replaced } = await exportAndRestore(page, (text) => {
-		const data = JSON.parse(text);
-		data.items[0].title = title;
-		return JSON.stringify(data);
-	});
-	expect(replaced.length).toBeGreaterThan(0);
-	for (const record of replaced) {
-		expect(record.supersedes).not.toBeNull();
-		expect(record.evidence[0]?.quote).toBe(title.slice(0, 80));
-	}
+	const { first, second, replaced } = await exportAndRestore(page, (text) =>
+		text.replace(/"number": .*/, '')
+	);
+	expect(second).toHaveLength(first.length);
+	expect(replaced.map(({ supersedes }) => supersedes)).toEqual(
+		first.map(({ id }: { id: string }) => id)
+	);
+	expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('checksum');
 });
 
 test('keeps a damaged copy when the browser is full, until somebody discards it', async ({
