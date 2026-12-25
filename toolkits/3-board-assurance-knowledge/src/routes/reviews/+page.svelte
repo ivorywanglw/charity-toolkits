@@ -107,6 +107,12 @@
 			The change may not affect your document. Its topic page shows what the guidance says.
 		</p>
 	{/if}
+	{#if rows.length > 0}
+		<p class="notice warn no-print">
+			This list is kept in this browser. Some browsers delete saved work after about a week without
+			a visit, so <a href="{resolve('/charity')}#your-copy">save a copy</a> before you leave.
+		</p>
+	{/if}
 	<div class="actions no-print">
 		<button class="button primary" disabled={!charity.ready} onclick={() => itemDialog.add()}>
 			Add a document
@@ -168,6 +174,10 @@
 			Start with the governing document, then the policy you are least sure about. Four or five
 			entries are enough to begin. A spreadsheet needs one column called “Title”; “Last reviewed”
 			and “Owner role” help.
+		</p>
+		<p>
+			If you had a list here before, the browser may have deleted it.
+			<a href="{resolve('/charity')}#your-copy">Restore your copy</a>.
 		</p>
 		<div class="actions">
 			<button class="button" onclick={showExample}> Show me an example charity </button>
