@@ -44,8 +44,7 @@ export function eligibility(
 ): GateCheck[] {
 	const checks: GateCheck[] = [];
 	const status = opportunityStatus(p, now);
-	// Rules from an expired review can neither pass nor rule out a programme.
-	const rules = status === 'needs-review' ? undefined : p.conditions;
+	const rules = p.conditions;
 	checks.push({
 		key: 'open',
 		label: 'Open now',
@@ -107,7 +106,13 @@ export function eligibility(
 			? 'The programme text mentions partnership or joint work.'
 			: 'Not stated: ask the funder whether joint bids are accepted.'
 	});
-	return checks;
+	if (status !== 'needs-review') return checks;
+	// Rules from an old review can neither pass nor rule out a programme, but they are worth showing.
+	return checks.map((check) =>
+		check.key !== 'open' && check.status !== 'unknown'
+			? { ...check, status: 'unknown', detail: `Check again. When we last read the rules: ${check.detail}` }
+			: check
+	);
 }
 
 export function alignment(p: Opportunity, a: PairMember, b: PairMember) {

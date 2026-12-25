@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import { env } from 'cloudflare:workers';
 import { draftSummary, type SummaryCharity } from '#lib/server/draft-summary.js';
 
 const MAX_CHARITIES = 6;
@@ -39,7 +40,10 @@ export async function POST({ request, url }: { request: Request; url: URL }) {
 		: [];
 	if (!charities.length) return json({ error: 'Add a charity to your shortlist first.' }, { status: 400, headers });
 	return json(
-		await draftSummary({ issue: text(body.issue, 200), you: text(body.you, 200), charities }),
+		await draftSummary(
+			{ issue: text(body.issue, 200), you: text(body.you, 200), charities },
+			env.DB as D1Database | undefined
+		),
 		{ headers }
 	);
 }

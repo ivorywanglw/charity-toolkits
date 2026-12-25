@@ -47,7 +47,6 @@ export type PeerMatch = {
 	whatDoes?: string[];
 	howWorks?: string[];
 	classifications?: string[];
-	jsonUrl?: string | null;
 };
 
 export type GeoPoint = {
@@ -584,7 +583,6 @@ export async function findPeers(input: PeerSearchInput): Promise<PeerSearch> {
 			whatDoes: enriched?.whatDoes ?? [],
 			howWorks: enriched?.howWorks ?? [],
 			classifications: enriched?.classifications ?? [],
-			jsonUrl: hit.json_url ?? null
 		};
 	});
 

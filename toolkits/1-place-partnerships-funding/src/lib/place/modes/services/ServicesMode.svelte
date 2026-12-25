@@ -25,7 +25,10 @@
 		const chosen = feed;
 		const search = chosen?.searchParam ? (place.params.service ?? '') : '';
 		const page = wanted;
-		if (!chosen) return;
+		if (!chosen) {
+			busy = false;
+			return;
+		}
 		const controller = new AbortController();
 		busy = true;
 		error = '';

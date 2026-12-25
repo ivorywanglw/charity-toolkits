@@ -68,6 +68,18 @@ test('partnership wording passes; missing rules stay unknown', () => {
 	assert.equal(eligibility(prog(), lead, now).find((x) => x.key === 'partnership')!.status, 'pass');
 });
 
+test('an old review shows the rules it recorded as something to check again', () => {
+	const old = eligibility(prog(), { ...lead, income: 2000000 }, new Date('2027-03-01T00:00:00Z'));
+	const income = old.find((x) => x.key === 'lead')!;
+	assert.equal(income.status, 'unknown');
+	assert.match(income.detail, /^Check again.*over the £1,000,000 limit/);
+	const area = old.find((x) => x.key === 'area')!;
+	assert.equal(area.status, 'unknown');
+	assert.match(area.detail, /^Check again.*Funds in England/);
+	const none = eligibility(prog({ conditions: undefined }), lead, new Date('2027-03-01T00:00:00Z'));
+	assert.match(none.find((x) => x.key === 'lead')!.detail, /^No income limit recorded/);
+});
+
 test('lead income over the limit fails', () => {
 	const g = eligibility(prog(), { ...lead, income: 2000000 }, now);
 	assert.equal(g.find((x) => x.key === 'lead')!.status, 'fail');

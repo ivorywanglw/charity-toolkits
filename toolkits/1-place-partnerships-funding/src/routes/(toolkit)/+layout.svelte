@@ -84,7 +84,11 @@
 	</main>
 	<footer class="muted">
 		<span>Built on public charity data. Your shortlist and funding board stay in this browser.</span>
-		<span><a href="/sources">Sources and licences</a> · <a href="/settings">Settings</a></span>
+		<span>
+			<a href="/sources">Sources and licences</a> ·
+			<a href="https://github.com/ivorywanglw/charity-toolkits/tree/main/toolkits/1-place-partnerships-funding">Source code (AGPL-3.0)</a> ·
+			<a href="/settings">Settings</a>
+		</span>
 	</footer>
 </div>
 

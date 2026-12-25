@@ -2,6 +2,7 @@
  * Plain prose about a shortlist, from the facts already on the page. It describes and does not
  * recommend. With no AI model set up, fixed rules write it.
  */
+import { withinHourlyCap } from './hourly-cap.js';
 import { complete, llmConfigured } from './llm.js';
 
 export type SummaryCharity = {
@@ -45,8 +46,15 @@ Describe each charity in one or two plain sentences, then one sentence on what t
 Do not recommend, rank, praise or predict whether a partnership would work. Do not add contact details, names of people or anything not in the facts.
 Write plain paragraphs without headings, lists or markdown. Stay under 220 words.`;
 
-export async function draftSummary(input: SummaryInput): Promise<DraftSummary> {
-	if (!llmConfigured()) return { text: ruleSummary(input), by: 'rules', note: null };
+/** The most AI drafts this copy writes in an hour, because each one costs its owner money. */
+const DRAFTS_PER_HOUR = 30;
+
+export async function draftSummary(
+	input: SummaryInput,
+	db: D1Database | undefined
+): Promise<DraftSummary> {
+	const byRules = (note: string | null): DraftSummary => ({ text: ruleSummary(input), by: 'rules', note });
+	if (!llmConfigured()) return byRules(null);
 	const user = [
 		input.issue ? `Issue: ${input.issue}` : '',
 		input.you ? `Shortlist made for: ${input.you}` : '',
@@ -55,6 +63,9 @@ export async function draftSummary(input: SummaryInput): Promise<DraftSummary> {
 		.filter(Boolean)
 		.join('\n\n');
 	try {
+		// Without a database there is nothing to count with, so the paid service stays off.
+		if (!db || !(await withinHourlyCap(db, 'summary:', DRAFTS_PER_HOUR, new Date())))
+			return byRules('The AI model has reached its hourly limit, so fixed rules wrote this.');
 		const text = await complete(
 			[
 				{ role: 'system', content: SYSTEM },
@@ -66,10 +77,6 @@ export async function draftSummary(input: SummaryInput): Promise<DraftSummary> {
 		return { text: text.slice(0, 3000), by: 'ai', note: null };
 	} catch (error) {
 		console.error('Draft summary failed', error);
-		return {
-			text: ruleSummary(input),
-			by: 'rules',
-			note: 'The AI model did not answer, so fixed rules wrote this.'
-		};
+		return byRules('The AI model did not answer, so fixed rules wrote this.');
 	}
 }

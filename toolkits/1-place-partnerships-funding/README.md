@@ -97,7 +97,9 @@ Directories without an open licence (for example the Kingston and Hounslow servi
 
 - Use public information only. Never enter personal data or casework.
 - Trustee names are compared on the server and thrown away. Only counts reach the browser.
-- With `TAVILY_API_KEY` set, the web search sends the purpose, area, country and amount to Tavily. With `OPENROUTER_API_KEY` set, the summary sends the public facts in the table to OpenRouter.
+- The funding board and saved workspaces stay in the browser. The server sees a search, a shortlist (to compare trustees or draft a summary) and the amount and country of a web search, and stores none of them.
+- With `TAVILY_API_KEY` set, the web search sends the issue, area, country and amount to Tavily. If nobody typed an issue, it sends the register's description of the charity, which may name it. The database keeps the pages found, under a one-way hash of the request, and deletes them at the first search after seven days.
+- With `OPENROUTER_API_KEY` set, the summary sends the issue, the charity's name and the public facts about up to six shortlisted charities to OpenRouter. Each key is limited to 30 calls an hour, counted in the database. Without a database the AI summary stays off.
 
 ## Origin and credits
 

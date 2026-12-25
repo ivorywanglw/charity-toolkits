@@ -12,17 +12,13 @@ export function llmConfigured() {
 	return Boolean(OPENROUTER_API_KEY);
 }
 
-/** Safe to show in UI never expose the API key. */
-export function llmModelLabel() {
-	return OPENROUTER_MODEL || 'openrouter/auto';
-}
-
 export async function complete(messages: Message[], opts?: { maxTokens?: number }): Promise<string> {
 	if (!OPENROUTER_API_KEY) {
 		throw new Error('OPENROUTER_API_KEY is not set.');
 	}
 	const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
 		method: 'POST',
+		signal: AbortSignal.timeout(20_000),
 		headers: {
 			authorization: `Bearer ${OPENROUTER_API_KEY}`,
 			'content-type': 'application/json',

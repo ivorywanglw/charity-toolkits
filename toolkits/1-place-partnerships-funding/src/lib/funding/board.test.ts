@@ -9,10 +9,12 @@ import {
 	itemStage,
 	newBoardItem,
 	parseBoard,
+	readdBoardItem,
 	setDeadline,
+	withdrawnItem,
 	type BoardItem
 } from './board.ts';
-import { boardExchange } from './board-exchange.ts';
+import { boardExchange, exchangeOwner, markExported } from './board-exchange.ts';
 import { deadlinesCalendar } from './deadlines-ics.ts';
 
 const now = new Date('2026-12-25T10:00:00Z');
@@ -45,12 +47,13 @@ describe('itemStage', () => {
 });
 
 describe('answers', () => {
-	it('supersede the earlier record when they change', () => {
+	it('get a new record when they change', () => {
 		const first = answerCheck(item(), 'open', yes, now, () => 'first');
 		const second = answerCheck(first, 'open', { ...yes, answer: 'no' }, now, () => 'second');
-		expect(second.checks.open).toMatchObject({ recordId: 'second', supersedes: 'first' });
-		const cleared = answerCheck(second, 'open', { ...yes, answer: 'unknown' }, now);
-		expect(cleared.checks.open).toMatchObject({ answer: 'unknown', supersedes: 'second' });
+		expect(second.checks.open).toMatchObject({ recordId: 'second', supersedes: null });
+		expect(answerCheck(second, 'open', { ...yes, answer: 'unknown' }, now).checks.open).toEqual(
+			item().checks.open
+		);
 	});
 
 	it('a moved deadline has to be confirmed again', () => {
@@ -121,5 +124,73 @@ describe('boardExchange', () => {
 		});
 		expect(validate(bare('withdrawn')), JSON.stringify(validate.errors)).toBe(true);
 		expect(validate(bare('confirmed'))).toBe(false);
+	});
+});
+
+describe('correcting facts that were already exported', () => {
+	const owner = { name: 'Elm Street Centre', orgId: null };
+	const ids = ['first', 'second', 'third'];
+	const answer = (from: BoardItem, n: number, change: { answer?: 'yes' | 'no' | 'unknown'; quote?: string }) =>
+		answerCheck(from, 'open', { ...yes, ...change }, now, () => ids[n]);
+	const records = (items: BoardItem[]) => boardExchange(items, owner, 'Fundraiser', now).records;
+	const exported = () => markExported([answer(item(), 0, {})])[0];
+
+	it('an answer nobody has exported is never named as replaced', () => {
+		const second = answer(exported(), 1, { answer: 'no', quote: '' });
+		const third = answer(second, 2, { answer: 'no', quote: 'We are closed.' });
+		expect(records([third])).toMatchObject([
+			{ id: 'third', state: 'confirmed', value: false, supersedes: 'first' }
+		]);
+	});
+
+	it('an answer without a quote withdraws the exported one', () => {
+		const second = answer(exported(), 1, { answer: 'no', quote: '' });
+		const [record] = records([second]);
+		expect(record).toMatchObject({ id: 'second', state: 'withdrawn', value: null, evidence: [], supersedes: 'first' });
+		const third = answer(markExported([second])[0], 2, {});
+		expect(records([third])).toMatchObject([{ id: 'third', state: 'confirmed', supersedes: 'second' }]);
+	});
+
+	it('clearing an exported answer withdraws it, once', () => {
+		const cleared = answer(exported(), 1, { answer: 'unknown' });
+		expect(records([cleared])).toMatchObject([{ id: 'second', state: 'withdrawn', supersedes: 'first' }]);
+		expect(answer(cleared, 2, { answer: 'unknown' })).toEqual(cleared);
+		expect(parseBoard(JSON.parse(JSON.stringify([cleared])))).toEqual([cleared]);
+	});
+
+	it('removing a programme withdraws its exported answers, even if it comes back', () => {
+		expect(withdrawnItem(answer(item(), 0, {}), now)).toBeNull();
+		const gone = withdrawnItem(exported(), now, () => 'second')!;
+		expect(records([gone])).toMatchObject([{ id: 'second', state: 'withdrawn', supersedes: 'first' }]);
+		const back = readdBoardItem(item(), markExported([gone]));
+		expect(records([answer(back, 2, {})])).toMatchObject([{ id: 'third', supersedes: 'second' }]);
+	});
+
+	it('writes a valid file for every kind of correction', () => {
+		const ajv = new Ajv2020({ strict: false });
+		addFormats.default(ajv);
+		const dated = markExported([answerCheck(answerCheck(item({ deadline: '2027-01-31' }), 'deadline', yes, now), 'open', yes, now)])[0];
+		const file = boardExchange([withdrawnItem(dated, now)!], owner, 'Fundraiser', now);
+		expect(file.records).toHaveLength(2);
+		expect(ajv.validate(schema, file), JSON.stringify(ajv.errors)).toBe(true);
+	});
+});
+
+describe('exchangeOwner', () => {
+	const settings = { orgName: 'Elm Trust', orgNumber: '555555', defaultCountry: 'ew' as const };
+	const focus = { name: 'Marsh Lane', id: 'ew/1000001' };
+	it('takes the name and the register number from the same place', () => {
+		expect(exchangeOwner(settings, focus)).toEqual({ name: 'Elm Trust', orgId: 'GB-CHC-555555' });
+		expect(exchangeOwner({ ...settings, orgNumber: '' }, focus)).toEqual({ name: 'Elm Trust', orgId: null });
+		expect(exchangeOwner({ ...settings, orgName: '', orgNumber: '' }, focus)).toEqual({
+			name: 'Marsh Lane',
+			orgId: 'GB-CHC-1000001'
+		});
+		expect(exchangeOwner({ ...settings, orgName: '' }, focus)).toEqual({ name: '', orgId: null });
+		expect(exchangeOwner({ ...settings, orgName: '' }, { ...focus, id: 'ew/555555' }).orgId).toBe('GB-CHC-555555');
+	});
+	it('drops the number when someone types another name', () => {
+		expect(exchangeOwner(settings, focus, 'Oak Trust')).toEqual({ name: 'Oak Trust', orgId: null });
+		expect(exchangeOwner(settings, focus, ' Elm Trust ').orgId).toBe('GB-CHC-555555');
 	});
 });

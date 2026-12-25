@@ -6,10 +6,9 @@
 	import {
 		BOARD_CHECK_KEYS, byDeadline, isWebUrl, itemStage, newBoardItem, setDeadline, type BoardItem, type Stage
 	} from './board.ts';
-	import { boardExchange, exportableChecks } from './board-exchange.ts';
+	import { boardExchange, exchangeOwner, exportableChecks, withdrawnChecks } from './board-exchange.ts';
 	import BoardCheckRow from './BoardCheckRow.svelte';
 	import { deadlinesCalendar } from './deadlines-ics.ts';
-	import { grantOrganisationId } from './identifiers.ts';
 	import { opportunityStatus, type Opportunity } from './opportunities.ts';
 
 	let { programmes }: { programmes: Opportunity[] } = $props();
@@ -32,13 +31,16 @@
 		);
 	const dated = $derived(board.filter((i) => i.deadline && itemStage(i, now) !== 'ruled-out'));
 	const facts = $derived(exportableChecks(board));
+	/** Answers an earlier file carried that no longer stand. */
+	const withdrawn = $derived(withdrawnChecks([...board, ...workspace.withdrawn]));
 
 	let title = $state('');
 	let funder = $state('');
 	let url = $state('');
 	let deadline = $state('');
 	let removed = $state.raw<BoardItem | null>(null);
-	let owner = $derived(workspace.settings.orgName || (workspace.result?.focus?.name ?? ''));
+	const focus = $derived(workspace.result?.focus ?? null);
+	let owner = $derived(exchangeOwner(workspace.settings, focus).name);
 	let role = $state('');
 
 	function add(event: SubmitEvent) {
@@ -61,11 +63,11 @@
 
 	function remove(item: BoardItem) {
 		removed = item;
-		workspace.board = workspace.board.filter((i) => i.id !== item.id);
+		workspace.removeFromBoard(item);
 	}
 
 	function undo() {
-		if (removed) workspace.addToBoard(removed);
+		if (removed) workspace.putBack(removed);
 		removed = null;
 	}
 
@@ -74,15 +76,15 @@
 
 	function saveFacts(event: SubmitEvent) {
 		event.preventDefault();
-		const { orgNumber, defaultCountry } = workspace.settings;
-		const id = workspace.result?.focus?.id ?? (orgNumber ? `${defaultCountry}/${orgNumber}` : null);
 		const file = boardExchange(
-			board,
-			{ name: owner, orgId: id && grantOrganisationId(id) },
+			[...board, ...workspace.withdrawn],
+			exchangeOwner(workspace.settings, focus, owner),
 			role,
 			new Date()
 		);
 		downloadFile('confirmed-funder-facts.json', 'application/json', JSON.stringify(file, null, 2));
+		workspace.boardExported();
+		removed = null;
 	}
 </script>
 
@@ -167,19 +169,21 @@
 		</form>
 	</details>
 
-	{#if board.length}
+	{#if board.length || withdrawn.length}
 		<details class="card">
 			<summary>Save confirmed facts for the other toolkits</summary>
 			<p class="muted">
 				This file holds only answers that you recorded with the funder’s own words:
-				{plural(facts.length, 'fact')} so far. It says which role checked them, never who.
+				{plural(facts.length, 'fact')} so far.{withdrawn.length
+					? ` It also withdraws ${plural(withdrawn.length, 'answer')} that you saved in an earlier file and have since changed or removed.`
+					: ''} It says which role checked them, never who.
 			</p>
 			<form onsubmit={saveFacts}>
 				<label class="field">Your organisation <input required maxlength="200" bind:value={owner} /></label>
 				<label class="field">
 					Your role, not your name <input required maxlength="100" bind:value={role} placeholder="e.g. Fundraising lead" />
 				</label>
-				<button type="submit" class="secondary" disabled={!facts.length}>Download file</button>
+				<button type="submit" class="secondary" disabled={!facts.length && !withdrawn.length}>Download file</button>
 			</form>
 		</details>
 	{/if}

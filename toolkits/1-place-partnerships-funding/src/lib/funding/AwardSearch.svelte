@@ -36,7 +36,7 @@
 			{#each shared as [name, value]}<input type="hidden" {name} {value} />{/each}
 			<label class="field">
 				Funder, charity or purpose
-				<input name="award" value={params.get('award') ?? params.get('q') ?? ''} maxlength="160" />
+				<input name="award" value={params.get('award') ?? ''} maxlength="160" />
 			</label>
 			<label class="field">
 				Year

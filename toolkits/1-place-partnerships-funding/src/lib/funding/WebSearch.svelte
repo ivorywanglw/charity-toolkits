@@ -53,8 +53,9 @@
 		</p>
 	{:else}
 		<p class="muted">
-			Your purpose, area, country and amount go to a web search service (Tavily). Your charity’s name
-			does not.
+			Your issue, area, country and amount go to a web search service (Tavily). If you have not typed an
+			issue, the register’s description of your charity goes instead, and that may name it. We keep the
+			pages found for up to seven days, or until the next search after that. We do not keep what you asked.
 		</p>
 		<button type="button" class="secondary" onclick={search} disabled={busy || input.purpose.trim().length < 3}>
 			{busy ? 'Searching the web…' : 'Search the web'}

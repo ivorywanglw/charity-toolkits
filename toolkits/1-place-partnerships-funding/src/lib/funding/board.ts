@@ -28,7 +28,10 @@ export type BoardCheck = {
 	checkedAt: string | null;
 	/** Identifies this answer in an exchange file. A changed answer gets a new id. */
 	recordId: string | null;
+	/** The last record another tool may hold for this check, which this answer replaces. */
 	supersedes: string | null;
+	/** True once this answer, or its withdrawal, has gone into an exported file. */
+	exported: boolean;
 };
 
 export type BoardItem = {
@@ -57,7 +60,8 @@ const blankCheck = (): BoardCheck => ({
 	url: '',
 	checkedAt: null,
 	recordId: null,
-	supersedes: null
+	supersedes: null,
+	exported: false
 });
 
 export function isDay(value: unknown): value is string {
@@ -131,7 +135,10 @@ export function itemFromLead(lead: LiveFundingLead, now: Date): BoardItem {
 	);
 }
 
-/** Records an answer. A change after the first answer supersedes it instead of rewriting it. */
+/**
+ * Records an answer. It replaces the last answer that was exported, if there is one. Clearing an
+ * exported answer leaves a dated record behind, so that the next file can withdraw it.
+ */
 export function answerCheck(
 	item: BoardItem,
 	key: BoardCheckKey,
@@ -140,18 +147,41 @@ export function answerCheck(
 	newId: () => string = () => crypto.randomUUID()
 ): BoardItem {
 	const previous = item.checks[key];
+	const cleared = answer.answer === 'unknown';
+	if (cleared && previous.answer === 'unknown') return item;
+	const supersedes = previous.exported ? previous.recordId : previous.supersedes;
 	const next: BoardCheck =
-		answer.answer === 'unknown'
-			? { ...blankCheck(), supersedes: previous.recordId ?? previous.supersedes }
+		cleared && !supersedes
+			? blankCheck()
 			: {
 					answer: answer.answer,
-					quote: answer.quote.trim(),
-					url: answer.url.trim(),
+					quote: cleared ? '' : answer.quote.trim(),
+					url: cleared ? '' : answer.url.trim(),
 					checkedAt: now.toISOString(),
 					recordId: newId(),
-					supersedes: previous.recordId ?? previous.supersedes
+					supersedes,
+					exported: false
 				};
 	return { ...item, checks: { ...item.checks, [key]: next } };
+}
+
+/** What to keep of a removed programme: nothing, unless a file already carries its answers. */
+export function withdrawnItem(
+	item: BoardItem,
+	now: Date,
+	newId?: () => string
+): BoardItem | null {
+	const cleared = BOARD_CHECK_KEYS.reduce(
+		(rest, key) => answerCheck(rest, key, { answer: 'unknown', quote: '', url: '' }, now, newId),
+		item
+	);
+	return Object.values(cleared.checks).some((c) => c.recordId) ? cleared : null;
+}
+
+/** A programme that comes back carries on from its withdrawn answers. */
+export function readdBoardItem(item: BoardItem, withdrawn: BoardItem[]): BoardItem {
+	const earlier = withdrawn.find((i) => i.id === item.id);
+	return earlier ? { ...item, checks: earlier.checks } : item;
 }
 
 /** A new date has not been confirmed, whatever was confirmed about the old one. */
@@ -199,14 +229,16 @@ function readCheck(raw: unknown): BoardCheck {
 	const checkedAt = time(c.checkedAt);
 	const recordId = id(c.recordId);
 	const supersedes = id(c.supersedes);
-	if (answer === 'unknown' || !checkedAt || !recordId) return { ...blankCheck(), supersedes };
+	const cleared = answer === 'unknown';
+	if (!checkedAt || !recordId || (cleared && !supersedes)) return blankCheck();
 	return {
 		answer,
-		quote: text(c.quote, 2000),
+		quote: cleared ? '' : text(c.quote, 2000),
 		url: isWebUrl(c.url) ? c.url : '',
 		checkedAt,
 		recordId,
-		supersedes
+		supersedes,
+		exported: c.exported === true
 	};
 }
 

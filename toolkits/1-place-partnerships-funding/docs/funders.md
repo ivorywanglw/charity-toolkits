@@ -20,17 +20,20 @@ The purpose comes from the search bar. Amount, cost, focus, start date, country 
 and each answer lets one more rule be checked.
 `src/lib/funding/matching.ts` produces a pass, mismatch or unknown for each checked condition:
 
-- A confirmed mismatch puts a programme in **Not a fit**, regardless of peer support.
-- **Worth exploring** means the basic checked fields match; the full eligibility review is still required.
+- A confirmed mismatch puts a programme in **Ruled out**, regardless of peer support.
+- **Probably not** holds programmes that broke a rule when it was last read, or whose local area does not
+  seem to cover the postcode.
+- **Could fit** means the basic checked fields match; the full eligibility review is still required.
 - Missing or ambiguous rules produce **To check**, never an assumed pass or rejection.
 
 The catalogue's optional `conditions` object stores source-backed total/annual/typical amount bounds,
 country coverage, allowed/excluded cost categories, focus, income thresholds and lead times. Annual
 or typical grant amounts are not hard limits on the total request. A minimum application lead time
-can rule out a start date; an indicative decision time only prompts a check. Local geography,
-applicant legal form, beneficiary requirements and other unstructured restrictions remain visible
-in `toConfirm`. An out-of-date review disables its old conditions rather than applying stale
-limits. A closed programme is set aside.
+can rule out a start date; an indicative decision time only prompts a check. A start date that has
+passed counts as not known. `area` names the regions or districts a funder is limited to, and is compared
+with the postcode's; an area that has only a name always prompts a check. Applicant legal form, beneficiary requirements and other unstructured restrictions remain visible
+in `toConfirm`. After an out-of-date review the old rules are shown as something to check again, and
+neither pass nor rule out a programme. A closed programme is set aside.
 
 Results sort by match category, current open status, purpose word overlap, checked matches, supported
 peer count, then programme ID. `purpose.ts` counts distinct shared terms from programme titles,
@@ -45,8 +48,8 @@ eligibility for a particular programme. No success probability or model performa
 
 ## Live opportunity discovery
 
-The web search is a button of its own under the reviewed programmes. It uses the purpose, country,
-optional town or region, and amount. The amount only words the query. Every result carries
+The web search is a button of its own under the reviewed programmes. It uses the purpose (or, without one, the
+register's description of the charity), country, optional town or region, and amount. The amount only words the query. Every result carries
 "Verification still needed", and a result that a reviewed programme already covers is left out. If the
 search fails or has no key, the reviewed programmes stay as they are.
 
@@ -85,9 +88,9 @@ not its publication or last-update date, and does not promise complete coverage 
 The module creates only `funder_live_search_cache` and `funder_live_search_usage` in the app's D1 DB.
 Cache keys hash the normalized input plus the query-version identifier. Complete searches are reused
 for 12 hours, partial searches or reads for 15 minutes. If a refresh fails, results at most seven days old can be
-returned with an explicit stale notice and their original timestamps. Older rows are cleaned up on
-successful searches. No API keys or full extracted pages are stored; input, source URLs and short
-excerpts are retained. Users should describe public charitable work, not private beneficiary records.
+returned with an explicit stale notice and their original timestamps. Older rows are deleted at the start
+of the next search. Source URLs and short excerpts are stored. API keys, full pages and what the person
+asked are not. Users should describe public charitable work, not private beneficiary records.
 
 An atomic, site-wide guard allows 30 uncached discovery attempts per UTC hour (each up to two Search
 calls and one Extract call). Identical concurrent
@@ -122,7 +125,7 @@ funder ID. If the target charity is known, its existing funders are excluded usi
 history, including older awards and currencies. Recommendations use GBP awards. This is evidence
 for investigation, not a calibrated prediction or proof that a charity is eligible to apply.
 
-The **Past awards** tab and `GET /api/grants?q=boxing&year=2025&page=1` cover all valid organisation
+The **Past awards** tab, which appears only when D1 holds the award library, and `GET /api/grants?q=boxing&year=2025&page=1` cover all valid organisation
 recipients in the London GrantNav export, including recipients outside the old London youth cohort.
 It is not complete UK grant coverage. Full-text searches are literal words, not SQL/FTS expressions.
 The library preserves multiple currencies and source attribution per award.
@@ -144,7 +147,8 @@ and then switches to it, so a failed import changes nothing. It keeps the previo
 ## Reviewing current programmes
 
 The reviewed programmes are in `src/lib/data/opportunities.json`. After 14 days without a review, a
-programme's rules stop counting as a pass or a fail and the screen shows **Needs a fresh check**. A
+programme's rules stop counting as a pass or a fail and the screen shows **Needs a fresh check**, even when
+its recorded deadline has passed, because the funder may have opened a new round. Within the 14 days, a
 recorded deadline closes a programme at that moment.
 
 `pnpm funding:check` compares the funders' pages with the last review and lists what a person must read

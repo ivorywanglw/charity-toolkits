@@ -8,7 +8,7 @@
 
 	let { item, check: key }: { item: BoardItem; check: BoardCheckKey } = $props();
 	const check = $derived(item.checks[key]);
-	const old = $derived(needsRecheck(check, new Date()));
+	const old = $derived(check.answer !== 'unknown' && needsRecheck(check, new Date()));
 
 	let editing = $state(false);
 	let answer = $state<Answer>('unknown');
@@ -34,7 +34,7 @@
 	<div>
 		<strong>{BOARD_CHECKS[key]}</strong>
 		{#if !editing}
-			{#if check.checkedAt}
+			{#if check.answer !== 'unknown' && check.checkedAt}
 				<p>
 					{check.answer === 'yes' ? 'Yes' : 'No'}, checked {day(check.checkedAt)}{old ? '. Check again: funders change their terms' : ''}
 				</p>

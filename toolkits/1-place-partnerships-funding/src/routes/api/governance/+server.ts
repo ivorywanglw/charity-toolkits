@@ -13,5 +13,7 @@ export async function GET({ url }: { url: URL }) {
 	const result = await boardOverlaps(
 		parsed.map((m) => ({ country: m![1].toLowerCase() as 'ew' | 'sc' | 'ni', number: m![2] }))
 	);
-	return json(result, { headers: { 'cache-control': 'public, max-age=3600' } });
+	// A register that did not answer may answer the next time someone asks.
+	const keep = result.unread.length ? 'no-store' : 'public, max-age=3600';
+	return json(result, { headers: { 'cache-control': keep } });
 }

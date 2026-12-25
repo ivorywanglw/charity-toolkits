@@ -4,8 +4,9 @@
 	import { page } from '$app/state';
 	import { detectCurrentLocation } from '#lib/client/location.js';
 	import { INCOME_PRESETS, PURPOSE_SUGGESTIONS, RADIUS_OPTIONS } from '#lib/data/peers.js';
+	import { plural } from '#lib/format.js';
 	import type { Filters } from '../../routes/(toolkit)/+layout.server.ts';
-	import type { SavedWorkspace } from './shortlist.js';
+	import type { SavedWorkspace, ShortlistPeer } from './shortlist.js';
 	import { workspace } from './workspace.svelte.js';
 
 	let { filters, searched }: { filters: Filters; searched: boolean } = $props();
@@ -24,6 +25,8 @@
 	let locating = $state(false);
 	let locateError = $state('');
 	let savedNote = $state('');
+	/** The shortlist that opening a saved workspace took the place of. */
+	let replaced = $state.raw<ShortlistPeer[] | null>(null);
 
 	const country = $derived(searched ? filters.country : settings.defaultCountry);
 	const size = $derived(searched ? filters.size : settings.defaultIncomePreset);
@@ -72,10 +75,23 @@
 			},
 			...workspace.saved
 		];
+		replaced = null;
 		savedNote = workspace.storageFailed ? '' : `Saved “${name}” in this browser.`;
 	}
 
+	function restoreShortlist() {
+		if (replaced) workspace.shortlist = replaced;
+		replaced = null;
+		savedNote = 'Your earlier shortlist is back.';
+	}
+
 	async function openWorkspace(saved: SavedWorkspace) {
+		const same = (a: { id: string }[], b: { id: string }[]) =>
+			a.length === b.length && a.every((p, i) => p.id === b[i].id);
+		replaced =
+			workspace.shortlist.length && !same(workspace.shortlist, saved.shortlist)
+				? workspace.shortlist
+				: null;
 		workspace.shortlist = saved.shortlist;
 		savedNote = `Opened “${saved.name}” with its shortlist.`;
 		await goto(`${page.url.pathname}?${saved.query}`);
@@ -159,7 +175,12 @@
 	<div class="status" class:quiet={!canSave && !workspace.saved.length}>
 		<p class="muted" aria-live="polite">
 			{#if locateError}<span class="error">{locateError}</span>
-			{:else if savedNote}{savedNote}
+			{:else if savedNote}
+				{savedNote}
+				{#if replaced}
+					It replaced the {plural(replaced.length, 'charity', 'charities')} you had shortlisted.
+					<button type="button" class="linkish" onclick={restoreShortlist}>Bring them back</button>
+				{/if}
 			{:else if workspace.searching}Searching the charity register…
 			{:else if focus}Searching as {focus.name}{themes.length ? `. Themes: ${themes.join(', ')}` : ''}
 			{:else if themes.length}Themes we matched on: {themes.join(', ')}

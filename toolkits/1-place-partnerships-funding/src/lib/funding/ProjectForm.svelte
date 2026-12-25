@@ -3,7 +3,7 @@
 	import { money } from '#lib/format.js';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 	import { countries, expenses, focuses, type Country } from './programme-conditions.ts';
-	import type { SavedProject } from './project.ts';
+	import { hasPassed, type SavedProject } from './project.ts';
 
 	let { registerIncome, country }: { registerIncome: number | null; country: Country } = $props();
 	const project = $derived(workspace.project);
@@ -44,6 +44,9 @@
 	<label class="field">
 		Start date
 		<input type="date" value={project.startDate ?? ''} onchange={(e) => set({ startDate: value(e) })} />
+		{#if hasPassed(project.startDate, new Date())}
+			<span class="past" role="status">This date has passed, so we have left it out of the checks. Choose a new one.</span>
+		{/if}
 	</label>
 	<label class="field">
 		Your yearly income (£)
@@ -65,6 +68,11 @@
 	form {
 		display: grid;
 		gap: 0.75rem;
+	}
+	.past {
+		font-size: var(--text-sm);
+		font-weight: 400;
+		color: var(--warn, var(--ink-2));
 	}
 	h2 {
 		font-size: 1.2rem;

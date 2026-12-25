@@ -37,6 +37,21 @@ export function parseProject(raw: unknown): SavedProject {
 	};
 }
 
+/**
+ * The answers we can check. A start date that has passed, or a number that cannot be right, counts
+ * as not known: one odd field must not empty the whole list.
+ */
+export function usableProject(saved: SavedProject, now: Date): SavedProject {
+	const project = parseProject(saved);
+	return {
+		...project,
+		startDate: hasPassed(project.startDate, now) ? null : project.startDate
+	};
+}
+
+export const hasPassed = (day: string | null, now: Date) =>
+	day !== null && day < now.toISOString().slice(0, 10);
+
 /** Where the postcode is, or else the register: England and Wales share one. */
 export function defaultCountry(register: string, postcodeCountry?: string | null): Country {
 	const known = countries.find((c) => c === postcodeCountry);

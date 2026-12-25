@@ -39,7 +39,11 @@
 	const shown = $derived(modes.filter((m) => place.active.includes(m.id)).sort((a, b) => LAYER_IDS.indexOf(a.id) - LAYER_IDS.indexOf(b.id)));
 	const peersOn = $derived(place.active.includes('peers'));
 	const points = $derived(peersOn ? (result?.mapPoints ?? []) : []);
-	const outsideLondon = $derived(Boolean(result?.origin?.region && result.origin.region !== 'London'));
+	/** Where the postcode is, when we hold no need figures there. Only England has regions. */
+	const elsewhere = $derived.by(() => {
+		const { region, country } = result?.origin ?? {};
+		return region === 'London' ? null : (region ?? country ?? null);
+	});
 
 	let selectedId = $state<string | null>(null);
 	const selected = $derived(
@@ -58,9 +62,9 @@
 	Click an area on the map to open its figures. The need figures cover London only for now. The register
 	search works across the UK.
 </p>
-{#if outsideLondon}
+{#if elsewhere}
 	<p class="notice">
-		Your postcode is in {result?.origin?.region}. We hold no need figures there yet, so an empty map does
+		Your postcode is in {elsewhere}. We hold no need figures there yet, so an empty map does
 		not mean low need.
 	</p>
 {/if}

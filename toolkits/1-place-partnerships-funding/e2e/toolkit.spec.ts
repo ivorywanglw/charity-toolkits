@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 const SEARCH = 'q=youth+football&postcode=E2+7DG&radius=5';
@@ -31,6 +32,55 @@ test('a programme can be put on the verification board and is still there after 
 	await page.reload();
 	await expect(board.getByRole('article')).toHaveCount(1);
 	await expect(board.getByText('Needs a fresh check')).toBeVisible();
+});
+
+test('confirmed facts can be saved, corrected and withdrawn', async ({ page }) => {
+	const save = async () => {
+		const file = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Download file' }).click();
+		return JSON.parse(await readFile(await (await file).path(), 'utf8'));
+	};
+	await page.goto(`/?${SEARCH}`);
+	await page.getByRole('button', { name: /^Add to board/ }).first().click();
+	await page.getByRole('link', { name: /^Your board/ }).click();
+	const open = page.getByRole('listitem').filter({ hasText: 'Applications are open to new applicants' });
+	await open.getByRole('button').click();
+	await open.getByRole('radio', { name: 'Yes' }).check();
+	await open.getByLabel(/What the funder says/).fill('We are open all year.');
+	await open.getByRole('button', { name: 'Save' }).click();
+	await page.getByText('Save confirmed facts for the other toolkits').click();
+	await page.getByLabel('Your organisation').fill('Elm Trust');
+	await page.getByLabel('Your role, not your name').fill('Fundraising lead');
+	const first = await save();
+	expect(first.owner).toMatchObject({ name: 'Elm Trust', org_id: null });
+	expect(first.records).toMatchObject([{ state: 'confirmed', value: true, supersedes: null }]);
+
+	await page.getByRole('button', { name: /^Remove/ }).click();
+	await expect(page.getByText(/It also withdraws 1 answer/)).toBeVisible();
+	const second = await save();
+	expect(second.records).toMatchObject([
+		{ state: 'withdrawn', value: null, supersedes: first.records[0].id }
+	]);
+});
+
+test('a start date that has passed does not empty the list', async ({ page }) => {
+	await page.goto(`/?${SEARCH}`);
+	await page.getByLabel('Start date').fill('2020-01-01');
+	await page.getByLabel('Start date').blur();
+	await expect(page.getByText(/This date has passed/)).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Add to board/ }).first()).toBeVisible();
+});
+
+test('the map gives up on a background that will not load', async ({ page }) => {
+	let asked = 0;
+	page.on('request', (request) => {
+		if (request.url().includes('arcgisonline')) asked++;
+	});
+	const fallback = page.waitForRequest(/tile\.openstreetmap/);
+	await page.goto(`/area?${SEARCH}`);
+	await fallback;
+	await page.waitForTimeout(1500);
+	expect(asked).toBeLessThan(100);
 });
 
 test('Partners compares any number of charities and counts shared trustees without naming them', async ({ page }) => {

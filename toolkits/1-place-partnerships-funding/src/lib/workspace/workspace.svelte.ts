@@ -1,9 +1,12 @@
 /**
  * What the three views share: the search result, the shortlist, the funding board and saved
- * workspaces. The last three live in this browser's storage and are never sent anywhere.
+ * workspaces. The last three live in this browser's storage. The board and saved workspaces never
+ * leave it. The server sees the shortlist when it checks trustees or drafts a summary, and keeps
+ * none of it.
  */
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from '#lib/client/settings.js';
-import { parseBoard, type BoardItem } from '#lib/funding/board.js';
+import { parseBoard, readdBoardItem, withdrawnItem, type BoardItem } from '#lib/funding/board.js';
+import { markExported } from '#lib/funding/board-exchange.js';
 import { parseProject, type SavedProject } from '#lib/funding/project.js';
 import type { PeerSearch } from '#lib/server/charity.js';
 import {
@@ -18,9 +21,12 @@ import {
 const KEYS = {
 	shortlist: 'toolkit1_shortlist',
 	board: 'toolkit1_funding_board',
+	withdrawn: 'toolkit1_withdrawn_programmes',
 	saved: 'toolkit1_workspaces',
 	project: 'toolkit1_project'
 } as const;
+/** Partner drafts of the app this toolkit grew from. They could hold a contact email and notes. */
+const OLD_DRAFTS = 'cpf_place_partner_draft_v1:';
 
 function read(key: string): unknown {
 	try {
@@ -41,17 +47,25 @@ class Workspace {
 	searching = $state(false);
 	#shortlist = $state.raw<ShortlistPeer[]>([]);
 	#board = $state.raw<BoardItem[]>([]);
+	#withdrawn = $state.raw<BoardItem[]>([]);
 	#saved = $state.raw<SavedWorkspace[]>([]);
 	#project = $state.raw<SavedProject>(parseProject(null));
 
 	load() {
 		if (this.ready) return;
+		this.#readAll();
+		// Another tab saved something. Without this, the next save here would undo it.
+		window.addEventListener('storage', () => this.#readAll());
+		this.ready = true;
+	}
+
+	#readAll() {
 		this.settings = loadSettings();
 		this.#shortlist = parseShortlist(read(KEYS.shortlist));
 		this.#board = parseBoard(read(KEYS.board));
+		this.#withdrawn = parseBoard(read(KEYS.withdrawn));
 		this.#saved = parseSavedWorkspaces(read(KEYS.saved));
 		this.#project = parseProject(read(KEYS.project));
-		this.ready = true;
 	}
 
 	#write(key: string, value: unknown) {
@@ -77,6 +91,15 @@ class Workspace {
 	set board(items: BoardItem[]) {
 		this.#board = items;
 		this.#write(KEYS.board, items);
+	}
+
+	/** Removed programmes whose answers an exported file still carries. */
+	get withdrawn() {
+		return this.#withdrawn;
+	}
+	#setWithdrawn(items: BoardItem[]) {
+		this.#withdrawn = items;
+		this.#write(KEYS.withdrawn, items);
 	}
 
 	get saved() {
@@ -116,7 +139,25 @@ class Workspace {
 	}
 
 	addToBoard(item: BoardItem) {
-		if (!this.#board.some((i) => i.id === item.id)) this.board = [...this.#board, item];
+		if (this.#board.some((i) => i.id === item.id)) return;
+		this.putBack(readdBoardItem(item, this.#withdrawn));
+	}
+
+	/** Undoes a removal: the programme returns with the answers it had. */
+	putBack(item: BoardItem) {
+		this.board = [...this.#board.filter((i) => i.id !== item.id), item];
+		this.#setWithdrawn(this.#withdrawn.filter((i) => i.id !== item.id));
+	}
+
+	removeFromBoard(item: BoardItem) {
+		this.board = this.#board.filter((i) => i.id !== item.id);
+		const rest = withdrawnItem(item, new Date());
+		if (rest) this.#setWithdrawn([...this.#withdrawn, rest]);
+	}
+
+	boardExported() {
+		this.board = markExported(this.#board);
+		this.#setWithdrawn(markExported(this.#withdrawn));
 	}
 
 	updateBoard(item: BoardItem) {
@@ -125,9 +166,12 @@ class Workspace {
 
 	/** Forgets everything this browser holds for the toolkit. */
 	clear() {
-		for (const key of Object.values(KEYS)) localStorage.removeItem(key);
+		const names = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '');
+		for (const key of [...Object.values(KEYS), ...names.filter((n) => n.startsWith(OLD_DRAFTS))])
+			localStorage.removeItem(key);
 		this.#shortlist = [];
 		this.#board = [];
+		this.#withdrawn = [];
 		this.#saved = [];
 		this.#project = parseProject(null);
 		this.saveSettings({ ...DEFAULT_SETTINGS });

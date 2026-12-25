@@ -7,7 +7,7 @@
 	import { peerAwards, type PeerAwards } from '#lib/funding/peer-awards.js';
 	import PeerFunders from '#lib/funding/PeerFunders.svelte';
 	import ProgrammeRow from '#lib/funding/ProgrammeRow.svelte';
-	import { defaultCountry } from '#lib/funding/project.js';
+	import { defaultCountry, usableProject } from '#lib/funding/project.js';
 	import ProjectForm from '#lib/funding/ProjectForm.svelte';
 	import WebSearch from '#lib/funding/WebSearch.svelte';
 	import { day, plural } from '#lib/format.js';
@@ -34,12 +34,13 @@
 	const purpose = $derived(data.filters.q || focus?.description || '');
 	const origin = $derived(workspace.result?.origin ?? null);
 	const country = $derived(defaultCountry(data.filters.country, origin?.country));
+	const saved = $derived(usableProject(workspace.project, now));
 	const project = $derived({
-		...workspace.project,
+		...saved,
 		description: purpose.slice(0, 2000),
-		country: workspace.project.country ?? country,
+		country: saved.country ?? country,
 		place: origin && { district: origin.adminDistrict ?? null, region: origin.region ?? null },
-		annualIncome: workspace.project.annualIncome ?? focus?.income ?? null
+		annualIncome: saved.annualIncome ?? focus?.income ?? null
 	});
 
 	let awards = $state.raw<PeerAwards | null>(null);

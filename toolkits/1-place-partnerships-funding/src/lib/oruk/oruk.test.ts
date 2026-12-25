@@ -89,6 +89,10 @@ describe('readServicePage', () => {
 		});
 		expect(page.services).toHaveLength(1);
 	});
+	it('keeps the first of two services with the same ID', () => {
+		const page = readServicePage([full, { ...full, name: 'Again' }]);
+		expect(page.services.map((s) => s.name)).toEqual(['Lunch club']);
+	});
 	it('refuses something that is not a service list', () => {
 		expect(() => readServicePage({ hello: 'world' })).toThrow(/Open Referral UK v3/);
 	});

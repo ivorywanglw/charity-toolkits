@@ -91,7 +91,7 @@
 		{@render tick('draftSummaries', 'Offer to draft a summary of a shortlist')}
 		<p class="muted">
 			{data.draftSummariesUseAi
-				? 'This copy uses an AI model for the draft. It receives public register text only, and only when you press the button.'
+				? 'This copy uses an AI model for the draft. When you press the button, it receives the issue you typed, your charity’s name and the public register facts about up to six charities on your shortlist.'
 				: 'This copy has no AI model, so the draft is written by fixed rules.'}
 		</p>
 	</section>
@@ -99,9 +99,14 @@
 	<section class="card">
 		<h2>What this browser holds</h2>
 		<p>
-			Your settings, shortlist, funding board, project details and saved workspaces. None of it is sent
-			to us. Searches do go to the public registers that answer them. Clearing your browser’s site data
-			deletes all of it.
+			Your settings, shortlist, funding board, project details and saved workspaces. Clearing your
+			browser’s site data deletes all of it.
+		</p>
+		<p>
+			Your board and saved workspaces never leave this browser. Our server sees the rest only to answer
+			you: your search goes to the public registers, your shortlist is checked for shared
+			trustees when you compare charities and summarised when you ask, and your amount and country go
+			into a web search when you press that button. The server does not store any of it.
 		</p>
 		{#if confirming}
 			<p>This deletes your board and saved workspaces for good.</p>

@@ -181,13 +181,18 @@ export function readServicePage(raw: unknown): ServicePage {
 	else throw new Error('This is not an Open Referral UK v3 list of services.');
 
 	const services: ServiceRecord[] = [];
+	const seen = new Set<string>();
 	const skipped = { noContact: 0, closed: 0, unreadable: 0 };
 	for (const entry of entries) {
 		const read = readService(entry);
 		if (read === 'no-contact') skipped.noContact++;
 		else if (read === 'closed') skipped.closed++;
 		else if (read === 'unreadable') skipped.unreadable++;
-		else services.push(read);
+		// Some feeds list a service twice. The first one stands.
+		else if (!seen.has(read.id)) {
+			seen.add(read.id);
+			services.push(read);
+		}
 	}
 	const whole = (value: unknown, fallback: number) => {
 		const n = Number(value);
