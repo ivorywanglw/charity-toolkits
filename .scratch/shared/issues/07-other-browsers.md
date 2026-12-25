@@ -15,5 +15,5 @@
 
 - WebKit is the engine behind Safari, not Safari itself, so one check on a real Mac or iPhone is still worth making.
 - Delivered in [pull request 30](https://github.com/ivorywanglw/charity-toolkits/pull/30).
-- The printing criterion changed, because a test cannot get a printed page out of WebKit. Paper from a real Mac or iPhone is ticket 15.
+- The printing criterion changed, because a test cannot get a printed page out of WebKit. Paper from a real Mac or iPhone is ticket 16.
 - Toolkit 1 wiped words typed while its page was loading, in every browser. That fix is in [pull request 31](https://github.com/ivorywanglw/charity-toolkits/pull/31).
