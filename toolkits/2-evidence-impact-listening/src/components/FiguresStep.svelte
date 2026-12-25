@@ -4,11 +4,13 @@
 		MEASURES,
 		breakdownRows,
 		format,
+		formatPounds,
 		isProtected,
 		noNumber,
 		problemWith,
 		rowCells,
 		totalOf,
+		valueOf,
 		type BreakdownFigure,
 		type Figure,
 		type Measure,
@@ -21,6 +23,7 @@
 	import { MOST_NUMBERS, countNumbers } from '../lib/withholding';
 	import FunderGroups from './FunderGroups.svelte';
 	import SheetView from './SheetView.svelte';
+	import VolunteerValue from './VolunteerValue.svelte';
 
 	let { onback, onnext }: { onback: () => void; onnext: () => void } = $props();
 
@@ -154,6 +157,7 @@
 	let partId = $state('');
 	let wholeId = $state('');
 	const totals = $derived(app.project.figures.filter((f) => f.kind === 'total'));
+	const hours = $derived(totals.filter((f) => f.measure === 'hours'));
 	const pairProblem = $derived.by(() => {
 		const part = totals.find((f) => f.id === partId);
 		const whole = totals.find((f) => f.id === wholeId);
@@ -185,10 +189,12 @@
 		partId = wholeId = '';
 	}
 
-	const summary = (figure: Figure) =>
-		figure.kind === 'breakdown'
-			? `${rowCells(figure).length} rows`
-			: valueText(app.project, figure, new Map());
+	function summary(figure: Figure): string {
+		if (figure.kind === 'breakdown') return `${rowCells(figure).length} rows`;
+		// The words beside it say that this is an estimate, and how it was made.
+		if (figure.kind === 'value') return formatPounds(valueOf(figure, app.source(figure.sourceId)));
+		return valueText(app.project, figure, new Map());
+	}
 
 	const rows = $derived(
 		source && draft.kind === 'breakdown'
@@ -396,7 +402,10 @@
 							}}
 						/>
 						<button class="link-button figure number" onclick={() => (app.tracing = figure.id)}>
-							<mark>{summary(figure)}</mark>
+							<!-- Only a number from the spreadsheet is highlighted. -->
+							<svelte:element this={figure.kind === 'value' ? 'span' : 'mark'}>
+								{summary(figure)}
+							</svelte:element>
 						</button>
 						<span class="muted basis">{basisText(app.project, figure)}</span>
 						<button
@@ -435,6 +444,10 @@
 					</div>
 					{#if pairProblem}<p class="problem">{pairProblem}</p>{/if}
 				</div>
+			{/if}
+			{#if hours.length > 0}
+				<!-- An answer given for one set of hours must not be kept for another. -->
+				{#key hours.map(({ id }) => id).join()}<VolunteerValue {hours} />{/key}
 			{/if}
 		</section>
 		<p class="next"><button class="button primary" onclick={onnext}>Next: write answers</button></p>

@@ -1,3 +1,4 @@
+import { valueOfHours, type HourlyRate } from '../data/reference/rates';
 import {
 	add,
 	cellName,
@@ -54,6 +55,20 @@ export interface RowGroup {
 	note?: string;
 }
 
+/** What hours of volunteering were worth in pounds. The rate is not in the file. */
+export interface ValueFigure extends Common {
+	kind: 'value';
+	measure: 'hours';
+	sourceId: string;
+	cells: CellRef[];
+	/** Which cells get which rate. Every number in the figure has one. */
+	rates: PricedHours[];
+}
+
+export interface PricedHours extends HourlyRate {
+	cells: CellRef[];
+}
+
 /** Two totals compared: “A as a percentage of B”, or “A minus B”. */
 export interface PairFigure extends Common {
 	kind: 'share' | 'difference';
@@ -61,7 +76,10 @@ export interface PairFigure extends Common {
 	wholeId: string;
 }
 
-export type Figure = TotalFigure | BreakdownFigure | PairFigure;
+/** A figure that is worked out from cells, and not from other figures. */
+export type CellFigure = TotalFigure | BreakdownFigure | ValueFigure;
+
+export type Figure = CellFigure | PairFigure;
 
 export interface Amount {
 	value: number;
@@ -76,7 +94,7 @@ export interface BreakdownRow {
 }
 
 /** Small numbers matter most when they describe the people a charity helps. */
-export function isProtected(figure: TotalFigure | BreakdownFigure): boolean {
+export function isProtected(figure: CellFigure): boolean {
 	if (MEASURES[figure.measure].protects) return true;
 	// Splitting a small team by, say, disability can point at one person.
 	return figure.measure === 'volunteers' && figure.kind === 'breakdown';
@@ -120,8 +138,42 @@ export function totalOf(figure: Pick<TotalFigure, 'cells'>, source: Source): Amo
 	};
 }
 
-export function numberCells(figure: TotalFigure | BreakdownFigure, source: Source): CellRef[] {
+export function numberCells(figure: Pick<CellFigure, 'cells'>, source: Source): CellRef[] {
 	return figure.cells.filter((ref) => readAt(source, ref).kind === 'number');
+}
+
+/** Numbers with no rate, which would be missing from the value of the hours. */
+export function hoursWithoutRate({ cells, rates }: ValueFigure, source: Source): CellRef[] {
+	const priced = new Set(rates.flatMap((rate) => rate.cells).map(cellName));
+	return numberCells({ cells }, source).filter((ref) => !priced.has(cellName(ref)));
+}
+
+/** Pounds an hour, with no more than two decimals, because more could not be shown. */
+export const isRate = (pounds: unknown): pounds is number =>
+	typeof pounds === 'number' &&
+	Number.isFinite(pounds) &&
+	pounds > 0 &&
+	Number(pounds.toFixed(2)) === pounds;
+
+export function valueOf({ rates }: Pick<ValueFigure, 'rates'>, source: Source): number {
+	return valueOfHours(
+		rates.map(({ cells, pounds }) => ({ hours: totalOf({ cells }, source).value, pounds }))
+	);
+}
+
+export function formatPounds(value: number): string {
+	return format({ value, decimals: 2, unit: '£' }, 'money');
+}
+
+/** The hours and the rate, for a reader to judge: “520 hours at £12.71 an hour, the National…”. */
+export function explainRates({ rates }: Pick<ValueFigure, 'rates'>, source: Source): string {
+	const parts = rates
+		.filter(({ cells }) => numberCells({ cells }, source).length > 0)
+		.map(({ cells, pounds, basis }) => {
+			const hours = totalOf({ cells }, source);
+			return `${format(hours, 'hours')} ${hours.value === 1 ? 'hour' : 'hours'} at ${formatPounds(pounds)} an hour, ${basis}`;
+		});
+	return parts.join('; and ');
 }
 
 /** What the file calls each of these cells: its row, its column, or both when they differ. */
@@ -194,22 +246,23 @@ export function formatShare(part: number, whole: number): string {
 }
 
 /** Says how a figure was worked out, for the list of sources. */
-export function explain(figure: TotalFigure | BreakdownFigure, source: Source): string {
+export function explain(figure: CellFigure, source: Source): string {
 	const used = numberCells(figure, source);
 	const withheld = figure.cells.filter((ref) => readAt(source, ref).kind === 'withheld');
 	const missing = figure.cells.filter((ref) =>
 		['blank', 'text'].includes(readAt(source, ref).kind)
 	);
 	const cells = rangeName(used);
+	const [first] = used;
 	const how =
 		figure.kind === 'breakdown'
-			? `${source.name}, cells ${cells}`
+			? `cells ${cells}`
 			: used.length > 1
-				? `${source.name}, cells ${cells} added together`
-				: `${source.name}, cell ${cells} (${rowLabel(source, used[0]!.row)}, ${heading(source, used[0]!.col)})`;
-	const notes = [how];
+				? `cells ${cells} added together`
+				: first && `cell ${cells} (${rowLabel(source, first.row)}, ${heading(source, first.col)})`;
+	const notes = [first && how ? `${source.name}, ${how}` : source.name];
 	if (withheld.length > 0) {
-		const effect = figure.kind === 'total' ? ', so the true total is higher' : '';
+		const effect = figure.kind === 'breakdown' ? '' : ', so the true total is higher';
 		notes.push(`The file already withholds ${withheld.map(cellName).join(', ')}${effect}`);
 	}
 	if (missing.length > 0) {
@@ -217,6 +270,7 @@ export function explain(figure: TotalFigure | BreakdownFigure, source: Source): 
 		notes.push(`There was no number in ${names}, which is not the same as zero`);
 	}
 	if (figure.kind === 'breakdown') notes.push(...explainGroups(figure, source));
+	if (figure.kind === 'value') notes.push(`An estimate: ${explainRates(figure, source)}`);
 	return notes.join('. ');
 }
 

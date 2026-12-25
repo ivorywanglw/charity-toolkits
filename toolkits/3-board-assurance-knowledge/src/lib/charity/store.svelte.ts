@@ -10,6 +10,9 @@ const KEY = 'board-toolkit/1';
 /** Where a copy that we cannot read is kept, so that the next save does not destroy it. */
 const UNREADABLE_KEY = `${KEY}/unreadable`;
 
+const STUCK =
+	'The copy saved in this browser cannot be read, and the browser is too full to set it aside. Nothing is saved until you download that copy and discard it, under “Your charity”.';
+
 function empty(): SavedCharity {
 	return { ...structuredClone(EMPTY_CHARITY), exportLog: structuredClone(EMPTY_LOG) };
 }
@@ -24,6 +27,8 @@ class CharityStore {
 	#data = $state<SavedCharity>(empty());
 	/** What the records said at the last save, to notice which of them an edit changes. */
 	#facts = new Map<string, string>();
+	/** The browser is too full to set the unreadable copy aside, so a save would destroy it. */
+	#stuck = false;
 	#now = new SvelteDate();
 
 	get data(): SavedCharity {
@@ -63,6 +68,7 @@ class CharityStore {
 
 	/** Returns whether the browser holds a copy that we could read. */
 	#read(): boolean {
+		this.#stuck = false;
 		let saved: string | null;
 		try {
 			saved = localStorage.getItem(KEY);
@@ -81,24 +87,16 @@ class CharityStore {
 			this.#set(result.data);
 			return true;
 		}
-		this.problem = 'The copy saved in this browser cannot be read, so we set it aside.';
 		this.unreadable = [this.unreadable, saved].filter((copy) => copy !== null).join('\n\n');
 		try {
-			// Removed first, because a full browser has no room for both.
-			localStorage.removeItem(KEY);
 			localStorage.setItem(UNREADABLE_KEY, this.unreadable);
+			localStorage.removeItem(KEY);
+			this.problem = 'The copy saved in this browser cannot be read, so we set it aside.';
 		} catch {
-			this.#putBack(saved);
+			this.#stuck = true;
+			this.problem = STUCK;
 		}
 		return false;
-	}
-
-	#putBack(saved: string) {
-		try {
-			localStorage.setItem(KEY, saved);
-		} catch {
-			// The page still holds it, and offers it for download until it closes.
-		}
 	}
 
 	/**
@@ -122,6 +120,11 @@ class CharityStore {
 			// This browser keeps nothing, so there is nothing to remove.
 		}
 		this.unreadable = null;
+		if (this.#stuck) {
+			// This replaces the unreadable copy with what was typed in the meantime.
+			this.#stuck = false;
+			this.#save();
+		}
 	}
 
 	#set(data: SavedCharity) {
@@ -130,6 +133,10 @@ class CharityStore {
 	}
 
 	#save() {
+		if (this.#stuck) {
+			this.problem = STUCK;
+			return;
+		}
 		const facts = factsIn(this.#data);
 		this.#data.exportLog = noteChanges(this.#data.exportLog, this.#facts, facts);
 		this.#facts = facts;

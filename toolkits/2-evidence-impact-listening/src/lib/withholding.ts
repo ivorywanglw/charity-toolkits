@@ -6,6 +6,7 @@ import {
 	numberCells,
 	rowCells,
 	type BreakdownFigure,
+	type CellFigure,
 	type Figure,
 	type TotalFigure
 } from './figures';
@@ -70,7 +71,7 @@ export const countNumbers = (figures: Figure[]) =>
 		.reduce((n, figure) => n + (figure.kind === 'breakdown' ? rowCells(figure).length : 1), 0);
 
 /** Volunteers are included because one group of them can give another away. */
-export const countsPeople = (figure: TotalFigure | BreakdownFigure) =>
+export const countsPeople = (figure: CellFigure): figure is TotalFigure | BreakdownFigure =>
 	isProtected(figure) || figure.measure === 'volunteers';
 
 /** The numbers about people that a figure shows, each of which can be withheld by itself. */
