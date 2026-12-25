@@ -23,3 +23,7 @@ That project's README applies MIT to its code, question bank and guidance. Its C
 ## Outfit and Libre Baskerville (SIL Open Font License 1.1)
 
 Both typefaces come from `packages/toolkit-style`, which includes their licences.
+
+## Tabler Icons (MIT)
+
+The icons come from `packages/toolkit-style`, which includes the licence.
