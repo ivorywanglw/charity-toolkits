@@ -125,7 +125,7 @@
 		local partners and other sources before drawing conclusions: absence from these lists is not
 		absence from the community.
 	</p>
-	<button type="button" class="ghost clear" onclick={onClear}>Clear selection</button>
+	<button type="button" class="clear" onclick={onClear}>Clear selection</button>
 </article>
 
 <style>
@@ -144,8 +144,6 @@
 		margin: 0;
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
 		color: var(--muted);
 	}
 	h4 {
@@ -167,7 +165,7 @@
 		font-size: 1.35rem;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
-		color: var(--accent);
+		color: var(--ink);
 	}
 	.fraction {
 		font-size: var(--text-sm);

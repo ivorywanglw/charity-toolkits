@@ -60,12 +60,6 @@ button.accent:hover:not(:disabled) {
 	color: var(--accent-ink);
 }
 
-button.ghost {
-	border-color: transparent;
-	background: none;
-	color: var(--ink-2);
-}
-
 button.linkish {
 	display: inline;
 	min-height: 24px;
@@ -86,7 +80,8 @@ button.linkish:hover:not(:disabled) {
 	min-width: 0;
 }
 
-.muted {
+.muted,
+small {
 	font-size: var(--text-sm);
 }
 

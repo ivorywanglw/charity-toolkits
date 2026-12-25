@@ -177,8 +177,6 @@
 		text-align: left;
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 		color: var(--muted);
 		background: var(--surface-2);
 		padding: 0.55rem 0.7rem;
@@ -262,7 +260,8 @@
 	.status-live {
 		background: var(--accent-soft);
 		border-color: var(--accent-line);
-		color: var(--accent);
+		color: var(--ink);
+		font-weight: 500;
 	}
 
 	/* Same orange as the "Internal analysis only" flag. */
@@ -329,8 +328,6 @@
 			content: attr(data-label);
 			font-size: var(--text-sm);
 			font-weight: 700;
-			letter-spacing: 0.05em;
-			text-transform: uppercase;
 			color: var(--muted);
 			padding-top: 0.15rem;
 		}

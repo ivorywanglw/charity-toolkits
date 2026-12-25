@@ -509,8 +509,6 @@
 	thead th {
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--muted);
 		background: var(--surface);
 	}
@@ -612,8 +610,6 @@
 	.statuses .label {
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--muted);
 	}
 

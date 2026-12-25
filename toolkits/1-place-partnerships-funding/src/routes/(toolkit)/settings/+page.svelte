@@ -107,7 +107,7 @@
 			<p>This deletes your board and saved workspaces for good.</p>
 			<div class="actions">
 				<button type="button" onclick={clear}>Delete everything</button>
-				<button type="button" class="ghost" onclick={() => (confirming = false)}>Keep it</button>
+				<button type="button" onclick={() => (confirming = false)}>Keep it</button>
 			</div>
 		{:else}
 			<button type="button" class="secondary" onclick={() => (confirming = true)}>Delete everything here</button>

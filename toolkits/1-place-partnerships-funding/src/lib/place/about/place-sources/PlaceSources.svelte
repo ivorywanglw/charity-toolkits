@@ -212,9 +212,9 @@
 	}
 
 	.filters button[aria-pressed='true'] {
-		background: var(--ink);
-		border-color: var(--ink);
-		color: #fff;
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	.filters button:disabled {

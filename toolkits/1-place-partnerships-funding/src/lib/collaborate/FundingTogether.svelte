@@ -178,7 +178,7 @@
 		grid-template-columns: 1.1rem 1fr;
 	}
 	.gate .pass > :first-child {
-		color: var(--accent);
+		color: var(--ink);
 	}
 	details {
 		font-size: var(--text-sm);

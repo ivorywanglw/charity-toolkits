@@ -67,7 +67,7 @@
 		<div class="head">
 			<h2 id="compare-title">Side by side <span class="muted">({rows.length})</span></h2>
 			<button type="button" class="secondary" onclick={saveCsv}>Download as a spreadsheet</button>
-			<button type="button" class="ghost" onclick={() => (workspace.shortlist = [])}>Clear</button>
+			<button type="button" onclick={() => (workspace.shortlist = [])}>Clear</button>
 		</div>
 		{#if !you.text}
 			<p class="notice">Add an issue or your charity number above. Without one there is nothing to compare these charities with.</p>

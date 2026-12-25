@@ -252,7 +252,7 @@
 			<section class="card selected" aria-live="polite" aria-labelledby="expansion-selected-title">
 				<div class="card-head">
 					<h3 id="expansion-selected-title">{selectedRow.name}</h3>
-					<button type="button" class="ghost small" onclick={() => (place.selectedArea = null)}
+					<button type="button" class="small" onclick={() => (place.selectedArea = null)}
 						>Clear selection</button
 					>
 				</div>

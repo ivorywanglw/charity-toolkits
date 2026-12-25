@@ -151,8 +151,6 @@
 		padding: 0 0.3rem;
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
 		color: var(--muted);
 	}
 	.option {

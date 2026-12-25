@@ -179,7 +179,6 @@
 								<span class="muted">{day(item.savedAt)}, {item.shortlist.length} shortlisted</span>
 								<button
 									type="button"
-									class="ghost"
 									aria-label="Delete {item.name}"
 									onclick={() => (workspace.saved = workspace.saved.filter((w) => w.id !== item.id))}
 								>Delete</button>
@@ -282,7 +281,7 @@
 	.saved-list li .muted {
 		grid-row: 2;
 	}
-	.saved-list li .ghost {
+	.saved-list li button:last-child {
 		grid-area: 1 / 2 / 3 / 3;
 	}
 	@media (max-width: 860px) {

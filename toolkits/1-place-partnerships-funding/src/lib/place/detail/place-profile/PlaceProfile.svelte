@@ -298,8 +298,6 @@
 		margin: 0;
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--muted);
 	}
 
@@ -412,8 +410,6 @@
 		top: 0;
 		background: var(--surface-2);
 		font-size: var(--text-sm);
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--muted);
 	}
 
@@ -423,7 +419,7 @@
 
 	tr.declared td:last-child {
 		font-weight: 600;
-		color: var(--accent);
+		color: var(--ink);
 	}
 
 	.matches,

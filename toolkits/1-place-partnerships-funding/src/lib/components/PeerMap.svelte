@@ -662,9 +662,9 @@
 
 	.region-btn {
 		appearance: none;
-		border: 1px solid transparent;
-		background: var(--surface-2);
-		color: var(--ink-2);
+		border: 1px solid var(--line-strong);
+		background: var(--surface);
+		color: var(--ink);
 		font: inherit;
 		font-size: var(--text-sm);
 		font-weight: 650;
@@ -841,8 +841,6 @@
 		width: fit-content;
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		padding: 0.12rem 0.4rem;
 		border-radius: 999px;
 		background: var(--surface-2);
@@ -851,7 +849,8 @@
 
 	:global(.peer-map-popup .pm-kind-peer) {
 		background: var(--accent-soft);
-		color: var(--accent);
+		color: var(--ink);
+		font-weight: 500;
 	}
 
 	:global(.peer-map-popup .pm-kind-focus) {

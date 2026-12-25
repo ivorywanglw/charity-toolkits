@@ -103,8 +103,6 @@
 		gap: 0.2rem;
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--muted);
 	}
 

@@ -577,8 +577,6 @@
 	.meta dt {
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--muted);
 	}
 	.meta dd {
@@ -598,8 +596,6 @@
 		margin-bottom: 0.3rem;
 		font-size: var(--text-sm);
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--muted);
 	}
 	.segmented {
@@ -628,8 +624,8 @@
 			color 140ms var(--ease);
 	}
 	.segmented label.on {
-		background: var(--ink);
-		color: #fff;
+		background: var(--accent);
+		color: var(--accent-ink);
 	}
 	.segmented label.off {
 		cursor: not-allowed;

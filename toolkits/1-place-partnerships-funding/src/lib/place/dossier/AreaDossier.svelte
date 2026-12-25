@@ -62,7 +62,7 @@
 			<button type="button" class="toggle" aria-pressed={!asTable} onclick={() => (asTable = false)}>Summary</button>
 			<button type="button" class="toggle" aria-pressed={asTable} onclick={() => (asTable = true)}>Table</button>
 		</div>
-		<button type="button" class="ghost" onclick={() => (place.selectedArea = null)}>Close</button>
+		<button type="button" onclick={() => (place.selectedArea = null)}>Close</button>
 	</header>
 		<div aria-live="polite" aria-busy={loading}>
 			{#if failed}
@@ -233,8 +233,6 @@
 	}
 	thead th {
 		font-size: var(--text-sm);
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
 		color: var(--muted);
 	}
 	tbody th {
