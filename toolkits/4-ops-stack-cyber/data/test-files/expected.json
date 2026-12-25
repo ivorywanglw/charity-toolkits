@@ -1,0 +1,631 @@
+{
+	"about": "What a careful person would get from each file. `total` counts known yearly costs. Every string in `warningsMention` must appear in some warning. All organisations, people and amounts are invented.",
+	"asOf": "2026-12-25",
+	"cases": [
+		{
+			"file": "01-excel-uk.csv",
+			"why": "Excel in the UK saves \"CSV (Comma delimited)\" as Windows-1252, where £ and é are single bytes.",
+			"tools": [
+				{
+					"name": "Mailchimp",
+					"job": "newsletter",
+					"annualCost": 240,
+					"seatsPaid": 3,
+					"seatsUsed": 2,
+					"renews": "2027-03-31",
+					"cancelBy": "2027-02-28"
+				},
+				{
+					"name": "Café rota app",
+					"job": "other",
+					"annualCost": 1200.5,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Zoom",
+					"job": "video",
+					"annualCost": 0,
+					"seatsPaid": 10,
+					"seatsUsed": 4,
+					"renews": "2027-06-01",
+					"cancelBy": ""
+				}
+			],
+			"total": 1440.5,
+			"warningsMention": []
+		},
+		{
+			"file": "02-finance-report.csv",
+			"why": "A finance report with a title, blank rows, a subtotal, a total, a refund and a comma used as a decimal point.",
+			"tools": [
+				{
+					"name": "Mailchimp",
+					"job": "newsletter",
+					"annualCost": 240,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Zoom",
+					"job": "video",
+					"annualCost": 120,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Typeform",
+					"job": "forms",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Trello",
+					"job": "tasks",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 360,
+			"warningsMention": ["VAT", "Row 7", "Row 8", "Row 9", "Row 10", "Supplier"]
+		},
+		{
+			"file": "03-monthly-and-yearly.csv",
+			"why": "Both a monthly and a yearly cost column. A yearly figure wins; a monthly one is multiplied by 12.",
+			"tools": [
+				{
+					"name": "Slack",
+					"job": "chat",
+					"annualCost": 87,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Xero",
+					"job": "accounts",
+					"annualCost": 396,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Canva",
+					"job": "design",
+					"annualCost": 0,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Asana",
+					"job": "tasks",
+					"annualCost": 131.88,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Notion",
+					"job": "documents",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 614.88,
+			"warningsMention": ["12", "TBC"]
+		},
+		{
+			"file": "04-period-in-the-cell.csv",
+			"why": "The period or currency is written inside the cost, so a bare number would be wrong.",
+			"tools": [
+				{
+					"name": "Zoom",
+					"job": "video",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Mailchimp",
+					"job": "newsletter",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Typeform",
+					"job": "forms",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Asana",
+					"job": "tasks",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Beacon",
+					"job": "crm",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Dropbox",
+					"job": "files",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 0,
+			"warningsMention": ["Row 2", "Row 3", "Row 4", "Row 5", "Row 6"]
+		},
+		{
+			"file": "05-billing-period-column.csv",
+			"why": "One cost column, with the period in a column beside it. Reading £30 a month as £30 a year is wrong by a factor of 12.",
+			"tools": [
+				{
+					"name": "Zoom",
+					"job": "video",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Xero",
+					"job": "accounts",
+					"annualCost": 300,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Jotform",
+					"job": "forms",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 300,
+			"warningsMention": ["Row 2", "Row 4"],
+			"alternative": "Multiplying Zoom by 12 (360) and Jotform by 4 (300) is also right, if a warning says so."
+		},
+		{
+			"file": "06-dates.csv",
+			"why": "The date styles found in UK spreadsheets. An American date and a day that does not exist must be refused, not guessed.",
+			"tools": [
+				{
+					"name": "Mailchimp",
+					"job": "newsletter",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "2027-03-31",
+					"cancelBy": ""
+				},
+				{
+					"name": "Zoom",
+					"job": "video",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "2027-03-31",
+					"cancelBy": ""
+				},
+				{
+					"name": "Canva",
+					"job": "design",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "2027-03-31",
+					"cancelBy": ""
+				},
+				{
+					"name": "Xero",
+					"job": "accounts",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "2027-03-31",
+					"cancelBy": ""
+				},
+				{
+					"name": "Jotform",
+					"job": "forms",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "2027-03-31",
+					"cancelBy": ""
+				},
+				{
+					"name": "Trello",
+					"job": "tasks",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "2027-03-31",
+					"cancelBy": ""
+				},
+				{
+					"name": "Asana",
+					"job": "tasks",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "2027-04-01",
+					"cancelBy": ""
+				},
+				{
+					"name": "Slack",
+					"job": "chat",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Dropbox",
+					"job": "files",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Typeform",
+					"job": "forms",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Brevo",
+					"job": "newsletter",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 0,
+			"warningsMention": ["Row 9", "Row 10", "Row 11", "Row 12"]
+		},
+		{
+			"file": "07-duplicates-and-plans.csv",
+			"why": "One product typed three ways, two plans of one product, and plan names the library does not list.",
+			"tools": [
+				{
+					"name": "Mailchimp",
+					"job": "newsletter",
+					"annualCost": 240,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Mail Chimp",
+					"job": "newsletter",
+					"annualCost": 240,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "MAILCHIMP",
+					"job": "newsletter",
+					"annualCost": 240,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Microsoft 365 Business Basic",
+					"job": "email",
+					"annualCost": 0,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Microsoft 365 Business Premium",
+					"job": "email",
+					"annualCost": 504,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Zoom Pro (annual)",
+					"job": "video",
+					"annualCost": 155.88,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Canva Pro x3",
+					"job": "design",
+					"annualCost": 300,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Sage 50",
+					"job": "accounts",
+					"annualCost": 900,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 2579.88,
+			"warningsMention": ["Mail Chimp", "MAILCHIMP"],
+			"noOverlapFor": ["email", "newsletter"],
+			"noOfferFor": ["Sage 50"]
+		},
+		{
+			"file": "08-people-in-the-file.csv",
+			"why": "A register that names staff. Names and emails must not reach the software list. All people are invented.",
+			"tools": [
+				{
+					"name": "Mailchimp",
+					"job": "newsletter",
+					"annualCost": 240,
+					"seatsPaid": 2,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Canva",
+					"job": "design",
+					"annualCost": 0,
+					"seatsPaid": 1,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 240,
+			"warningsMention": ["Name", "Email"],
+			"mustNotContain": ["Alex", "Sam", "@example.org"]
+		},
+		{
+			"file": "09-semicolons.csv",
+			"why": "Apple Numbers and some regional settings separate columns with semicolons. With two columns there is little to guess from.",
+			"tools": [
+				{
+					"name": "Mailchimp",
+					"job": "newsletter",
+					"annualCost": 240,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Zoom",
+					"job": "video",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 240,
+			"warningsMention": ["Row 3"]
+		},
+		{
+			"file": "10-unicode-text.csv",
+			"why": "Excel's \"Unicode Text\" format, which is UTF-16 with tabs. Refusing the file with a clear message is also acceptable; importing broken names is not.",
+			"tools": [
+				{
+					"name": "Mailchimp",
+					"job": "newsletter",
+					"annualCost": 240,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 240,
+			"warningsMention": [],
+			"mayRefuse": true
+		},
+		{
+			"file": "11-seats.csv",
+			"why": "Seat numbers with words, more used than paid for, and a cancel date after the renewal.",
+			"tools": [
+				{
+					"name": "Slack",
+					"job": "chat",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": 3,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Zoom",
+					"job": "video",
+					"annualCost": null,
+					"seatsPaid": 10,
+					"seatsUsed": 12,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Asana",
+					"job": "tasks",
+					"annualCost": null,
+					"seatsPaid": null,
+					"seatsUsed": 4,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Notion",
+					"job": "documents",
+					"annualCost": null,
+					"seatsPaid": 8,
+					"seatsUsed": 5,
+					"renews": "2027-01-01",
+					"cancelBy": "2027-03-31"
+				}
+			],
+			"total": 0,
+			"warningsMention": ["Row 2", "Row 3", "Row 4", "Row 5"],
+			"alternative": "Reading \"5 users\" as 5 is also right."
+		},
+		{
+			"file": "12-old-software.csv",
+			"why": "Software whose maker has stopped security updates, as seen on 25 December 2026. Tests support-dates.json.",
+			"tools": [
+				{
+					"name": "MS Office Home & Business 2021",
+					"job": "documents",
+					"annualCost": 0,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Microsoft Office 2024",
+					"job": "documents",
+					"annualCost": 0,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Windows 10 Pro",
+					"job": null,
+					"annualCost": 0,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Windows 11 Pro",
+					"job": null,
+					"annualCost": 0,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Office 365",
+					"job": "email",
+					"annualCost": 120,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Publisher",
+					"job": "design",
+					"annualCost": 0,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Windows Server 2012 R2",
+					"job": null,
+					"annualCost": 0,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				},
+				{
+					"name": "Exchange Online",
+					"job": "email",
+					"annualCost": 0,
+					"seatsPaid": null,
+					"seatsUsed": null,
+					"renews": "",
+					"cancelBy": ""
+				}
+			],
+			"total": 120,
+			"warningsMention": [],
+			"supportEnds": {
+				"MS Office Home & Business 2021": "2026-10-13",
+				"Microsoft Office 2024": "2029-10-09",
+				"Windows 10 Pro": "2025-10-14",
+				"Windows 11 Pro": null,
+				"Office 365": null,
+				"Publisher": "2026-10-13",
+				"Windows Server 2012 R2": "2023-10-10",
+				"Exchange Online": null
+			}
+		}
+	]
+}

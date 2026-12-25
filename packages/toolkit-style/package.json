@@ -1,0 +1,19 @@
+{
+	"name": "toolkit-style",
+	"private": true,
+	"version": "0.1.0",
+	"description": "The shared look of the charity toolkits: colours, type, spacing and a few common components, as plain CSS.",
+	"license": "Apache-2.0",
+	"type": "module",
+	"exports": {
+		".": "./index.css",
+		"./tokens.css": "./tokens.css",
+		"./fonts.css": "./fonts.css"
+	},
+	"sideEffects": [
+		"*.css"
+	],
+	"scripts": {
+		"test": "node --test"
+	}
+}
