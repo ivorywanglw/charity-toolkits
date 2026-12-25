@@ -25,7 +25,7 @@ export const NEED_INDICATORS: readonly NeedIndicatorRow[] = [
 	{
 		ukcat: 'CC',
 		category: 'Childcare',
-		indicators: ['dwp_cilif_rel_ahc', 'imd25_idaci_score'],
+		indicators: ['dwp_cilif_rel_ahc'],
 		rationale: 'Childcare matters most where many children grow up in low-income families.',
 		owner: 'TBC'
 	},
@@ -39,22 +39,22 @@ export const NEED_INDICATORS: readonly NeedIndicatorRow[] = [
 	{
 		ukcat: 'EC',
 		category: 'Economic and community development',
-		indicators: ['census21_unemployed', 'imd25_employment_score'],
-		rationale: 'Employment and community development work responds to unemployment and employment deprivation.',
+		indicators: ['census21_unemployed'],
+		rationale: 'Employment and community development work responds to unemployment.',
 		owner: 'TBC'
 	},
 	{
 		ukcat: 'ED',
 		category: 'Education',
-		indicators: ['census21_no_qualifications', 'imd25_education_score'],
-		rationale: 'Education work responds to low qualifications and education deprivation.',
+		indicators: ['census21_no_qualifications'],
+		rationale: 'Education work responds to low qualifications.',
 		owner: 'TBC'
 	},
 	{
 		ukcat: 'HE',
 		category: 'Health',
-		indicators: ['census21_bad_health', 'imd25_health_score'],
-		rationale: 'Health work responds to poor self-reported health and health deprivation.',
+		indicators: ['census21_disabled_limited_a_lot'],
+		rationale: 'Health work responds to conditions and disabilities that limit daily life.',
 		owner: 'TBC'
 	},
 	{
@@ -74,8 +74,8 @@ export const NEED_INDICATORS: readonly NeedIndicatorRow[] = [
 	{
 		ukcat: 'SW',
 		category: 'Social welfare',
-		indicators: ['imd25_income_score', 'fp24_households_fuel_poor'],
-		rationale: 'Social welfare work responds to income deprivation and fuel poverty.',
+		indicators: ['dwp_cilif_rel_ahc', 'fp24_households_fuel_poor'],
+		rationale: 'Social welfare work responds to low income and fuel poverty. The most recent local count of low income covers families with children.',
 		owner: 'TBC'
 	}
 ];

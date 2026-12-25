@@ -90,9 +90,9 @@ export const EXPLAIN_INDICATORS: Spec[] = [
 		predicate: 'cannot speak English well or at all'
 	},
 	{
-		id: 'dwp_cilif_rel_bhc',
+		id: 'dwp_cilif_rel_ahc',
 		base: 'children under 16',
-		predicate: 'live in relative low income families (before housing costs)'
+		predicate: 'live in relative low income families (after housing costs)'
 	},
 	{
 		id: 'fp24_households_fuel_poor',

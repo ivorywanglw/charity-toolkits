@@ -222,7 +222,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		publisher: 'Office for National Statistics',
 		url: 'https://www.nomisweb.co.uk/sources/census_2021',
 		usedFor:
-			'Need indicators such as people aged 65+, bad health, disability, unpaid care, no car, social renting, unemployment, no qualifications, language and proficiency in English.',
+			'Population, children, people aged 65+, disability, unpaid care, unemployment, no qualifications and proficiency in English.',
 		resolution: 'LSOA',
 		licence: OGL,
 		attribution: 'Source: Office for National Statistics, Census 2021, via Nomis. Contains public sector information licensed under the Open Government Licence v3.0.',

@@ -61,7 +61,7 @@ describe('getAreaFigures', () => {
 		expect(ta.london).toEqual({ numerator: 561, denominator: 33000, rate: (561 / 33000) * 1000 });
 
 		// One borough without a denominator means no London figure at all, not a partial sum.
-		expect(fig(f, 'dwp_cilif_rel_bhc').london).toEqual({ numerator: null, denominator: null, rate: null });
+		expect(fig(f, 'dwp_cilif_rel_ahc').london).toEqual({ numerator: null, denominator: null, rate: null });
 
 		// Only borough files: nothing finer, and no lookups for a borough.
 		expect(urls.some((u) => /\.(lsoa|msoa|ward)\.json$/.test(u) || u.includes('/geo/'))).toBe(false);
@@ -72,7 +72,7 @@ describe('getAreaFigures', () => {
 		const f = await getAreaFigures(towerHamlets, fetchFn);
 		expect(f.figures.map((x) => x.indicatorId)).toEqual([
 			'census21_age_65_plus',
-			'dwp_cilif_rel_bhc',
+			'dwp_cilif_rel_ahc',
 			'mhclg_ta_households'
 		]);
 		expect(f.unavailable).toHaveLength(EXPLAIN_INDICATORS.length - 3);
@@ -91,7 +91,7 @@ describe('getAreaFigures', () => {
 		expect(age.provenance.resolution).toBe('LSOA 2021');
 
 		// Borough-only and ward-only indicators are never re-cut to an LSOA.
-		for (const id of ['mhclg_ta_households', 'dwp_cilif_rel_bhc']) {
+		for (const id of ['mhclg_ta_households', 'dwp_cilif_rel_ahc']) {
 			const x = fig(f, id);
 			expect(x.area.rate, id).toBeNull();
 			expect(x.areaGap, id).toBe('not_published');
@@ -113,10 +113,10 @@ describe('getAreaFigures', () => {
 
 	it('marks a ward the source does not list as absent and keeps the borough summary', async () => {
 		const { fetchFn } = fakeFetch();
-		const listed = fig(await getAreaFigures(ward('E05000001', 'Spitalfields'), fetchFn), 'dwp_cilif_rel_bhc');
+		const listed = fig(await getAreaFigures(ward('E05000001', 'Spitalfields'), fetchFn), 'dwp_cilif_rel_ahc');
 		expect(listed.area).toEqual({ numerator: 40, denominator: 400, rate: 0.1 });
 
-		const absent = fig(await getAreaFigures(ward('E05000002', 'New Ward'), fetchFn), 'dwp_cilif_rel_bhc');
+		const absent = fig(await getAreaFigures(ward('E05000002', 'New Ward'), fetchFn), 'dwp_cilif_rel_ahc');
 		expect(absent.areaGap).toBe('absent');
 		expect(absent.borough).toEqual({ numerator: 50, denominator: 500, rate: 0.1 });
 		expect(absent.provenance.resolution).toBe('Local authority April 2023');

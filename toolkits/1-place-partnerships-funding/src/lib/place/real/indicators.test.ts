@@ -6,7 +6,6 @@ import {
 	clearIndicatorCache,
 	getIndicator,
 	getIndicatorMeta,
-	getMainLanguageDetail,
 	listAreas,
 	listIndicators,
 	listThemes,
@@ -47,10 +46,10 @@ const FIXTURE: Record<string, unknown> = {
 				evidence_type: 'survey_estimate',
 				higher_is_worse: true,
 				theme: 'health_disability_care',
-				featured: true,
+				counts: 'What it counts.',
+		why: 'Why it is here.',
 				period: '2021-03-21',
 				source_id: 'ons-census21-ts037',
-				related: [],
 				levels: [
 					{ level: 'lsoa', basis: 'published', file: 'census21_bad_health.lsoa.json', source_id: 'ons-census21-ts037', area_count: 3, area_vintage: 'LSOA 2021' },
 					{
@@ -76,10 +75,10 @@ const FIXTURE: Record<string, unknown> = {
 				evidence_type: 'modelled_estimate',
 				higher_is_worse: true,
 				theme: 'income_poverty',
-				featured: true,
+				counts: 'What it counts.',
+		why: 'Why it is here.',
 				period: 'FYE 2025',
 				source_id: 'dwp-cilif-fye2025',
-				related: [],
 				levels: [
 					{ level: 'ward', basis: 'published', file: 'dwp_cilif_rel_bhc.ward.json', source_id: 'dwp-cilif-fye2025', area_count: 4, area_vintage: 'Electoral ward May 2024 (WD24)' },
 					{ level: 'borough', basis: 'published', file: 'dwp_cilif_rel_bhc.borough.json', source_id: 'dwp-cilif-fye2025', area_count: 1, area_vintage: 'Local authority April 2023', method: 'Official local-authority figure.' }
@@ -95,27 +94,16 @@ const FIXTURE: Record<string, unknown> = {
 				evidence_type: 'composite_index',
 				higher_is_worse: false,
 				theme: 'deprivation_index',
-				featured: false,
+				counts: 'What it counts.',
+		why: 'Why it is here.',
 				period: 'IoD2025',
 				source_id: 'mhclg-iod2025-lsoa',
-				related: [],
 				levels: [{ level: 'lsoa', basis: 'published', file: 'imd25_imd_rank.lsoa.json', source_id: 'mhclg-iod2025-lsoa', area_count: 1, area_vintage: 'LSOA 2021' }]
 			}
-		],
-		language_detail: {
-			id: 'c21_mainlang_detail',
-			label: 'Main language, detailed category',
-			unit: 'proportion (0-1)',
-			level: 'borough',
-			file: 'c21_mainlang_detail.borough.json',
-			source_id: 'ons-census21-ts024',
-			period: '2021-03-21',
-			note: 'Do not add subtotals to their children.'
-		}
+		]
 	},
 	'provenance.json': [
 		prov('dwp-cilif-fye2025', 'Electoral ward (May 2024); local authority (April 2023)'),
-		prov('ons-census21-ts024', 'local authority (LTLA 2021)'),
 		prov('ons-census21-ts037', 'LSOA 2021')
 		// mhclg-iod2025-lsoa deliberately missing
 	],
@@ -177,21 +165,6 @@ const FIXTURE: Record<string, unknown> = {
 		level: 'ward',
 		columns: ['name', 'borough_code'],
 		rows: { E05009288: ['Aldersgate', 'E09000001'], E05009291: ['Billingsgate', 'E09000001'] }
-	},
-	'c21_mainlang_detail.borough.json': {
-		id: 'c21_mainlang_detail',
-		level: 'borough',
-		basis: 'published',
-		categories: {
-			columns: ['code', 'label', 'group', 'is_group_subtotal'],
-			rows: [
-				['african_language', 'African language', 'African language', true],
-				['african_language_somali', 'Somali', 'African language', false],
-				['arabic', 'Arabic', 'Arabic', false]
-			]
-		},
-		denominators: { E09000001: 8450, E09000002: null },
-		numerators: { E09000001: [23, 0, null], E09000002: [10, 5, 1] }
 	}
 };
 
@@ -333,21 +306,4 @@ describe('areas and language detail', () => {
 		await expect(listAreas('msoa', fetchFn)).rejects.toThrow(/HTTP 404/);
 	});
 
-	it('computes language shares from counts, keeping 0 and null apart', async () => {
-		const { fetchFn } = fakeFetch();
-		const detail = await getMainLanguageDetail(fetchFn);
-		expect(detail.categories[0]).toEqual({
-			code: 'african_language',
-			label: 'African language',
-			group: 'African language',
-			is_group_subtotal: true
-		});
-		const city = detail.values.E09000001;
-		expect(city.african_language.value).toBeCloseTo(23 / 8450, 9);
-		expect(city.african_language_somali).toEqual({ numerator: 0, denominator: 8450, value: 0 });
-		expect(city.arabic).toEqual({ numerator: null, denominator: 8450, value: null });
-		// no denominator -> no share, counts kept
-		expect(detail.values.E09000002.arabic).toEqual({ numerator: 1, denominator: null, value: null });
-		expect(detail.provenance.source_id).toBe('ons-census21-ts024');
-	});
 });

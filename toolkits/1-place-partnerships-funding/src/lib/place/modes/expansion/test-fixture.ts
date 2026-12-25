@@ -56,7 +56,8 @@ const meta = (m: {
 	native_resolution: string;
 	higher_is_worse: boolean | null;
 	theme: string;
-	featured: boolean;
+	counts: string;
+	why: string;
 	source_id: string;
 	numerator_label?: string;
 	denominator_label?: string;
@@ -64,7 +65,6 @@ const meta = (m: {
 }) => ({
 	evidence_type: 'survey_estimate',
 	period: '2021-03-21',
-	related: [],
 	multiplier: null,
 	...m
 });
@@ -87,7 +87,8 @@ const REGISTRY = {
 			native_resolution: 'msoa',
 			higher_is_worse: null,
 			theme: 'population_age',
-			featured: false,
+			counts: 'What it counts.',
+			why: 'Why it is here.',
 			source_id: 'ons-census21-ts007',
 			numerator_label: 'Usual residents aged 65+',
 			denominator_label: 'All usual residents',
@@ -104,7 +105,8 @@ const REGISTRY = {
 			native_resolution: 'msoa',
 			higher_is_worse: null,
 			theme: 'population_age',
-			featured: false,
+			counts: 'What it counts.',
+			why: 'Why it is here.',
 			source_id: 'ons-census21-ts007',
 			numerator_label: 'All usual residents',
 			levels: [
@@ -115,7 +117,7 @@ const REGISTRY = {
 			]
 		}),
 		meta({
-			id: 'census21_bad_health',
+			id: 'census21_disabled_limited_a_lot',
 			label: 'Residents in bad or very bad health',
 			unit: 'proportion (0-1)',
 			value_type: 'proportion',
@@ -123,13 +125,14 @@ const REGISTRY = {
 			native_resolution: 'lsoa',
 			higher_is_worse: true,
 			theme: 'health_disability_care',
-			featured: true,
+			counts: 'What it counts.',
+			why: 'Why it is here.',
 			source_id: 'ons-census21-ts037',
 			numerator_label: 'Usual residents reporting bad or very bad general health',
 			denominator_label: 'All usual residents',
 			levels: [
-				level('census21_bad_health', 'lsoa', 'published', 'ons-census21-ts037'),
-				level('census21_bad_health', 'borough', 'derived', 'ons-census21-ts037', {
+				level('census21_disabled_limited_a_lot', 'lsoa', 'published', 'ons-census21-ts037'),
+				level('census21_disabled_limited_a_lot', 'borough', 'derived', 'ons-census21-ts037', {
 					method: 'Derived for this tool: sum of LSOA numerators / sum of LSOA denominators.',
 					derived_from: 'lsoa'
 				})
@@ -143,7 +146,8 @@ const REGISTRY = {
 			native_resolution: 'borough',
 			higher_is_worse: true,
 			theme: 'deprivation_index',
-			featured: true,
+			counts: 'What it counts.',
+			why: 'Why it is here.',
 			source_id: 'mhclg-iod2025-lad',
 			levels: [
 				level('imd25_imd_avg_score', 'borough', 'published', 'mhclg-iod2025-lad', {
@@ -159,7 +163,8 @@ const REGISTRY = {
 			native_resolution: 'lsoa',
 			higher_is_worse: false,
 			theme: 'deprivation_index',
-			featured: true,
+			counts: 'What it counts.',
+			why: 'Why it is here.',
 			source_id: 'mhclg-iod2025-lsoa',
 			levels: [level('imd25_imd_decile', 'lsoa', 'published', 'mhclg-iod2025-lsoa')]
 		}),
@@ -171,27 +176,10 @@ const REGISTRY = {
 			native_resolution: 'borough',
 			higher_is_worse: false,
 			theme: 'deprivation_index',
-			featured: true,
+			counts: 'What it counts.',
+			why: 'Why it is here.',
 			source_id: 'mhclg-iod2025-lad',
 			levels: [level('imd25_imd_rank_avg_score', 'borough', 'published', 'mhclg-iod2025-lad')]
-		}),
-		meta({
-			id: 'imd25_imd_score',
-			label: 'IoD2025 Index of Multiple Deprivation: score',
-			unit: 'index score',
-			value_type: 'score',
-			native_resolution: 'lsoa',
-			higher_is_worse: true,
-			theme: 'deprivation_index',
-			featured: true,
-			source_id: 'mhclg-iod2025-lsoa',
-			levels: [
-				level('imd25_imd_score', 'lsoa', 'published', 'mhclg-iod2025-lsoa'),
-				level('imd25_imd_score', 'borough', 'official_summary', 'mhclg-iod2025-lad', {
-					staged_id: 'imd25_imd_avg_score_la',
-					label: 'Index of Multiple Deprivation: average score'
-				})
-			]
 		}),
 		meta({
 			id: 'mhclg_ta_bnb_children_over_6wk',
@@ -201,7 +189,8 @@ const REGISTRY = {
 			native_resolution: 'borough',
 			higher_is_worse: true,
 			theme: 'housing_homelessness',
-			featured: true,
+			counts: 'What it counts.',
+			why: 'Why it is here.',
 			source_id: 'mhclg-homelessness-2026q2',
 			levels: [
 				level('mhclg_ta_bnb_children_over_6wk', 'borough', 'published', 'mhclg-homelessness-2026q2')
@@ -295,8 +284,8 @@ export const FILES: Record<string, unknown> = {
 		'c21_age_65plus',
 		Object.fromEntries(codes.map((c) => [c, [n(c) * 100, 10000, n(c) / 100]]))
 	),
-	[`${INDICATORS_BASE}/census21_bad_health.borough.json`]: levelFile(
-		'census21_bad_health',
+	[`${INDICATORS_BASE}/census21_disabled_limited_a_lot.borough.json`]: levelFile(
+		'census21_disabled_limited_a_lot',
 		BAD_HEALTH,
 		{
 			basis: 'derived'

@@ -6,6 +6,7 @@
 	 */
 	import type { FeatureCollection } from 'geojson';
 	import { onDestroy, onMount, untrack } from 'svelte';
+	import { plainDates } from '#lib/format.js';
 	import { publishedLayers } from '#lib/place/registry.js';
 	import { place } from '#lib/place/state.svelte.js';
 	import ProvenanceNote from '#lib/place/ui/ProvenanceNote.svelte';
@@ -52,7 +53,6 @@
 	let failed = $state<string | null>(null);
 	let boundaries = $state<FeatureCollection | null>(null);
 	let view = $state<'chart' | 'table'>('chart');
-	let showAllIndicators = $state(false);
 
 	const choose = <T extends { id: string }>(items: T[], wanted: string | undefined, fallback: string) =>
 		(items.find((i) => i.id === wanted) ?? items.find((i) => i.id === fallback) ?? items[0])?.id ?? null;
@@ -62,9 +62,10 @@
 	const indicator = $derived(indicators.find((i) => i.id === indicatorId) ?? null);
 	const activity = $derived(activities.find((a) => a.id === activityId) ?? null);
 
-	/** The registry's short list by default; the chosen indicator always stays in the list. */
-	const indicatorGroups = $derived(
-		groupByTheme(indicators.filter((i) => showAllIndicators || i.featured || i.id === indicatorId))
+	const indicatorGroups = $derived(groupByTheme(indicators));
+	/** A saved link can name a measure that is no longer in the list. */
+	const linkedMeasureGone = $derived(
+		!!indicator && !!place.params[P_INDICATOR] && place.params[P_INDICATOR] !== indicator.id
 	);
 
 	const classified = $derived(
@@ -144,28 +145,22 @@
 	</p>
 
 	<div class="controls">
-		<div class="field-stack">
-			<label class="field">
-				Need indicator (borough figures)
-				<select
-					value={indicatorId ?? ''}
-					disabled={!indicators.length}
-					onchange={(e) => place.setParam(P_INDICATOR, e.currentTarget.value)}
-				>
-					{#each indicatorGroups as group (group.theme)}
-						<optgroup label={group.label}>
-							{#each group.indicators as i (i.id)}
-								<option value={i.id}>{i.label}</option>
-							{/each}
-						</optgroup>
-					{/each}
-				</select>
-			</label>
-			<label class="check">
-				<input type="checkbox" bind:checked={showAllIndicators} disabled={!indicators.length} />
-				Show all {indicators.length || ''} indicators
-			</label>
-		</div>
+		<label class="field">
+			Need indicator (borough figures)
+			<select
+				value={indicatorId ?? ''}
+				disabled={!indicators.length}
+				onchange={(e) => place.setParam(P_INDICATOR, e.currentTarget.value)}
+			>
+				{#each indicatorGroups as group (group.theme)}
+					<optgroup label={group.label}>
+						{#each group.indicators as i (i.id)}
+							<option value={i.id}>{i.label}</option>
+						{/each}
+					</optgroup>
+				{/each}
+			</select>
+		</label>
 		<label class="field">
 			Activity area (UK-CAT category)
 			<select
@@ -180,8 +175,14 @@
 		</label>
 	</div>
 	{#if indicator}
+		{#if linkedMeasureGone}
+			<p class="mapping" role="status">
+				This link opened a measure that is no longer shown. You see “{indicator.label}” instead.
+			</p>
+		{/if}
+		<p class="mapping">{indicator.counts} {indicator.why}</p>
 		<p class="mapping">
-			Need: {indicator.label}, {boroughBasisText(indicator)}; {indicator.period}.
+			Need: {indicator.label}, {boroughBasisText(indicator)}; {plainDates(indicator.period)}.
 			{#if indicator.higherIsWorse === null}
 				<span class="muted-inline">This is context rather than a measure of need in itself.</span>
 			{/if}
@@ -304,24 +305,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 		gap: 0.6rem;
-	}
-
-	.field-stack {
-		display: grid;
-		gap: 0.25rem;
-		min-width: 0;
-	}
-
-	.field-stack select {
-		max-width: 100%;
-	}
-
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-size: var(--text-sm);
-		color: var(--muted);
 	}
 
 	.mapping {

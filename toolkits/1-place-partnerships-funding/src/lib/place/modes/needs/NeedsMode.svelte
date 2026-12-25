@@ -6,6 +6,7 @@
 	 * URL params: p.indicator, p.detail=<native level> (finer areas), p.activity (UK-CAT code).
 	 */
 	import { untrack } from 'svelte';
+	import { plainDates } from '#lib/format.js';
 	import { LONDON_BOROUGHS } from '#lib/place/boroughs.js';
 	import { place } from '#lib/place/state.svelte.js';
 	import type { SelectedArea } from '#lib/place/types.js';
@@ -72,6 +73,10 @@
 			indicators.find((i) => i.id === DEFAULT_INDICATOR_ID) ??
 			indicators[0] ??
 			null
+	);
+	/** A saved link can name a measure that is no longer in the list. */
+	const linkedMeasureGone = $derived(
+		!!indicator && !!place.params.indicator && place.params.indicator !== indicator.id
 	);
 	const native = $derived(indicator?.native_resolution ?? 'borough');
 	const hasBorough = $derived(indicator?.levels.includes('borough') ?? false);
@@ -286,6 +291,11 @@
 	</p>
 
 	{#if loadError}<p class="error" role="alert">{loadError}</p>{/if}
+	{#if linkedMeasureGone && indicator}
+		<p class="note" role="status">
+			This link opened a measure that is no longer shown. The map shows “{indicator.label}” instead.
+		</p>
+	{/if}
 
 	<details class="more">
 		<summary>Change the indicator ({indicators.length} to choose from)</summary>
@@ -416,6 +426,7 @@
 
 		<details class="more">
 			<summary>About this figure</summary>
+			<p class="note">{indicator.counts} {indicator.why}</p>
 			<dl class="meta">
 				<div>
 					<dt>Measure</dt>
@@ -445,7 +456,7 @@
 				{/if}
 				<div class="wide">
 					<dt>Source</dt>
-					<dd>{indicator.source_name} ({indicator.period})</dd>
+					<dd>{indicator.source_name} ({plainDates(indicator.period)})</dd>
 				</div>
 			</dl>
 			{#if indicator.evidence_type === 'composite_index'}

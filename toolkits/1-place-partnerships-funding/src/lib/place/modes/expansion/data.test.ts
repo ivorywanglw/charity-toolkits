@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCharitiesCache } from '#lib/place/real/charities.js';
-import { clearIndicatorCache, type IndicatorMeta } from '#lib/place/real/indicators.js';
+import { clearIndicatorCache } from '#lib/place/real/indicators.js';
 import {
 	DEFAULT_ACTIVITY_ID,
 	DEFAULT_INDICATOR_ID,
@@ -10,7 +10,6 @@ import {
 	groupByTheme,
 	listActivities,
 	listNeedIndicators,
-	needIndicatorsFrom,
 	uniqueProvenance,
 	type ExpansionRow
 } from './data.js';
@@ -49,7 +48,7 @@ describe('listNeedIndicators', () => {
 		expect(list.map((i) => i.id)).toEqual([
 			'c21_age_65plus',
 			'c21_pop_usual_residents',
-			'census21_bad_health',
+			'census21_disabled_limited_a_lot',
 			'mhclg_ta_bnb_children_over_6wk',
 			'imd25_imd_avg_score'
 		]);
@@ -57,32 +56,18 @@ describe('listNeedIndicators', () => {
 		expect(list.every((i) => i.higherIsWorse !== false)).toBe(true);
 	});
 
-	it('keeps one entry per borough figure, preferring the one published at borough level', async () => {
-		const { fetchFn } = fakeFetch();
-		const list = await listNeedIndicators(fetchFn);
-		expect(
-			list.filter((i) => i.label === 'Index of Multiple Deprivation: average score')
-		).toHaveLength(1);
-		expect(list.find((i) => i.id === 'imd25_imd_score')).toBeUndefined();
-
-		// Same result whichever comes first in the registry.
-		const registry = FILES['/place/data/indicators/registry.json'] as {
-			themes: { id: string; label: string }[];
-			indicators: IndicatorMeta[];
-		};
-		const reversed = needIndicatorsFrom([...registry.indicators].reverse(), registry.themes);
-		expect(reversed.map((i) => i.id)).toEqual(list.map((i) => i.id));
-	});
-
 	it('describes the borough figure: label, basis, counts and theme', async () => {
 		const { fetchFn } = fakeFetch();
-		const bad = (await listNeedIndicators(fetchFn)).find((i) => i.id === 'census21_bad_health')!;
+		const bad = (await listNeedIndicators(fetchFn)).find(
+			(i) => i.id === 'census21_disabled_limited_a_lot'
+		)!;
 		expect(bad).toMatchObject({
 			valueType: 'proportion',
 			nativeResolution: 'lsoa',
 			boroughBasis: 'derived',
 			higherIsWorse: true,
-			featured: true,
+			counts: 'What it counts.',
+			why: 'Why it is here.',
 			themeLabel: 'Health, disability and care',
 			numeratorLabel: 'Usual residents reporting bad or very bad general health',
 			denominatorLabel: 'All usual residents'
@@ -115,8 +100,8 @@ describe('listActivities', () => {
 describe('getExpansionData', () => {
 	it('returns all 33 boroughs alphabetically, need from the borough file and provision per 10,000', async () => {
 		const { fetchFn } = fakeFetch();
-		const data = await getExpansionData('census21_bad_health', 'HE', fetchFn);
-		expect(data.indicator.id).toBe('census21_bad_health');
+		const data = await getExpansionData('census21_disabled_limited_a_lot', 'HE', fetchFn);
+		expect(data.indicator.id).toBe('census21_disabled_limited_a_lot');
 		expect(data.activity.code).toBe('HE');
 		expect(data.rows).toHaveLength(33);
 		expect(data.rows[0].name).toBe('Barking and Dagenham');
@@ -141,7 +126,7 @@ describe('getExpansionData', () => {
 
 	it('keeps zero distinct from missing on both axes', async () => {
 		const { fetchFn } = fakeFetch();
-		const health = await getExpansionData('census21_bad_health', 'HE', fetchFn);
+		const health = await getExpansionData('census21_disabled_limited_a_lot', 'HE', fetchFn);
 		// A real zero count is a value.
 		expect(rowOf(health.rows, HACKNEY).provision).toMatchObject({ count: 0, per10k: 0 });
 		// No provision row: unknown, not zero.
@@ -162,7 +147,7 @@ describe('getExpansionData', () => {
 
 	it('counts every borough from declared areas of operation, never from registered addresses', async () => {
 		const { fetchFn, urls } = fakeFetch();
-		const data = await getExpansionData('census21_bad_health', 'HE', fetchFn);
+		const data = await getExpansionData('census21_disabled_limited_a_lot', 'HE', fetchFn);
 		expect(new Set(data.rows.map((r) => r.provision.source))).toEqual(new Set(['declared_area']));
 		expect(data.rows.every((r) => r.provision.nationalExcluded)).toBe(true);
 		expect(urls.some((u) => u.includes('/by-borough/') || u.includes('/profiles/'))).toBe(false);
@@ -171,7 +156,7 @@ describe('getExpansionData', () => {
 
 	it('uses the real population indicator as the denominator and shows its source', async () => {
 		const { fetchFn, urls } = fakeFetch();
-		const data = await getExpansionData('census21_bad_health', 'HE', fetchFn);
+		const data = await getExpansionData('census21_disabled_limited_a_lot', 'HE', fetchFn);
 		expect(urls).toContain(`/place/data/indicators/${POPULATION_INDICATOR_ID}.borough.json`);
 		expect(data.populationProvenance.source_id).toBe('ons-census21-ts007');
 		expect(data.populationProvenance.method).toMatch(/denominator for provision per 10,000/);
@@ -179,7 +164,7 @@ describe('getExpansionData', () => {
 
 	it('carries real provenance for need, population and provision, once each and never illustrative', async () => {
 		const { fetchFn } = fakeFetch();
-		const data = await getExpansionData('census21_bad_health', 'HE', fetchFn);
+		const data = await getExpansionData('census21_disabled_limited_a_lot', 'HE', fetchFn);
 		expect(data.provenance.map((p) => p.source_id)).toEqual([
 			'ons-census21-ts037',
 			'ons-census21-ts007',
@@ -208,7 +193,9 @@ describe('getExpansionData', () => {
 		const files = { ...FILES };
 		delete files['/place/data/charities/provision.json'];
 		const { fetchFn } = fakeFetch(files);
-		await expect(getExpansionData('census21_bad_health', 'HE', fetchFn)).rejects.toThrow();
+		await expect(
+			getExpansionData('census21_disabled_limited_a_lot', 'HE', fetchFn)
+		).rejects.toThrow();
 	});
 });
 
@@ -224,7 +211,7 @@ describe('uniqueProvenance', () => {
 describe('format', () => {
 	it('shows a rate with its numerator and denominator', async () => {
 		const { fetchFn } = fakeFetch();
-		const data = await getExpansionData('census21_bad_health', 'HE', fetchFn);
+		const data = await getExpansionData('census21_disabled_limited_a_lot', 'HE', fetchFn);
 		expect(needText(rowOf(data.rows, CITY), data.indicator)).toBe('2.1% (168 of 8,000)');
 		expect(needCountsLabel(data.indicator)).toBe(
 			'Usual residents reporting bad or very bad general health of all usual residents'
@@ -239,7 +226,7 @@ describe('format', () => {
 
 	it('says "No data" for missing values and why the need value is missing', async () => {
 		const { fetchFn } = fakeFetch();
-		const data = await getExpansionData('census21_bad_health', 'HE', fetchFn);
+		const data = await getExpansionData('census21_disabled_limited_a_lot', 'HE', fetchFn);
 		const westminster = rowOf(data.rows, WESTMINSTER);
 		expect(needText(westminster, data.indicator)).toBe(NO_DATA);
 		expect(needStatusNote(westminster)).toBe('not published for this borough');
@@ -259,7 +246,7 @@ describe('format', () => {
 		expect(needText(rowOf(imd.rows, HACKNEY), imd.indicator)).toBe('22');
 		expect(needCountsLabel(imd.indicator)).toBeNull();
 
-		const health = await getExpansionData('census21_bad_health', 'HE', fetchFn);
+		const health = await getExpansionData('census21_disabled_limited_a_lot', 'HE', fetchFn);
 		const row = rowOf(health.rows, HACKNEY);
 		const noCounts = { ...row, need: { ...row.need, numerator: null, denominator: null } };
 		expect(needText(noCounts, health.indicator)).toMatch(/numerator and denominator not published/);
