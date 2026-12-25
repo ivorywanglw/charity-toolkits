@@ -75,7 +75,7 @@ export function buildChoroplethLayer(
 			color: '#ffffff',
 			weight: OUTLINE_WEIGHT[values.level],
 			fill_color: NO_DATA_COLOR,
-			fill_opacity: 0.74
+			fill_opacity: 1
 		},
 		fillByCode: classes.colorByCode,
 		tooltipByCode,

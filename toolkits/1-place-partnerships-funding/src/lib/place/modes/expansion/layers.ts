@@ -56,7 +56,7 @@ export function bivariateLayer(
 		title: `${data.indicator.label} against local ${data.activity.label} charities`,
 		order: 20,
 		level: 'borough',
-		style: { color: '#ffffff', weight: 1, fill_color: NO_DATA_COLOR, fill_opacity: 0.78 },
+		style: { color: '#ffffff', weight: 1, fill_color: NO_DATA_COLOR, fill_opacity: 1 },
 		fillByCode,
 		tooltipByCode,
 		selectable: true,

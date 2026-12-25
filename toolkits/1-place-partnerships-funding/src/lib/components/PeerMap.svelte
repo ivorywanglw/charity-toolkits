@@ -55,6 +55,7 @@
 
 	/** Starts folded on a phone, where the key would cover much of the map. */
 	let keyOpen = $state(true);
+	let keyEl: HTMLElement | undefined = $state();
 
 	const STACK = { peer: 0, origin: 10_000, focus: 20_000 } as const;
 	const key = $derived(
@@ -207,6 +208,13 @@
 	function goRegion(id: string) {
 		const region = MAP_REGIONS.find((r) => r.id === id);
 		if (region) flyToBounds(region.bounds);
+	}
+
+	/** The key lies over the top left of the map. A pop-up opens below it, or it would be covered. */
+	function clearOfKey({ popup }: import('leaflet').PopupEvent) {
+		if (!keyEl) return;
+		popup.options.autoPanPaddingTopLeft = [5, keyEl.offsetTop + keyEl.offsetHeight + 5];
+		popup.update();
 	}
 
 	function clearTiles() {
@@ -530,6 +538,7 @@
 				}).setView([52.5, -1.5], 6);
 
 				L.control.zoom({ position: 'bottomright' }).addTo(map);
+				map.on('popupopen', clearOfKey);
 				addBasemap(L, preferredBasemap);
 
 				const region = MAP_REGIONS.find((r) => r.id === preferredRegion) ?? MAP_REGIONS[0];
@@ -645,6 +654,7 @@
 			class="peer-map-frame"
 			class:empty-map={!points.length}
 			class:has-place={placeLayers.length > 0}
+			class:has-scale={placeLayers.some((l) => l.kind === 'polygon' && l.fillByCode)}
 		>
 			<div
 				class="peer-map"
@@ -653,7 +663,7 @@
 				aria-label="Map of your charity and similar peers"
 			></div>
 			{#if key.length}
-				<details class="map-overlay" bind:open={keyOpen}>
+				<details class="map-overlay" bind:this={keyEl} bind:open={keyOpen}>
 					<summary>Key</summary>
 					<ul>
 						{#each key as mark (mark.label)}
@@ -978,14 +988,25 @@
 		filter: saturate(0.7) brightness(1.04);
 	}
 
+	/* The shading keeps the colours of its key. The land on the background map is almost white, or
+	   almost black in dark, and these blends make that see-through. Streets and names stay. */
+	:global(.has-scale .leaflet-placePolygons-pane) {
+		mix-blend-mode: multiply;
+	}
+	:global(.has-scale .leaflet-tile-pane) {
+		filter: saturate(0.5) contrast(0.7) brightness(1.2);
+	}
+
 	@media screen {
 		/* The background maps come in one version only, so their light and dark are swapped here. */
 		:global([data-theme='dark'] .peer-map .leaflet-tile-pane) {
 			filter: invert(1) hue-rotate(180deg) saturate(0.6) brightness(0.9) contrast(0.9);
 		}
-		/* A dark map showing through would make a pale area look like the next step of the scale. */
-		:global([data-theme='dark'] .peer-map .place-scale) {
-			fill-opacity: 0.9;
+		:global([data-theme='dark'] .has-scale .leaflet-placePolygons-pane) {
+			mix-blend-mode: screen;
+		}
+		:global([data-theme='dark'] .has-scale .peer-map .leaflet-tile-pane) {
+			filter: invert(1) hue-rotate(180deg) saturate(0.4) brightness(0.6);
 		}
 		/* An outline with a dark edge stands out from the palest area and from the darkest. */
 		:global([data-theme='dark'] .peer-map .place-poly.is-selected),

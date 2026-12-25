@@ -643,6 +643,98 @@ test('the search radius lies on top of the shading, and a borough inside it can 
 	}).toPass();
 });
 
+test('an area on the map has the colour that the key shows for it', async ({ page }) => {
+	// The colour of land on the background map.
+	await page.route(/arcgisonline|openstreetmap/, (route) =>
+		route.fulfill({
+			contentType: 'image/svg+xml',
+			body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#f5f3e2"/></svg>'
+		})
+	);
+	for (const colours of ['light', 'dark']) {
+		await page.goto('/area?layers=needs');
+		await page.evaluate(
+			(theme) => localStorage.setItem('toolkit-display', JSON.stringify({ theme })),
+			colours
+		);
+		await page.reload({ waitUntil: 'networkidle' });
+		await expect(page.locator('html')).toHaveAttribute('data-theme', colours);
+		await expect(page.locator('path.place-scale')).toHaveCount(33);
+		const image = (await page.screenshot({ scale: 'css' })).toString('base64');
+		const areas = await page.evaluate(async (source) => {
+			const picture = new Image();
+			picture.src = `data:image/png;base64,${source}`;
+			await picture.decode();
+			const canvas = Object.assign(document.createElement('canvas'), {
+				width: innerWidth,
+				height: innerHeight
+			});
+			const paint = canvas.getContext('2d')!;
+			paint.drawImage(picture, 0, 0, innerWidth, innerHeight);
+			const rgb = (colour: string) => colour.match(/\d+/g)!.map(Number);
+			const key = [...document.querySelectorAll('.legend .swatch')].map(
+				(swatch) => getComputedStyle(swatch).backgroundColor
+			);
+			return [...document.querySelectorAll('path.place-scale')].flatMap((area) => {
+				const { x, y, width, height } = area.getBoundingClientRect();
+				const at = [x + width / 2, y + height / 2] as const;
+				if (document.elementFromPoint(...at) !== area) return [];
+				const seen = paint.getImageData(...at, 1, 1).data;
+				const far = (colour: string) => Math.hypot(...rgb(colour).map((part, i) => part - seen[i]));
+				return [
+					{
+						fill: getComputedStyle(area).fill,
+						nearest: key.toSorted((a, b) => far(a) - far(b))[0],
+						far: Math.round(far(getComputedStyle(area).fill))
+					}
+				];
+			});
+		}, image);
+		expect(new Set(areas.map((area) => area.fill)).size, colours).toBe(5);
+		for (const area of areas) {
+			expect.soft(area.nearest, colours).toBe(area.fill);
+			expect.soft(area.far, colours).toBeLessThan(30);
+		}
+	}
+});
+
+test('the pop-up of a mark never opens behind the key', async ({ page }) => {
+	await page.goto(`/area?${SEARCH}&layers=peers`, { waitUntil: 'networkidle' });
+	const key = page.locator('.map-overlay');
+	const popup = page.locator('.leaflet-popup-content-wrapper');
+	const marks = page.locator('.pm-marker');
+	for (const width of [1440, 375]) {
+		await page.setViewportSize({ width, height: 960 });
+		for (let i = 0; i < (await marks.count()); i++) {
+			await marks.nth(i).focus();
+			await page.keyboard.press('Enter');
+			await expect(async () => {
+				await expect(popup).toHaveCount(1);
+				const [shown, covering] = [await popup.boundingBox(), await key.boundingBox()];
+				expect(shown!.y, `mark ${i} at ${width}`).toBeGreaterThanOrEqual(
+					covering!.y + covering!.height
+				);
+			}).toPass({ timeout: 4000 });
+		}
+	}
+});
+
+test('the network opens as a drawing on a computer and as a table on a phone', async ({ page }) => {
+	for (const [width, view] of [
+		[1440, 'Graph'],
+		[375, 'Table']
+	] as const) {
+		await page.setViewportSize({ width, height: 960 });
+		await page.goto(`/area?${SEARCH}&layers=peers`);
+		await page.getByRole('button', { name: /search: Marsh Lane Youth Club/ }).focus();
+		await page.keyboard.press('Enter');
+		await page.locator('summary', { hasText: 'Network' }).click();
+		await expect(
+			page.getByRole('group', { name: 'Network view' }).getByRole('button', { name: view })
+		).toHaveAttribute('aria-pressed', 'true');
+	}
+});
+
 test('the map follows the Display menu, and its scale keeps the colours of its key', async ({
 	page
 }) => {
