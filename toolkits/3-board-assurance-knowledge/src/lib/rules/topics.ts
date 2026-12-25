@@ -184,7 +184,7 @@ export const TOPICS: Topic[] = [
 					'the trustee has resigned as a trustee, or has agreed to resign, but after you offered them the job'
 				],
 				caution:
-					'You do not need it if your governing document clearly gives you this power. The guide, CC11, does not define “must”.'
+					'Resigning before the offer does not avoid this if the trustee helped to create the job, describe it or set its pay. You do not need it if your governing document clearly gives you this power. The guide, CC11, does not define “must”.'
 			},
 			{
 				id: 'property-with-trustees',
@@ -446,7 +446,7 @@ export const TOPICS: Topic[] = [
 				id: 'report-serious-incidents',
 				layer: 'good-practice',
 				plain:
-					'Report a serious incident to the Commission promptly, whether or not the charity is registered. Treat this as required.',
+					'Report a serious incident to the Commission promptly, whatever the charity’s size. Treat this as required.',
 				section: 'serious-incidents#declaration-in-the-annual-return',
 				quote: [
 					'As a matter of good practice, all charities, regardless of size or income, should report serious incidents to the Commission promptly.'
@@ -1015,7 +1015,7 @@ export const TOPICS: Topic[] = [
 			{
 				id: 'campaign-within-the-rules',
 				layer: 'law',
-				plain: 'Check that the governing document allows it before you start.',
+				plain: 'Check that the governing document does not rule it out.',
 				section: 'cc3#comply-with-your-charitys-governing-document-and-the-law',
 				quote: [
 					'You and your co-trustees must:',

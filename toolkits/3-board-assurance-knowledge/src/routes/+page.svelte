@@ -107,6 +107,47 @@
 	{#if terms.length > 0}{matches.length} topics and {hits.length} guidance sections match.{/if}
 </p>
 
+{#snippet inGuidance()}
+	{#if terms.length > 0}
+		<section class="hits stack" aria-labelledby="hits-heading">
+			<h2 id="hits-heading">In the Charity Commission’s guidance</h2>
+			{#if searchFailed}
+				<p class="error">The guidance could not be loaded. Check your connection and type again.</p>
+			{:else if sections === null}
+				<p>Loading the guidance…</p>
+			{:else if hits.length === 0}
+				<p>
+					Nothing in the guidance we hold matches “{query}”. Try fewer words, or ask your chair or
+					the
+					<a href="https://www.gov.uk/government/organisations/charity-commission">
+						Charity Commission
+					</a>.
+				</p>
+			{:else}
+				{#if unknown.length > 0}
+					<p class="hint">
+						Nothing we hold mentions {unknown.map((word) => `“${word}”`).join(' or ')}, so this may
+						not answer your question.
+					</p>
+				{/if}
+				<ul class="hit-list">
+					{#each hits as hit (hit.id)}
+						<li>
+							<a href={guidancePath(hit.id)}>{hit.title}</a>
+							<p>{hit.snippet}</p>
+							<p class="hint">{hit.source}</p>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
+{/snippet}
+
+<!-- With no topic to show, the guidance comes first. All the topics follow it. -->
+{#if matches.length === 0}
+	{@render inGuidance()}
+{/if}
 {#if terms.length > 0 && matches.length === 0}
 	<p class="notice">No topic matches “{query}”, so here are all of them.</p>
 {/if}
@@ -162,38 +203,8 @@
 	{/each}
 </div>
 
-{#if terms.length > 0}
-	<section class="hits stack" aria-labelledby="hits-heading">
-		<h2 id="hits-heading">In the Charity Commission’s guidance</h2>
-		{#if searchFailed}
-			<p class="error">The guidance could not be loaded. Check your connection and type again.</p>
-		{:else if sections === null}
-			<p>Loading the guidance…</p>
-		{:else if hits.length === 0}
-			<p>
-				Nothing in the guidance we hold matches “{query}”. Try fewer words, or ask your chair or the
-				<a href="https://www.gov.uk/government/organisations/charity-commission">
-					Charity Commission
-				</a>.
-			</p>
-		{:else}
-			{#if unknown.length > 0}
-				<p class="hint">
-					Nothing we hold mentions {unknown.map((word) => `“${word}”`).join(' or ')}, so this may
-					not answer your question.
-				</p>
-			{/if}
-			<ul class="hit-list">
-				{#each hits as hit (hit.id)}
-					<li>
-						<a href={guidancePath(hit.id)}>{hit.title}</a>
-						<p>{hit.snippet}</p>
-						<p class="hint">{hit.source}</p>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
+{#if matches.length > 0}
+	{@render inGuidance()}
 {/if}
 
 <style>

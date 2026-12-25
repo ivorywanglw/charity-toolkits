@@ -1,5 +1,5 @@
 import type { Item } from '../charity/types.js';
-import { lastDayOf } from './dates.js';
+import { lastDayOf, today } from './dates.js';
 import { reviewBy } from './status.js';
 
 /** RFC 5545 text: escape the special characters. */
@@ -24,16 +24,17 @@ function fold(line: string): string {
 	return out;
 }
 
-/** The day to put in a calendar: the end of the planned month if there is one, else the due date. */
-export function calendarDay(item: Item): string | null {
-	return item.plannedMonth ? lastDayOf(item.plannedMonth) : reviewBy(item);
+/** The end of the planned month if there is one, else the due date. A day that has passed becomes today. */
+function calendarDay(item: Item, now: string): string | null {
+	const day = item.plannedMonth ? lastDayOf(item.plannedMonth) : reviewBy(item);
+	return day !== null && day < now ? now : day;
 }
 
 /** One all-day event for each review, with a reminder two weeks before. */
 export function toCalendar(items: Item[], now: Date): string {
 	const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
 	const events = items.flatMap((item) => {
-		const day = calendarDay(item);
+		const day = calendarDay(item, today(now));
 		if (day === null) return [];
 		const summary = `Review: ${item.title}`;
 		return [

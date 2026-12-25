@@ -1,7 +1,9 @@
 /** Reads and writes the document list as CSV, so that a charity can start from the list it has. */
 import Papa from 'papaparse';
+import { newId as randomId } from '../new-id.js';
 import { isDate } from '../reviews/dates.js';
 import { TOPICS, topicById } from '../rules/topics.js';
+import { lowerFirst } from '../ui/text.js';
 import { personalDataIn } from './personal-data.js';
 import { KIND_LABELS, LIMITS, type Effort, type Item, type ItemKind } from './types.js';
 
@@ -56,7 +58,7 @@ export function readCsv(
 	csv: string,
 	existing: Item[],
 	today: string,
-	newId: () => string = () => crypto.randomUUID()
+	newId: () => string = randomId
 ): CsvResult {
 	const parsed = Papa.parse<Record<string, string>>(csv.replace(/^\uFEFF/, ''), {
 		header: true,
@@ -74,7 +76,9 @@ export function readCsv(
 	let guessedIntervals = 0;
 
 	for (const [index, row] of parsed.data.entries()) {
-		const cell = (column: Column) => (row[normalise(column)] ?? '').trim();
+		const cell = (column: Column) =>
+			// writeCsv puts an apostrophe before a formula character. Take it off again.
+			(row[normalise(column)] ?? '').trim().replace(/^'(?=[=+\-@])/, '');
 		// Row 1 is the header.
 		const where = `Row ${index + 2}`;
 		const cut = (column: Column, limit: number) => {
@@ -96,13 +100,15 @@ export function readCsv(
 			break;
 		}
 
-		const kind: ItemKind = byLabel(KIND_LABELS, cell('Type')) ?? 'policy';
-		if (cell('Type') && !byLabel(KIND_LABELS, cell('Type')))
+		const topicId = byLabel(topics, cell('Topic'));
+		const known = byLabel(KIND_LABELS, cell('Type'));
+		const kind: ItemKind =
+			known ?? (topicId === 'governing-document' ? 'governing-document' : 'policy');
+		if (cell('Type') && !known)
 			notes.push(
-				`${where}: type “${cell('Type')}” is not known, so it was added as a board policy.`
+				`${where}: type “${cell('Type')}” is not known, so it was added as a ${lowerFirst(KIND_LABELS[kind])}.`
 			);
 
-		const topicId = byLabel(topics, cell('Topic'));
 		if (cell('Topic') && !topicId)
 			notes.push(`${where}: topic “${cell('Topic')}” is not known, so none was set.`);
 

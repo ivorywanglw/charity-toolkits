@@ -95,6 +95,17 @@ describe('planReviews', () => {
 		expect(monthOf(plan, 'a')).toEqual({ itemId: 'a', month: '2027-06', placement: 'late' });
 	});
 
+	it('calls an overdue review a catch-up, even in a month that the charity chose', () => {
+		const overdue = item({ lastReviewedOn: '2025-01-01', plannedMonth: '2027-02' });
+		expect(monthOf(planReviews([overdue], TODAY, 3), 'a')?.placement).toBe('catch-up');
+	});
+
+	it('fills a month exactly to its limit', () => {
+		const items = [due('a', '2027-03', { effort: 2 }), due('b', '2027-03', { effort: 1 })];
+		const plan = planReviews(items, TODAY, 3);
+		expect(items.map(({ id }) => monthOf(plan, id)?.month)).toEqual(['2027-03', '2027-03']);
+	});
+
 	it('forgets a chosen month that has passed', () => {
 		const plan = planReviews([due('a', '2027-02', { plannedMonth: '2026-10' })], TODAY, 3);
 		expect(monthOf(plan, 'a')?.month).toBe('2027-02');
@@ -143,6 +154,12 @@ describe('toCalendar', () => {
 		expect(text).toContain('DTSTART;VALUE=DATE:20270601');
 		expect(text).toContain('DTSTART;VALUE=DATE:20270228');
 		expect(text).toContain('DTSTAMP:20261225T093000Z');
+	});
+
+	it('reminds people two weeks before, and today of what is already late', () => {
+		const text = toCalendar([item({ lastReviewedOn: '2025-01-01' })], now);
+		expect(text).toContain('DTSTART;VALUE=DATE:20261225');
+		expect(text).toContain('TRIGGER:-P14D');
 	});
 
 	it('leaves out what has no date', () => {

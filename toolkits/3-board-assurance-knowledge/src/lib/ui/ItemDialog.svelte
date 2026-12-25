@@ -9,6 +9,7 @@
 		type Item,
 		type ItemKind
 	} from '#lib/charity/types.js';
+	import { newId } from '#lib/new-id.js';
 	import { TOPICS, topicById } from '#lib/rules/topics.js';
 
 	const uid = $props.id();
@@ -49,7 +50,7 @@
 
 	function blank(topicId: string | null): Item {
 		return {
-			id: crypto.randomUUID(),
+			id: newId(),
 			kind: topicId === 'governing-document' ? 'governing-document' : 'policy',
 			title: '',
 			topicId,
@@ -97,15 +98,20 @@
 			);
 			return;
 		}
+		// Another tab may have recorded a review while this form was open.
+		const stored = charity.data.items.find((item) => item.id === form.id);
+		const reviewed =
+			stored && stored.history.length > form.history.length ? $state.snapshot(stored) : null;
 		charity.putItem({
 			...$state.snapshot(form),
+			history: reviewed?.history ?? $state.snapshot(form.history),
 			title: form.title.trim(),
 			says: form.says.trim(),
 			ownerRole: form.ownerRole.trim(),
 			location: form.location.trim(),
-			lastReviewedOn: form.lastReviewedOn || null,
+			lastReviewedOn: reviewed ? reviewed.lastReviewedOn : form.lastReviewedOn || null,
 			reviewEveryMonths: needsReview ? form.reviewEveryMonths : null,
-			plannedMonth: needsReview ? form.plannedMonth : null,
+			plannedMonth: needsReview ? (reviewed ?? form).plannedMonth : null,
 			onInductionPage: form.kind !== 'resource' && form.onInductionPage
 		});
 		dialog.close();

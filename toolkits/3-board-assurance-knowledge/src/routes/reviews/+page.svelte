@@ -10,6 +10,7 @@
 	import { topicById } from '#lib/rules/topics.js';
 	import { lowerFirst } from '#lib/ui/text.js';
 	import { download } from '#lib/ui/download.js';
+	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
 	import ItemDialog from '#lib/ui/ItemDialog.svelte';
 	import Location from '#lib/ui/Location.svelte';
 	import ReviewDialog from '#lib/ui/ReviewDialog.svelte';
@@ -22,6 +23,7 @@
 
 	let itemDialog: ItemDialog;
 	let reviewDialog: ReviewDialog;
+	let confirm: ConfirmDialog;
 	let csvInput: HTMLInputElement;
 	let importReport = $state<{ added: number; notes: string[] } | null>(null);
 
@@ -56,6 +58,19 @@
 			.sort()
 			.at(-1)
 	);
+
+	function showExample() {
+		const show = () => charity.replace(exampleCharity(charity.today));
+		if (!charity.hasContent) return show();
+		confirm.ask(
+			{
+				title: 'Replace what is here with the example?',
+				text: 'Everything recorded in this browser will be lost, unless you have saved a copy.',
+				action: 'Replace it'
+			},
+			show
+		);
+	}
 
 	async function importCsv() {
 		const file = csvInput.files?.[0];
@@ -155,9 +170,7 @@
 			and “Owner role” help.
 		</p>
 		<div class="actions">
-			<button class="button" onclick={() => charity.replace(exampleCharity(charity.today))}>
-				Show me an example charity
-			</button>
+			<button class="button" onclick={showExample}> Show me an example charity </button>
 		</div>
 	</div>
 {:else}
@@ -209,6 +222,7 @@
 {/if}
 
 <ItemDialog bind:this={itemDialog} />
+<ConfirmDialog bind:this={confirm} />
 <ReviewDialog bind:this={reviewDialog} />
 
 <style>

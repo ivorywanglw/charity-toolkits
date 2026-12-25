@@ -104,8 +104,9 @@ export function planReviews(items: Item[], today: string, capacity: number): Rev
 	}
 
 	late.sort((a, b) => a.dueMonth.localeCompare(b.dueMonth));
-	for (const { item, dueMonth } of late) {
-		const slot = months.find((slot) => slot.month > dueMonth && hasRoom(slot, item));
+	// Every month up to its due date is full, so the first with room comes after it.
+	for (const { item } of late) {
+		const slot = months.find((slot) => hasRoom(slot, item));
 		if (slot) put(item, slot, 'late');
 		else plan.unplaced.push(item.id);
 	}

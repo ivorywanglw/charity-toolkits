@@ -3,6 +3,7 @@ import { decodeCsv, readCsv, writeCsv } from '#lib/charity/csv.js';
 import { exampleCharity } from '#lib/charity/example.js';
 import { parseCharityJson, toJson } from '#lib/charity/parse.js';
 import { personalDataIn } from '#lib/charity/personal-data.js';
+import { LIMITS } from '#lib/charity/types.js';
 import { FIRST_STEPS } from '#lib/induction/content.js';
 import { buildInductionPage, MAX_ITEMS } from '#lib/induction/page.js';
 import { item, TODAY } from './helpers.js';
@@ -24,9 +25,20 @@ describe('a saved copy', () => {
 		['another file', broken((data) => (data.format = 'something-else'))],
 		['a document without a title', broken((data) => (data.items[2].title = ' '))],
 		['a repeated id', broken((data) => (data.items[1].id = data.items[0].id))],
+		[
+			'more documents than the limit',
+			broken((data) => {
+				data.items = Array.from({ length: LIMITS.items + 1 }, (_, i) => item({ id: `i${i}` }));
+			})
+		],
 		['text that is not JSON', parseCharityJson('{')]
 	])('refuses %s', (_, result) => {
 		expect(result.ok).toBe(false);
+	});
+
+	it('cuts text that is longer than the forms accept', () => {
+		const result = broken((data) => (data.items[0].says = 'x'.repeat(LIMITS.says + 50)));
+		expect(result.ok && result.data.items[0]!.says).toHaveLength(LIMITS.says);
 	});
 
 	it('drops values of the wrong kind', () => {
@@ -96,12 +108,34 @@ describe('readCsv', () => {
 		expect(decodeCsv(new TextEncoder().encode('£5’').buffer as ArrayBuffer)).toBe('£5’');
 	});
 
+	it('takes a document on the governing document topic for one, unless told otherwise', () => {
+		const kinds = readCsv(
+			'Title,Topic,Type\nConstitution,Your governing document,\nStanding orders,Your governing document,Board policy',
+			[],
+			TODAY
+		).items.map(({ kind }) => kind);
+		expect(kinds).toEqual(['governing-document', 'policy']);
+	});
+
+	it('stops at the limit and says so', () => {
+		const full = Array.from({ length: LIMITS.items - 1 }, (_, i) =>
+			item({ id: `i${i}`, title: `Document ${i}` })
+		);
+		const { items, notes } = readCsv('Title\nOne\nTwo\nThree', full, TODAY);
+		expect(items.map(({ title }) => title)).toEqual(['One']);
+		expect(notes[0]).toContain('the list is full');
+	});
+
 	it('needs a title column', () => {
 		expect(readCsv('Name\nRisk register', [], TODAY)).toMatchObject({ items: [] });
 	});
 
 	it('stops a cell from running as a formula', () => {
-		expect(writeCsv([item({ title: '=HYPERLINK("x")' })])).toContain(`'=HYPERLINK`);
+		const formula = item({ title: '=HYPERLINK("x")' });
+		const csv = writeCsv([formula]);
+		expect(csv).toContain(`'=HYPERLINK`);
+		expect(readCsv(csv, [], TODAY).items[0]!.title).toBe(formula.title);
+		expect(readCsv(csv, [formula], TODAY).items).toEqual([]);
 	});
 });
 
@@ -111,10 +145,14 @@ describe('personalDataIn', () => {
 		(text) => expect(personalDataIn(text)).not.toBeNull()
 	);
 
-	it.each(['Treasurer', 'Safeguarding lead', 'Agreed on 2026-12-01, over £1,000', 'Chair and MD'])(
-		'accepts %s',
-		(text) => expect(personalDataIn(text)).toBeNull()
-	);
+	it.each([
+		'Treasurer',
+		'Safeguarding lead',
+		'Agreed on 2026-12-01, over £1,000',
+		'Chair and MD',
+		'Trustees who miss three meetings are removed.',
+		'Risk register 2025-04-01 - 2026-03-31'
+	])('accepts %s', (text) => expect(personalDataIn(text)).toBeNull());
 });
 
 describe('buildInductionPage', () => {
@@ -123,6 +161,14 @@ describe('buildInductionPage', () => {
 		expect(items[0]).toMatchObject({ binding: true, item: { title: 'Constitution' } });
 		expect(items.map((entry) => entry.item.kind)).not.toContain('resource');
 		expect(items.filter((entry) => entry.overdue)).toHaveLength(2);
+	});
+
+	it('puts the newest decision first', () => {
+		const decision = (id: string, lastReviewedOn: string) =>
+			item({ id, kind: 'decision', lastReviewedOn });
+		const items = [decision('old', '2025-01-01'), decision('new', '2026-01-01')];
+		const page = buildInductionPage({ ...example, items }, TODAY);
+		expect(page.items.map((entry) => entry.item.id)).toEqual(['new', 'old']);
 	});
 
 	it('names what does not fit', () => {

@@ -32,9 +32,11 @@ class CharityStore {
 	}
 
 	get hasContent(): boolean {
-		const { items, profile } = this.#data;
+		const { items, profile, exportLog } = this.#data;
 		return (
-			items.length > 0 || Object.values(profile).some((value) => value !== '' && value !== null)
+			items.length > 0 ||
+			exportLog.entries.length > 0 ||
+			Object.values(profile).some((value) => value !== '' && value !== null)
 		);
 	}
 
@@ -75,9 +77,9 @@ class CharityStore {
 			return;
 		}
 		this.problem = 'The copy saved in this browser cannot be read, so we set it aside.';
-		this.unreadable = saved;
+		this.unreadable = [this.unreadable, saved].filter((copy) => copy !== null).join('\n\n');
 		try {
-			localStorage.setItem(UNREADABLE_KEY, saved);
+			localStorage.setItem(UNREADABLE_KEY, this.unreadable);
 			localStorage.removeItem(KEY);
 		} catch {
 			// The copy stays where it is, and a later save reports its own failure.
@@ -85,7 +87,11 @@ class CharityStore {
 	}
 
 	discardUnreadable() {
-		localStorage.removeItem(UNREADABLE_KEY);
+		try {
+			localStorage.removeItem(UNREADABLE_KEY);
+		} catch {
+			// This browser keeps nothing, so there is nothing to remove.
+		}
 		this.unreadable = null;
 	}
 
@@ -103,8 +109,10 @@ class CharityStore {
 		this.#save();
 	}
 
+	/** Deletes everything, the set-aside copy included. */
 	clear() {
 		this.replace(empty());
+		this.discardUnreadable();
 	}
 
 	setProfile(profile: Profile) {

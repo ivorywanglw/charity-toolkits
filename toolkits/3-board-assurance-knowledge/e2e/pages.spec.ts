@@ -103,4 +103,11 @@ test('a search that matches nothing still leaves every topic to choose from', as
 	await search.fill('theft');
 	await expect(topics.first()).toContainText('When something goes wrong');
 	expect(await topics.count()).toBeLessThan(all);
+
+	// Only the guidance knows about loans, so it comes before the seventeen topics.
+	await search.fill('loan');
+	const guidance = page.getByRole('region', { name: 'In the Charity Commission’s guidance' });
+	await expect(guidance.getByRole('link').first()).toBeVisible();
+	const top = async (part: typeof guidance) => (await part.boundingBox())!.y;
+	expect(await top(guidance)).toBeLessThan(await top(topics.first()));
 });

@@ -33,7 +33,7 @@
 	/** Entries whose text looks like it holds personal details, so that nobody exports them by accident. */
 	const suspects = $derived(
 		charity.data.items.flatMap((item) => {
-			const found = personalDataIn(`${item.title}\n${item.says}`);
+			const found = personalDataIn(`${item.title}\n${item.says}\n${item.ownerRole}`);
 			return found ? [`${item.title} (${found})`] : [];
 		})
 	);
@@ -65,7 +65,11 @@
 	}
 
 	function replaceAfterAsking(title: string, action: string, then: () => void) {
-		if (!charity.hasContent) return then();
+		if (charity.hasContent) ask(title, action, then);
+		else then();
+	}
+
+	function ask(title: string, action: string, then: () => void) {
 		confirm.ask(
 			{
 				title,
@@ -220,11 +224,11 @@
 				>
 					Load an example charity
 				</button>
-				{#if charity.hasContent}
+				{#if charity.hasContent || charity.unreadable !== null}
 					<button
 						class="button danger"
 						onclick={() =>
-							replaceAfterAsking('Delete everything recorded here?', 'Delete it', () => {
+							ask('Delete everything recorded here?', 'Delete it', () => {
 								charity.clear();
 								message = { text: 'Your entries have been deleted from this browser.', bad: false };
 							})}

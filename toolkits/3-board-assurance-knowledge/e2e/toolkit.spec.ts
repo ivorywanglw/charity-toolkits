@@ -117,6 +117,86 @@ test('saves a copy, deletes everything and restores the copy', async ({ page }) 
 	await expect(page.getByLabel('Name')).toHaveValue('Riverbank Community Kitchen (example)');
 });
 
+test('keeps a review that another tab recorded while the form was open', async ({
+	page,
+	context
+}) => {
+	await loadExample(page);
+	await page.getByRole('button', { name: 'Change Risk register' }).click();
+	const other = await context.newPage();
+	await other.goto('/reviews/');
+	await other.getByRole('button', { name: 'Record a review of Risk register' }).click();
+	await other.getByRole('dialog').getByRole('button', { name: 'Record the review' }).click();
+	const history = () =>
+		page.evaluate(
+			() =>
+				JSON.parse(localStorage.getItem('board-toolkit/1')!).items.find(
+					(item: { title: string }) => item.title === 'Risk register'
+				).history.length
+		);
+	await expect.poll(history).toBe(1);
+	await page.getByLabel('What it says').fill('Read at every other meeting.');
+	await page.getByRole('button', { name: 'Save' }).click();
+	expect(await history()).toBe(1);
+	await expect(page.getByRole('row', { name: /Risk register/ })).toContainText('In date');
+});
+
+test('asks before the example replaces what somebody typed', async ({ page }) => {
+	await page.goto('/charity/');
+	await page.getByLabel('Name').fill('Our own charity');
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Show me an example charity' }).click();
+	await page.getByRole('button', { name: 'Cancel' }).click();
+	await page.goto('/charity/');
+	await expect(page.getByLabel('Name')).toHaveValue('Our own charity');
+});
+
+test('keeps no words of a removed document, and can still withdraw its records', async ({
+	page
+}) => {
+	const stored = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
+	await page.goto('/charity/');
+	await page.getByLabel('Name').fill('Our own charity');
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Add a document' }).click();
+	await page.getByLabel('Title').fill('Grievance outcome');
+	await page.getByLabel('Last reviewed').fill('2026-06-01');
+	await page.getByRole('button', { name: 'Add it' }).click();
+	await page.goto('/charity/');
+	const records = page.getByRole('button', { name: 'Download the records' });
+	const first = page.waitForEvent('download');
+	await records.click();
+	await first;
+
+	await page.goto('/reviews/');
+	await page.getByRole('button', { name: 'Change Grievance outcome' }).click();
+	await page.getByRole('button', { name: 'Remove from the list' }).click();
+	await page.getByRole('button', { name: 'Yes, remove it and its history' }).click();
+	expect(await stored()).not.toContain('Grievance');
+
+	await page.goto('/charity/');
+	const second = page.waitForEvent('download');
+	await records.click();
+	const file = JSON.parse(await readFile(await (await second).path(), 'utf8'));
+	expect(file.records.map((record: { state: string }) => record.state)).toEqual([
+		'withdrawn',
+		'withdrawn'
+	]);
+	expect(JSON.stringify(file)).not.toContain('Grievance');
+});
+
+test('deletes everything, a copy that it could not read included', async ({ page }) => {
+	await page.goto('/about/');
+	await page.evaluate(() => localStorage.setItem('board-toolkit/1', '{"half a file'));
+	await page.goto('/charity/');
+	await page.getByRole('button', { name: 'Delete everything' }).click();
+	await page.getByRole('button', { name: 'Delete it' }).click();
+	await expect(page.getByText('have been deleted from this browser')).toBeVisible();
+	expect(await page.evaluate(() => JSON.stringify(Object.entries(localStorage)))).not.toContain(
+		'half a file'
+	);
+});
+
 test('keeps a saved copy that it cannot read', async ({ page }) => {
 	await page.goto('/about/');
 	await page.evaluate(() => localStorage.setItem('board-toolkit/1', '{"half a file'));

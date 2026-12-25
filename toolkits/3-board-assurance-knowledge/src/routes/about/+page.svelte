@@ -98,6 +98,10 @@
 			text may not be reused, so we only point to the principle that fits each topic. That matching is
 			ours.
 		</p>
+		<p>
+			The licences of the software and typeface in this site are in
+			<a href={resolve('/licences.txt')}>one text file</a>.
+		</p>
 	</section>
 
 	<section class="stack">
