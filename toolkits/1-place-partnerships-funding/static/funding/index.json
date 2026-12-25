@@ -1,0 +1,260 @@
+{
+ "as_of": "2026-12-25",
+ "window": {
+  "start": "2021-12-26",
+  "end": "2026-12-25",
+  "new_since": "2024-12-26"
+ },
+ "income_bands_from_gbp": {
+  "under_10k": 0,
+  "10k_100k": 10000,
+  "100k_500k": 100000,
+  "500k_1m": 500000,
+  "1m_5m": 1000000,
+  "5m_plus": 5000000
+ },
+ "causes": {
+  "children_young_people": [
+   "BE102",
+   "BE104",
+   "BE114",
+   "BE115",
+   "CC",
+   "AS3",
+   "FA108"
+  ],
+  "older_people": [
+   "BE108"
+  ],
+  "disabled_people": [
+   "BE2",
+   "BE110"
+  ],
+  "health": [
+   "HE"
+  ],
+  "mental_health": [
+   "HE210"
+  ],
+  "arts_culture": [
+   "AR"
+  ],
+  "heritage": [
+   "HR"
+  ],
+  "environment": [
+   "EN"
+  ],
+  "animals": [
+   "AN"
+  ],
+  "sport_activity": [
+   "LE106",
+   "LE101"
+  ],
+  "faith": [
+   "RL"
+  ],
+  "housing_homelessness": [
+   "HO"
+  ],
+  "poverty_food": [
+   "SW105",
+   "SW3",
+   "SW101"
+  ],
+  "rights_justice": [
+   "SO104",
+   "SO105",
+   "SO106",
+   "CJ",
+   "CA101"
+  ],
+  "refugees_migrants": [
+   "BE101",
+   "BE107"
+  ],
+  "community_places": [
+   "FA",
+   "AS101",
+   "EC101"
+  ],
+  "education_training": [
+   "ED"
+  ],
+  "overseas": [
+   "EC103"
+  ]
+ },
+ "focus": {
+  "sport": [
+   "sport_activity"
+  ],
+  "youth": [
+   "children_young_people"
+  ],
+  "environment": [
+   "environment",
+   "animals"
+  ],
+  "heritage": [
+   "heritage",
+   "arts_culture"
+  ],
+  "justice": [
+   "rights_justice",
+   "refugees_migrants"
+  ],
+  "community": [
+   "community_places",
+   "older_people",
+   "disabled_people",
+   "mental_health",
+   "poverty_food"
+  ]
+ },
+ "links": {
+  "path": "links/{key}.json",
+  "key": "Keep only the digits of the number inside the identifier, then take the last two. GB-CHC-230260 is in 60, GB-SC-SC012345 in 45, GB-NIC-100123 in 23."
+ },
+ "counts": {
+  "awards_read": 1399882,
+  "awards_to_individuals_dropped": 198821,
+  "northern_irish_numbers_corrected": 2554,
+  "removed": {
+   "no_usable_date_or_future_date": 1,
+   "amount_missing_zero_or_negative": 7970,
+   "not_in_pounds": 16,
+   "no_usable_identifier": 8512,
+   "funder_paying_itself": 166,
+   "award_number_used_for_different_awards": 1399,
+   "award_number_repeated": 1382,
+   "same_award_under_another_number": 17356
+  },
+  "awards_kept_all_years": 1164259,
+  "awards_kept_5y": 408986,
+  "charity_awards_5y": 158850,
+  "charity_awards_with_income": 154906,
+  "charity_awards_with_income_at_the_time": 126280,
+  "charities_funded_5y": 40984,
+  "funders": 281,
+  "programmes": 2152,
+  "other_grant_makers": 1644
+ },
+ "sources": [
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/East%20Midlands.csv",
+   "retrieved_at": "2026-12-25T05:54:48+00:00",
+   "sha256": "172723f6474ad3bcbf1253b584381e75374b48d44fc24cf1f14ab09048e25c7f",
+   "expected_rows": 89919
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/East%20of%20England.csv",
+   "retrieved_at": "2026-12-25T05:53:05+00:00",
+   "sha256": "05f9781e9014fa82619338bb05e3eb5b06be29c5fcc81532294edab637c6c390",
+   "expected_rows": 110432
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/London.csv",
+   "retrieved_at": "2026-12-25T05:40:28+00:00",
+   "sha256": "eb8e1610071dbf1bd977f72af2c5ee698d7496c9b2d133ab09d291e30a800381",
+   "expected_rows": 215984
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/North%20East.csv",
+   "retrieved_at": "2026-12-25T05:55:30+00:00",
+   "sha256": "9516042a4d5b91fbe3d94c8f5763bfbbef8b89e0b46437cc69edd46317db952b",
+   "expected_rows": 93208
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/North%20West.csv",
+   "retrieved_at": "2026-12-25T05:49:48+00:00",
+   "sha256": "83b80a5c25362ee4916840530a34a75acdbb710d8eb19457916e7b5f1b437db3",
+   "expected_rows": 152768
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/Northern%20Ireland.csv",
+   "retrieved_at": "2026-12-25T05:55:20+00:00",
+   "sha256": "a37e221b4fb12065cd2734ae7309644f2bb4d06ffcb7e7a698f730109447528b",
+   "expected_rows": 32858
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/Scotland.csv",
+   "retrieved_at": "2026-12-25T05:51:18+00:00",
+   "sha256": "fdba86448db7d8fe041b2bca56e880c2d5743e95107928f8a24c223790adf250",
+   "expected_rows": 126405
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/South%20East.csv",
+   "retrieved_at": "2026-12-25T05:49:41+00:00",
+   "sha256": "762e9884157ade0554bad1e2ceb151569c1b9e9ce776115dbecd0e63b7f1ce77",
+   "expected_rows": 147683
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/South%20West.csv",
+   "retrieved_at": "2026-12-25T05:49:18+00:00",
+   "sha256": "16f4e5da092990159136c8a44d92ab89811d98e055fd84e70951be839827d47e",
+   "expected_rows": 138967
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/Wales.csv",
+   "retrieved_at": "2026-12-25T05:55:11+00:00",
+   "sha256": "2d2f9be8d910076db5e83f8edccb4c595bb2b23513052c59615792680a117fb0",
+   "expected_rows": 56644
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/West%20Midlands.csv",
+   "retrieved_at": "2026-12-25T05:53:27+00:00",
+   "sha256": "7b71094541ca888d7f0f909d1cc799828c70942e1a6fe788d0683a5f5a0bb8f9",
+   "expected_rows": 119896
+  },
+  {
+   "url": "https://grantnav.threesixtygiving.org/region/Yorkshire%20and%20The%20Humber.csv",
+   "retrieved_at": "2026-12-25T05:53:18+00:00",
+   "sha256": "56e7745cb0a0fa8989a12059c1ccd7a98b275c73501e0247658c5d0009fb8f2b",
+   "expected_rows": 115118
+  },
+  {
+   "url": "https://ccewuksprdoneregsadata1.blob.core.windows.net/data/txt/publicextract.charity.zip",
+   "retrieved_at": "2026-12-25T05:47:00+00:00",
+   "sha256": "9602b3288951a3f3cc788b8b6d18bd84f66ec8fcb8ef6f0d0925381831b467c1",
+   "extract_date": "2026-12-25"
+  },
+  {
+   "url": "https://ccewuksprdoneregsadata1.blob.core.windows.net/data/txt/publicextract.charity_classification.zip",
+   "retrieved_at": "2026-12-25T05:47:00+00:00",
+   "sha256": "9d26e3dc66db4e68d44bef9093fcb55d1736043bfaf35f5a0f101fa8a4d6b52b",
+   "extract_date": "2026-12-25"
+  },
+  {
+   "url": "https://ccewuksprdoneregsadata1.blob.core.windows.net/data/txt/publicextract.charity_area_of_operation.zip",
+   "retrieved_at": "2026-12-25T05:47:00+00:00",
+   "sha256": "535e4fd7842610706872d8658d8b54ce22c3a283a554d6e4c0eefa75509bbdb8",
+   "extract_date": "2026-12-25"
+  },
+  {
+   "url": "https://ccewuksprdoneregsadata1.blob.core.windows.net/data/txt/publicextract.charity_annual_return_parta.zip",
+   "retrieved_at": "2026-12-25T05:47:00+00:00",
+   "sha256": "2800b2dd8cb9548d583014ea11a17e3c768b38fd0a2ddfe4fc2f7f8acf7776dc",
+   "extract_date": "2026-12-25"
+  },
+  {
+   "url": "https://ccewuksprdoneregsadata1.blob.core.windows.net/data/txt/publicextract.charity_annual_return_partb.zip",
+   "retrieved_at": "2026-12-25T05:47:00+00:00",
+   "sha256": "cd836bf7a4e928a4dee37c5daac79fcd47f230e4be5403af10c83ea9503dd704",
+   "extract_date": "2026-12-25"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/charity-classification/ukcat/ab48ff3a/data/charities_active-ukcat.csv",
+   "retrieved_at": "2026-12-25T05:40:53+00:00",
+   "sha256": "b4c95ea746ccbaf4f2c515fa13392fde4f00f529423f651a9d796c885d478ab0",
+   "version": "ab48ff3a"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/charity-classification/ukcat/ab48ff3a/data/charities_inactive-ukcat.csv",
+   "retrieved_at": "2026-12-25T05:40:53+00:00",
+   "sha256": "9cd613239bdd5be1956d61ab5a0506abf64645dcc5020c25b0cbc9a7f5785f04",
+   "version": "ab48ff3a"
+  }
+ ]
+}
