@@ -173,9 +173,10 @@
 						<strong>{opened.source.name}</strong> can replace {older.name}.
 					{/if} Your figures move to the same row and column names in the new file.
 					{#if lost.length > 0}
-						It has no usable number for {lost.length === 1
-							? 'this figure, which'
-							: 'these figures, which'} would be removed: {names(lost.map((f) => f.label))}.
+						Under those names, it has no usable number for {lost.length === 1
+							? 'this figure'
+							: 'these figures'}, which would be removed:
+						{names(lost.map((f) => f.label))}.
 					{/if}
 				</p>
 			{/if}
