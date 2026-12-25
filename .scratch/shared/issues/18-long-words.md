@@ -16,3 +16,4 @@
 - Held by the shared design thread.
 - `anywhere` on every element split ordinary words, such as “Riverside” in a sheet. Table cells therefore use it only on a phone, and tags and the sheets in Toolkit 2 never do. Of 48 screens in Toolkits 3 and 4 filled with long words, 15 scrolled sideways before and none do now.
 - At 320 pixels, long words in Toolkit 1's programme titles can still break, because the status tag beside them leaves little room.
+- Delivered by [Pull request 53](https://github.com/ivorywanglw/charity-toolkits/pull/53).
