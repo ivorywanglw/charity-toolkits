@@ -1,0 +1,485 @@
+[
+  {
+    "question": "Can we employ a trustee if they resign first?",
+    "answers": [
+      {
+        "section": "cc11-employment#formertrustee",
+        "quote": "you must get authority from the Charity Commission"
+      }
+    ]
+  },
+  {
+    "question": "Can we pay a trustee to do some work for us?",
+    "answers": [
+      {
+        "section": "cc3#s6-6",
+        "quote": "If your charity is looking to pay a trustee or a connected person, you must follow the legal rules."
+      },
+      {
+        "section": "cc11-services#legalconditions",
+        "quote": "You must meet all 6 conditions."
+      }
+    ]
+  },
+  {
+    "question": "Can we give a trustee's relative a job?",
+    "answers": [
+      {
+        "section": "cc11-employment#s3-2",
+        "quote": "you will need authority from the Charity Commission if the trustee and the person you are looking to employ are financially interdependent"
+      },
+      {
+        "section": "cc11-employment#s3-1",
+        "quote": "check that the power covers the relationship"
+      }
+    ]
+  },
+  {
+    "question": "What expenses can trustees claim?",
+    "answers": [
+      {
+        "section": "expenses#what-expenses-charities-can-and-cannot-pay",
+        "quote": "reasonable travel costs, including petrol, parking and congestion charges"
+      }
+    ]
+  },
+  {
+    "question": "A trustee's friend could benefit from our decision. What should they do?",
+    "answers": [
+      {
+        "section": "cc29#loyalty-conflicts",
+        "quote": "a trustee’s friends"
+      },
+      {
+        "section": "cc29#step-4---manage-conflicts-of-interest",
+        "quote": "for low risk loyalty conflicts, allowing the trustee to remain in the meeting"
+      }
+    ]
+  },
+  {
+    "question": "One of our trustees sits on the board of another charity. Is that a conflict?",
+    "answers": [
+      {
+        "section": "cc29#loyalty-conflicts",
+        "quote": "another charity for which they are a trustee"
+      }
+    ]
+  },
+  {
+    "question": "Can one person make payments on their own?",
+    "answers": [
+      {
+        "section": "cc3#avoid-mistakes---do-not-rely-too-much-on-individuals",
+        "quote": "more than one person is involved in receiving income and authorising expenditure"
+      },
+      {
+        "section": "cc8#splitting-financial-duties-between-people",
+        "quote": "having a different person authorising a transaction to the person who made it"
+      }
+    ]
+  },
+  {
+    "question": "How should we control online banking?",
+    "answers": [
+      {
+        "section": "cc8#online-banking",
+        "quote": "You should use a dual-authorisation system for your bank or building society accounts."
+      }
+    ]
+  },
+  {
+    "question": "Can a trustee sign blank cheques?",
+    "answers": [
+      {
+        "section": "cc8#payments-by-cheque",
+        "quote": "prohibit the signing of blank cheques"
+      }
+    ]
+  },
+  {
+    "question": "How long must we keep our financial records?",
+    "answers": [
+      {
+        "section": "cc3#s5-2",
+        "quote": "to be kept for at least 6 years"
+      }
+    ]
+  },
+  {
+    "question": "How much money should we hold in reserve?",
+    "answers": [
+      {
+        "section": "cc19#question-2-how-much-do-you-need-in-reserve",
+        "quote": "The reserves level may be a target amount or a target range."
+      }
+    ]
+  },
+  {
+    "question": "What if a trustee disagrees with a decision?",
+    "answers": [
+      {
+        "section": "cc27#when-trustees-cannot-agree",
+        "quote": "If you strongly disagree with a decision, ask for this to be recorded in the minutes of the meeting."
+      },
+      {
+        "section": "cc3#avoid-mistakes---be-prepared-to-challenge-assumptions",
+        "quote": "they must all comply with it, including any who disagree"
+      }
+    ]
+  },
+  {
+    "question": "Can we make a decision by email between meetings?",
+    "answers": [
+      {
+        "section": "cc27#follow-your-charitys-governing-document",
+        "quote": "It may say you can make decisions by written resolution or email."
+      }
+    ]
+  },
+  {
+    "question": "Who is not allowed to be a trustee?",
+    "answers": [
+      {
+        "section": "cc3#disqualification",
+        "quote": "You must not act as a trustee if you are disqualified under the Charities Act"
+      }
+    ]
+  },
+  {
+    "question": "How old do you have to be to become a trustee?",
+    "answers": [
+      {
+        "section": "cc3#minimum-age",
+        "quote": "You must be at least 16 years old"
+      }
+    ]
+  },
+  {
+    "question": "How does a trustee resign or get removed?",
+    "answers": [
+      {
+        "section": "cc3#s3-2",
+        "quote": "how trustees can resign or be removed"
+      }
+    ]
+  },
+  {
+    "question": "Is this a serious incident?",
+    "answers": [
+      {
+        "section": "serious-incidents#what-is-a-serious-incident",
+        "quote": "A serious incident is an adverse event"
+      },
+      {
+        "section": "serious-incidents#what-to-report",
+        "quote": "The main categories of reportable incident are:"
+      }
+    ]
+  },
+  {
+    "question": "Who reports a serious incident, and how quickly?",
+    "answers": [
+      {
+        "section": "serious-incidents#who-should-report",
+        "quote": "The responsibility for reporting serious incidents rests with the charity’s trustees."
+      },
+      {
+        "section": "serious-incidents#when-to-report",
+        "quote": "You should report an actual or alleged incident promptly."
+      }
+    ]
+  },
+  {
+    "question": "Do supervised volunteers who work with children need a DBS check now?",
+    "answers": [
+      {
+        "section": "safeguarding-full#dbs-change-that-came-into-effect-in-2026",
+        "quote": "the supervision exemption for regulated work with children no longer applies"
+      }
+    ]
+  },
+  {
+    "question": "How often should we review our safeguarding policy?",
+    "answers": [
+      {
+        "section": "safeguarding-full#policies-procedures-and-practices-you-need-to-have",
+        "quote": "reviewed as necessary, always following a serious incident and at least once a year"
+      }
+    ]
+  },
+  {
+    "question": "Can we let staff or a committee decide things?",
+    "answers": [
+      {
+        "section": "cc27#delegating-decision-making",
+        "quote": "you as the trustee board remain responsible and accountable for all decisions"
+      },
+      {
+        "section": "cc3#s9-3",
+        "quote": "You and your co-trustees should set out in writing the limits of any delegated authority."
+      }
+    ]
+  },
+  {
+    "question": "Can the chair decide on their own?",
+    "answers": [
+      {
+        "section": "cc3#charity-officers---the-chair-and-treasurer",
+        "quote": "A chair can only make decisions in accordance with any provision in the governing document or delegated authority agreed by the trustees"
+      },
+      {
+        "section": "cc27#follow-your-charitys-governing-document",
+        "quote": "These can be called ‘Chair’s actions’."
+      }
+    ]
+  },
+  {
+    "question": "How do we change our governing document?",
+    "answers": [
+      {
+        "section": "cc3#s5-1",
+        "quote": "You must follow the correct procedures to amend them"
+      }
+    ]
+  },
+  {
+    "question": "How many trustees do we need at a meeting?",
+    "answers": [
+      {
+        "section": "cc27#follow-your-charitys-governing-document",
+        "quote": "this is called a quorum"
+      }
+    ]
+  },
+  {
+    "question": "Does a new project fit our charity's purposes?",
+    "answers": [
+      {
+        "section": "purposes#drifting-into-activities-that-your-charity-is-not-set-up-to-do",
+        "quote": "trustees have not checked that this new work fits the charity’s purposes"
+      }
+    ]
+  },
+  {
+    "question": "A funder wants us to do something different. Can we?",
+    "answers": [
+      {
+        "section": "purposes#drifting-into-activities-that-your-charity-is-not-set-up-to-do",
+        "quote": "has applied for a grant, which must be spent on activities that do not match the charity’s purposes"
+      }
+    ]
+  },
+  {
+    "question": "Do we need a risk register?",
+    "answers": [
+      {
+        "section": "finances#managing-risks-you-have-identified",
+        "quote": "Your charity should keep a list of the risks and how they are managed"
+      },
+      {
+        "section": "cc26#what-are-the-legal-requirements-for-charities-in-relation-to-risk-management",
+        "quote": "must make a risk management statement"
+      }
+    ]
+  },
+  {
+    "question": "How often should trustees review risks?",
+    "answers": [
+      {
+        "section": "cc26#stage-5-periodic-monitoring-and-assessment",
+        "quote": "Annual monitoring by trustees supplemented by interim reports is likely to be sufficient for most charities"
+      }
+    ]
+  },
+  {
+    "question": "Should we take advice before signing a big contract?",
+    "answers": [
+      {
+        "section": "cc3#s8-2",
+        "quote": "entering into novel, long-term, complex or high-value contracts"
+      }
+    ]
+  },
+  {
+    "question": "Does data protection law apply to us?",
+    "answers": [
+      {
+        "section": "cc3#s5-3",
+        "quote": "Some laws apply to all charities, such as equality, data protection and copyright law."
+      }
+    ]
+  },
+  {
+    "question": "We think we have been hacked. What do we do?",
+    "answers": [
+      {
+        "section": "cyber#howtorespond",
+        "quote": "you should act quickly – this will help you reduce the harm to your charity"
+      },
+      {
+        "section": "cyber#how-to-report-cyber-crime",
+        "quote": "you should report the cyber attack to Report Fraud"
+      }
+    ]
+  },
+  {
+    "question": "We are taking on our first employee. What do we need to know?",
+    "answers": [
+      {
+        "section": "cc3#s7-6",
+        "quote": "the charity complies with relevant law including employment, pension, equality and health and safety law"
+      }
+    ]
+  },
+  {
+    "question": "When does a volunteer count as an employee?",
+    "answers": [
+      {
+        "section": "cc3#s7-6",
+        "quote": "volunteers are clearly distinct from employees in terms of responsibilities and rights"
+      }
+    ]
+  },
+  {
+    "question": "Someone wants to give us a large anonymous donation. Should we accept it?",
+    "answers": [
+      {
+        "section": "serious-incidents#unverified-or-suspicious-donations",
+        "quote": "This means you need to ensure appropriate checks are made before accepting any unverified, anonymous or suspicious donations."
+      }
+    ]
+  },
+  {
+    "question": "Do our accounts need an audit or an independent examination?",
+    "answers": [
+      {
+        "section": "accounts-limits#intro",
+        "quote": "Accounts must be independently examined."
+      },
+      {
+        "section": "accounts-limits#intro",
+        "quote": "Accounts must be audited."
+      }
+    ]
+  },
+  {
+    "question": "Do we have to send an annual return?",
+    "answers": [
+      {
+        "section": "cc3#s9-1",
+        "quote": "income above £10,000, and all CIOs, must prepare and file an annual return form"
+      }
+    ]
+  },
+  {
+    "question": "When is our annual return due?",
+    "answers": [
+      {
+        "section": "annual-return#when-to-submit-your-annual-return",
+        "quote": "You must submit your annual return within 10 months of the end of your financial year."
+      }
+    ]
+  },
+  {
+    "question": "Do we need to tell the Charity Commission about a new trustee?",
+    "answers": [
+      {
+        "section": "cc3#s5-2",
+        "quote": "must inform the Commission of any changes to the information on the register of charities, including trustee details"
+      }
+    ]
+  },
+  {
+    "question": "When should we get professional advice?",
+    "answers": [
+      {
+        "section": "cc3#s8-2",
+        "quote": "Trustees should recognise and acknowledge when they need advice."
+      },
+      {
+        "section": "cc27#getting-professional-advice",
+        "quote": "If you decide you need professional advice:"
+      }
+    ]
+  },
+  {
+    "question": "A trustee never comes to meetings. What is expected of them?",
+    "answers": [
+      {
+        "section": "cc3#act-with-reasonable-care-and-skill",
+        "quote": "preparing for, attending and actively participating in all trustees’ meetings"
+      }
+    ]
+  },
+  {
+    "question": "Can we invite our MP to an event?",
+    "answers": [
+      {
+        "section": "campaigning#working-with-politicians",
+        "quote": "ask an MP or local councillor to speak at the launch of a new project by your charity"
+      }
+    ]
+  },
+  {
+    "question": "Can we speak out about a government policy?",
+    "answers": [
+      {
+        "section": "campaigning#the-rules-on-political-activity",
+        "quote": "Charities can take part in political activity that supports their purpose and is in their best interests."
+      },
+      {
+        "section": "cc9#s1-1",
+        "quote": "campaigning and political activity can be legitimate and valuable activities for charities to undertake"
+      }
+    ]
+  },
+  {
+    "question": "Can trustees be personally liable?",
+    "answers": [
+      {
+        "section": "cc3#s10-1",
+        "quote": "Trustees can be held liable to their charity for any financial loss they cause or help to cause."
+      }
+    ]
+  },
+  {
+    "question": "What do we have to do before we sell or lease land?",
+    "answers": [
+      {
+        "section": "cc3#s7-5",
+        "quote": "obtain written advice, including a valuation, from a qualified surveyor"
+      }
+    ]
+  },
+  {
+    "question": "Can the charity borrow money from a trustee?",
+    "answers": [
+      {
+        "section": "cc8#taking-out-loans-including-loans-from-trustees",
+        "quote": "If a related party, such as a trustee, loans the charity money you must also make sure that:"
+      }
+    ]
+  },
+  {
+    "question": "I have just become a trustee. What should I find out first?",
+    "answers": [
+      {
+        "section": "welcome#find-out-how-your-charity-works",
+        "quote": "Pay particular attention to your charity’s finances."
+      },
+      {
+        "section": "cc8#preparing-accounts-and-reports",
+        "quote": "You should make sure that when new trustees are appointed, they are given copies of:"
+      }
+    ]
+  },
+  {
+    "question": "Does our charity have to register?",
+    "answers": [
+      {
+        "section": "cc3#s5-2",
+        "quote": "Charities set up in England or Wales must register with the Commission unless they are:"
+      }
+    ]
+  }
+]
