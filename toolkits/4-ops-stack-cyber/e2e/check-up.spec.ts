@@ -178,21 +178,83 @@ test('says so when the browser blocks storage', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('New supplier');
 });
 
-test('deleting a supplier removes their words, even after an export', async ({ page }) => {
+test('deleting a supplier removes their words and withdraws what was exported', async ({
+	page,
+}) => {
 	await withExampleData(page);
 	page.on('dialog', (dialog) => dialog.accept());
 	await page.goto('/your-data/');
-	const downloading = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Export records' }).click();
-	const file = JSON.parse(String(await readFile(await (await downloading).path())));
-	expect(JSON.stringify(file)).toContain('We back up every night.');
+	async function exportRecords(): Promise<string> {
+		const downloading = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Export records' }).click();
+		return String(await readFile(await (await downloading).path()));
+	}
+	expect(await exportRecords()).toContain('We back up every night.');
 
 	await page.goto('/check/supplier/?id=11111111-1111-4111-8111-111111111111');
 	await page.getByRole('button', { name: 'Delete this supplier' }).click();
 	await expect(page).toHaveURL(/\/check\/?$/);
 	const saved = () => page.evaluate(() => localStorage.getItem('it-check-up'));
-	await expect.poll(saved).not.toContain('11111111');
+	await expect.poll(saved).not.toContain('Larkspur');
 	expect(await saved()).not.toContain('every night');
+
+	await page.goto('/your-data/');
+	const next = await exportRecords();
+	expect(next).toContain('"withdrawn"');
+	expect(next).not.toMatch(/larkspur|every night/i);
+});
+
+test('an unchanged fact keeps its id after a reload and after a restore', async ({ page }) => {
+	await withExampleData(page);
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.goto('/your-data/');
+	async function read(button: string): Promise<string> {
+		const downloading = page.waitForEvent('download');
+		await page.getByRole('button', { name: button }).click();
+		return String(await readFile(await (await downloading).path()));
+	}
+	const { records } = JSON.parse(await read('Export records'));
+	expect(records.length).toBeGreaterThan(0);
+
+	await page.reload();
+	expect(JSON.parse(await read('Export records')).records).toEqual(records);
+
+	const backup = Buffer.from(await read('Download a backup'));
+	await page.getByRole('button', { name: 'Delete my data from this browser' }).click();
+	await expect(page.getByText('Everything has been deleted')).toBeVisible();
+	await page
+		.getByLabel('Backup file')
+		.setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: backup });
+	await expect(page.getByText('Restored.')).toBeVisible();
+	expect(JSON.parse(await read('Export records')).records).toEqual(records);
+});
+
+test('clearing a cost leaves no trace of it, even before the next export', async ({ page }) => {
+	await withExampleData(page);
+	await page.goto('/your-data/');
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export records' }).click();
+	await downloading;
+	const history = () =>
+		page.evaluate(() => {
+			const { exported } = JSON.parse(localStorage.getItem('it-check-up')!);
+			return exported['22222222-2222-4222-8222-222222222222/tool.annual_cost'];
+		});
+	await expect.poll(history).toMatchObject({ status: 'current' });
+	const { id } = await history();
+
+	// A new visit, so that nothing depends on what the page remembers from the export.
+	await page.goto('/software/');
+	await page.getByRole('button', { name: 'Change Mailchimp' }).click();
+	await page.getByLabel('Cost per year (£)').first().fill('');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect.poll(history).toEqual({
+		id,
+		status: 'changed',
+		supersedes: null,
+		confirmedBy: null,
+		confirmedAt: null,
+	});
 });
 
 test('refuses a mistyped year and says so', async ({ page }) => {
