@@ -2,11 +2,11 @@
  * Builds a pilos.exchange/0.1 file (packages/exchange-format) from the charity's records.
  * Nothing is sent anywhere: the charity downloads the file.
  */
-import { parseOrgId } from 'identifiers';
 import { newId as randomId } from 'record-helpers';
 import { formatMonth, lastDayOf } from '../reviews/dates.js';
 import { reviewBy } from '../reviews/status.js';
 import type { ExportLog, ExportLogEntry, Outline } from './exchange-log.js';
+import { readNumber } from './number.js';
 import type { SavedCharity } from './parse.js';
 import type { CharityData, Item, Profile } from './types.js';
 
@@ -207,7 +207,7 @@ const partyOf =
 	({ name, number, registered }: Profile) =>
 	(post: string | null): Party => ({
 		name: name.trim(),
-		org_id: registered === false ? null : parseOrgId(`GB-CHC-${number}`).id,
+		org_id: registered === false ? null : readNumber(number).id,
 		post
 	});
 

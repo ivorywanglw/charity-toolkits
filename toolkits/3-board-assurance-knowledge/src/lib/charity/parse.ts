@@ -1,6 +1,7 @@
 /** Checks data that comes from outside the running app: a saved file or the browser's storage. */
 import { isDate, isMonth } from '../reviews/dates.js';
 import { topicById } from '../rules/topics.js';
+import { allChanged } from './exchange.js';
 import { parseExportLog, type ExportLog } from './exchange-log.js';
 import {
 	EFFORT_LABELS,
@@ -58,7 +59,7 @@ function parseProfile(value: unknown): Profile {
 	if (!isRecord(value)) return { ...EMPTY_CHARITY.profile };
 	return {
 		name: text(value.name, LIMITS.name),
-		number: /^\d{1,8}$/.test(String(value.number)) ? String(value.number) : '',
+		number: text(value.number, LIMITS.number),
 		purposes: text(value.purposes, LIMITS.purposes),
 		structure: isKeyOf(STRUCTURE_LABELS, value.structure) ? (value.structure as Structure) : null,
 		registered: typeof value.registered === 'boolean' ? value.registered : null,
@@ -136,15 +137,18 @@ export function parseCharity(value: unknown): ParseResult {
 		if (lost > 0)
 			notes.push(`“${item.title}”: recorded reviews that cannot be read were left out: ${lost}.`);
 	}
+	const profile = parseProfile(value.profile);
+	const exportLog = parseExportLog(value.exportLog);
 	return {
 		ok: true,
 		data: {
-			profile: parseProfile(value.profile),
+			profile,
 			items,
 			monthlyCapacity:
 				wholeNumber(value.monthlyCapacity, 1, LIMITS.monthlyCapacity) ??
 				EMPTY_CHARITY.monthlyCapacity,
-			exportLog: parseExportLog(value.exportLog)
+			// An earlier version dropped the 0 and exported what was left as the charity's number.
+			exportLog: profile.number.startsWith('0') ? allChanged(exportLog) : exportLog
 		},
 		notes
 	};

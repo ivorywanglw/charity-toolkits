@@ -70,6 +70,31 @@ export function parseOrgId(raw) {
 	return ok(`${scheme}-${given.replace(/^\((.*)\)$/, '$1')}`, 'unchecked');
 }
 
+/** How a typed number shows which register it is from. Not NI alone, which starts a company number. */
+const STATED = { 'GB-CHC': /^GB-CHC-/i, 'GB-SC': /^(GB-SC-|SC)/i, 'GB-NIC': /^(GB-NIC-|NIC)/i };
+
+/**
+ * Read a charity number that a person typed, with the register they chose, if any. Stricter than
+ * parseOrgId, which tidies data files: there a leading zero is usually padding, but a person who
+ * types one usually has a company number, and dropping it would give another charity's number.
+ */
+export function readCharityNumber(typed, chosen) {
+	const number = String(typed ?? '')
+		.replace(/[\p{Cf},]/gu, '') // commas, and characters that nobody sees
+		.replace(/\p{Pd}/gu, '-')
+		.trim()
+		.replace(/^(SC|NIC)\s*-/i, '$1');
+	const ask_register = /^\d/.test(number);
+	const register = (ask_register ? chosen : Object.keys(STATED).find((id) => STATED[id].test(number))) || null;
+	const refuse = (problem) => ({ id: null, register, ask_register, problem });
+
+	if (!number) return refuse(null);
+	if (!register) return refuse(ask_register ? 'choose_register' : 'not_a_charity_number');
+	if (register === 'GB-CHC' && /^(GB-CHC-\s*)?0/i.test(number)) return refuse('company_number');
+	const { id, scheme, status } = parseOrgId(/^GB-/i.test(number) ? number : `${register}-${number}`);
+	return status === 'ok' ? { id, register: scheme, ask_register, problem: null } : refuse('wrong_for_register');
+}
+
 const PRIORITY = ['GB-CHC', 'GB-SC', 'GB-NIC', 'GB-EDU', 'GB-HESA', 'GB-UKPRN', 'GB-MPR', 'GB-COH'];
 
 /** The one ID to group by when a register confirms that several IDs are the same organisation. */

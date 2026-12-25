@@ -11,6 +11,7 @@ import {
 	type ExchangeRecord
 } from '#lib/charity/exchange.js';
 import { exampleCharity } from '#lib/charity/example.js';
+import { parseCharityJson, toJson } from '#lib/charity/parse.js';
 import type { CharityData, Item } from '#lib/charity/types.js';
 import { item, TODAY } from './helpers.js';
 
@@ -215,9 +216,23 @@ describe('buildExchange', () => {
 		const owner = (number: string, registered: boolean | null = true) =>
 			run({ ...example, profile: { ...example.profile, number, registered } }).file.owner.org_id;
 		expect(owner('1069833')).toBe('GB-CHC-1069833');
+		expect(owner('1,069,833')).toBe('GB-CHC-1069833');
 		expect(owner('123')).toBeNull();
+		expect(owner('01234567')).toBeNull();
+		expect(owner('SC212345')).toBeNull();
 		expect(owner('')).toBeNull();
 		expect(owner('1069833', false)).toBeNull();
+	});
+
+	it('replaces records whose charity number an earlier version read from a company number', () => {
+		const { log } = run(example);
+		const changed = (number: string) => {
+			const profile = { ...example.profile, number };
+			const result = parseCharityJson(toJson({ ...example, profile, exportLog: log }));
+			return result.ok && result.data.exportLog.entries.map((entry) => entry.changed);
+		};
+		expect(changed('01234567')).toEqual(log.entries.map(() => true));
+		expect(changed('1234567')).toEqual(log.entries.map(() => false));
 	});
 
 	it('needs a name and a document', () => {

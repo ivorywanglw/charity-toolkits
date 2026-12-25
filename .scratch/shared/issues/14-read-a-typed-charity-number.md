@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] Toolkits 3 and 4 read a typed number through one function in the shared identifiers package, and it is ready for Toolkit 2.
 - [ ] With England and Wales chosen, a typed number that starts with 0 is refused as a likely company number. Today Toolkit 3 reads `01234567` as charity 1234567.

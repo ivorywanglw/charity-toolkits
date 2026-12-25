@@ -9,6 +9,18 @@ export type OrgId = {
 	notes: string[];
 };
 export function parseOrgId(raw: string | null | undefined): OrgId;
+export type CharityRegister = 'GB-CHC' | 'GB-SC' | 'GB-NIC';
+export type TypedCharityNumber = {
+	/** Tidied ID, or null when there is none or it cannot be right. */
+	id: string | null;
+	/** The register that the number names, or else the one the person chose. */
+	register: CharityRegister | null;
+	/** The number does not say which register it is from, so the person has to. */
+	ask_register: boolean;
+	problem: 'choose_register' | 'not_a_charity_number' | 'company_number' | 'wrong_for_register' | null;
+};
+/** Read a charity number that a person typed. For data files, use parseOrgId. */
+export function readCharityNumber(typed: string | null | undefined, chosen: CharityRegister | '' | null): TypedCharityNumber;
 export function primaryOrgId(ids: string[]): string | null;
 export function parsePostcode(raw: string | null | undefined): string | null;
 export type AreaCode = {
