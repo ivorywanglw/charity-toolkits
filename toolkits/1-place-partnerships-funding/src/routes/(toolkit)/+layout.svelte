@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
+	import art from 'toolkit-style/art/place.svg';
+	import mark from 'toolkit-style/icons/map-pin.svg';
 	import ContextBar from '#lib/workspace/ContextBar.svelte';
 	import { workspace } from '#lib/workspace/workspace.svelte.js';
 
@@ -33,6 +35,10 @@
 				query.delete(key);
 		return query.size ? `?${query}` : '';
 	});
+	/** The very first screen: Funding, before anyone has searched. */
+	const first = $derived(
+		page.url.pathname === '/' && !data.searched && !page.url.searchParams.has('tab')
+	);
 	const views = $derived([
 		{ path: '/', label: 'Funding' },
 		{ path: '/partners', label: 'Partners', count: workspace.shortlist.length },
@@ -43,7 +49,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="shell">
 	<header class="site-header">
-		<a class="site-name" href="/">Place, Partnerships &amp; Funding</a>
+		<a class="site-name" href="/"><img class="site-mark" src={mark} alt="" />Place, Partnerships &amp; Funding</a>
 		<nav class="site-nav" aria-label="Views">
 			{#each views as view}
 				<a
@@ -55,13 +61,27 @@
 			{/each}
 		</nav>
 	</header>
-	{#if !['/sources', '/settings'].includes(page.url.pathname)}
-		<ContextBar filters={data.filters} searched={data.searched} />
-	{/if}
-	{#if workspace.result?.searchError}
-		<p class="notice" role="alert">{workspace.result.searchError}</p>
-	{/if}
-	<main id="main">{@render children()}</main>
+	<main id="main">
+		{#if !['/sources', '/settings'].includes(page.url.pathname)}
+			<div class={{ hero: first }}>
+				{#if first}
+					<div>
+						<h1>Rule out the wrong funders first</h1>
+						<p class="lead">
+							Tell us what you need funded. We compare it with each programme’s published rules, show
+							which rule fails, and leave the rest for you to verify.
+						</p>
+					</div>
+					<img class="hero-art" src={art} alt="" width="360" height="260" />
+				{/if}
+				<ContextBar filters={data.filters} searched={data.searched} />
+			</div>
+		{/if}
+		{#if workspace.result?.searchError}
+			<p class="notice" role="alert">{workspace.result.searchError}</p>
+		{/if}
+		<div>{@render children()}</div>
+	</main>
 	<footer class="muted">
 		<span>Built on public charity data. Your shortlist and funding board stay in this browser.</span>
 		<span><a href="/sources">Sources and licences</a> · <a href="/settings">Settings</a></span>
@@ -75,7 +95,7 @@
 		margin: 0 auto;
 		padding: 0.9rem 0 1.25rem;
 		display: grid;
-		grid-template-rows: auto auto auto 1fr auto;
+		grid-template-rows: auto 1fr auto;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.9rem;
 	}
@@ -91,11 +111,13 @@
 		font-size: var(--text-sm);
 	}
 	main {
-		grid-row: 4;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.4rem;
+		align-content: start;
 		min-width: 0;
 	}
 	footer {
-		grid-row: 5;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;

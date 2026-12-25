@@ -375,8 +375,8 @@
 	.caveat {
 		margin: 0;
 		padding: 0.55rem 0.75rem;
-		border-left: 3px solid var(--accent);
-		border-radius: 0 var(--radius, 0.5rem) var(--radius, 0.5rem) 0;
+		border: 1px solid var(--accent-line);
+		border-radius: var(--radius);
 		background: var(--surface-2);
 		font-size: var(--text-sm);
 		font-weight: 600;

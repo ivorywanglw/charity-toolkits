@@ -36,6 +36,7 @@
 	const includeSchools = $derived(searched ? filters.includeSchools : !settings.excludeSchoolPta);
 	const themes = $derived(workspace.result?.tagsUsed ?? []);
 	const focus = $derived(workspace.result?.focus ?? null);
+	const canSave = $derived(searched || workspace.shortlist.length > 0);
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -155,7 +156,7 @@
 		</details>
 	</form>
 
-	<div class="status">
+	<div class="status" class:quiet={!canSave && !workspace.saved.length}>
 		<p class="muted" aria-live="polite">
 			{#if locateError}<span class="error">{locateError}</span>
 			{:else if savedNote}{savedNote}
@@ -165,9 +166,9 @@
 			{/if}
 		</p>
 		<div class="saved">
-			<button type="button" class="linkish" onclick={saveWorkspace} disabled={!searched && !workspace.shortlist.length}>
-				Save workspace
-			</button>
+			{#if canSave}
+				<button type="button" class="linkish" onclick={saveWorkspace}>Save workspace</button>
+			{/if}
 			{#if workspace.saved.length}
 				<details class="saved-list">
 					<summary>Saved ({workspace.saved.length})</summary>
@@ -237,9 +238,16 @@
 		border-top: 1px solid var(--line);
 		padding-top: 0.55rem;
 	}
+	.status.quiet {
+		border: 0;
+		padding: 0;
+	}
 	.status p {
 		margin: 0;
 		min-height: 1.3rem;
+	}
+	.status.quiet p {
+		min-height: 0;
 	}
 	.saved {
 		display: flex;

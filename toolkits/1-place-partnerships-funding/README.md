@@ -115,3 +115,5 @@ The commit history came with it, so every contribution stays attributed. Thanks 
 ## Licence
 
 GNU Affero General Public License v3.0 or later: see [`LICENSE`](./LICENSE). Copyright in each contribution stays with its author. If you run a changed version as a network service, you must offer its users the source code. Nothing outside this folder may import from it.
+
+The app also ships the shared look from `packages/toolkit-style`: CSS and drawing under Apache-2.0, the Outfit and Libre Baskerville fonts under the SIL Open Font License 1.1, and icons from Tabler Icons under the MIT licence.

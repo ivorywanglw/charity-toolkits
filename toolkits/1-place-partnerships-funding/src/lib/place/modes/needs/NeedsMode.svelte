@@ -677,9 +677,9 @@
 		color: var(--ink-2);
 		line-height: 1.4;
 		padding: 0.45rem 0.55rem;
-		border-left: 3px solid var(--line);
+		border: 1px solid var(--line);
 		background: var(--surface);
-		border-radius: 0 0.35rem 0.35rem 0;
+		border-radius: var(--radius);
 	}
 	@media (max-width: 420px) {
 		.meta {

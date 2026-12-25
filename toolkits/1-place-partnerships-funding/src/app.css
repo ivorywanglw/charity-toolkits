@@ -2,6 +2,7 @@
 
 /* What this toolkit adds to the shared look. Colours come from packages/toolkit-style. */
 :root {
+	--tint: var(--tint-peach);
 	--ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -123,6 +124,17 @@ button.linkish:hover:not(:disabled) {
 	overflow: hidden;
 	clip-path: inset(50%);
 	white-space: nowrap;
+}
+
+/* The first screen holds the search as well: the title, then the search, with the drawing beside or below. */
+.hero > .context {
+	grid-column: 1 / -1;
+}
+
+@media (max-width: 720px) {
+	.hero > .hero-art {
+		order: 1;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

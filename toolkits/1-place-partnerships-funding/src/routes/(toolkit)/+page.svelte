@@ -83,11 +83,13 @@
 
 <svelte:head><title>Funding | Place, Partnerships &amp; Funding</title></svelte:head>
 
-<h1>Rule out the wrong funders first</h1>
-<p class="lead">
-	Tell us what you need funded. We compare it with each programme’s published rules, show which rule
-	fails, and leave the rest for you to verify.
-</p>
+{#if data.searched || tab !== 'programmes'}
+	<h1>Rule out the wrong funders first</h1>
+	<p class="lead">
+		We compare what you need funded with each programme’s published rules, show which rule fails, and
+		leave the rest for you to verify.
+	</p>
+{/if}
 
 <nav class="tabs" aria-label="Funding">
 	{#each TABS as item (item.id)}
