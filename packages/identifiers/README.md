@@ -29,6 +29,7 @@ Use the [org-id.guide](https://org-id.guide) form: a register prefix, then the n
 | Council, as an organisation | `GB-LAE-`, `GB-LAS-`, `GB-PLA-` or `GB-LANI-` and a code | `GB-LAE-HCK` |
 
 1. Always store the register prefix. `SC038144` could be a Scottish charity or a Scottish company, and seven digits could be a charity number or a company number that lost its leading zero. `parseOrgId` refuses to guess.
+   It corrects a slip only when the number leaves one reading, such as `GB-SC-SCO45779`, where the letter O was typed for a zero.
 2. Keep the ID as the source gave it, next to the tidied one.
 3. Two IDs are the same organisation only when a register or a published lookup says so. Then group by `primaryOrgId`. Its order puts charity numbers first and company numbers last.
 4. A shared name, or a shared name and postcode, is only a candidate. A person confirms it.
