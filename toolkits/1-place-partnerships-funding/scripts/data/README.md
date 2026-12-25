@@ -51,6 +51,22 @@ Funding fit leads this toolkit, so each file answers one question that a fundrai
 | Matching unknown recipients by name and postcode | Would add less than 1% of awards, at the risk of false matches |
 | Register table of trustees, and contact details | They name people, and funding fit does not need them |
 
+## The charity registers
+
+`load_register.py` puts every charity on the three registers into the app's database. The main README has the command.
+
+| Choice | Why |
+| --- | --- |
+| One table for the three registers | One search, and one shape for the app to read. Each result still names its register and date |
+| A new table for each load, then a switch | A load that stops halfway leaves the old copy in use |
+| Removed charities keep only a name and dates | People need to know that a charity has gone, and nothing else about it |
+| A charity that wrote no description gets its formal objects | 7,700 charities in England and Wales, mostly new ones, wrote nothing. Without this, no search by subject finds them |
+| Missing income stays empty | Northern Ireland publishes 0 for a charity with no accounts yet, so that 0 is dropped |
+| Emails and phone numbers are cut out of descriptions | Some charities typed them there |
+| Contact details and trustees are not kept | Some belong to people, and the look-up does not need them |
+
+**Northern Ireland** gives a postcode for only 6% of its charities. The app shows the town for the rest, does not guess a distance, and does not let distance leave anyone out there.
+
 ## Where combining sources misleads
 
 - **Awards and accounts.** `accounts_check` compares a charity funder's published awards with the grants in its accounts. Of 152 that could be compared, 91 are close, 31 partial, 20 mostly missing and 10 unclear. Where awards are partial, do not read a low count as a small funder.

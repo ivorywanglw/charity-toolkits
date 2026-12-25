@@ -12,8 +12,8 @@ export function funderCaution(facts: FunderFacts | undefined): string | null {
 			? `This charity left the register${when}. One with the same name is registered now, so look for that one.`
 			: `This charity left the register${when}.`;
 	}
-	if (register.in_administration || register.insolvent)
-		return 'The register says that this charity is insolvent or in administration.';
+	const trouble = [register.insolvent && 'insolvent', register.in_administration && 'in administration'].filter(Boolean);
+	if (trouble.length) return `The register says that this charity is ${trouble.join(' and ')}.`;
 	return register.says_no_unsolicited_requests
 		? `The register entry says: “${register.says_no_unsolicited_requests}”`
 		: null;

@@ -9,6 +9,7 @@
 		{"raw": "GB-CHC-NIC100041", "expect": {"id": "GB-NIC-100041", "scheme": "GB-NIC", "status": "ok", "part_of": null, "notes": ["wrong_register_corrected"]}},
 		{"raw": "GB-CHC-1092168.", "expect": {"id": "GB-CHC-1092168", "scheme": "GB-CHC", "status": "ok", "part_of": null, "notes": ["tidied"]}},
 		{"raw": "GB-SC-SCO45779", "expect": {"id": "GB-SC-SC045779", "scheme": "GB-SC", "status": "ok", "part_of": null, "notes": ["tidied"]}},
+		{"raw": "GB-CHC-19262026", "expect": {"id": "GB-CHC-19262026", "scheme": "GB-CHC", "status": "ok", "part_of": null, "notes": []}},
 		{"raw": "GB-CHC-07975254", "expect": {"id": null, "scheme": null, "status": "invalid", "part_of": null, "notes": ["not_a_charity_number"]}},
 		{"raw": "GB-CHC-8959", "expect": {"id": null, "scheme": null, "status": "invalid", "part_of": null, "notes": ["not_a_charity_number"]}},
 		{"raw": "GB-CHC-0000000", "expect": {"id": null, "scheme": null, "status": "invalid", "part_of": null, "notes": ["not_a_charity_number"]}},

@@ -1,15 +1,18 @@
 /** The charities someone is considering working with, and the searches they saved. */
 import type { PeerMatch } from '#lib/server/charity.js';
 
-/** Enough for any real shortlist, and the most the shared-trustee check reads at once. */
+/** Enough for any real shortlist, and few enough to compare the trustees of every pair. */
 export const MAX_SHORTLIST = 30;
 
 /** Facts about the charity itself. Fit is worked out again for whichever charity is searching. */
 export type ShortlistPeer = Pick<
 	PeerMatch,
 	| 'id' | 'name' | 'number' | 'purpose' | 'income' | 'sizeBand' | 'postcode' | 'lat' | 'lng'
-	| 'area' | 'href' | 'website' | 'classifications' | 'whoHelps' | 'whatDoes'
->;
+	| 'area' | 'href' | 'website' | 'whoHelps' | 'whatDoes' | 'accountsTo' | 'warning'
+> & {
+	/** Null on a shortlist saved before the app kept the date of the register. */
+	asOf: string | null;
+};
 
 export type SavedWorkspace = {
 	id: string;
@@ -33,10 +36,12 @@ export function toShortlistPeer(peer: ShortlistPeer): ShortlistPeer {
 		lng: peer.lng,
 		area: peer.area,
 		href: peer.href,
-		website: peer.website ?? null,
-		classifications: [...(peer.classifications ?? [])],
-		whoHelps: [...(peer.whoHelps ?? [])],
-		whatDoes: [...(peer.whatDoes ?? [])]
+		website: peer.website,
+		whoHelps: [...peer.whoHelps],
+		whatDoes: [...peer.whatDoes],
+		accountsTo: peer.accountsTo,
+		warning: peer.warning,
+		asOf: peer.asOf
 	};
 }
 
@@ -45,6 +50,7 @@ const number = (value: unknown) =>
 	typeof value === 'number' && Number.isFinite(value) ? value : null;
 const strings = (value: unknown) =>
 	Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+const isoDay = (value: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(string(value)) ? string(value) : null);
 const webUrl = (value: unknown) => (/^https?:\/\//i.test(string(value)) ? string(value) : null);
 
 export function parseShortlist(raw: unknown): ShortlistPeer[] {
@@ -68,9 +74,11 @@ export function parseShortlist(raw: unknown): ShortlistPeer[] {
 			area: string(p.area) || null,
 			href,
 			website: webUrl(p.website),
-			classifications: strings(p.classifications),
 			whoHelps: strings(p.whoHelps),
-			whatDoes: strings(p.whatDoes)
+			whatDoes: strings(p.whatDoes),
+			accountsTo: isoDay(p.accountsTo),
+			warning: string(p.warning) || null,
+			asOf: isoDay(p.asOf)
 		});
 	}
 	return [...peers.values()].slice(0, MAX_SHORTLIST);

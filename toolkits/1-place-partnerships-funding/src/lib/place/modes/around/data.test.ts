@@ -254,7 +254,7 @@ describe('fetchCharitiesNear', () => {
 		...over
 	});
 	const known = {
-		focus: ref('1000001', { lat: 51.501, lng: -0.1, href: 'https://opencharities.uk/ew/1000001' }),
+		focus: ref('1000001', { lat: 51.501, lng: -0.1, href: '/charity/ew/1000001' }),
 		peers: [
 			ref('1000004'), // no coordinates: located from the register rows near the centre
 			ref('2000008'), // no coordinates, not near: located from its profile, outside the radius
@@ -295,7 +295,7 @@ describe('fetchCharitiesNear', () => {
 		expect(byId['register-1000002'].detail).toBe('Latest income: No data');
 		expect(byId['register-1000003'].detail).toBe('Latest income £0');
 		expect(byId['register-1000002'].href).toBe(registerHref('1000002'));
-		expect(byId['charity-GB-CHC-1000001'].href).toBe('https://opencharities.uk/ew/1000001');
+		expect(byId['charity-GB-CHC-1000001'].href).toBe('/charity/ew/1000001');
 		expect(byId['charity-GB-CHC-1000004'].lat).toBe(51.503);
 	});
 

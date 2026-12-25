@@ -96,6 +96,12 @@ const AVAILABILITY: Record<Opportunity['status'], Finding> = {
 	unknown: { status: 'unknown', detail: 'Check whether applications are open.' }
 };
 
+/** The programme's own words cover this request, so what the funder gave before adds nothing. */
+function insidePublishedRange(rules: Rules | undefined, request: number | null): boolean {
+	const { min = 0, max, years = 1 } = rules?.amount ?? {};
+	return request !== null && max !== undefined && request >= min && request <= max * years;
+}
+
 function amountFinding(programme: Opportunity, project: FundingProject): Finding {
 	const amount = programme.conditions?.amount;
 	if (!amount || amount.basis !== 'total')
@@ -281,8 +287,11 @@ export function assessProgramme(
 	add('location', 'Project location', locationFinding(rules, project));
 	const amount = amountFinding(programme, project);
 	add('amount', 'Your request', amount);
-	// A published limit says more than history, so history only speaks when no limit settles it.
-	const unusual = amount.status === 'unknown' ? unusualRequest(project.amount, usual) : null;
+	// What a programme publishes says more than history, so history only speaks when that settles nothing.
+	const unusual =
+		amount.status === 'unknown' && !insidePublishedRange(rules, project.amount)
+			? unusualRequest(project.amount, usual)
+			: null;
 	add('usual', 'Usual award', unusual ? { status: 'unknown', detail: unusual } : null);
 	add('expense', 'Use of funds', expenseFinding(rules, project.expense));
 	add('timing', 'Start date', timingFinding(rules, project.startDate, now));

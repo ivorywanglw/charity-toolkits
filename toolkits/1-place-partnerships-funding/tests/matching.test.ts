@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import catalogue from './fixtures/programmes-2026-12-04.json' with { type: 'json' };
-import { validateOpportunities } from '../src/lib/funding/opportunities.ts';
+import { validateOpportunities, type Opportunity } from '../src/lib/funding/opportunities.ts';
 import {
 	assessProgramme,
 	matchProgrammes,
@@ -246,4 +246,22 @@ test('a request far from the usual award is a question, and never overrides a pu
 	]))[0];
 	assert.equal(usual(asked)!.status, 'unknown');
 	assert.match(usual(asked)!.detail, /much more than this funder usually gives/);
+});
+
+test('past awards say nothing about a request that the programme itself covers', () => {
+	const usual = { low: 1000, middle: 2000, high: 5000 };
+	const prompted = (amount: number, range: NonNullable<Opportunity['conditions']>['amount']) => {
+		const programme = { ...p('sport-england-movement') };
+		programme.conditions = { ...programme.conditions!, amount: range };
+		return assessProgramme(programme, { ...project, amount }, now, undefined, usual).checks.some((c) => c.key === 'usual');
+	};
+	const typical = { min: 10000, max: 60000, basis: 'typical' } as const;
+	assert.equal(prompted(45000, typical), false);
+	assert.equal(prompted(60001, typical), true);
+	const annual = { min: 1000, max: 40000, basis: 'annual' } as const;
+	assert.equal(prompted(120000, { ...annual, years: 3 }), false);
+	assert.equal(prompted(120001, { ...annual, years: 3 }), true);
+	assert.equal(prompted(45000, annual), true, 'without a stated number of years, one year is covered');
+	assert.equal(prompted(45000, { max: 60000, basis: 'total' }), false);
+	assert.equal(prompted(45000, undefined), true);
 });

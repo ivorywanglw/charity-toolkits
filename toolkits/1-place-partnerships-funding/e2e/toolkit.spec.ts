@@ -180,13 +180,69 @@ test('your charity stays on top, and the key shows the marks the map uses', asyn
 	await expect(folded.getByText('Your charity')).toBeVisible();
 });
 
-test('Partners compares any number of charities and counts shared trustees without naming them', async ({ page }) => {
+test('a charity number shows what the register says and when, or that the charity was removed', async ({ page }) => {
+	await page.goto('/partners?number=1000001');
+	const search = page.getByRole('region', { name: 'Your search' });
+	await expect(search).toContainText('Marsh Lane Youth Club (registered, £82,000 in the year to 31 Mar 2026)');
+	await expect(search).toContainText('Youth football and evening sessions');
+	await expect(search).toContainText('From the register for England and Wales, 25 Dec 2026');
+	await expect(page.getByText(/on the register for England and Wales, as it stood on 25 Dec 2026/)).toBeVisible();
+
+	await page.goto('/partners?number=1000007');
+	await expect(page.getByRole('alert')).toContainText('Old Mill Boxing Club was removed from the register for England and Wales on 29 Feb 2024');
+	await page.goto('/partners?number=1999999');
+	await expect(page.getByRole('alert')).toContainText('has no charity with the number 1999999');
+});
+
+test('a register link leads to the regulator’s own page', async ({ request }) => {
+	const known = await request.get('/charity/ew/1000001', { maxRedirects: 0 });
+	expect(known.status()).toBe(303);
+	expect(known.headers().location).toMatch(/^https:\/\/register-of-charities\.charitycommission\.gov\.uk\/.*\/1000002$/);
+	for (const wrong of ['ew/1999999', 'constructor/1', 'ew/SC012345'])
+		expect((await request.get(`/charity/${wrong}`, { maxRedirects: 0 })).status(), wrong).toBe(404);
+});
+
+test('Partners says which trustees were counted, and never calls an unchecked charity clear', async ({ page }) => {
+	const profile = (shared: unknown[] = []) => ({ name: '', areas: [], ukcat: [], shared_trustees: shared });
+	const copies: Record<string, unknown> = {
+		'01': { 1000001: profile([[1000002, 2, 'trustee_id']]) },
+		'02': { 1000002: profile() },
+		'03': { 1000003: profile() }
+	};
+	await page.route('**/charities/profiles/*.json', (route) =>
+		route.fulfill({ json: copies[route.request().url().slice(-7, -5)] ?? {} })
+	);
+	await page.goto(`/partners?${SEARCH}&number=1000001`);
+	const card = page.getByRole('region', { name: 'Trustees in common' });
+	for (const name of ['Riverside', 'Canal Street']) await page.getByRole('button', { name: new RegExp(`^Compare.*${name}`) }).click();
+	await expect(card).toContainText('Marsh Lane Youth Club and Riverside Football for All: 2 trustees');
+	await expect(card).toContainText('We compared 3 charities as they stood on 4 Dec 2026 and found no other trustee in common');
+	await expect(card).not.toContainText('Not compared');
+	await page.getByRole('button', { name: /^Compare.*Bow Youth/ }).click();
+	await expect(card).toContainText('Not compared: Bow Youth Sports Project');
+	await expect(card.getByRole('link', { name: 'Bow Youth Sports Project' })).toHaveAttribute('href', /\/1000005\/trustees$/);
+	await expect(card.getByRole('link', { name: 'your own list' })).toHaveAttribute('href', /\/1000002\/trustees$/);
+});
+
+test('Partners asks the register for the order someone chooses, and the other views do not', async ({ page }) => {
+	await page.goto(`/partners?${SEARCH}`);
+	const order = page.getByLabel('Sort by');
+	const first = page.getByRole('region', { name: 'Charities like yours' }).getByRole('heading', { level: 3 }).first();
+	await order.focus();
+	await order.selectOption('Largest income');
+	await expect(page).toHaveURL(/sort=income/);
+	await expect(first).toHaveText('Bow Youth Sports Project');
+	await expect(order).toBeFocused();
+	await order.selectOption('Nearest');
+	await expect(first).toHaveText('Riverside Football for All');
+	await expect(page.getByRole('link', { name: 'Funding', exact: true })).not.toHaveAttribute('href', /sort=/);
+});
+
+test('Partners compares any number of charities', async ({ page }) => {
 	await page.goto(`/partners?${SEARCH}`);
 	await page.getByRole('button', { name: 'Add the top 3 to compare' }).click();
 	await page.getByRole('button', { name: /^Compare.*Bow Youth/ }).click();
 	await expect(page.getByRole('table').first().getByRole('columnheader')).toHaveCount(5);
-	await expect(page.getByText(/2 possible shared trustees/)).toBeVisible();
-	await expect(page.locator('body')).not.toContainText('Alex Example');
 	await page.getByRole('button', { name: 'Write a draft' }).click();
 	await expect(page.getByRole('region', { name: 'Draft summary' })).toContainText('Marsh Lane Youth Club: yearly income £82,000');
 });

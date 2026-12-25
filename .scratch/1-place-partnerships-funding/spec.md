@@ -29,7 +29,7 @@ Two supporting views give the application its substance. Partners compares possi
 13. As a charity manager, I want to shortlist any number of possible partners, so that I am not held to three.
 14. As a charity manager, I want partners side by side on purpose, size, place and income, so that I can prepare a real conversation.
 15. As a charity manager, I want to see why an organisation might fit and what is unknown, so that similarity alone does not persuade me.
-16. As a charity manager, I want to know that two boards share trustees without seeing names, so that I notice a link without prying.
+16. As a charity manager, I want a quick way to check whether two boards share trustees, so that I notice a link without the toolkit handling names.
 17. As a charity manager, I want to click an area and read its figures with their sources, so that I can describe local need in an application.
 18. As anyone reading a figure, I want missing data shown as missing, so that I never read it as zero.
 19. As someone signposting a person, I want every listed service to have a way to contact it and a last-checked date, so that I do not send them to a dead end.
@@ -43,9 +43,9 @@ Two supporting views give the application its substance. Partners compares possi
 - Only two things can rule a funder out: a reviewed programme page whose check is still in date, or a register status such as removed. Award history only prompts a question.
 - A match is never presented as eligibility.
 - Award data covers the whole UK and ships as static files. There is one source for award links, not two. Double-published awards are removed, and individual recipients are left out.
-- Charity details move to the official register extract. The current source states no licence or refresh date. The register's trustee file, which names people, is not used.
+- Charity details come from the three official registers, copied into the app's own database with one command. Every result shows the date of the copy. The register's trustee file, which names people, is never downloaded.
 - Purpose tags help to rank results and never exclude one, because many are assigned by machine.
-- Trustee links are counts only.
+- Trustees in common are counts made in advance, for London charities only. Any other pair is shown as not compared, never as none, with links to where each regulator lists the trustees.
 - Area data is cut to the measures that support a funding or partnership decision. A registered address is not treated as the place where a charity works.
 - Services load from Open Referral UK feeds. Coverage is thin, so filters appear only where enough records hold the field, and gaps are stated.
 - The `Ask` and `Explain` chat tools, the limit of three partners, the hidden Place switch and the separate grants page are retired.

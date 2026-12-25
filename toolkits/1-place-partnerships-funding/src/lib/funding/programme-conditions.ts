@@ -23,6 +23,8 @@ export interface ProgrammeConditions {
 		min?: number;
 		max?: number;
 		maxExclusive?: boolean;
+		/** For amounts a year: the most years that one grant can run. Left out for amounts in total. */
+		years?: number;
 		basis: 'total' | 'annual' | 'typical';
 	};
 	countries?: Country[];
@@ -76,6 +78,8 @@ export function validateConditions(value: ProgrammeConditions) {
 			throw new Error('Invalid amount basis.');
 		if (value.amount.maxExclusive !== undefined && typeof value.amount.maxExclusive !== 'boolean')
 			throw new Error('Invalid amount boundary.');
+		if (value.amount.years !== undefined && !(Number.isInteger(value.amount.years) && value.amount.years > 1))
+			throw new Error('Invalid number of grant years.');
 		for (const n of [value.amount.min, value.amount.max])
 			if (n !== undefined && !nonnegative(n)) throw new Error('Invalid grant amount.');
 		if (

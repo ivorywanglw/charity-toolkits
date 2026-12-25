@@ -1,0 +1,71 @@
+# Reads the three charity registers, so that a change in a regulator's file is noticed before someone loads it.
+name: Toolkit 1 charity registers
+on:
+  schedule:
+    - cron: '47 6 * * 1' # Mondays
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - toolkits/1-place-partnerships-funding/scripts/data/load_register.py
+      - toolkits/1-place-partnerships-funding/scripts/data/check_lookup.py
+      - .github/workflows/toolkit-1-registers.yml
+permissions:
+  contents: read
+jobs:
+  read-registers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        register: [ew, sc, ni]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          set -o pipefail
+          python3 toolkits/1-place-partnerships-funding/scripts/data/load_register.py --check \
+            --registers ${{ matrix.register }} --raw "$RUNNER_TEMP/register" 2>&1 | tee register.txt
+      - if: always()
+        run: |
+          cat register.txt >> "$GITHUB_STEP_SUMMARY"
+          python3 -c "print('::notice title=${{ matrix.register }}::' + open('register.txt').read().strip().replace('%', '%25').replace('\n', '%0A'))"
+  load:
+    # The whole load, into a database that is thrown away, and a few real look-ups in the built app. It asks Postcodes.io about every postcode, so it does not run weekly.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: toolkits/1-place-partnerships-funding
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: toolkits/1-place-partnerships-funding/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: toolkits/1-place-partnerships-funding/pnpm-lock.yaml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          set -o pipefail
+          time python3 scripts/data/load_register.py --local --raw "$RUNNER_TEMP/register" 2>&1 | tee load.txt
+      - run: |
+          set -o pipefail
+          pnpm build
+          pnpm exec wrangler dev --port 4190 > app.txt 2>&1 &
+          timeout 120 bash -c 'until curl -sf -o /dev/null localhost:4190; do sleep 1; done'
+          python3 scripts/data/check_lookup.py http://localhost:4190 2>&1 | tee look-ups.txt
+      - if: always()
+        run: |
+          cat load.txt look-ups.txt >> "$GITHUB_STEP_SUMMARY"
+          for part in load look-ups; do
+            python3 -c "import sys; print(f'::notice title={sys.argv[1]}::' + open(sys.argv[1] + '.txt').read().strip()[-3800:].replace('%', '%25').replace('\n', '%0A'))" $part
+          done
