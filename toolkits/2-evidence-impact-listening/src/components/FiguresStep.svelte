@@ -15,6 +15,7 @@
 	import { basisText, valueText } from '../lib/report';
 	import { checkAdding, isTotalRow, namesPeople } from '../data/check';
 	import { heading, rangeName, readAt, rowLabel, type CellRef } from '../lib/table';
+	import { MOST_NUMBERS, countNumbers } from '../lib/withholding';
 	import SheetView from './SheetView.svelte';
 
 	let { onback, onnext }: { onback: () => void; onnext: () => void } = $props();
@@ -32,13 +33,22 @@
 	const numbers = $derived(
 		source ? cells.filter((ref) => readAt(source, ref).kind === 'number') : []
 	);
-	const several = $derived(numbers.length > 1);
+	const several = $derived(numbers.length > 0 && cells.length > 1);
 	const draft = $derived({
 		kind: several ? kind : ('total' as const),
 		measure: measure || 'other',
 		cells
 	});
-	const problem = $derived(source && cells.length > 0 ? problemWith(draft, source) : null);
+	const tooMany = $derived.by(() => {
+		const figure = { ...draft, id: '', label: '', sourceId } as Figure;
+		const held = countNumbers(app.project.figures);
+		if (held + countNumbers([figure]) <= MOST_NUMBERS) return null;
+		const most = MOST_NUMBERS.toLocaleString('en-GB');
+		return `Your figures can hold up to ${most} numbers of people, and they have ${held.toLocaleString('en-GB')} now. Choose fewer rows, or remove a figure you do not need.`;
+	});
+	const problem = $derived(
+		source && cells.length > 0 ? (problemWith(draft, source) ?? tooMany) : null
+	);
 	/** Whether these cells can be added, such as people who might be in two of them. */
 	const adding = $derived(
 		source && several && kind === 'total' && measure && !problem

@@ -58,6 +58,10 @@ describe('lists of people', () => {
 			'Area,Visits\nEast,40\n\nFirst name,Surname,Visits\nAda,Smith,4\nJo,Bell,6'
 		],
 		['names under a title', 'Summer club 2026\n\nFirst name,Surname\nAda,Smith\nJo,Bell'],
+		[
+			'a row for each reference code',
+			'Ref,Gender,Ethnicity,Needs\nP001,F,White,Housing\nP002,M,Black,Debt\nP003,F,Asian,Housing'
+		],
 		['phone numbers without their first zero', 'Contact,Phone\nA,7700900123\nB,7700900456']
 	])('refuses %s', (_, text) => {
 		expect(refused(text)).toBe(true);

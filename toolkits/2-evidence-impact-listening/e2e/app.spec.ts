@@ -220,6 +220,14 @@ test('names each cell it cannot read when a whole column is chosen', async ({ pa
 	await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
 	await panel.getByLabel('What does it count?').selectOption('activity');
 	await expect(panel).toContainText('B3 (“1 022”) and B5 (“12*”) have no number');
+
+	await step(page, 'Add your data').click();
+	await addFile(page, 'mostly.csv', 'Area,Visits\nEast,40\nWest,1 022\nNorth,~30\nSouth,12*\n');
+	await step(page, 'Choose figures').click();
+	await page.locator('label.file select').selectOption('mostly.csv');
+	await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
+	await panel.getByLabel('What does it count?').selectOption('activity');
+	await expect(panel).toContainText('B3 (“1 022”), B4 (“~30”) and B5 (“12*”) have no number');
 });
 
 test('chooses separate cells with taps @phone', async ({ page }, { project }) => {
@@ -342,4 +350,25 @@ test('blocks requests to other websites', async ({ page }) => {
 			})
 	);
 	expect(blocked).toBe('connect-src');
+});
+
+test('says when figures hold too many numbers of people', async ({ page }) => {
+	await page.goto('/');
+	const rows = Array.from({ length: 400 }, (_, i) => `Ward ${i + 1},${i + 20},${i + 30},${i + 40}`);
+	await addFile(page, 'wards.csv', `Ward,Women,Men,Children\n${rows.join('\n')}\n`);
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	const choose = async (column: string) => {
+		const name = new RegExp(`Choose the numbers in column ${column}`);
+		await page.getByRole('button', { name }).click();
+		await panel.getByLabel(/A breakdown/).check();
+		await panel.getByLabel('What does it count?').selectOption('people');
+	};
+	for (const column of ['B', 'C']) {
+		await choose(column);
+		await panel.getByRole('button', { name: 'Add figure' }).click();
+	}
+	await choose('D');
+	await expect(panel).toContainText('up to 1,000 numbers of people, and they have 800 now');
+	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeDisabled();
 });

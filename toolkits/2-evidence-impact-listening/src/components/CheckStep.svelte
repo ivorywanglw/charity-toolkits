@@ -32,6 +32,7 @@
 			<li>Money or hours beside a withheld count, which can hint at its size.</li>
 			<li>Numbers sent another way, or in a report made without this saved work.</li>
 			<li>Old and new numbers compared after you replace a file.</li>
+			<li>An empty cell beside its total. Mark a number you left out as “&lt;5” or “*”.</li>
 			<li>A group in which everyone gave the same answer.</li>
 			<li>People counted under another name, such as “sessions”.</li>
 		</ul>
@@ -43,17 +44,14 @@
 		<h3 id="sent-title">Reports that count as sent</h3>
 		<p>
 			You downloaded or copied from these, so their numbers may be public. Later reports withhold
-			anything that would combine with them to give a small number away.
+			anything that would combine with them to give a small number away. If you replace or remove a
+			file they used, the old file stays in your saved work so that this still holds.
 		</p>
 		<ul>
 			{#each app.project.published as report (report.id)}
 				<li class="row">
 					<span>{report.title}, {when(report.at)}</span>
-					<button
-						class="link"
-						onclick={() =>
-							(app.project.published = app.project.published.filter((r) => r.id !== report.id))}
-					>
+					<button class="link" onclick={() => app.forgetSent(report.id)}>
 						Nobody else has it, so ignore it<span class="sr-only">: {report.title}</span>
 					</button>
 				</li>

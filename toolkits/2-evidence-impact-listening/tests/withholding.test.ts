@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Figure } from '../src/lib/figures';
-import { decideWithheld, recordPublished } from '../src/lib/withholding';
+import { addSent, decideWithheld } from '../src/lib/withholding';
+import { replaceFile } from '../src/lib/replace';
 import type { Source } from '../src/lib/table';
 import { breakdown, project, share, source, total } from './helpers';
 
@@ -166,26 +167,25 @@ describe('reports that were already downloaded', () => {
 	const all = total('All', 'B5');
 	const figures = [rows, all];
 	const before = project({ sources: [table], figures });
-	const first = recordPublished(
-		before,
-		{ templateId: 't', title: 'First', figureIds: ['Gender'] },
-		decideWithheld(before, [rows])
-	);
+	const report = { templateId: 't', title: 'First', figureIds: ['Gender'] };
+	const after = addSent(before, report, decideWithheld(before, [rows]));
 
 	it('are left as they are, and the new report gives way', () => {
-		const after = { ...before, published: [first] };
 		expect([...decideWithheld(before, figures).keys()]).toEqual(['Gender:3:1', 'Gender:2:1']);
-		expect([...decideWithheld(after, figures).keys()]).toEqual(['Gender:3:1', 'All']);
+		expect([...decideWithheld(after, figures).keys()].sort()).toEqual(['All', 'Gender:3:1']);
 	});
 
 	it('still count when they are no longer chosen', () => {
-		const after = { ...before, published: [first] };
 		expect(decideWithheld(after, [all]).has('All')).toBe(true);
 	});
 
+	it('are recorded once, however often they are downloaded', () => {
+		expect(addSent(after, report, decideWithheld(after, [rows])).published).toHaveLength(1);
+	});
+
 	it('do not stop a corrected number from being withheld', () => {
-		const corrected = source('Gender,People\nWomen,30\nNB,18\nMen,3\nTotal,51');
-		const after = { ...before, sources: [corrected], published: [first] };
-		expect(decideWithheld(after, figures).size).toBe(2);
+		const corrected = source('Gender,People\nWomen,30\nNB,18\nMen,3\nTotal,51', 'new');
+		const { project: next } = replaceFile(after, 's1', corrected);
+		expect(decideWithheld(next, next.figures).size).toBe(2);
 	});
 });

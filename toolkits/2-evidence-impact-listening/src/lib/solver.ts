@@ -14,17 +14,21 @@ interface Row {
 }
 
 export interface Solution {
-	/** True when only one value is possible for this sum. The quick answer can miss a few. */
-	isKnown(target: Sum, exact: boolean): boolean;
+	/**
+	 * True when only one value is possible for this sum. The quick answer can miss a few. The exact
+	 * one is `ifUnclear` when the numbers contradict each other, which proves nothing either way.
+	 */
+	isKnown(target: Sum, exact: boolean, ifUnclear: boolean): boolean;
 }
 
-export function solve(all: Equation[], atLeastOne: ReadonlySet<string>): Solution {
+/** `least` is the lowest number that each cell can be, if it is not zero. */
+export function solve(all: Equation[], least: ReadonlyMap<string, number>): Solution {
 	const { known, equations } = substitute(all);
 	const { rows, pivots } = reduce(equations);
 	let limits: ReturnType<typeof tighten> | undefined;
 	let programme: ReturnType<typeof startProgramme> | undefined;
 	return {
-		isKnown(target, exact) {
+		isKnown(target, exact, ifUnclear) {
 			const unknown = [...target].filter(([cell]) => !known.has(cell));
 			if (unknown.length === 0) return true;
 			const rest: Row = { sum: new Map(unknown), value: 0 };
@@ -33,13 +37,13 @@ export function solve(all: Equation[], atLeastOne: ReadonlySet<string>): Solutio
 				if (row) subtract(rest, row, rest.sum.get(cell) ?? 0);
 			}
 			if (rest.sum.size === 0) return true;
-			limits ??= tighten([...equations, ...rows], atLeastOne);
+			limits ??= tighten([...equations, ...rows], least);
 			const { low, high } = limits;
 			if (unknown.every(([cell]) => low.has(cell) && low.get(cell) === high.get(cell))) return true;
 			// A cell in no equation could be anything.
 			if (!exact || unknown.some(([cell]) => !low.has(cell))) return false;
-			programme ??= startProgramme({ rows, pivots }, atLeastOne);
-			return programme.hasOneValue(new Map(unknown));
+			programme ??= startProgramme({ rows, pivots }, least);
+			return programme.hasOneValue(new Map(unknown)) ?? ifUnclear;
 		}
 	};
 }
@@ -47,22 +51,33 @@ export function solve(all: Equation[], atLeastOne: ReadonlySet<string>): Solutio
 /** Fills in cells that are published on their own, which leaves far smaller sums to solve. */
 function substitute(all: Equation[]) {
 	const known = new Map<string, number>();
-	let equations = all;
-	for (let grew = true; grew;) {
-		grew = false;
-		const left: Equation[] = [];
-		for (const { sum, value } of equations) {
-			const open = [...sum].filter(([cell]) => !known.has(cell));
-			const remaining = [...sum].reduce((n, [cell, t]) => n - t * (known.get(cell) ?? 0), value);
-			if (open.length === 0) continue;
-			if (open.length === 1) {
-				known.set(open[0]![0], remaining / open[0]![1]);
-				grew = true;
-			} else left.push({ sum: new Map(open), value: remaining });
+	const open: Row[] = [];
+	const rowsWith = new Map<string, Row[]>();
+	const found: string[] = [];
+	const learn = ({ sum, value }: Equation) => {
+		const [cell, times] = [...sum][0]!;
+		if (known.has(cell)) return;
+		known.set(cell, value / times);
+		found.push(cell);
+	};
+	for (const equation of all) {
+		if (equation.sum.size === 1) learn(equation);
+		if (equation.sum.size < 2) continue;
+		const row = { sum: new Map(equation.sum), value: equation.value };
+		open.push(row);
+		for (const cell of row.sum.keys()) {
+			if (!rowsWith.has(cell)) rowsWith.set(cell, []);
+			rowsWith.get(cell)!.push(row);
 		}
-		equations = left;
 	}
-	return { known, equations };
+	for (let cell = found.pop(); cell !== undefined; cell = found.pop()) {
+		for (const row of rowsWith.get(cell) ?? []) {
+			row.value -= row.sum.get(cell)! * known.get(cell)!;
+			row.sum.delete(cell);
+			if (row.sum.size === 1) learn(row);
+		}
+	}
+	return { known, equations: open.filter(({ sum }) => sum.size > 1) };
 }
 
 function subtract(from: Row, row: Row, times: number) {
@@ -122,12 +137,12 @@ function reduce(equations: Equation[]) {
 }
 
 /** Narrows each cell's range using whole numbers: two hidden cells adding to 2 must both be 1. */
-function tighten(rows: Equation[], atLeastOne: ReadonlySet<string>) {
+function tighten(rows: Equation[], lowest: ReadonlyMap<string, number>) {
 	const low = new Map<string, number>();
 	const high = new Map<string, number>();
 	for (const { sum } of rows) {
 		for (const cell of sum.keys()) {
-			low.set(cell, atLeastOne.has(cell) ? 1 : 0);
+			low.set(cell, lowest.get(cell) ?? 0);
 			high.set(cell, Infinity);
 		}
 	}
@@ -177,7 +192,7 @@ const wholeNumbers = (from: number, to: number) =>
 /** The simplex method, started from equations that elimination has already solved. */
 function startProgramme(
 	solved: { rows: Row[]; pivots: ReadonlyMap<string, number> },
-	atLeastOne: ReadonlySet<string>
+	lowestOf: ReadonlyMap<string, number>
 ) {
 	// Count from each cell's lowest value, so that nothing goes below zero.
 	const basis: string[] = [];
@@ -186,7 +201,7 @@ function startProgramme(
 	for (const [cell, i] of solved.pivots) {
 		const sum = new Map(solved.rows[i]!.sum);
 		let value = solved.rows[i]!.value;
-		for (const [other, times] of sum) if (atLeastOne.has(other)) value -= times;
+		for (const [other, times] of sum) value -= times * (lowestOf.get(other) ?? 0);
 		if (value < -TINY) {
 			// This row needs a stand-in, which the first run then brings down to zero.
 			for (const [other, times] of sum) sum.set(other, -times);
@@ -249,9 +264,8 @@ function startProgramme(
 	for (const { sum } of rows) for (const standIn of shortfall.keys()) sum.delete(standIn);
 
 	return {
-		hasOneValue(target: Sum): boolean {
-			// Numbers that contradict each other prove nothing either way, so be careful.
-			if (!works) return true;
+		hasOneValue(target: Sum): boolean | null {
+			if (!works) return null;
 			const values = seen.map((corner) =>
 				[...target].reduce((n, [cell, times]) => n + times * (corner.get(cell) ?? 0), 0)
 			);
@@ -259,7 +273,7 @@ function startProgramme(
 				return false;
 			const least = lowest(target);
 			const most = lowest(new Map([...target].map(([cell, times]) => [cell, -times])));
-			if (least === null || most === null) return true;
+			if (least === null || most === null) return null;
 			return wholeNumbers(least, -most) <= 1;
 		}
 	};

@@ -1,4 +1,4 @@
-import { cellKey, findAssumptions } from './assumptions';
+import { cellKey, findAssumptions, type KeyOf } from './assumptions';
 import {
 	breakdownRows,
 	isPair,
@@ -9,8 +9,9 @@ import {
 	type TotalFigure
 } from './figures';
 import type { Project } from './project';
-import { decide, type AlreadyOut, type Item, type Withheld } from './suppression';
-import { add, heading, numberAt, rowLabel, type CellRef, type Source } from './table';
+import { matchCells } from './replace';
+import { decide, type AlreadyOut, type Item, type Sum, type Withheld } from './suppression';
+import { add, heading, numberAt, read, readAt, rowLabel, type CellRef, type Source } from './table';
 
 /** Turns the figures in reports into the equations that suppression.ts works on. */
 
@@ -23,10 +24,10 @@ export interface Published {
 	templateId: string;
 	title: string;
 	at: string;
-	/** The figures it used, including the two behind each comparison. */
+	/** Copies of the figures it used, including the two behind each comparison. */
 	figures: Figure[];
-	/** Every number it could have shown, by item key, with the values then. Null means withheld. */
-	items: Record<string, number[] | null>;
+	/** Every number it could have shown, by item key. False means that it was withheld. */
+	shown: Record<string, boolean>;
 }
 
 export function rowKey(figure: BreakdownFigure, ref: CellRef): string {
@@ -34,26 +35,37 @@ export function rowKey(figure: BreakdownFigure, ref: CellRef): string {
 }
 
 interface Facts {
-	project: Project;
+	sources: Map<string, Source>;
+	keyOf: KeyOf;
 	figures: Map<string, Figure>;
 	/** The value of every cell met so far. */
 	values: Map<string, number>;
 }
 
-function sourceOf({ project }: Facts, figure: TotalFigure | BreakdownFigure): Source {
-	return project.sources.find((source) => source.id === figure.sourceId)!;
+function sourceOf({ sources }: Facts, figure: TotalFigure | BreakdownFigure): Source {
+	return sources.get(figure.sourceId)!;
 }
 
 function sumOf(facts: Facts, figure: TotalFigure | BreakdownFigure) {
 	const source = sourceOf(facts, figure);
 	const sum = new Map<string, number>();
 	for (const ref of numberCells(figure, source)) {
-		const key = cellKey(source, ref);
+		const key = facts.keyOf(source, ref);
 		sum.set(key, 1);
 		facts.values.set(key, numberAt(source, ref));
 	}
 	return { sum, value: add([...sum.keys()].map((key) => facts.values.get(key)!)) };
 }
+
+/** With more than this, working out what to withhold would freeze the page for many seconds. */
+export const MOST_NUMBERS = 1000;
+
+/** How many numbers of people the figures hold, each of which might have to be withheld. */
+export const countNumbers = (figures: Figure[]) =>
+	figures
+		.filter((figure) => !isPair(figure))
+		.filter(countsPeople)
+		.reduce((n, figure) => n + (figure.kind === 'breakdown' ? figure.cells.length : 1), 0);
 
 /** Volunteers are included because one group of them can give another away. */
 export const countsPeople = (figure: TotalFigure | BreakdownFigure) =>
@@ -86,7 +98,7 @@ function itemsOf(facts: Facts, figure: Figure): Item[] {
 	}
 	const source = sourceOf(facts, figure);
 	return breakdownRows(figure, source).flatMap(({ label: row, cell, reading }): Item[] => {
-		const at = cellKey(source, cell);
+		const at = facts.keyOf(source, cell);
 		const value = reading.kind === 'number' ? reading.value : facts.values.get(at);
 		if (value === undefined) return [];
 		facts.values.set(at, value);
@@ -102,24 +114,77 @@ function itemsOf(facts: Facts, figure: Figure): Item[] {
 	});
 }
 
-const valuesOf = (item: Item) => item.reveals.map(({ value }) => value);
+/**
+ * Gives a cell the same key in every version of a file, if its names and its number are the same.
+ * Then a new report built on the new version is compared with a report sent from the old one.
+ */
+function sameCells({ sources, earlier }: Project): KeyOf {
+	const keys = new Map<string, string>();
+	const versions = [...earlier, ...sources];
+	const keyOf: KeyOf = (source, ref) => {
+		const key = cellKey(source, ref);
+		return keys.get(key) ?? key;
+	};
+	earlier.forEach((old, i) => {
+		for (const next of versions.slice(i + 1)) {
+			const find = matchCells(old, next);
+			old.rows.forEach((cells, row) =>
+				cells.forEach((cell, col) => {
+					const to = find({ row, col });
+					if (!to || keys.has(cellKey(next, to))) return;
+					const [before, after] = [read(cell.value), readAt(next, to)];
+					const isSame =
+						(before.kind === 'number' && after.kind === 'number' && before.value === after.value) ||
+						(before.kind === 'withheld' && after.kind === 'withheld');
+					if (isSame) keys.set(cellKey(next, to), keyOf(old, { row, col }));
+				})
+			);
+		}
+	});
+	return keyOf;
+}
+
+const signature = (sum: Sum) =>
+	[...sum]
+		.map(([cell, times]) => `${cell}×${times}`)
+		.sort()
+		.join('+');
 
 /** Works out which numbers to withhold if these figures are published together. */
 export function decideWithheld(project: Project, chosen: Figure[]): Map<string, Withheld> {
-	const earlier = project.published.flatMap((report) => report.figures);
-	const figures = new Map([...earlier, ...project.figures].map((f) => [f.id, f]));
-	const isChosen = new Set(chosen.map((figure) => figure.id));
-	const past = [...new Map(earlier.map((f) => [f.id, f])).values()].filter(
-		(figure) => !isChosen.has(figure.id)
-	);
-	const facts: Facts = { project, figures, values: new Map() };
+	const versions = [...project.earlier, ...project.sources];
+	const facts: Facts = {
+		sources: new Map(versions.map((source) => [source.id, source])),
+		keyOf: sameCells(project),
+		figures: new Map(project.figures.map((f) => [f.id, f])),
+		values: new Map()
+	};
+	const sent = project.published.map((report) => ({
+		report,
+		facts: { ...facts, figures: new Map(report.figures.map((f) => [f.id, f])) }
+	}));
 
-	const whole = [...chosen, ...past]
-		.flatMap((f) => (isPair(f) ? [figures.get(f.partId)!, figures.get(f.wholeId)!] : [f]))
-		.filter((figure) => !isPair(figure))
-		.filter(countsPeople)
-		.map((figure) => ({ ...sumOf(facts, figure), breakdown: figure.kind === 'breakdown' }));
-	const { equations, values, secret } = findAssumptions(project.sources, whole, project.minimum);
+	const parts = (figures: Figure[], among: Facts) =>
+		figures
+			.flatMap((f) =>
+				isPair(f) ? [among.figures.get(f.partId)!, among.figures.get(f.wholeId)!] : [f]
+			)
+			.filter((figure) => !isPair(figure))
+			.filter(countsPeople)
+			.map((figure) => ({ ...sumOf(among, figure), breakdown: figure.kind === 'breakdown' }));
+	const everySum = [
+		...parts(chosen, facts),
+		...sent.flatMap(({ report, facts }) => parts(report.figures, facts))
+	];
+	const whole = [
+		...new Map(everySum.map((w) => [`${w.breakdown} ${signature(w.sum)}`, w])).values()
+	];
+	const { equations, values, secret } = findAssumptions(
+		versions,
+		whole,
+		project.minimum,
+		facts.keyOf
+	);
 	for (const [cell, value] of values) facts.values.set(cell, value);
 	// A breakdown also adds up to any figure with the same total, wherever that came from.
 	for (const [i, a] of whole.entries()) {
@@ -135,52 +200,71 @@ export function decideWithheld(project: Project, chosen: Figure[]): Map<string, 
 		}
 	}
 
-	const recorded = new Set(project.published.flatMap(({ items }) => Object.keys(items)));
-	const items = [
-		...chosen.flatMap((figure) => itemsOf(facts, figure)),
-		// Some figures are recorded only because a comparison used them.
-		...past.flatMap((figure) => itemsOf(facts, figure)).filter(({ key }) => recorded.has(key))
-	];
 	const out = { shown: new Set<string>(), withheld: new Set<string>() } satisfies AlreadyOut;
-	const pastIds = new Set(past.map((figure) => figure.id));
-	for (const item of items) {
-		const now = JSON.stringify(valuesOf(item));
-		// If the file was corrected and the number changed, the new number is not out yet.
-		if (project.published.some(({ items: then }) => JSON.stringify(then[item.key]) === now)) {
-			out.shown.add(item.key);
-		} else if (pastIds.has(item.key.split(':')[0]!)) out.withheld.add(item.key);
+	const isPublic = new Set<string>();
+	const sentItems = sent.flatMap(({ report, facts }) =>
+		report.figures
+			.flatMap((figure) => itemsOf(facts, figure))
+			// Some figures are recorded only because a comparison used them.
+			.filter(({ key }) => key in report.shown)
+			.map((item) => {
+				const key = `${report.id}/${item.key}`;
+				if (report.shown[item.key]) {
+					out.shown.add(key);
+					item.reveals.forEach(({ sum }) => isPublic.add(signature(sum)));
+				} else out.withheld.add(key);
+				return { ...item, key };
+			})
+	);
+	const items = chosen.flatMap((figure) => itemsOf(facts, figure));
+	for (const { key, reveals } of items) {
+		if (reveals.every(({ sum }) => isPublic.has(signature(sum)))) out.shown.add(key);
 	}
 
 	const nameCell = (key: string) => {
 		const [id, row, col] = key.split(':');
-		const source = project.sources.find((s) => s.id === id)!;
+		const source = facts.sources.get(id!)!;
 		return `${rowLabel(source, Number(row))}, ${heading(source, Number(col))}`;
 	};
-	return decide(items, facts.values, equations, project.minimum, nameCell, out, secret);
+	const withheld = decide(
+		[...items, ...sentItems],
+		facts.values,
+		equations,
+		project.minimum,
+		nameCell,
+		out,
+		secret
+	);
+	const keys = new Set(items.map(({ key }) => key));
+	return new Map([...withheld].filter(([key]) => keys.has(key)));
 }
 
-/** Records what a report shows at the moment it is downloaded. */
-export function recordPublished(
+/** Records what a report shows at the moment it is downloaded or copied. */
+export function addSent(
 	project: Project,
 	report: { templateId: string; title: string; figureIds: string[] },
 	withheld: ReadonlyMap<string, Withheld>
-): Published {
+): Project {
 	const figures = new Map(project.figures.map((figure) => [figure.id, figure]));
-	const facts: Facts = { project, figures, values: new Map() };
-	for (const [cell, value] of findAssumptions(project.sources, [], project.minimum).values) {
-		facts.values.set(cell, value);
-	}
-	const shown = report.figureIds.map((id) => figures.get(id)!);
-	const parts = shown.filter(isPair).flatMap((f) => [f.partId, f.wholeId]);
-	const items = shown
-		.flatMap((figure) => itemsOf(facts, figure))
-		.map((item) => [item.key, withheld.has(item.key) ? null : valuesOf(item)]);
-	return {
+	const sources = new Map(project.sources.map((source) => [source.id, source]));
+	const facts: Facts = { sources, keyOf: cellKey, figures, values: new Map() };
+	const { values } = findAssumptions(project.sources, [], project.minimum, cellKey);
+	for (const [cell, value] of values) facts.values.set(cell, value);
+
+	const used = report.figureIds.map((id) => figures.get(id)!);
+	const parts = used.filter(isPair).flatMap((f) => [f.partId, f.wholeId]);
+	const record: Published = {
 		id: crypto.randomUUID(),
 		templateId: report.templateId,
 		title: report.title,
 		at: new Date().toISOString(),
 		figures: [...new Set([...report.figureIds, ...parts])].map((id) => figures.get(id)!),
-		items: Object.fromEntries(items)
+		shown: Object.fromEntries(
+			used.flatMap((figure) => itemsOf(facts, figure)).map(({ key }) => [key, !withheld.has(key)])
+		)
 	};
+	const content = ({ templateId, figures, shown }: Published) =>
+		JSON.stringify([templateId, figures, shown]);
+	const isRepeat = project.published.some((other) => content(other) === content(record));
+	return isRepeat ? project : { ...project, published: [...project.published, record] };
 }

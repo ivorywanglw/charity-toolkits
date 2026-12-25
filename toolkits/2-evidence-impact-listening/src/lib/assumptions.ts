@@ -1,14 +1,5 @@
 import { checkTotals, readTables } from '../data/check';
-import {
-	add,
-	cellAt,
-	mostHidden,
-	numberAt,
-	range,
-	readAt,
-	type CellRef,
-	type Source
-} from './table';
+import { add, cellAt, mostHidden, numberAt, readAt, type CellRef, type Source } from './table';
 import type { Equation } from './suppression';
 
 /**
@@ -19,6 +10,8 @@ import type { Equation } from './suppression';
  */
 
 export const cellKey = (source: Source, ref: CellRef) => `${source.id}:${ref.row}:${ref.col}`;
+
+export type KeyOf = typeof cellKey;
 
 export interface Assumptions {
 	equations: Equation[];
@@ -47,7 +40,8 @@ interface PublishedSum {
 export function findAssumptions(
 	sources: Source[],
 	published: PublishedSum[],
-	minimum: number
+	minimum: number,
+	keyOf: KeyOf
 ): Assumptions {
 	const found: Assumptions = { equations: [], values: new Map(), secret: new Set() };
 	const groups = sources.flatMap(groupsIn);
@@ -59,9 +53,20 @@ export function findAssumptions(
 			const isHidden = hidden.length > 0 && hidden.length === without.length && stated > added;
 			if (!matches && !isHidden) continue;
 			const group = { source, numbers: parts, hidden: isHidden ? hidden : [], sum: added };
-			assume(group, new Map([[cellKey(source, total), 1]]), stated);
-			found.values.set(cellKey(source, total), stated);
+			assume(group, new Map([[keyOf(source, total), 1]]), stated, true);
+			found.values.set(keyOf(source, total), stated);
 		}
+	}
+	for (const [a, b] of sources.flatMap(sameTwice)) {
+		const value = numberAt(a.source, a.ref);
+		const keys = [keyOf(a.source, a.ref), keyOf(b.source, b.ref)] as const;
+		for (const key of keys) found.values.set(key, value);
+		if (keys[0] === keys[1]) continue;
+		const sum = new Map([
+			[keys[0], 1],
+			[keys[1], -1]
+		]);
+		found.equations.push({ sum, value: 0 });
 	}
 	for (const group of groups) {
 		for (const candidate of group.numbers) {
@@ -72,11 +77,11 @@ export function findAssumptions(
 				sum: add([group.sum, -value])
 			};
 			if (!couldBeTotal(value, others)) continue;
-			const key = cellKey(group.source, candidate);
+			const key = keyOf(group.source, candidate);
 			found.values.set(key, value);
 			assume(others, new Map([[key, 1]]), value);
 		}
-		const cells = new Set([...group.numbers, ...group.hidden].map((r) => cellKey(group.source, r)));
+		const cells = new Set([...group.numbers, ...group.hidden].map((r) => keyOf(group.source, r)));
 		for (const { sum, value } of published) {
 			if ([...sum.keys()].some((cell) => cells.has(cell)) || !couldBeTotal(value, group)) continue;
 			assume(group, sum, value);
@@ -96,31 +101,65 @@ export function findAssumptions(
 		return left === 0 ? hidden.length === 0 : left >= hidden.length && left <= mostIn(hidden);
 	}
 
-	function assume(group: Group, total: ReadonlyMap<string, number>, value: number) {
+	function assume(
+		group: Group,
+		total: ReadonlyMap<string, number>,
+		value: number,
+		certain = false
+	) {
 		const { source, numbers, hidden } = group;
-		const parts = [...numbers, ...hidden].map((ref) => cellKey(source, ref));
+		const parts = [...numbers, ...hidden].map((ref) => keyOf(source, ref));
 		const sum = new Map(parts.map((cell) => [cell, 1]));
 		for (const [cell, times] of total) sum.set(cell, (sum.get(cell) ?? 0) - times);
-		found.equations.push({ sum, value: 0, parts });
-		for (const ref of numbers) found.values.set(cellKey(source, ref), numberAt(source, ref));
+		found.equations.push({ sum, value: 0, parts, certain });
+		for (const ref of numbers) found.values.set(keyOf(source, ref), numberAt(source, ref));
 		const left = add([value, -group.sum]);
 		hidden.forEach((ref, i) => {
 			const share = Math.floor(left / hidden.length) + (i < left % hidden.length ? 1 : 0);
-			found.values.set(cellKey(source, ref), share);
-			found.secret.add(cellKey(source, ref));
+			found.values.set(keyOf(source, ref), share);
+			found.secret.add(keyOf(source, ref));
 		});
 	}
+}
+
+interface Place {
+	source: Source;
+	ref: CellRef;
+}
+
+/** A total of one row or one column repeats it, so each number is in the table twice. */
+function sameTwice(source: Source): [Place, Place][] {
+	return readTables(source).tables.flatMap(({ rows, numbers }) => {
+		const inRow = (row: number) => numbers.map((col) => ({ row, col }));
+		const inCol = (col: number) => rows.map((row) => ({ row, col }));
+		const both = [
+			...(rows.length === 2 ? [rows.map(inRow)] : []),
+			...(numbers.length === 2 ? [numbers.map(inCol)] : [])
+		];
+		return both.flatMap(([one, two]): [Place, Place][] => {
+			const isSame = one!.every((ref, i) => {
+				const [a, b] = [readAt(source, ref), readAt(source, two![i]!)];
+				return a.kind === 'number' && b.kind === 'number' && a.value === b.value;
+			});
+			if (!isSame || one!.length < 2) return [];
+			return one!.map((ref, i) => [
+				{ source, ref },
+				{ source, ref: two![i]! }
+			]);
+		});
+	});
 }
 
 function groupsIn(source: Source): Group[] {
 	return readTables(source).tables.flatMap((table) => {
 		const rows = table.rows.filter((row) => !table.totals.has(row));
-		const cols = table.numbers.filter((col) => !table.totalCols.has(col));
+		const isPart = (col: number) => !table.totalCols.has(col);
 		// Totals at the top are not found by checkTotals, so every row is a candidate here.
 		const unread = [...table.totals].filter((row) => row < (rows[0] ?? 0));
 		return [
-			...cols.map((col) => [...unread, ...rows].map((row) => ({ row, col }))),
-			...rows.map((row) => range(0, cols.length).map((i) => ({ row, col: cols[i]! })))
+			// A row or column of totals has a total of its own, which can have any name too.
+			...table.numbers.map((col) => [...unread, ...rows].map((row) => ({ row, col }))),
+			...table.rows.map((row) => table.numbers.filter(isPart).map((col) => ({ row, col })))
 		].map((cells): Group => {
 			const plain = cells.filter((ref) => {
 				const reading = readAt(source, ref);

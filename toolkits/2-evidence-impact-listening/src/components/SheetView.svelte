@@ -91,19 +91,20 @@
 		}
 	}
 
-	/** The rows of data, without headings, totals and blank lines. */
-	const dataRows = $derived(
+	/** The rows of data that a column belongs to, without headings, totals and blank lines. */
+	const dataRows = (chosen: number) =>
 		readTables(source).tables.flatMap(({ rows, totals, numbers }) =>
-			rows.filter((row) => !totals.has(row) && numbers.some((col) => filled({ row, col })))
-		)
-	);
+			rows.filter(
+				(row) => !totals.has(row) && [...numbers, chosen].some((col) => filled({ row, col }))
+			)
+		);
 	const filled = ({ row, col }: CellRef) => (source.rows[row]?.[col]?.value.trim() ?? '') !== '';
 
 	/**
 	 * A whole row or column leaves out totals, which would count everything twice. It keeps cells
 	 * that cannot be read as numbers, such as “1 022”, so that the person is told about them.
 	 */
-	const chooseColumn = (col: number) => onchoose?.(dataRows.map((row) => ({ row, col })));
+	const chooseColumn = (col: number) => onchoose?.(dataRows(col).map((row) => ({ row, col })));
 	const chooseRow = (row: number) =>
 		onchoose?.(
 			columns
