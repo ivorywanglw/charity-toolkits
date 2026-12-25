@@ -162,6 +162,8 @@ describe('sameWork', () => {
 		expect(sameWork(named('Elm Trust', first), named('Elm Centre', '1 000 001'))).toBe(true);
 		expect(sameWork(named('Elm Trust', first), named('Elm Trust', second))).toBe(false);
 		expect(sameWork(named('Elm Trust', first), named('elm trust '))).toBe(true);
+		// A number that cannot be read says nothing about the charity.
+		expect(sameWork(named('Elm Trust', first), named('Elm Trust', '01234567'))).toBe(true);
 		expect(sameWork(named(''), named(''))).toBe(true);
 		expect(sameWork(named('Elm Trust'), named('Oak Trust'))).toBe(false);
 	});

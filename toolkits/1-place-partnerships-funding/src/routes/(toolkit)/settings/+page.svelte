@@ -88,7 +88,7 @@
 		<div aria-live="polite">
 			{#if numberProblem}
 				<p class="error" id="number-problem">
-					{numberProblem} Until then, the file of confirmed facts has no charity number.
+					{numberProblem} Until you correct it, the file of confirmed facts has no charity number.
 				</p>
 			{/if}
 		</div>

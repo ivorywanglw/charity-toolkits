@@ -129,7 +129,18 @@ describe('findPeers', () => {
 		}
 	);
 
-	it.each(['SC012345', 'sc 012345'])(
+	it.each(['1,000,001', '1 000 001', 'GB-CHC-1000001', '01000001'])(
+		'finds the charity for %s, however it is spelled',
+		async (number) => {
+			expect((await find({ number })).focus?.name).toBe('Marsh Lane Youth Club');
+		}
+	);
+
+	it('reads a linked charity with a long dash as part of its main charity', async () => {
+		expect((await find({ number: '1000001–1' })).focus?.name).toBe('Marsh Lane Youth Club');
+	});
+
+	it.each(['SC012345', 'sc 012345', 'SC-012345', 'sc – 012345'])(
 		'reads %s as Scottish whichever register is chosen',
 		async (number) => {
 			expect((await find({ number })).focus?.name).toBe('Glen Football Trust');

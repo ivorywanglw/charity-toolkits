@@ -23,11 +23,7 @@ export function grantOrganisationId(id: string): string {
  * A register number that someone typed into the search, which shows the charity it finds. People also paste the longer form, such as GB-CHC-1164277.
  * A Scottish number starts with SC. A Northern Irish one looks like any other, so it keeps its NIC.
  */
-export const typedNumber = (value: string) =>
-	value
-		.trim()
-		.replace(/^GB-(?:CHC|SC|(NIC))-/i, '$1')
-		.slice(0, 12);
+export const typedNumber = (value: string) => value.trim().replace(/^GB-(?:CHC|SC|(NIC))-/i, '$1');
 
 const FORMS = {
 	'GB-CHC':
