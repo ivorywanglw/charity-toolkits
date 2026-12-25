@@ -6,6 +6,12 @@ import groups from '../../src/data/reference/ethnic-groups.json';
 const shown = (names: string[], { rows }: ReturnType<typeof regroupAges>) =>
 	rows.map(({ label, parts }) => `${label}: ${parts.map((part) => names[part]).join(' + ')}`);
 
+const times = <T>(n: number, make: () => T): T[] => Array.from({ length: n }, make);
+
+function seeded(seed: number) {
+	return (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+}
+
 describe('regroupAges', () => {
 	const file = ['0-4', '5-9', '10-15', '16-18', '19+', 'Prefer not to say'];
 
@@ -17,8 +23,12 @@ describe('regroupAges', () => {
 		]);
 		expect(result.unfilled.map(({ label }) => label)).toEqual(['16-24', '25 to 64', '65+']);
 		expect(result.unplaced).toEqual([
-			{ part: 3, why: '“16-18” belongs in “16-24”, which cannot be filled.' },
-			{ part: 4, why: expect.stringContaining('It overlaps “16-24”, “25 to 64” and “65+”') }
+			{ part: 3, ask: false, why: '“16-18” belongs in “16-24”, which cannot be filled.' },
+			{
+				part: 4,
+				ask: false,
+				why: expect.stringContaining('It overlaps “16-24”, “25 to 64” and “65+”')
+			}
 		]);
 	});
 
@@ -80,40 +90,65 @@ describe('regroupAges', () => {
 		const names = ['0-15', '16+', 'Unknown', 'Prefer not to say', 'Not recorded'];
 		const wanted = ['Under 16', '16 and over', 'Prefer not to say', 'Unknown'];
 		expect(shown(names, regroupAges(names, wanted)).slice(2)).toEqual([
-			'Unknown: Unknown',
-			'Prefer not to say: Prefer not to say + Not recorded'
+			'Prefer not to say: Prefer not to say + Not recorded',
+			'Unknown: Unknown'
 		]);
 	});
 
-	it('does not guess the ages behind a word', () => {
-		const result = regroupAges(['Children', '18+'], ['Under 18', '18+']);
-		expect(result.rows.map(({ label }) => label)).toEqual(['18+']);
-		expect(result.unplaced).toEqual([{ part: 0, why: expect.stringContaining('which ages') }]);
+	it('asks about ages given as a word, and puts them where the person says', () => {
+		const names = ['Children', '18+'];
+		const asked = regroupAges(names, ['Under 18', '18+']);
+		expect(asked.rows.map(({ label }) => label)).toEqual(['18+']);
+		expect(asked.unplaced).toEqual([
+			{ part: 0, ask: true, why: expect.stringContaining('which ages') }
+		]);
+		const told = regroupAges(names, ['Under 18', '18+'], new Map([[0, 'Under 18']]));
+		expect(shown(names, told)).toEqual(['Under 18: Children', '18+: 18+']);
 	});
 
-	/** Every person must be in one place, whatever the two sets of groups are. */
-	it('puts every row in exactly one place for 500 random pairs of groupings', () => {
-		let seed = 7;
-		const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+	it('does not let a person place a row that would have to be split', () => {
+		const names = ['0-17', '18+'];
+		const told = regroupAges(names, ['0-15', '16+'], new Map([[0, '0-15']]));
+		expect(told.rows).toEqual([]);
+	});
+
+	/**
+	 * Invents 200 people, counts them with one set of groups and asks for another. Each filled row has
+	 * to equal the count that the people themselves would give.
+	 */
+	it('gives the true count in every row it fills, for 1,000 random pairs of groupings', () => {
+		const random = seeded(7);
 		const bands = () => {
-			const edges = [...new Set(Array.from({ length: 1 + random(7) }, () => 1 + random(90)))];
-			edges.sort((a, b) => a - b);
-			return [0, ...edges].map((from, i) =>
-				edges[i] === undefined
-					? `${from}+`
-					: from + 1 === edges[i]
-						? null
-						: `${from}-${edges[i] - 1}`
+			const edges = [...new Set(times(1 + random(9), () => 5 * (1 + random(17))))].sort(
+				(a, b) => a - b
 			);
+			return [0, ...edges]
+				.map((from, i) => ({ from, to: edges[i] === undefined ? Infinity : edges[i] - 1 }))
+				.filter(({ from, to }) => from !== to && random(12) > 0);
 		};
-		for (let n = 0; n < 500; n += 1) {
-			const names = bands().filter((name) => name !== null);
-			const wanted = bands().filter((name) => name !== null);
-			const { rows, unfilled, unplaced } = regroupAges(names, wanted);
+		const name = ({ from, to }: { from: number; to: number }) =>
+			to === Infinity ? `${from}+` : `${from}-${to}`;
+		let filled = 0;
+		for (let n = 0; n < 1000; n += 1) {
+			const [file, form] = [bands(), bands()];
+			const names = file.map(name);
+			const { rows, unfilled, unplaced } = regroupAges(names, form.map(name));
+			// People whose age has no row are not in the file, so no figure can include them.
+			const people = times(200, () => random(100)).filter((age) =>
+				file.some(({ from, to }) => age >= from && age <= to)
+			);
+			const count = (band: { from: number; to: number }) =>
+				people.filter((age) => age >= band.from && age <= band.to).length;
+			for (const { label, parts } of rows) {
+				filled += 1;
+				const sum = parts.reduce((total, part) => total + count(file[part]!), 0);
+				expect([label, sum]).toEqual([label, count(form.find((band) => name(band) === label)!)]);
+			}
 			const placed = [...rows.flatMap(({ parts }) => parts), ...unplaced.map(({ part }) => part)];
 			expect(placed.sort((a, b) => a - b)).toEqual(names.map((_, part) => part));
-			expect([...rows, ...unfilled].map(({ label }) => label).sort()).toEqual([...wanted].sort());
+			expect(rows.length + unfilled.length).toBe(form.length);
 		}
+		expect(filled).toBeGreaterThan(500);
 	});
 });
 
@@ -168,6 +203,91 @@ describe('regroupEthnicity', () => {
 		]);
 		const both = regroupEthnicity(['Other ethnic group', 'Arab', 'Any other ethnic group']);
 		expect(both.rows).toEqual([]);
+	});
+
+	it('fills the groups a funder lists in its own words', () => {
+		const names = ['White British', 'Irish', 'White other', 'Indian', 'Chinese', 'Black African'];
+		const wanted = [
+			'Asian / Asian British',
+			'Black / Black British',
+			'Mixed ethnic background',
+			'White (British)',
+			'White (other)',
+			'Other ethnic background'
+		];
+		const result = regroupEthnicity(names, wanted);
+		expect(shown(names, result)).toEqual([
+			'Asian / Asian British: Indian + Chinese',
+			'Black / Black British: Black African',
+			'White (British): White British',
+			'White (other): Irish + White other'
+		]);
+		expect(result.unfilled.map(({ label }) => label)).toEqual([
+			'Mixed ethnic background',
+			'Other ethnic background'
+		]);
+	});
+
+	it('does not split a heading into the groups inside it', () => {
+		const { rows, unplaced } = regroupEthnicity(['Asian', 'White'], ['Indian', 'White']);
+		expect(rows).toEqual([{ label: 'White', parts: [1] }]);
+		expect(unplaced).toEqual([
+			{ part: 0, ask: false, why: '“Asian” covers more people than “Indian” does.' }
+		]);
+	});
+
+	it('knows that “White other” may hold Irish people when the file has no Irish row', () => {
+		const wanted = ['White British', 'Irish', 'Any other White background'];
+		const { rows, unfilled } = regroupEthnicity(['White British', 'White other'], wanted);
+		expect(rows.map(({ label }) => label)).toEqual(['White British']);
+		expect(unfilled.map(({ label }) => label)).toEqual(['Irish', 'Any other White background']);
+	});
+
+	it('puts a name it does not know where the person says', () => {
+		const names = ['Latin American', 'White'];
+		const told = regroupEthnicity(names, ETHNIC_HEADINGS, new Map([[0, 'Other ethnic group']]));
+		expect(shown(names, told)).toEqual(['White: White', 'Other ethnic group: Latin American']);
+	});
+
+	/** The same proof as for ages, with files and forms at different levels of detail. */
+	it('gives the true count in every row it fills, for 1,000 random files and forms', () => {
+		const random = seeded(11);
+		const all = groups.headings.flatMap((h) => h.groups.map(({ name }) => name));
+		/** Each heading appears whole, in full, or as some groups and “any other”. */
+		const listing = () =>
+			groups.headings.flatMap((heading) => {
+				const inside = heading.groups.map(({ name }) => name);
+				const rest = inside.find((name) => /^any other/i.test(name))!;
+				const style = random(4);
+				if (style === 0) return [];
+				if (style === 1) return [{ label: heading.name, holds: inside }];
+				const own = inside.filter((name) => name !== rest && (style === 2 || random(2) > 0));
+				return [
+					...own.map((label) => ({ label, holds: [label] })),
+					{ label: rest, holds: inside.filter((name) => !own.includes(name)) }
+				];
+			});
+		let filled = 0;
+		for (let n = 0; n < 1000; n += 1) {
+			const [file, form] = [listing(), listing()];
+			const { rows } = regroupEthnicity(
+				file.map(({ label }) => label),
+				form.map(({ label }) => label)
+			);
+			const people = times(200, () => all[random(all.length)]!).filter((group) =>
+				file.some(({ holds }) => holds.includes(group))
+			);
+			const count = (holds: string[]) => people.filter((group) => holds.includes(group)).length;
+			for (const { label, parts } of rows) {
+				filled += 1;
+				const sum = parts.reduce((total, part) => total + count(file[part]!.holds), 0);
+				expect([label, sum]).toEqual([
+					label,
+					count(form.find((entry) => entry.label === label)!.holds)
+				]);
+			}
+		}
+		expect(filled).toBeGreaterThan(1000);
 	});
 
 	it('gives every name in the list one meaning', () => {

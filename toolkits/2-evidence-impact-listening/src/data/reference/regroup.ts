@@ -15,143 +15,225 @@ export interface Regrouped {
 	/** Groups the funder asks for that this file cannot give. */
 	unfilled: { label: string; why: string }[];
 	/** Every name that is not in `rows`. The people in them would be missing, so say so. */
-	unplaced: { part: number; why: string }[];
+	unplaced: Unplaced[];
 }
+
+export interface Unplaced {
+	part: number;
+	why: string;
+	/** True when the name is only unknown to this tool, so the person can say where it belongs. */
+	ask: boolean;
+}
+
+/** Where a person put a name that the tool asked about, by its position. */
+export type Chosen = ReadonlyMap<number, string>;
 
 export const ETHNIC_HEADINGS: readonly string[] = data.headings.map(({ name }) => name);
 
+const NONE: Chosen = new Map();
 const NOT_STATED = 'Not stated';
 const NO_ROW = 'Your file has no row for this group, which is not the same as zero.';
 
 /** The names must not include totals, which would count everyone twice. */
-export function regroupAges(names: string[], wanted: string[]): Regrouped {
-	const groups = wanted.map((label) => ({ label, band: ageIn(label), parts: [] as number[] }));
-	const asked = groups.filter((g): g is typeof g & { band: AgeBand } => g.band !== null);
+export function regroupAges(names: string[], wanted: string[], chosen: Chosen = NONE): Regrouped {
 	const bands = names.map(ageIn);
-	const unplaced: Regrouped['unplaced'] = [];
-	/** Why a funder’s group cannot be filled. */
-	const blocked = new Map<string, string>();
+	const asked = wanted.flatMap((label) => {
+		const band = ageIn(label);
+		return band ? [{ label, band }] : [];
+	});
+	const placing = new Placing(names, wanted, chosen);
 
 	names.forEach((name, part) => {
-		if (isUnstated(name)) return;
 		const band = bands[part];
+		if (isUnstated(name)) return;
 		if (!band) {
-			unplaced.push({ part, why: `“${name}” does not say which ages it covers.` });
+			placing.ask(part, `“${name}” does not say which ages it covers.`);
 			return;
 		}
-		const touched = asked.filter((g) => g.band.from <= band.to && g.band.to >= band.from);
+		const touched = asked.filter((g) => sharedAges(g.band, band) > 0);
+		const labels = touched.map(({ label }) => label);
 		// “Under 18” beside “11–17” is a subtotal, or counts some people twice. “11–16” and “16–24”
 		// share one age by a slip in the label, and each person is still in one of them.
 		const twice = names.find(
 			(_, other) => other !== part && bands[other] && sharedAges(band, bands[other]) > 1
 		);
-		if (twice !== undefined) {
-			const why = `“${name}” and “${twice}” in your file cover some of the same ages, so adding them could count people twice. If one is a subtotal, leave it out.`;
-			for (const { label } of touched) blocked.set(label, why);
-			unplaced.push({ part, why });
-			return;
-		}
 		const homes = touched.filter((g) => g.band.from <= band.from && g.band.to >= band.to);
-		if (homes.length === 1) {
-			homes[0]!.parts.push(part);
+		if (twice !== undefined) {
+			placing.block(part, labels, overlapping(name, twice));
+		} else if (homes.length === 1) {
+			placing.put(part, homes[0]!.label);
+		} else if (touched.length === 0) {
+			placing.leave(part, `The funder has no group for “${name}”.`);
+		} else {
+			placing.block(
+				part,
+				labels,
+				homes.length > 1
+					? `“${name}” fits more than one of the funder’s groups: ${quoted(labels)}.`
+					: `“${name}” is not wholly inside one of the funder’s groups. It overlaps ${quoted(labels)}.`,
+				homes.length > 1
+					? `It shares ages with another of the funder’s groups.`
+					: `Your file counts “${name}” as one group, and it cannot be split.`
+			);
+		}
+	});
+
+	return placing.result((label, parts) => {
+		const band = ageIn(label);
+		const have = parts.map((part) => bands[part]);
+		// A name that a person placed may cover any ages, so nothing can be said about gaps.
+		if (!band || have.some((b) => !b)) return undefined;
+		const missing = agesWithoutRow(band, have as AgeBand[]);
+		return missing.length > 0
+			? `Your file has no row for ages ${list(missing.map(showBand))}.`
+			: undefined;
+	});
+}
+
+/** Puts ethnic groups under the groups a funder lists, or under the five Census headings. */
+export function regroupEthnicity(
+	names: string[],
+	wanted: readonly string[] = ETHNIC_HEADINGS,
+	chosen: Chosen = NONE
+): Regrouped {
+	const placing = new Placing(names, wanted, chosen);
+	const have = readEthnic(names);
+	const asked = readEthnic(wanted);
+	const claims = asked.map((entry, i): Set<string> => {
+		if (!entry) return new Set();
+		const inside = GROUPS_IN.get(entry.heading)!;
+		if (entry.group === null) return new Set(inside);
+		if (!entry.isRest) return new Set([entry.group]);
+		// “White other” is everyone under White whom the funder does not list on their own.
+		const listed = asked.flatMap((other, j) => (i !== j && other?.group ? [other.group] : []));
+		return new Set(inside.filter((group) => group === entry.group || !listed.includes(group)));
+	});
+	const touching = (groups: Iterable<string>) => {
+		const all = [...groups];
+		return wanted.filter((_, i) => all.some((group) => claims[i]!.has(group)));
+	};
+
+	names.forEach((name, part) => {
+		const entry = have[part];
+		if (isUnstated(name)) return;
+		if (!entry) {
+			placing.ask(part, `“${name}” is not in the Census list.`);
 			return;
 		}
-		const split = `Your file counts “${name}” as one group, and it cannot be split.`;
-		for (const { label } of touched) if (!blocked.has(label)) blocked.set(label, split);
-		const labels = list(
-			touched.map(({ label }) => `“${label}”`),
-			5
-		);
-		unplaced.push({
-			part,
-			why:
-				touched.length === 0
-					? `The funder has no group for “${name}”.`
-					: homes.length > 1
-						? `“${name}” fits more than one of the funder’s groups: ${labels}.`
-						: `“${name}” is not wholly inside one of the funder’s groups. It overlaps ${labels}.`
-		});
-	});
-
-	const rows: Regrouped['rows'] = [];
-	const unfilled: Regrouped['unfilled'] = [];
-	for (const { label, band, parts } of groups) {
-		if (isUnstated(label)) continue;
-		const why = blocked.get(label);
-		if (!band) {
-			unfilled.push({ label, why: `“${label}” does not say which ages it covers.` });
-		} else if (why) {
-			unfilled.push({ label, why });
-			unplaced.push(
-				...parts.map((part) => ({
-					part,
-					why: `“${names[part]}” belongs in “${label}”, which cannot be filled.`
-				}))
-			);
-		} else if (parts.length === 0) {
-			unfilled.push({ label, why: NO_ROW });
-		} else {
-			const missing = agesWithoutRow(
-				band,
-				parts.map((part) => bands[part]!)
-			);
-			const note = `Your file has no row for ages ${list(missing.map(showBand))}.`;
-			rows.push({ label, parts, ...(missing.length > 0 ? { note } : {}) });
-		}
-	}
-	const unstated = unstatedRows(names, wanted.filter(isUnstated));
-	return { rows: [...rows, ...unstated], unfilled, unplaced: inOrder(unplaced) };
-}
-
-/** Puts ethnic groups under the five Census headings. */
-export function regroupEthnicity(names: string[]): Regrouped {
-	const unplaced: Regrouped['unplaced'] = [];
-	const found = names.map((name) => ETHNIC.get(wordsIn(name)));
-	// The Census has “Any other ethnic group” inside “Other ethnic group”. On its own, either is a group.
-	const others = names.filter((name) => wordsIn(name) === 'other').length;
-	const isHeading = (part: number) =>
-		wordsIn(names[part]!) === 'other'
-			? others > 1 && !/^any\b/i.test(names[part]!.trim())
-			: found[part]!.isHeading;
-
-	const rows = ETHNIC_HEADINGS.map((label) => {
-		const parts = names.map((_, part) => part).filter((part) => found[part]?.heading === label);
-		const heading = parts.find(isHeading);
+		const inside = GROUPS_IN.get(entry.heading)!;
 		// “Asian” beside “Indian” is a total or a remainder, and the file does not say which.
-		if (heading === undefined || parts.every(isHeading)) return { label, parts };
-		const why = `Your file has both “${names[heading]}” and groups that belong inside it. If that row is their total, leave it out.`;
-		unplaced.push(...parts.map((part) => ({ part, why })));
-		return { label, parts: [], why };
+		const clash = names.find(
+			(_, i) =>
+				i !== part &&
+				have[i]?.heading === entry.heading &&
+				(have[i].group === null) !== (entry.group === null)
+		);
+		if (clash !== undefined) {
+			placing.block(part, touching(inside), overlapping(name, clash));
+			return;
+		}
+		// “White other” in a file with no Irish row may hold Irish people, so it is not the funder’s
+		// “any other White background” if the funder also asks for “Irish”.
+		const unseen = entry.isRest
+			? inside.filter((group) => !names.some((_, i) => have[i]?.group === group))
+			: [];
+		const covers = entry.group === null ? inside : [entry.group, ...unseen];
+		const homes = touching(covers);
+		if (homes.length === 0) {
+			placing.ask(part, `The funder has no group for “${name}”.`);
+		} else if (
+			homes.length === 1 &&
+			covers.every((g) => claims[wanted.indexOf(homes[0]!)]!.has(g))
+		) {
+			placing.put(part, homes[0]!);
+		} else {
+			const extra = entry.isRest ? 'may include' : 'covers';
+			const why =
+				homes.length === 1
+					? `“${name}” ${extra} more people than “${homes[0]}” does.`
+					: `“${name}” ${extra} people from more than one of the funder’s groups: ${quoted(homes)}.`;
+			placing.block(
+				part,
+				homes,
+				why,
+				`Your file counts “${name}” as one group, and it cannot be split.`
+			);
+		}
 	});
-	names.forEach((name, part) => {
-		if (found[part] || isUnstated(name)) return;
-		unplaced.push({ part, why: `“${name}” is not in the Census list, so choose a group for it.` });
-	});
-	return {
-		rows: [
-			...rows.filter(({ parts }) => parts.length > 0).map(({ label, parts }) => ({ label, parts })),
-			...unstatedRows(names, [])
-		],
-		unfilled: rows
-			.filter(({ parts }) => parts.length === 0)
-			.map(({ label, why }) => ({ label, why: why ?? NO_ROW })),
-		unplaced: inOrder(unplaced)
-	};
+	return placing.result();
 }
 
-function inOrder(unplaced: Regrouped['unplaced']): Regrouped['unplaced'] {
-	return unplaced.toSorted((a, b) => a.part - b.part);
+/** Keeps track of where every name goes, so that none is lost. */
+class Placing {
+	private readonly home = new Map<number, string>();
+	private readonly blocked = new Map<string, string>();
+	private readonly unplaced: Unplaced[] = [];
+
+	constructor(
+		private readonly names: string[],
+		private readonly wanted: readonly string[],
+		private readonly chosen: Chosen
+	) {
+		// People whose answer is missing stay in the table, so that it still adds up.
+		const unstated = wanted.filter(isUnstated);
+		names.forEach((name, part) => {
+			if (!isUnstated(name)) return;
+			this.put(part, unstated.find((w) => plain(w) === plain(name)) ?? unstated[0] ?? NOT_STATED);
+		});
+	}
+
+	put(part: number, label: string) {
+		this.home.set(part, label);
+	}
+
+	leave(part: number, why: string) {
+		this.unplaced.push({ part, why, ask: false });
+	}
+
+	ask(part: number, why: string) {
+		const label = this.chosen.get(part);
+		if (label !== undefined && this.wanted.includes(label)) this.put(part, label);
+		else this.unplaced.push({ part, why, ask: true });
+	}
+
+	/** This name belongs partly in each of these groups, so none of them can be filled. */
+	block(part: number, labels: readonly string[], why: string, whyEmpty = why) {
+		for (const label of labels) if (!this.blocked.has(label)) this.blocked.set(label, whyEmpty);
+		this.leave(part, why);
+	}
+
+	result(noteFor?: (label: string, parts: number[]) => string | undefined): Regrouped {
+		const rows: Regrouped['rows'] = [];
+		const unfilled: Regrouped['unfilled'] = [];
+		const labels = [...new Set([...this.wanted, ...this.home.values()])];
+		for (const label of labels) {
+			const parts = this.names.flatMap((_, part) => (this.home.get(part) === label ? [part] : []));
+			const why = this.blocked.get(label);
+			if (why) {
+				unfilled.push({ label, why });
+				for (const part of parts) {
+					this.leave(part, `“${this.names[part]}” belongs in “${label}”, which cannot be filled.`);
+				}
+			} else if (parts.length === 0) {
+				unfilled.push({ label, why: NO_ROW });
+			} else {
+				const note = noteFor?.(label, parts);
+				rows.push({ label, parts, ...(note ? { note } : {}) });
+			}
+		}
+		return { rows, unfilled, unplaced: this.unplaced.toSorted((a, b) => a.part - b.part) };
+	}
 }
 
-/** People whose answer is missing stay in the table, so that it still adds up. */
-function unstatedRows(names: string[], wanted: string[]): Regrouped['rows'] {
-	const rows = new Map<string, number[]>();
-	names.forEach((name, part) => {
-		if (!isUnstated(name)) return;
-		const label = wanted.find((w) => plain(w) === plain(name)) ?? wanted[0] ?? NOT_STATED;
-		rows.set(label, [...(rows.get(label) ?? []), part]);
-	});
-	return [...rows].map(([label, parts]) => ({ label, parts }));
+function overlapping(name: string, other: string): string {
+	return `“${name}” and “${other}” in your file cover some of the same people, so adding them could count people twice. If one is a subtotal, leave it out.`;
+}
+
+function quoted(labels: readonly string[]): string {
+	return list(
+		labels.map((label) => `“${label}”`),
+		5
+	);
 }
 
 /** “Children (0-5 years)” and “Adults: 18 to 64” give the ages after a word. */
@@ -185,6 +267,14 @@ function showBand({ from, to }: AgeBand): string {
 	return from === to ? String(from) : `${from} to ${to}`;
 }
 
+interface Ethnic {
+	heading: string;
+	/** Null for the heading itself. */
+	group: string | null;
+	/** “Any other Asian background” and the like. */
+	isRest: boolean;
+}
+
 /** The same words in any order, without the ones that forms add or leave out. */
 function wordsIn(name: string): string {
 	const words = plain(name)
@@ -193,13 +283,28 @@ function wordsIn(name: string): string {
 	return [...new Set(words)].sort().join(' ');
 }
 
-const ETHNIC = new Map<string, { heading: string; isHeading: boolean }>(
-	data.headings.flatMap((heading) => [
-		...heading.groups.flatMap(({ name, also }) =>
-			[name, ...also].map((n) => [wordsIn(n), { heading: heading.name, isHeading: false }] as const)
-		),
-		...[heading.name, ...heading.also].map(
-			(n) => [wordsIn(n), { heading: heading.name, isHeading: true }] as const
-		)
-	])
+const GROUPS_IN = new Map(data.headings.map((h) => [h.name, h.groups.map(({ name }) => name)]));
+
+const ETHNIC = new Map<string, Ethnic>(
+	data.headings.flatMap((heading) => {
+		const entry = (name: string, group: string | null): [string, Ethnic] => [
+			wordsIn(name),
+			{ heading: heading.name, group, isRest: group !== null && /^any other/i.test(group) }
+		];
+		// The groups come last, because “Other ethnic group” and “Any other ethnic group” read the same.
+		return [
+			...[heading.name, ...heading.also].map((name) => entry(name, null)),
+			...heading.groups.flatMap(({ name, also }) => [name, ...also].map((n) => entry(n, name)))
+		];
+	})
 );
+
+/** The Census has “Any other ethnic group” inside “Other ethnic group”. Only a list with both means the heading. */
+function readEthnic(names: readonly string[]): (Ethnic | undefined)[] {
+	const both = names.filter((name) => wordsIn(name) === 'other').length > 1;
+	return names.map((name) => {
+		const entry = ETHNIC.get(wordsIn(name));
+		const isHeading = both && wordsIn(name) === 'other' && !/^any\b/i.test(name.trim());
+		return entry && isHeading ? { ...entry, group: null, isRest: false } : entry;
+	});
+}

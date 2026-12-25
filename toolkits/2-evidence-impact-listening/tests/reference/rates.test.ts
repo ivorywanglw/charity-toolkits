@@ -3,6 +3,8 @@ import {
 	livingWage,
 	valueOfHours,
 	WAGE_YEARS,
+	countsDays,
+	wageYearFor,
 	wageYearsDuring
 } from '../../src/data/reference/rates';
 import { readRates } from '../../scripts/update-wage-rates';
@@ -35,7 +37,40 @@ describe('wage rates', () => {
 			basis:
 				'the National Living Wage for people aged 21 and over, April 2026 to March 2027 (GOV.UK)'
 		});
-		expect(valueOfHours(520, rate)).toBe(6609);
+		expect(valueOfHours([{ hours: 520, pounds: rate.pounds }])).toBe(6609);
+	});
+
+	it('uses the rate of each month when a project runs across 1 April', () => {
+		const months = [
+			['Feb 2026', 100],
+			['March 2026', 100],
+			['Apr-26', 100]
+		] as const;
+		const rates = months.map(([name, hours]) => ({
+			hours,
+			pounds: wageYearFor(name)!.hourly
+		}));
+		expect(rates.map(({ pounds }) => pounds)).toEqual([12.21, 12.21, 12.71]);
+		expect(valueOfHours(rates)).toBe(3713);
+	});
+
+	it.each(['2026', 'Jan 2030', 'April', 'Lunch club', 'Total'])(
+		'does not guess a rate for “%s”',
+		(name) => expect(wageYearFor(name)).toBeNull()
+	);
+
+	it('reads a financial year or quarter as one rate', () => {
+		expect(wageYearFor('2025/26')?.hourly).toBe(12.21);
+		expect(wageYearFor('Q1 2026/27')?.hourly).toBe(12.71);
+	});
+
+	it('knows a column of days from a column of hours', () => {
+		expect(['Volunteer days', 'Days given'].map(countsDays)).toEqual([true, true]);
+		expect(['Volunteer hours', 'Hours (7 per day)', 'Hours on open days'].map(countsDays)).toEqual([
+			false,
+			false,
+			false
+		]);
 	});
 });
 
