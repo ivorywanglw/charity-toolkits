@@ -9,7 +9,7 @@ import unittest
 
 from scripts.refresh_funder_data import snapshot, summary_count, verify_change
 from scripts.import_funder_snapshot import verify_snapshot, obsolete_tables
-from scripts.check_funding_sources import check_sources, review_summary, source_digest
+from scripts.check_funding_sources import check_programmes, page_text, summary
 
 
 class RefreshTest(unittest.TestCase):
@@ -57,18 +57,29 @@ class RefreshTest(unittest.TestCase):
         a, b, c = ['grant_library_' + char * 16 for char in 'abc']
         self.assertEqual(obsolete_tables([a,b,c,c+'_fts','users','grant_library_meta'], a,b), [c])
 
-    def test_daily_queue_never_renews_review_dates(self):
-        p = {'id': 'programme', 'sourceUrl': 'https://example.org', 'sourceSha256': 'old', 'reviewedAt': '2026-12-04', 'reviewWithinDays': 14, 'deadlineAt': None, 'status': 'open'}
-        report = check_sources([p], dt.datetime(2026,12,18,tzinfo=dt.timezone.utc), lambda _: 'new')
-        self.assertEqual(report['programmes'][0]['reasons'], ['source_changed', 'review_due'])
-        self.assertIn('1 of 1', review_summary(report))
+    def test_page_check_finds_missing_words_and_never_renews_a_review(self):
+        p = {'id': 'p1', 'title': 'Grants', 'funderId': 'f', 'sourceUrl': 'https://example.org', 'reviewedAt': '2026-12-04',
+             'reviewWithinDays': 14, 'deadlineAt': None, 'status': 'open',
+             'quotes': [{'text': "We’re open … apply at any  time"}, {'text': 'Up to £10,000', 'url': 'https://example.org/b'}]}
+        page = lambda words: page_text(f'<html><p>{words}</p>{"<p>About the fund.</p>" * 30}</html>'.encode(), 'text/html')
+        pages = {'https://example.org': page("We're <b>open</b> to all. Apply at any time."), 'https://example.org/b': page('Up to &pound;10,000')}
+        def reasons(now, **changes):
+            report = check_programmes([{**p, **changes}], dt.datetime.fromisoformat(now + 'T09:00:00+00:00'), pages.__getitem__)
+            return report['programmes'][0]['reasons'], report
+        self.assertEqual(reasons('2026-12-05')[0], [])
+        self.assertEqual(reasons('2026-12-11')[0], ['review_due'])
         self.assertEqual(p['reviewedAt'], '2026-12-04')
-        def failed(_): raise TimeoutError()
-        self.assertIn('source_unavailable', check_sources([p], dt.datetime.now(dt.timezone.utc), failed)['programmes'][0]['reasons'])
-        body = '<main>' + ('Official programme. ' * 50) + '<a href="v1.pdf">Rules</a><script>1</script></main>'
-        digest = lambda text: source_digest(text.encode(), 'text/html')
-        self.assertEqual(digest(body), digest(body.replace('<script>1', '<script>2')))
-        self.assertNotEqual(digest(body), digest(body.replace('v1.pdf','v2.pdf')))
+        self.assertEqual(reasons('2026-12-05', deadlineAt='2026-12-05T08:00:00Z')[0], ['deadline_passed'])
+        self.assertEqual(reasons('2026-12-05', quotes=[])[0], ['no_quotation'])
+        self.assertEqual(reasons('2026-12-05', quotes=[{'text': 'Open', 'url': 'https://example.org/gone'}])[0], ['page_not_read'])
+        found, report = reasons('2026-12-05', quotes=[{'text': 'We are closed'}])
+        self.assertEqual(found, ['words_gone'])
+        self.assertIn('“We are closed” Nothing similar', summary(report))
+        pages['https://example.org/wait'] = page('Checking your browser. Please wait a moment.')
+        self.assertEqual(reasons('2026-12-05', quotes=[{'text': 'Open', 'url': 'https://example.org/wait'}])[0], ['page_not_read'])
+        _, report = reasons('2026-12-05', quotes=[{'text': 'Apply at almost any time.'}])
+        self.assertIn('The closest words there now: “Apply at any time.”', summary(report))
+        with self.assertRaisesRegex(ValueError, 'too little'): page_text(b'<p>Please turn on JavaScript</p>', 'text/html')
 
 
 if __name__ == '__main__': unittest.main()
