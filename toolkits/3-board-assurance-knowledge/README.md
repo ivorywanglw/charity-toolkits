@@ -41,7 +41,7 @@ The Charity Governance Code is "All rights reserved". Name its principles and li
 
 ## Update the guidance
 
-`data/guidance.json` holds parts of 18 GOV.UK pages, copied on 25 December 2026. To refresh it:
+`data/guidance.json` holds parts of 19 GOV.UK pages, copied on 25 December 2026. To refresh it:
 
 ```sh
 python3 data/ingest_guidance.py refresh

@@ -372,6 +372,15 @@
     ]
   },
   {
+    "question": "When is our annual return due?",
+    "answers": [
+      {
+        "section": "annual-return#when-to-submit-your-annual-return",
+        "quote": "You must submit your annual return within 10 months of the end of your financial year."
+      }
+    ]
+  },
+  {
     "question": "Do we need to tell the Charity Commission about a new trustee?",
     "answers": [
       {

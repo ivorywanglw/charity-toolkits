@@ -170,6 +170,17 @@
       ]
     },
     {
+      "key": "annual-return",
+      "path": "guidance/prepare-a-charity-annual-return",
+      "keep": [
+        "when-to-submit-your-annual-return",
+        "income-under-10000",
+        "income-between-10000-and-25000",
+        "income-over-25000",
+        "what-charitable-incorporated-organisations-cios-need-to-submit"
+      ]
+    },
+    {
       "key": "accounts-limits",
       "path": "government/publications/charity-accounts/threshold-changes-at-a-glance"
     },
