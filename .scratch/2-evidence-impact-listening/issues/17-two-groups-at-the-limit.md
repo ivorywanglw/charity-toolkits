@@ -4,14 +4,16 @@
 
 **Blocked by:** 16
 
-**Status:** claimed
+**Status:** resolved
 
-- [x] With women by area 4 and 4 in one report, and "Women 8" in another, the 8 is withheld. Otherwise a reader sees two groups below 5 with at least 8 women between them.
+- [x] With women by area 4 and 4 in one report, and "Women 8" in another, the 8 is withheld. Otherwise a reader sees two groups with at least 8 women between them, and nothing that would explain a `[c]` of 5 or more.
 - [x] The number of withheld numbers on ordinary monitoring forms stays about the same.
-- [ ] Both reviewers have checked it.
+- [x] Both reviewers have checked it.
 
 ## Comments
 
+- In [Pull request 65](https://github.com/ivorywanglw/charity-toolkits/pull/65).
+- The code quality reviewer: when the areas are sent first, 4 and 4 is the only pair that prints that way. In one report, or with gender first, 19 other pairs print the same, so there the rule hides two numbers that it need not. On 5,181 random sets it never added a sum that a reader could not work out. It missed 129 of 1,143 where a 4 could be pinned, mostly with a none among the cells.
 - The function reviewer found it, with a list of every set of tables with up to 27 people in ten arrangements. In the arrangement of the example, a reader could work out 30 of 2,688 small groups, and now 0 of 2,610.
 - Over all ten arrangements little changes: 405 of 275,273 before, and 398 of 273,879 now. The rest need a reader who works through these rules for every possible table. This case could be done by hand.
 - A stricter rule was tried and dropped. It protected the sum of any small groups, whatever their size. It withheld 22% instead of 17% of ordinary numbers for 150 people, and a reader could still work out 387 of 246,801.

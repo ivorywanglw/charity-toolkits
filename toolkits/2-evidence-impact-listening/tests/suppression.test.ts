@@ -149,7 +149,7 @@ describe('small numbers', () => {
 	});
 
 	it('withholds a sum that puts each of its small groups at the limit', () => {
-		// Two groups below 5 with 8 women between them are 4 and 4.
+		// If nothing else explains the two [c], both are below 5, and with 8 between them they are 4 and 4.
 		const linked = (north: number, south: number) => {
 			const women = north + south;
 			const tables = [

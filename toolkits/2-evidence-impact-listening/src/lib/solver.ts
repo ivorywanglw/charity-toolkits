@@ -313,7 +313,8 @@ export function findSmallGroups(
 
 /**
  * Finds sums of small cells that a reader can work out when each cell is as large as a small one can
- * be. Two withheld areas with 8 women between them can only be 4 and 4, because both are below 5.
+ * be. Two withheld areas with 8 women between them are 4 and 4, unless one is 5 or more and withheld
+ * for another reason. A reader can often tell that there is none, so this always assumes it.
  */
 export function findFullGroups(all: Equation[], isFull: (cell: string) => boolean): string[][] {
 	const { equations, known } = substitute(all);
