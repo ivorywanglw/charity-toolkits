@@ -248,6 +248,24 @@ test('restores a copy without what the forms would refuse, and says so', async (
 	expect(stored).not.toContain('2062-01-01');
 });
 
+test('restores two documents with the same title and the same problem', async ({ page }) => {
+	await loadExample(page);
+	const saved = await page.evaluate(() => {
+		const data = JSON.parse(localStorage.getItem('board-toolkit/1')!);
+		for (const item of data.items.slice(0, 2))
+			Object.assign(item, { title: 'Risk register', lastReviewedOn: '2062-01-01', history: [] });
+		return JSON.stringify(data);
+	});
+	await page.goto('/charity/');
+	await page
+		.getByLabel('Restore a copy')
+		.setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(saved) });
+	await page.getByRole('button', { name: 'Replace it' }).click();
+	const notes = page.getByRole('status').getByText('“Risk register”: the last review');
+	await expect(notes).toHaveCount(2);
+	await expect(page.getByRole('heading', { name: 'Your copy' })).toBeVisible();
+});
+
 test('says whether the accounts need an examination or an audit', async ({ page }) => {
 	await page.goto('/');
 	await page.getByLabel('What are you dealing with?').fill('audit');

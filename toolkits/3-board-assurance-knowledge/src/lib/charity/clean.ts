@@ -1,3 +1,4 @@
+import { formatDate } from '../reviews/dates.js';
 import { personalDataIn } from './personal-data.js';
 import { isWebAddress } from '../ui/text.js';
 import type { Item } from './types.js';
@@ -14,9 +15,20 @@ export function cleanItem(item: Item, today: string): { item: Item; notes: strin
 	const notes: string[] = [];
 	const clean = { ...item, history: item.history.filter(({ on }) => on <= today) };
 	if (clean.lastReviewedOn && clean.lastReviewedOn > today) {
-		notes.push('the last review is in the future, so its date was left blank.');
-		clean.lastReviewedOn = clean.history.at(-1)?.on ?? null;
+		const latest =
+			clean.history
+				.map(({ on }) => on)
+				.sort()
+				.at(-1) ?? null;
+		notes.push(
+			latest
+				? `the last review is in the future, so we used the latest one recorded, ${formatDate(latest)}.`
+				: 'the last review is in the future, so its date was left blank.'
+		);
+		clean.lastReviewedOn = latest;
 	}
+	const future = item.history.length - clean.history.length;
+	if (future > 0) notes.push(`recorded reviews dated in the future were left out: ${future}.`);
 	const inOwner = personalDataIn(item.ownerRole);
 	if (inOwner) {
 		notes.push(`the owner looks like ${inOwner}, so it was left blank. Use a role.`);

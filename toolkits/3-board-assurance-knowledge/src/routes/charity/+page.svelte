@@ -252,7 +252,7 @@
 					<p class={message.bad ? 'error' : ''}>{message.text}</p>
 					{#if message.notes?.length}
 						<ul class="notice warn notes">
-							{#each message.notes as note (note)}<li>{note}</li>{/each}
+							{#each message.notes as note, index (index)}<li>{note}</li>{/each}
 						</ul>
 					{/if}
 				{/if}

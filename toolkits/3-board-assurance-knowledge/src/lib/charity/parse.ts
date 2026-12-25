@@ -33,7 +33,7 @@ export interface SavedCharity extends CharityData {
 }
 
 export type ParseResult =
-	/** `notes` has a line for each text that was cut to the length that the forms accept. */
+	/** `notes` has a line for each text that was cut and each review date that was left out. */
 	{ ok: true; data: SavedCharity; notes: string[] } | { ok: false; error: string };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -122,11 +122,19 @@ export function parseCharity(value: unknown): ParseResult {
 			};
 		}
 		items.push(item);
+		const given = entry as Record<string, unknown>;
 		for (const [key, label] of Object.entries(TEXTS) as [keyof typeof TEXTS, string][]) {
-			const full = (entry as Record<string, unknown>)[key];
+			const full = given[key];
 			if (typeof full === 'string' && full.trim().length > LIMITS[key])
 				notes.push(`“${item.title}”: “${label}” was cut to ${LIMITS[key]} characters.`);
 		}
+		if (given.lastReviewedOn && !item.lastReviewedOn)
+			notes.push(
+				`“${item.title}”: the date of the last review cannot be read, so it was left blank.`
+			);
+		const lost = Array.isArray(given.history) ? given.history.length - item.history.length : 0;
+		if (lost > 0)
+			notes.push(`“${item.title}”: recorded reviews that cannot be read were left out: ${lost}.`);
 	}
 	return {
 		ok: true,
