@@ -1,0 +1,140 @@
+/** The charity's own records. They live in this browser and go nowhere else. */
+import { SvelteDate } from 'svelte/reactivity';
+import { today } from '../reviews/dates.js';
+import { EMPTY_LOG } from './exchange-log.js';
+import { parseCharityJson, toJson, type SavedCharity } from './parse.js';
+import { EMPTY_CHARITY, type Item, type Profile, type ReviewRecord } from './types.js';
+
+const KEY = 'board-toolkit/1';
+
+function empty(): SavedCharity {
+	return { ...structuredClone(EMPTY_CHARITY), exportLog: structuredClone(EMPTY_LOG) };
+}
+
+class CharityStore {
+	/** False until the browser's copy has been read, so pages do not flash "nothing here". */
+	ready = $state(false);
+	/** A problem with reading or saving that the person must know about. */
+	problem = $state<string | null>(null);
+	#data = $state<SavedCharity>(empty());
+	#now = new SvelteDate();
+
+	get data(): SavedCharity {
+		return this.#data;
+	}
+
+	get today(): string {
+		return today(this.#now);
+	}
+
+	get hasContent(): boolean {
+		const { items, profile } = this.#data;
+		return items.length > 0 || profile.name !== '' || profile.purposes !== '';
+	}
+
+	/** Reads the browser's copy and follows changes made in other tabs. Returns a clean-up function. */
+	start(): () => void {
+		this.#read();
+		this.ready = true;
+		const onStorage = (event: StorageEvent) => {
+			if (event.key === KEY || event.key === null) this.#read();
+		};
+		// A tab left open overnight must not keep yesterday's date.
+		const onVisible = () => this.#now.setTime(Date.now());
+		window.addEventListener('storage', onStorage);
+		document.addEventListener('visibilitychange', onVisible);
+		return () => {
+			window.removeEventListener('storage', onStorage);
+			document.removeEventListener('visibilitychange', onVisible);
+		};
+	}
+
+	#read() {
+		let saved: string | null;
+		try {
+			saved = localStorage.getItem(KEY);
+		} catch {
+			this.problem =
+				'This browser does not allow saving, so your entries will be lost when you leave.';
+			return;
+		}
+		if (saved === null) {
+			this.#data = empty();
+			return;
+		}
+		const result = parseCharityJson(saved);
+		if (result.ok) this.#data = result.data;
+		else this.problem = 'The copy saved in this browser cannot be read. Restore a saved file.';
+	}
+
+	#save() {
+		try {
+			localStorage.setItem(KEY, toJson($state.snapshot(this.#data)));
+			this.problem = null;
+		} catch {
+			this.problem = 'Your last change could not be saved in this browser. Download a copy now.';
+		}
+	}
+
+	replace(data: SavedCharity) {
+		this.#data = data;
+		this.#save();
+	}
+
+	clear() {
+		this.replace(empty());
+	}
+
+	setProfile(profile: Profile) {
+		this.#data.profile = profile;
+		this.#save();
+	}
+
+	setCapacity(capacity: number) {
+		this.#data.monthlyCapacity = capacity;
+		this.#save();
+	}
+
+	/** Adds the item, or replaces the one with the same id. */
+	putItem(item: Item) {
+		const index = this.#data.items.findIndex((other) => other.id === item.id);
+		if (index === -1) this.#data.items.push(item);
+		else this.#data.items[index] = item;
+		this.#save();
+	}
+
+	addItems(items: Item[]) {
+		this.#data.items.push(...items);
+		this.#save();
+	}
+
+	removeItem(id: string) {
+		this.#data.items = this.#data.items.filter((item) => item.id !== id);
+		this.#save();
+	}
+
+	recordReview(id: string, review: ReviewRecord) {
+		const item = this.#data.items.find((item) => item.id === id);
+		if (!item) return;
+		item.history.push(review);
+		item.lastReviewedOn = review.on;
+		item.plannedMonth = null;
+		this.#save();
+	}
+
+	/** Sets the chosen month of each item named, or clears it with null. */
+	setPlannedMonths(months: Map<string, string | null>) {
+		for (const item of this.#data.items) {
+			const month = months.get(item.id);
+			if (month !== undefined) item.plannedMonth = month;
+		}
+		this.#save();
+	}
+
+	setExportLog(log: SavedCharity['exportLog']) {
+		this.#data.exportLog = log;
+		this.#save();
+	}
+}
+
+export const charity = new CharityStore();
