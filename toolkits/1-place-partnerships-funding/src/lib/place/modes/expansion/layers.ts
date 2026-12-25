@@ -86,6 +86,7 @@ export function selectedLayer(
 		labelProperty: boundary.label_property,
 		level: 'borough',
 		order: 21,
+		outlineOnly: true,
 		style: { color: SELECTED_COLOR, weight: 3.5, fill_opacity: 0 },
 		legend: [{ label: 'Selected borough', swatch: 'outline', color: SELECTED_COLOR }],
 		provenance: boundary.provenance

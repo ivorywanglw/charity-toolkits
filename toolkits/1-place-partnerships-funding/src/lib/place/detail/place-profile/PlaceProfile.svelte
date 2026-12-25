@@ -98,7 +98,7 @@
 		<p class="muted" aria-live="polite">Loading profile…</p>
 	{:else}
 		<section class="pp-block" aria-labelledby="{uid}-activity">
-			<h4 id="{uid}-activity">Activity</h4>
+			<h3 id="{uid}-activity">Activity</h3>
 			{#if profile.tags.value === null}
 				<p class="no-data">{NO_DATA}</p>
 			{:else if profile.tags.value.length === 0}
@@ -123,7 +123,7 @@
 		</section>
 
 		<section class="pp-block" aria-labelledby="{uid}-areas">
-			<h4 id="{uid}-areas">Declared areas of operation</h4>
+			<h3 id="{uid}-areas">Declared areas of operation</h3>
 			{#if areas === null}
 				<p class="no-data">{NO_DATA}</p>
 			{:else}
@@ -211,7 +211,7 @@
 		</section>
 
 		<section class="pp-block" aria-labelledby="{uid}-services">
-			<h4 id="{uid}-services">Services</h4>
+			<h3 id="{uid}-services">Services</h3>
 			<p class="muted small">
 				<span class="tag warn">{INFERRED_LABEL}</span>
 				Open Sessions listings from organisations whose website or name matches this charity. Not confirmed
@@ -294,7 +294,7 @@
 		border-top: 1px solid var(--line);
 	}
 
-	h4 {
+	h3 {
 		margin: 0;
 		font-size: var(--text-sm);
 		font-weight: 700;

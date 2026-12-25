@@ -268,6 +268,13 @@ describe('buildLayers', () => {
 		expect((l.find((x) => x.id === 'around:charities') as PointLayer).points).toHaveLength(2);
 		expect(nearestItems(many, 10)).toBe(many);
 	});
+	it('draws the radius above the shading of the other views, and lets clicks and colours through', () => {
+		const radius = byId['around:radius'] as PolygonLayer;
+		expect(radius.order).toBeGreaterThan(21);
+		expect(radius.outlineOnly).toBe(true);
+		// Any fill would change the colours of the scale inside the circle.
+		expect(radius.style.fill_opacity).toBe(0);
+	});
 	it('publishes no point layer for an empty group', () => {
 		const l = buildLayers({ centre: CENTRAL_LONDON, radiusKm: 2, items: [], provenance });
 		expect(l.map((x) => x.id)).toEqual(['around:radius']);

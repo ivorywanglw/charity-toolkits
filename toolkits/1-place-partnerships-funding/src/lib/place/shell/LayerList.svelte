@@ -2,6 +2,7 @@
 	/** What is on the map: a key, the source, a show or hide switch and a table for each layer. */
 	import { place } from '../state.svelte.js';
 	import { markSvg } from './marks.js';
+	import { lineColor } from './style.js';
 	import type { LegendItem, PlaceLayer } from '../types.js';
 	import ProvenanceNote from '../ui/ProvenanceNote.svelte';
 	import LayerTable from './LayerTable.svelte';
@@ -38,7 +39,11 @@
 							{#if item.swatch === 'point'}
 								{@html markSvg({ shape: item.shape ?? 'square', color: item.color }, 14)}
 							{:else}
-								<i class={item.swatch} style:--sw={item.color} aria-hidden="true"></i>
+								<i
+									class={item.swatch}
+									style:--sw={item.swatch === 'fill' ? item.color : lineColor(item.color)}
+									aria-hidden="true"
+								></i>
 							{/if}
 							{item.label}
 						</li>
@@ -102,7 +107,7 @@
 		height: 0.8rem;
 		border-radius: 2px;
 		background: var(--sw);
-		border: 1px solid rgba(0, 0, 0, 0.2);
+		border: 1px solid var(--line-strong);
 	}
 	i.outline {
 		background: none;

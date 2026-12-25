@@ -84,13 +84,15 @@
 		<h2>Your charity</h2>
 		<p class="muted">Fills in the search bar. Nobody’s name or contact details are needed.</p>
 		{@render text('orgName', 'Name', 200)}
-		{@render text('orgNumber', 'Charity number', 24)}
-		<div aria-live="polite">
-			{#if numberProblem}
-				<p class="error" id="number-problem">
-					{numberProblem} Until you correct it, the file of confirmed facts has no charity number.
-				</p>
-			{/if}
+		<div>
+			{@render text('orgNumber', 'Charity number', 24)}
+			<div aria-live="polite">
+				{#if numberProblem}
+					<p class="error" id="number-problem">
+						{numberProblem} Until you correct it, the file of confirmed facts has no charity number.
+					</p>
+				{/if}
+			</div>
 		</div>
 		{@render text('orgPostcode', 'Postcode', 10)}
 	</section>

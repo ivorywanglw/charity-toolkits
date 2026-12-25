@@ -211,7 +211,7 @@
 	.track {
 		height: 0.42rem;
 		border-radius: 999px;
-		background: #e7efec;
+		background: color-mix(in srgb, var(--ink) 9%, transparent);
 		overflow: hidden;
 	}
 	.fill {
@@ -224,7 +224,7 @@
 		background: repeating-linear-gradient(
 			-45deg,
 			transparent 0 3px,
-			rgba(91, 115, 110, 0.28) 3px 5px
+			color-mix(in srgb, var(--muted) 35%, transparent) 3px 5px
 		);
 	}
 	.num {

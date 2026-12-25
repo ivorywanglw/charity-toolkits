@@ -27,6 +27,19 @@ export function categoryColors(
 	return out;
 }
 
+/**
+ * A line or outline on a map or chart, and its key. On a dark page it gets paler. Fills and marks keep
+ * their colours in every look: the fills are a scale that the key explains, and the marks carry their
+ * own white edge.
+ */
+export function lineColor(color: string): string {
+	// An older browser would drop the whole line. The server has no `CSS`. The question leaves out
+	// var(), because a browser says yes to any value that contains it.
+	const canMix =
+		typeof CSS === 'undefined' || CSS.supports('color', 'color-mix(in oklab, red, white)');
+	return canMix ? `color-mix(in oklab, ${color}, white var(--line-lift, 0%))` : color;
+}
+
 /** Line thickness in pixels for a relationship weight (e.g. shared-trustee count). */
 export function lineWidth(weight: number): number {
 	const w = Number.isFinite(weight) && weight > 0 ? weight : 0;

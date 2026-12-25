@@ -479,7 +479,8 @@ export function buildLayers(input: LayerInput): PlaceLayer[] {
 		id: 'around:radius',
 		title: `Search radius (${formatKm(input.radiusKm)})`,
 		kind: 'polygon',
-		order: 15,
+		order: 30,
+		outlineOnly: true,
 		data: circlePolygon(input.centre, input.radiusKm),
 		featureIdProperty: 'code',
 		labelProperty: 'name',
@@ -487,8 +488,7 @@ export function buildLayers(input: LayerInput): PlaceLayer[] {
 			color: '#0f766e',
 			weight: 1.5,
 			dash: '4 4',
-			fill_color: '#0f766e',
-			fill_opacity: 0.03
+			fill_opacity: 0
 		},
 		legend: [{ label: 'Search radius', swatch: 'outline', color: '#0f766e' }],
 		provenance: RADIUS_PROVENANCE,

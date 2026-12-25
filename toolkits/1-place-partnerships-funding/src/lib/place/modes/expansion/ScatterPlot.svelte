@@ -21,6 +21,7 @@
 		provisionText
 	} from './format.js';
 	import { SELECTED_COLOR } from './layers.js';
+	import { lineColor } from '#lib/place/shell/style.js';
 	import { axisCap, linear, niceDomain } from './scale.js';
 
 	let {
@@ -167,7 +168,7 @@
 				cy={py(row)}
 				r={selected ? 7 : 5}
 				fill={bivariateColor(row.cell)}
-				stroke={selected ? SELECTED_COLOR : '#0f2f2c'}
+				stroke={selected ? lineColor(SELECTED_COLOR) : 'var(--ink)'}
 				stroke-width={selected ? 2.5 : 0.8}
 				role="button"
 				tabindex="0"
@@ -254,13 +255,13 @@
 	}
 
 	.axis text {
-		font-size: 10.5px;
+		font-size: max(10.5px, 0.62rem);
 		fill: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}
 
 	.axis text.title {
-		font-size: 10.5px;
+		font-size: max(10.5px, 0.62rem);
 		font-weight: 700;
 		fill: var(--ink-2);
 	}

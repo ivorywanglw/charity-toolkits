@@ -68,6 +68,7 @@
 				</a>
 			{/each}
 		</nav>
+		<toolkit-display class="no-print"></toolkit-display>
 	</header>
 	<main id="main">
 		<fieldset class="until-ready" role="presentation" disabled={!ready}>
@@ -131,6 +132,14 @@
 	header {
 		padding-inline: 0;
 	}
+	header :global(.display-panel) {
+		right: 0;
+	}
+	/* The name takes two lines on a phone. They line up beside the mark. */
+	.site-name {
+		display: flex;
+		align-items: center;
+	}
 	.count {
 		margin-left: 0.4rem;
 		padding: 0 0.4rem;
@@ -177,6 +186,9 @@
 		font-size: var(--text-sm);
 	}
 	@media (max-width: 520px) {
+		.site-name {
+			font-size: var(--text);
+		}
 		nav a {
 			padding: 0.5rem 0.6rem;
 		}

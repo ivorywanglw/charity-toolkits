@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const SEARCH = 'q=youth+football&postcode=E2+7DG&radius=5';
@@ -543,4 +544,137 @@ test('nothing overflows on a phone', async ({ page }) => {
 	await page.goto(`/?${SEARCH}`);
 	const title = page.getByRole('article').first().getByRole('heading');
 	expect((await title.boundingBox())?.width).toBeGreaterThan(180);
+});
+
+const choose = (page: Page, colours: string, easier: boolean) =>
+	page.addInitScript((look) => localStorage.setItem('toolkit-display', JSON.stringify(look)), {
+		theme: colours,
+		easy: easier
+	});
+
+for (const [colours, easier] of [
+	['light', false],
+	['dark', false],
+	['light', true],
+	['dark', true]
+] as const) {
+	test(`every page can be read and fits a phone: ${colours}${easier ? ', easier to read' : ''}`, async ({
+		page
+	}) => {
+		test.setTimeout(120_000);
+		await choose(page, colours, easier);
+		for (const path of [
+			`/?${SEARCH}`,
+			'/?tab=board',
+			`/partners?${SEARCH}&number=1000001`,
+			`/area?${SEARCH}&layers=peers,needs,services&p.feed=shropshire`,
+			`/area?${SEARCH}&layers=expansion,around`,
+			'/',
+			'/sources',
+			'/settings'
+		]) {
+			// The phone comes first: WebKit can keep the old page width after a window gets narrower.
+			await page.setViewportSize({ width: 375, height: 740 });
+			await page.goto(path, { waitUntil: 'networkidle' });
+			await expect(page.locator('html')).toHaveAttribute('data-theme', colours);
+			await expect(page.getByRole('link', { name: 'Place, Partnerships & Funding' })).toBeVisible();
+			// If the page scrolls sideways, this hides one part after another to name the one that causes it.
+			const wide = await page.evaluate(() => {
+				const scrolls = () => document.documentElement.scrollWidth > innerWidth;
+				if (!scrolls()) return null;
+				const show = (e: Element, display: string) =>
+					(e as HTMLElement).style.setProperty('display', display, 'important');
+				let cause: Element = document.body;
+				for (let next: Element | undefined = cause; next;) {
+					cause = next;
+					next = [...cause.children].find((part) => {
+						const before = getComputedStyle(part).display;
+						show(part, 'none');
+						if (scrolls()) return false;
+						show(part, before);
+						return true;
+					});
+				}
+				return cause.outerHTML.slice(0, 300);
+			});
+			expect.soft(wide, path).toBeNull();
+
+			await page.setViewportSize({ width: 1440, height: 960 });
+			const { violations } = await new AxeBuilder({ page })
+				.options({ rules: { 'color-contrast-enhanced': { enabled: easier } } })
+				.analyze();
+			expect
+				.soft(
+					violations.map(({ id, nodes }) => [id, ...nodes.slice(0, 3).map((n) => n.html)]),
+					path
+				)
+				.toEqual([]);
+		}
+	});
+}
+
+test('the search radius lies on top of the shading, and a borough inside it can be chosen', async ({
+	page
+}) => {
+	await page.goto('/area?layers=needs,around');
+	const radius = page.locator('path.place-poly-around-radius');
+	await expect(page.locator('path.place-scale').first()).toBeAttached();
+	await expect(radius).toBeAttached();
+	// The layers arrive one by one, and the map moves to show them.
+	await expect(async () => {
+		const [above, spot] = await radius.evaluate((line) => {
+			const { x, y, width, height } = line.getBoundingClientRect();
+			const above = [...document.querySelectorAll('path.place-scale')].every(
+				(area) => area.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING
+			);
+			// A point near the middle of the circle that no mark covers.
+			for (let dy = 0.3; dy < 0.7; dy += 0.02)
+				for (let dx = 0.3; dx < 0.7; dx += 0.02) {
+					const at = { x: x + width * dx, y: y + height * dy };
+					if (document.elementFromPoint(at.x, at.y)?.matches('path.place-scale'))
+						return [above, at] as const;
+				}
+			return [above, null] as const;
+		});
+		expect(above).toBe(true);
+		expect(spot).not.toBeNull();
+		await page.mouse.click(spot!.x, spot!.y);
+		await expect(page.locator('path.place-scale.is-selected')).toHaveCount(1, { timeout: 1000 });
+	}).toPass();
+});
+
+test('the map follows the Display menu, and its scale keeps the colours of its key', async ({
+	page
+}) => {
+	await page.goto('/area?layers=needs');
+	const outline = page.locator('path[class*="london-boroughs"]').first();
+	const shaded = page.locator('path.place-scale');
+	await expect(shaded.first()).toBeAttached();
+	const look = async () => ({
+		outline: await outline.evaluate((path) => getComputedStyle(path).stroke),
+		scale: await shaded.evaluateAll((paths) => paths.map((path) => getComputedStyle(path).fill))
+	});
+	const light = await look();
+	await page.getByText('Display', { exact: true }).click();
+	await page.getByRole('radio', { name: 'Dark' }).check();
+	const dark = await look();
+	expect(light.outline).not.toBe('none');
+	expect(dark.outline).not.toBe(light.outline);
+	expect(dark.scale).toEqual(light.scale);
+	await page.emulateMedia({ media: 'print' });
+	await expect(page.locator('toolkit-display')).toBeHidden();
+	expect(await look()).toEqual(light);
+
+	await page.emulateMedia({ media: 'screen' });
+	await page.getByRole('button', { name: 'Bromley' }).first().click();
+	// No neighbour covers a part of the outline.
+	await expect(page.locator('path.place-scale').last()).toHaveClass(/is-selected/);
+	await page.goto('/area?layers=expansion');
+	await page.getByRole('button', { name: 'Bromley' }).first().click();
+	await expect(page.locator('path.place-poly-expansion-selected')).toHaveCSS(
+		'filter',
+		/drop-shadow/
+	);
+	await page.reload();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

@@ -58,7 +58,7 @@ type LayerBase = {
 	/** Unique across all owners. Prefix with the owner id, e.g. `needs:choropleth`. */
 	id: string;
 	title: string;
-	/** Lower draws first (underneath). Boundaries 10, choropleths 20, points 40, lines 50. */
+	/** Lower draws first (underneath). Boundaries 10, choropleths 20, search radius 30, points 40, lines 50. */
 	order?: number;
 	legend?: LegendItem[];
 	provenance: Provenance | Provenance[];
@@ -79,6 +79,8 @@ export type PolygonLayer = LayerBase & {
 	fillByCode?: Record<string, string>;
 	/** Extra tooltip line per feature code, e.g. "65+: 14.2% (3,210 of 22,600)". */
 	tooltipByCode?: Record<string, string>;
+	/** Only a line to look at, drawn above the areas: pointing and clicking reach the area under it. */
+	outlineOnly?: boolean;
 	/** Clicking a feature sets `place.selectedArea` when true. */
 	selectable?: boolean;
 };
