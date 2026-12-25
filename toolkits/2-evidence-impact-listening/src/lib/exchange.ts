@@ -1,9 +1,12 @@
 import { codePoints } from './csv';
 import {
 	breakdownRows,
+	format,
 	isPair,
 	numberCells,
+	rowCells,
 	totalOf,
+	type BreakdownFigure,
 	type Figure,
 	type Measure,
 	type TotalFigure
@@ -104,44 +107,54 @@ export function buildExchange(
 			const figure = figures.get(note.figureId)!;
 			if (done.has(figure.id)) continue;
 			done.add(figure.id);
+			const inReport = (text: string): Evidence => ({
+				source_id: document,
+				locator: `Figure ${note.number}. ${basisText(project, figure)}`,
+				quote: text
+			});
+			/** Quotes the cells that were added, or only the report if one of them is not printed. */
+			const quoteAll = (
+				from: TotalFigure | BreakdownFigure,
+				source: Source,
+				all: CellRef[],
+				text: string
+			) => {
+				const cells = numberCells({ ...from, cells: all }, source);
+				if (countsPeople(from) && !cells.every((cell) => printed.has(key(source, cell)))) {
+					return [inReport(text)];
+				}
+				quoted.add(source.id);
+				return cells.map((cell) => quote(source, cell));
+			};
 
 			if (figure.kind === 'breakdown') {
 				const source = sourceOf(figure.sourceId);
-				for (const { label, cell, reading } of breakdownRows(figure, source)) {
-					if (reading.kind !== 'number' || withheld.has(rowKey(figure, cell))) continue;
-					quoted.add(source.id);
+				for (const { label, cells, reading } of breakdownRows(figure, source)) {
+					if (reading.kind !== 'number' || withheld.has(rowKey(figure, cells))) continue;
 					statement(
 						`${figure.label} ${label}`,
 						reading.value,
 						unitOf(figure.measure, reading.unit),
-						[quote(source, cell)]
+						quoteAll(figure, source, cells, format(reading, figure.measure))
 					);
 				}
 				continue;
 			}
 			if (withheld.has(figure.id)) continue;
-			const fromReport: Evidence = {
-				source_id: document,
-				locator: `Figure ${note.number}. ${basisText(project, figure)}`,
-				quote: valueText(project, figure, withheld)
-			};
 			if (isPair(figure)) {
+				const fromReport = inReport(valueText(project, figure, withheld));
 				const part = figures.get(figure.partId) as TotalFigure;
 				const unit = figure.kind === 'share' ? 'percent' : UNITS[part.measure];
 				statement(figure.label, fromReport.quote, unit, [fromReport]);
 				continue;
 			}
 			const source = sourceOf(figure.sourceId);
-			const cells = numberCells(figure, source);
-			const canQuote =
-				!countsPeople(figure) || cells.every((cell) => printed.has(key(source, cell)));
-			if (canQuote) quoted.add(source.id);
 			const amount = totalOf(figure, source);
 			statement(
 				figure.label,
 				amount.value,
 				unitOf(figure.measure, amount.unit),
-				canQuote ? cells.map((cell) => quote(source, cell)) : [fromReport]
+				quoteAll(figure, source, figure.cells, valueText(project, figure, withheld))
 			);
 		}
 	}
@@ -179,12 +192,11 @@ function printedCells(
 	for (const { figureId } of reports.flatMap((report) => report.notes)) {
 		const figure = figures.get(figureId)!;
 		if (isPair(figure)) continue;
-		for (const cell of figure.cells) {
-			const shown =
-				figure.kind === 'breakdown'
-					? !withheld.has(rowKey(figure, cell))
-					: figure.cells.length === 1 && !withheld.has(figure.id);
-			if (shown) printed.add(`${figure.sourceId}:${cellName(cell)}`);
+		const rows = figure.kind === 'breakdown' ? rowCells(figure) : [figure.cells];
+		for (const cells of rows) {
+			const itemKey = figure.kind === 'breakdown' ? rowKey(figure, cells) : figure.id;
+			if (cells.length !== 1 || withheld.has(itemKey)) continue;
+			printed.add(`${figure.sourceId}:${cellName(cells[0]!)}`);
 		}
 	}
 	return printed;

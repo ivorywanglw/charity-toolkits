@@ -1,0 +1,66 @@
+{
+	"source": {
+		"title": "National Minimum Wage and National Living Wage rates",
+		"publisher": "GOV.UK",
+		"url": "https://www.gov.uk/national-minimum-wage-rates",
+		"licence": "Open Government Licence v3.0",
+		"updated": "2026-11-18",
+		"read": "2026-12-25"
+	},
+	"rates": [
+		{
+			"from": "2019-04-01",
+			"to": "2020-03-31",
+			"hourly": 8.21,
+			"age": "25 and over"
+		},
+		{
+			"from": "2020-04-01",
+			"to": "2021-03-31",
+			"hourly": 8.72,
+			"age": "25 and over"
+		},
+		{
+			"from": "2021-04-01",
+			"to": "2022-03-31",
+			"hourly": 8.91,
+			"age": "23 and over"
+		},
+		{
+			"from": "2022-04-01",
+			"to": "2023-03-31",
+			"hourly": 9.5,
+			"age": "23 and over"
+		},
+		{
+			"from": "2023-04-01",
+			"to": "2024-03-31",
+			"hourly": 10.42,
+			"age": "23 and over"
+		},
+		{
+			"from": "2024-04-01",
+			"to": "2025-03-31",
+			"hourly": 11.44,
+			"age": "21 and over"
+		},
+		{
+			"from": "2025-04-01",
+			"to": "2026-03-31",
+			"hourly": 12.21,
+			"age": "21 and over"
+		},
+		{
+			"from": "2026-04-01",
+			"to": "2027-03-31",
+			"hourly": 12.71,
+			"age": "21 and over"
+		},
+		{
+			"from": "2027-04-01",
+			"to": "2028-03-31",
+			"hourly": 13.21,
+			"age": "21 and over"
+		}
+	]
+}

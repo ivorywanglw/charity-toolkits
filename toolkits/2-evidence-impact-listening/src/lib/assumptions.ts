@@ -108,10 +108,9 @@ export function findAssumptions(
 		certain = false
 	) {
 		const { source, numbers, hidden } = group;
-		const parts = [...numbers, ...hidden].map((ref) => keyOf(source, ref));
-		const sum = new Map(parts.map((cell) => [cell, 1]));
+		const sum = new Map([...numbers, ...hidden].map((ref) => [keyOf(source, ref), 1]));
 		for (const [cell, times] of total) sum.set(cell, (sum.get(cell) ?? 0) - times);
-		found.equations.push({ sum, value: 0, parts, certain });
+		found.equations.push({ sum, value: 0, certain });
 		for (const ref of numbers) found.values.set(keyOf(source, ref), numberAt(source, ref));
 		const left = add([value, -group.sum]);
 		hidden.forEach((ref, i) => {

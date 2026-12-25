@@ -41,7 +41,7 @@
 					<tr>
 						<th scope="row">{row.label}</th>
 						<td class="number">
-							<mark class={{ none: row.value === WITHHELD }}>{row.value}</mark>
+							<mark class={{ none: !/\d/.test(row.value) }}>{row.value}</mark>
 						</td>
 					</tr>
 				{/each}

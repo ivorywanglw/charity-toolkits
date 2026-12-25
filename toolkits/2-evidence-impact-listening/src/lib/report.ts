@@ -8,7 +8,7 @@ import {
 	formatShare,
 	isPair,
 	isProtected,
-	numberCells,
+	noNumber,
 	totalOf,
 	type Figure,
 	type PairFigure,
@@ -17,7 +17,7 @@ import {
 import { templatesInUse, type Answer, type Project } from './project';
 import type { Withheld } from './suppression';
 import { TOPICS, type Question, type Template } from './templates';
-import { add, heading, numberAt, readAt, type CellRef } from './table';
+import { add, heading, readAt, type CellRef } from './table';
 import { rowKey } from './withholding';
 
 /** The standard government shorthand for a number withheld to protect people. */
@@ -212,14 +212,15 @@ export function buildReport(
 					return { ...base, value };
 				}
 				const source = project.sources.find((s) => s.id === figure.sourceId)!;
-				const rows = breakdownRows(figure, source).map(({ label, cell, reading }) => {
-					const hide = reading.kind === 'withheld' || withheld.has(rowKey(figure, cell));
+				const rows = breakdownRows(figure, source).map((row) => {
+					const { label, cells, reading } = row;
+					const hide = reading.kind === 'withheld' || withheld.has(rowKey(figure, cells));
 					if (hide) anyWithheld = true;
 					const value = hide
 						? WITHHELD
 						: reading.kind === 'number'
 							? format(reading, figure.measure)
-							: 'Not recorded';
+							: noNumber(row);
 					return { label, value };
 				});
 				return { ...base, rows };
@@ -459,10 +460,12 @@ function withheldValues(project: Project, withheld: ReadonlyMap<string, Withheld
 			if (withheld.has(figure.id)) values.add(totalOf(figure, source).value);
 			continue;
 		}
-		const cells = numberCells(figure, source);
-		const hidden = cells.filter((cell) => withheld.has(rowKey(figure, cell)));
-		hidden.forEach((cell) => values.add(numberAt(source, cell)));
-		if (hidden.length === 1) values.add(add(cells.map((cell) => numberAt(source, cell))));
+		const rows = breakdownRows(figure, source).flatMap(({ cells, reading }) =>
+			reading.kind === 'number' ? [{ cells, value: reading.value }] : []
+		);
+		const hidden = rows.filter(({ cells }) => withheld.has(rowKey(figure, cells)));
+		hidden.forEach(({ value }) => values.add(value));
+		if (hidden.length === 1) values.add(add(rows.map(({ value }) => value)));
 	}
 	return values;
 }
