@@ -10,7 +10,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "funderName": "The National Lottery Community Fund",
     "conditions": {
       "amount": {
@@ -55,7 +54,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "funderName": "The National Lottery Community Fund",
     "conditions": {
       "amount": {
@@ -96,7 +94,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "funderName": "Garfield Weston Foundation",
     "conditions": {
       "amount": {
@@ -145,7 +142,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "funderName": "Sport England",
     "conditions": {
       "amount": {
@@ -191,7 +187,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "funderName": "Paul Hamlyn Foundation",
     "conditions": {
       "amount": {
@@ -236,7 +231,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "funderName": "City Bridge Foundation",
     "conditions": {
       "countries": [
@@ -276,7 +270,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -324,7 +317,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 1000,
@@ -370,7 +362,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 1000,
@@ -412,7 +403,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 10000,
@@ -451,7 +441,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England"
@@ -491,7 +480,6 @@
     "reviewedAt": "2026-12-21",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England"
@@ -528,7 +516,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 30000,
@@ -578,7 +565,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -615,7 +601,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 250,
@@ -660,7 +645,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "max": 5000,
@@ -702,7 +686,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "max": 3000,
@@ -746,7 +729,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": "2027-01-29T23:59:00Z",
-    "sourceSha256": null,
     "conditions": {
       "focus": [
         "justice"
@@ -782,7 +764,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England"
@@ -828,7 +809,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "max": 30000,
@@ -890,7 +870,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 300,
@@ -934,7 +913,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 300,
@@ -973,7 +951,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 300,
@@ -1012,7 +989,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 300,
@@ -1051,7 +1027,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 300,
@@ -1093,7 +1068,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 20001,
@@ -1132,7 +1106,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 20001,
@@ -1174,7 +1147,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 20001,
@@ -1213,7 +1185,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England"
@@ -1247,7 +1218,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England"
@@ -1282,7 +1252,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England"
@@ -1316,7 +1285,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -1359,7 +1327,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -1403,7 +1370,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -1446,7 +1412,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -1491,7 +1456,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": "2027-01-05T23:59:00Z",
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 25000,
@@ -1539,7 +1503,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": "2027-01-05T23:59:00Z",
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 25000,
@@ -1587,7 +1550,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": "2027-01-05T23:59:00Z",
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 25000,
@@ -1635,7 +1597,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "focus": [
         "heritage"
@@ -1663,7 +1624,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 500,
@@ -1709,7 +1669,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -1740,7 +1699,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -1771,7 +1729,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -1802,7 +1759,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "focus": [
         "justice"
@@ -1839,7 +1795,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "toConfirm": "Nothing to check. Remove this funder from your list."
     },
@@ -1864,7 +1819,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -1895,7 +1849,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "toConfirm": "Watch for funds run with partner organisations, which can be open to applications."
     },
@@ -1917,7 +1870,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -1949,7 +1901,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "toConfirm": "Watch the trust’s updates for any open call."
     },
@@ -1971,7 +1922,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -2005,7 +1955,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England"
@@ -2033,7 +1982,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "Wales"
@@ -2058,7 +2006,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -2086,7 +2033,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 30000,
@@ -2135,7 +2081,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "focus": [
         "community"
@@ -2160,7 +2105,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "max": 180000,
@@ -2208,7 +2152,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -2250,7 +2193,6 @@
     "reviewedAt": "2026-12-24",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "max": 5000,
@@ -2292,7 +2234,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 5000,
@@ -2328,7 +2269,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 20000,
@@ -2364,7 +2304,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "min": 20000,
@@ -2401,7 +2340,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "Scotland"
@@ -2426,7 +2364,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 14,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "amount": {
         "max": 1500,
@@ -2462,7 +2399,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "countries": [
         "England",
@@ -2493,7 +2429,6 @@
     "reviewedAt": "2026-12-25",
     "reviewWithinDays": 30,
     "deadlineAt": null,
-    "sourceSha256": null,
     "conditions": {
       "toConfirm": "Watch the trust’s news page."
     },

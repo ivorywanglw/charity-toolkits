@@ -14,7 +14,7 @@ The search bar at the top (issue, charity number, postcode, size) follows you be
 
 - **A match is not eligibility.** It is a reason to read the funder's page. Web results are always labelled "Verification still needed".
 - **Reviewed programme rules expire after 14 days.** After that they no longer count as a pass or a fail, and the screen says so. Someone has to read the funders' pages again: see [docs/funders.md](docs/funders.md#reviewing-current-programmes).
-- **Need figures and the bundled copy of past grants cover London only.** The register search covers the UK.
+- **Need figures cover London only.** Past grants and the register search cover the UK. Past grants leave out funders that do not publish: see [the data note](static/funding/README.md).
 - **Few areas publish service directories** in the Open Referral UK format. "No feed here" does not mean "no services".
 - A registered address is not where a charity works. Missing data is shown as missing, never as zero.
 

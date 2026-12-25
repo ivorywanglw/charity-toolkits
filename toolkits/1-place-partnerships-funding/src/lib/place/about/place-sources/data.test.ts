@@ -116,20 +116,20 @@ const FILES: Record<string, unknown> = {
 		// Must never turn an internal-only source Live or carry its records into the page.
 		prov('connected-kingston-2026-12-04', { evidence_type: 'directory_listing' })
 	],
-	'/place/data/funders/provenance.json': [
-		prov('grantnav-london', {
-			licence: 'CC BY-SA 4.0 (GrantNav); original publisher licences retained per publisher',
+	'/funding/provenance.json': [
+		prov('grantnav-uk', {
+			licence: 'CC BY-SA 4.0',
 			licence_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
-			resolution: 'organisation (registered charity, GB-CHC id)'
+			resolution: 'organisation'
 		}),
-		prov('ccew-london-charities', { licence: 'OGL v3.0', resolution: 'organisation (registered main charity)' })
+		prov('ccew-register', { licence: 'OGL v3.0', resolution: 'organisation' })
 	],
-	'/place/data/funders/licences.json': {
-		columns: ['publisher', 'licence_url', 'awards', 'funder_ids'],
+	'/funding/licences.json': {
+		columns: ['publisher', 'licence_url', 'awards'],
 		rows: [
-			['Funder A', 'https://creativecommons.org/licenses/by/4.0/', 3, ['GB-CHC-1']],
-			['Funder A', 'https://creativecommons.org/licenses/by-sa/4.0/', 1, ['GB-CHC-1']],
-			['Funder B', 'https://creativecommons.org/licenses/by/4.0/', 2, ['GB-CHC-2']]
+			['Funder A', 'https://creativecommons.org/licenses/by/4.0/', 3],
+			['Funder A', 'https://creativecommons.org/licenses/by-sa/4.0/', 1],
+			['Funder B', 'https://creativecommons.org/licenses/by/4.0/', 2]
 		]
 	}
 };
@@ -218,7 +218,7 @@ describe('getPlaceSources', () => {
 	});
 
 	it('still loads when the publisher licence list is missing', async () => {
-		const { ['/place/data/funders/licences.json']: _dropped, ...files } = FILES;
+		const { ['/funding/licences.json']: _dropped, ...files } = FILES;
 		const grants = byId(await load(files), '360giving-grantnav');
 		expect(grants.status).toBe('live');
 		expect(grants.licenceTerms).toMatch(/each funder’s own publishing licence also applies/);

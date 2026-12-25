@@ -10,13 +10,10 @@
 	import { place } from '#lib/place/state.svelte.js';
 	import ProvenanceNote from '#lib/place/ui/ProvenanceNote.svelte';
 	import {
-		DEFAULT_WINDOW,
 		METHOD_LABELS,
-		PERIOD_OPTIONS,
 		getNetwork,
 		periodText,
 		type EdgeStatus,
-		type FunderWindow,
 		type NetworkEdge,
 		type NetworkResult
 	} from './data.js';
@@ -44,17 +41,10 @@
 	let { charity }: { charity: CharityRef } = $props();
 
 	const uid = $props.id();
-	/** Grant period mirrored in the URL as `p.netperiod` (omitted at the five-year default). */
-	const PERIOD_PARAM = 'netperiod';
-
-	const period = $derived.by((): FunderWindow => {
-		const v = place.params[PERIOD_PARAM];
-		return PERIOD_OPTIONS.find((o) => o.value === v)?.value ?? DEFAULT_WINDOW;
-	});
 	const peers = $derived(place.context.peers.filter((p) => p.id !== charity.id));
 	const refs = $derived(new Map([charity, ...peers].map((r) => [r.id, r])));
 	const requestKey = $derived(
-		`${charity.id}:${charity.number}|${peers.map((p) => `${p.id}:${p.number}`).join(',')}|${period}`
+		`${charity.id}:${charity.number}|${peers.map((p) => `${p.id}:${p.number}`).join(',')}`
 	);
 
 	let result = $state<NetworkResult | null>(null);
@@ -69,7 +59,7 @@
 		untrack(() => {
 			loading = true;
 			failed = false;
-			getNetwork(charity, peers, { window: period })
+			getNetwork(charity, peers)
 				.then((r) => {
 					if (!cancelled) result = r;
 				})
@@ -111,10 +101,6 @@
 		});
 	});
 	$effect(() => () => untrack(() => place.clearLayers(OWNER)));
-
-	function setPeriod(value: string) {
-		place.setParam(PERIOD_PARAM, value === DEFAULT_WINDOW ? null : value);
-	}
 
 	/** Name for one end of an edge: "this charity" for the centre, else the workspace or register name. */
 	function endName(id: string): string {
@@ -199,14 +185,6 @@
 					>Table</button
 				>
 			</div>
-			<label class="period">
-				<span>Grant period</span>
-				<select value={period} onchange={(e) => setPeriod(e.currentTarget.value)}>
-					{#each PERIOD_OPTIONS as o (o.value)}
-						<option value={o.value}>{o.label}</option>
-					{/each}
-				</select>
-			</label>
 			<label class="map-toggle" class:disabled={!canMap}>
 				<input type="checkbox" bind:checked={showOnMap} disabled={!canMap} />
 				Show on map
@@ -445,21 +423,6 @@
 	.seg button.on:hover:not(:disabled) {
 		background: var(--accent);
 		color: #fff;
-	}
-
-	.period {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: var(--text-sm);
-		font-weight: 600;
-		color: var(--ink-2);
-	}
-
-	.period select {
-		width: auto;
-		padding: 0.25rem 0.45rem;
-		font-size: var(--text-sm);
 	}
 
 	.map-toggle {

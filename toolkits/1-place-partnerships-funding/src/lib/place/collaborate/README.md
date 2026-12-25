@@ -34,7 +34,7 @@ Each fact carries a `status` and `provenance`:
 | Function | Status | Source |
 |---|---|---|
 | `sharedBoroughs(a, b)` | documented | Declared areas of operation in the register |
-| `commonFunders(a, b)` | documented | 360Giving awards via GrantNav (wraps `real/funders.ts`), matched on charity number |
+| `commonFunders(a, b)` | documented | 360Giving awards via GrantNav (wraps `real/funders.ts`), matched on charity number, for charities on any UK register |
 | `sharedTrusteeCount(a, b)` | documented if matched by trustee ID, inferred if by name match | Register, **counts only**, never names or IDs |
 | `nearbyServices(partner)` | inferred, with a confidence | Open Sessions only (no Kingston or Hounslow listings) |
 

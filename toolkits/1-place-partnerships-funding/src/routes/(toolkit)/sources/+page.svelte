@@ -29,7 +29,9 @@
 		<h2>Past grants</h2>
 		<p>
 			Awards that funders publish in the 360Giving standard. They show who a funder has supported. They
-			do not show what is open now. The copy bundled with the app covers London recipients only.
+			do not show what is open now. The copy in the app covers charities
+			across the UK for the last five years. It leaves out funders that do not publish, and awards
+			published without a place.
 		</p>
 		<a href="https://www.360giving.org/" target="_blank" rel="noreferrer">360Giving</a>
 	</article>

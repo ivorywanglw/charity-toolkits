@@ -4,6 +4,7 @@
 	import AwardSearch from '#lib/funding/AwardSearch.svelte';
 	import Board from '#lib/funding/Board.svelte';
 	import { matchProgrammes, type MatchCategory, type ProgrammeMatch } from '#lib/funding/matching.js';
+	import { funderFacts, type FunderFacts } from '#lib/place/real/funders.js';
 	import { peerAwards, type PeerAwards } from '#lib/funding/peer-awards.js';
 	import PeerFunders from '#lib/funding/PeerFunders.svelte';
 	import ProgrammeRow from '#lib/funding/ProgrammeRow.svelte';
@@ -58,9 +59,15 @@
 		};
 	});
 
+	/** Each funder's usual award. The page works without it, so a failure only drops the prompt. */
+	let facts = $state.raw<Map<string, FunderFacts>>();
+	$effect(() => {
+		if (project.amount !== null && !facts) funderFacts().then((found) => (facts = found), () => {});
+	});
+
 	const outcome = $derived.by((): { matches: ProgrammeMatch[]; error: string } => {
 		try {
-			return { matches: matchProgrammes(data.programmes, project, now, awards?.funders), error: '' };
+			return { matches: matchProgrammes(data.programmes, project, now, awards?.funders, facts), error: '' };
 		} catch (error) {
 			return { matches: [], error: (error as Error).message };
 		}

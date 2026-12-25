@@ -27,7 +27,7 @@ import { provenance as serviceProvenance, clearServicesCache } from '../../real/
 import { provenance as charityProvenance, clearCharitiesCache } from '../../real/charities.js';
 import {
 	provenance as funderProvenance,
-	publisherLicences,
+	publisherCount,
 	clearFundersCache
 } from '../../real/funders.js';
 
@@ -460,13 +460,13 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		publisher: '360Giving and the funders who publish to it',
 		url: 'https://grantnav.threesixtygiving.org/',
 		usedFor:
-			'Past funders of London charities and funders two charities have in common: grant counts, totals and year ranges, deduplicated by grant identifier.',
+			'Who has funded a charity anywhere in the UK in the last five years, and which funders two charities have in common. An award published twice is counted once.',
 		resolution: 'Grant recipient (registered charity)',
 		licence: { id: 'CC-BY-SA-4.0' },
 		licenceTerms: 'GrantNav is CC BY-SA 4.0, and each funder’s own publishing licence also applies.',
 		attribution: 'Contains data from GrantNav, a 360Giving application, under CC BY-SA 4.0.',
 		evidenceTypes: ['administrative_count'],
-		evidenceNote: 'Only funders that publish 360Giving data are covered: no record is not evidence of no funding.',
+		evidenceNote: 'Only funders that publish 360Giving data and say where the money went are covered: no record is not evidence of no funding.',
 		redistributable: true,
 		sourceIdPrefixes: ['grantnav', '360giving']
 	},
@@ -779,9 +779,7 @@ export async function getPlaceSources(options: GetPlaceSourcesOptions = {}): Pro
 	const [tagged, publishers] = await Promise.all([
 		collectProvenance(fetchFn, published),
 		// Optional detail: the table still loads if the publisher licence list does not.
-		publisherLicences(fetchFn)
-			.then((rows) => new Set(rows.map((r) => r.publisher)).size)
-			.catch(() => null)
+		publisherCount(fetchFn).catch(() => null)
 	]);
 	return withPublisherCount(buildSources(PLACE_SOURCE_CATALOGUE, tagged), publishers);
 }
