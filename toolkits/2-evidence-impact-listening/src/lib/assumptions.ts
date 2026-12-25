@@ -273,7 +273,8 @@ export function findAssumptions(
 		value: number,
 		{ source, numbers, hidden, sum }: Pick<Group, 'source' | 'numbers' | 'hidden' | 'sum'>
 	): boolean {
-		if (numbers.length + hidden.length < 2) return false;
+		// Zeros add up to zero wherever they are, and that says nothing about a person.
+		if (value === 0 || numbers.length + hidden.length < 2) return false;
 		const left = add([value, -sum]);
 		return left === 0 ? hidden.length === 0 : couldHide(left, source, hidden);
 	}

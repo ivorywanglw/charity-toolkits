@@ -334,7 +334,7 @@ export function decide(
  */
 function compact(assumptions: Equation[], items: Item[]) {
 	const used = new Set(items.flatMap((item) => item.reveals.flatMap((r) => [...r.sum.keys()])));
-	const partsOf = new Map<string, Sum>();
+	const partsOf = new Map<string, Map<string, number>>();
 	const inParts = (sum: Sum): Sum => {
 		if (![...sum.keys()].some((cell) => partsOf.has(cell))) return sum;
 		const result = new Map<string, number>();
@@ -358,9 +358,7 @@ function compact(assumptions: Equation[], items: Item[]) {
 			continue;
 		}
 		const parts = new Map([...sum].filter(([cell]) => cell !== total));
-		for (const [cell, before] of partsOf) {
-			if (before.has(total)) partsOf.set(cell, replaceIn(before, total, parts));
-		}
+		for (const before of partsOf.values()) if (before.has(total)) replaceIn(before, total, parts);
 		partsOf.set(total, parts);
 	}
 
@@ -397,12 +395,10 @@ function compact(assumptions: Equation[], items: Item[]) {
 	};
 }
 
-function replaceIn(sum: Sum, cell: string, parts: Sum): Sum {
-	const result = new Map(sum);
-	const times = result.get(cell)!;
-	result.delete(cell);
-	for (const [part, n] of parts) result.set(part, (result.get(part) ?? 0) + n * times);
-	return result;
+function replaceIn(sum: Map<string, number>, cell: string, parts: Sum) {
+	const times = sum.get(cell)!;
+	sum.delete(cell);
+	for (const [part, n] of parts) sum.set(part, (sum.get(part) ?? 0) + n * times);
 }
 
 function smallest(item: Item): number {

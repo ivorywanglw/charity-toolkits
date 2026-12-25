@@ -41,23 +41,35 @@ pnpm dev
 
 ### Small numbers
 
-Counts of people and attendances from 1 to 4 are shown as `[c]`. So are any other figures that would let a reader work one out by adding or subtracting. It includes numbers your file already hides, such as `<5`, and rows left out of every figure. A total is recognised by its value, so it is found wherever it is and whatever it is called, even in another file. Rows merged for a funder count as the sum of the rows behind them, so two funders' groups cannot give away the people between them.
+Two things protect them:
+
+1. **Withholding.** Counts of people and attendances from 1 to 4 are shown as `[c]`, and so is any other figure that would let a reader work one out.
+2. **Rounding.** All other numbers of people, attendances and volunteers are rounded to the nearest 5 in everything that leaves the page. Percentages and differences are worked out from the rounded numbers. Every report says so, because rounded rows may not add up to their total. The page still shows you the exact number, and tells you when rounding moves a percentage by more than 2 points.
+
+Withholding has to foresee what a reader will compare, and it misses some cases. Rounding covers those, because 45 and 50 do not say exactly how far apart two counts are. [Ticket 13](../../.scratch/2-evidence-impact-listening/issues/13-round-numbers-of-people.md) has the measurements and the public bodies that do the same. To print exact numbers, set `ROUND_TO` in [`figures.ts`](src/lib/figures.ts) to 1. That removes the second protection.
+
+What is withheld includes numbers your file already hides, such as `<5`, and rows left out of every figure. A total is recognised by its value, so it is found wherever it is and whatever it is called, even in another file. Rows merged for a funder count as the sum of the rows behind them, so two funders' groups cannot give away the people between them.
 
 This is decided across all the chosen reports together. A report you download, or copy an answer from, counts as sent. Its numbers cannot be taken back, so later reports withhold whatever would combine with them. If nobody else has seen it, you can tell the page to ignore it. The minimum can be raised to 10 and cannot be lowered. Zeros are shown. Volunteers are protected in breakdowns, not as a single total. If you replace or remove a file that a sent report used, the old file stays in your saved work, so that its numbers still count.
 
 Figures can hold up to 500 numbers of people together. More could freeze the page while it works out what to withhold.
 
-This lowers the risk of identifying someone. It does not remove it, and these gaps remain:
+This lowers the risk of identifying someone. It does not remove it. Our random attack found nothing in what reports print, which is evidence and not proof.
+
+In these cases withholding misses something, so **only rounding protects the small number**:
+
+- **A row with a new name and new numbers.** If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. A row that changed in both ways has no match. Keep some names the same, and add a new period as a file of its own.
+- **A table that splits up another.** Girls and boys can split up "Children 60". The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. It does not recognise a table that splits up several rows together, or one that splits up a row whose own number is a little different.
+- **Two counts that differ by a few people**, when nothing in your file shows that one group is part of the other.
+
+These gaps have no second protection:
 
 - The record of sent reports is in your saved work file. If you start again without that file, or send numbers another way, the page cannot know.
-- If a file is replaced after a report was sent, the old and new numbers can be compared. The page treats both files as counts of the same people. It matches rows and columns by name, and those with a new name by their numbers. A row that has a new name and new numbers as well has no match, and then a new report can give away a small number that the old one withheld. Keep some names the same, and add a new period as a file of its own.
-- A table can split up one row of another, as girls and boys split up "Children 60". The page recognises this when the table is headed with the name of the row, when the total of the whole table is on show, or when only one row fits. Otherwise it does not.
-- When two counts differ by fewer than the minimum, the page asks whether one group is part of the other. It cannot tell by itself unless your file shows it.
-- Numbers and small groups typed by hand are flagged for a person to check, not withheld.
+- Numbers and small groups typed by hand are flagged for a person to check. They are not withheld or rounded.
 - Money or hours shown beside a withheld count can hint at its size.
 - If everyone in a group shares an answer, the report reveals that answer for each of them.
 - A count of people set as something else, such as sessions, is not protected. The page asks when the name of the row or column suggests people.
-- The [`pilos.exchange`](../../packages/exchange-format) file gives cells without character positions, because these show how long the numbers in between are. It also has no fingerprint of a source file that holds a small number, or of any file once a figure has been withdrawn. The saved work file has everything.
+- The [`pilos.exchange`](../../packages/exchange-format) file gives cells without character positions, because these show how long the numbers in between are. It also has no fingerprint of a source file that holds a small number or a number of people that a report rounds, or of any file once a figure has been withdrawn. The saved work file has everything.
 
 ### Correcting a data file
 

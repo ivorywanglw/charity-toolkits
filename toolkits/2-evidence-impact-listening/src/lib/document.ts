@@ -1,5 +1,5 @@
 import type { Approval } from './project';
-import { withheldNote, type Report } from './report';
+import { ROUNDED, withheldNote, type Report } from './report';
 
 /** The report as it is printed. Word and PDF are both made from this, so they always agree. */
 export function printable(report: Report, approval: Approval) {
@@ -12,6 +12,7 @@ export function printable(report: Report, approval: Approval) {
 			report.project,
 			report.period && `Reporting period: ${report.period}`
 		].filter(Boolean),
+		rounded: report.answers.some((answer) => answer.isRounded) ? ROUNDED : null,
 		answers: report.answers
 			.filter((answer) => answer.plain !== '')
 			.map(({ prompt, paragraphs, figures, estimates = [] }) => ({

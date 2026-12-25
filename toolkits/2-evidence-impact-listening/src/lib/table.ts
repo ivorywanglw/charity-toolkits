@@ -117,8 +117,12 @@ export function rangeName(refs: CellRef[]): string {
 		.join(', ');
 }
 
+/** Sources never change, and every number in a report asks for its heading. */
+const headings = new WeakMap<Source, string[]>();
+
 export function heading(source: Source, col: number): string {
-	return fullHeadings(source)[col] || `Column ${columnLetter(col)}`;
+	if (!headings.has(source)) headings.set(source, fullHeadings(source));
+	return headings.get(source)![col] || `Column ${columnLetter(col)}`;
 }
 
 /** Column headings joined with the group heading above them: “Q1 Sessions”. */

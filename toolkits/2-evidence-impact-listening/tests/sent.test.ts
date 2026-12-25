@@ -422,6 +422,15 @@ describe('a file that hides a number itself', () => {
 		expect(next(old, first, 'instead', now, last)).toEqual(['All:3:3']);
 	});
 
+	it.each(['*', 'x', '<5'])('is not taken for an older number that is too large: %s', (hidden) => {
+		const old = source('Age,People\n0-10,44\n11-15,7\nTotal,51', 'old');
+		const now = source(`Age,People\n0-10,44\n11-15,${hidden}\nTotal,47`, 'new');
+		const first = [breakdown('Ages', 'B2:B3', 'people', 'old')];
+		const last = [breakdown('Ages', 'B2:B3', 'people', 'new'), total('All', 'B4', 'people', 'new')];
+		// 47 less 44 leaves 3, whatever the first report said.
+		expect(next(old, first, 'instead', now, ...last)).toContain('All');
+	});
+
 	it('expects a total to leave nobody else out', () => {
 		const text = 'Group,Men,All\nTotal,87,204\nA,<5,3\nB,0,113\nC,84,88';
 		const figures = [breakdown('Total', 'B2:C2'), breakdown('B', 'B4:C4')];

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { app } from '../lib/app.svelte';
+	import { ROUND_TO } from '../lib/figures';
 	import { TEMPLATES, templateFromLines } from '../lib/templates';
 	import AnswerEditor from './AnswerEditor.svelte';
 
@@ -109,7 +110,8 @@
 			</select>
 		</label>
 		<p class="muted">
-			Some funders and health bodies ask for a higher number. It cannot go below 5.
+			Some funders and health bodies ask for a higher number. It cannot go below 5. Reports also
+			round numbers of people to the nearest {ROUND_TO}, and say so.
 		</p>
 	</section>
 </div>

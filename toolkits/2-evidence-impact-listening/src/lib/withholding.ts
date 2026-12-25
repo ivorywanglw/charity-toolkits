@@ -86,7 +86,9 @@ function sumOf(facts: Facts, source: Source, cells: CellRef[]): Shown | null {
 		if (!place) return null;
 		const reading = readAt(place.source, place.ref);
 		const key = cellKey(place.source, place.ref);
-		const known = reading.kind === 'number' ? reading : here;
+		// Another version can hide the number that this one gives, unless it has been corrected since.
+		const isSame = isSameCell(source, ref, place.source, place.ref);
+		const known = reading.kind !== 'number' && isSame ? here : reading;
 		if (known.kind === 'number') facts.values.set(key, known.value);
 		else if (!facts.values.has(key)) return null;
 		sum.set(key, 1);

@@ -2,7 +2,10 @@ import {
 	breakdownRows,
 	format,
 	isPair,
+	isRounded,
 	numberCells,
+	published,
+	ROUND_TO,
 	totalOf,
 	valueOf,
 	type Measure
@@ -139,10 +142,10 @@ function factsIn(
 			continue;
 		}
 		const source = project.sources.find(({ id }) => id === figure.sourceId)!;
-		/** People who were added up are not quoted one by one, because a part may be withheld. */
-		const quote = (cells: CellRef[], sum: string) =>
-			countsPeople(figure) && cells.length > 1
-				? inReport(sum)
+		/** People are quoted from the report, because the file has the exact number. */
+		const quote = (cells: CellRef[], printed: string) =>
+			countsPeople(figure)
+				? inReport(printed)
 				: numberCells({ cells }, source).map((cell) => evidenceFrom(source, cell));
 
 		if (figure.kind === 'breakdown') {
@@ -150,8 +153,9 @@ function factsIn(
 				const attribute = attributeFor(`${figure.label} ${label}`);
 				if (reading.kind !== 'number' || withheld.has(rowKey(figure, cells))) return;
 				const unit = unitOf(figure.measure, reading.unit);
-				const evidence = quote(cells, format(reading, figure.measure));
-				state(rowSlot(figure.id, i), attribute, reading.value, unit, evidence);
+				const shown = published(reading, figure.measure);
+				const evidence = quote(cells, format(shown, figure.measure));
+				state(rowSlot(figure.id, i), attribute, shown.value, unit, evidence);
 			});
 			continue;
 		}
@@ -162,7 +166,7 @@ function factsIn(
 			// The file holds the hours and not the rate, so only the report can be quoted.
 			state(figure.id, attribute, valueOf(figure, source), 'GBP', inReport(text));
 		} else {
-			const { value, unit } = totalOf(figure, source);
+			const { value, unit } = published(totalOf(figure, source), figure.measure);
 			state(figure.id, attribute, value, unitOf(figure.measure, unit), quote(figure.cells, text));
 		}
 	}
@@ -262,7 +266,7 @@ export function buildExchange(
 						kind: 'spreadsheet',
 						title: source.name,
 						url: null,
-						sha256: isSafe && !hasSmallNumber(source, project.minimum) ? source.sha256 : null
+						sha256: isSafe && !couldConfirmGuess(project, source) ? source.sha256 : null
 					})),
 				{ id: listId, kind: 'document', title: LIST, url: null, sha256: null }
 			],
@@ -286,18 +290,26 @@ export function forgetChanged(project: Project, withheld: ReadonlyMap<string, Wi
 }
 
 /**
- * A fingerprint lets someone who knows the other cells test guesses at a small one, so it is left out
- * when the file has a small number. It is also left out once anything is withdrawn. Otherwise it
- * would go only when a number became small, and stay when a figure was taken out.
+ * A fingerprint lets someone who knows the other cells test guesses at one. So it is left out when the
+ * file has a small number, or a number of people that a report rounds. It is also left out once
+ * anything is withdrawn. Otherwise it would go only when a number became small, and stay when a
+ * figure was taken out.
  */
-function hasSmallNumber(source: Source, minimum: number): boolean {
-	return source.rows.flat().some((cell) => {
-		const reading = read(cell.value);
-		return (
-			reading.kind === 'withheld' ||
-			(reading.kind === 'number' && reading.value > 0 && reading.value < minimum)
-		);
-	});
+function couldConfirmGuess(project: Project, source: Source): boolean {
+	const figures = [...project.figures, ...project.published.flatMap((report) => report.figures)];
+	const isCounted = figures.some(
+		(figure) => !isPair(figure) && figure.sourceId === source.id && countsPeople(figure)
+	);
+	return (
+		isCounted ||
+		source.rows.flat().some((cell) => {
+			const reading = read(cell.value);
+			return (
+				reading.kind === 'withheld' ||
+				(reading.kind === 'number' && reading.value > 0 && reading.value < project.minimum)
+			);
+		})
+	);
 }
 
 /** No character position, which would show how many digits the cells before it have. */
@@ -308,7 +320,10 @@ function evidenceFrom(source: Source, ref: CellRef): Evidence {
 
 function unitOf(measure: Measure, unit: string | null): string {
 	if (unit === '%') return 'percent';
-	return unit === '£' ? 'GBP' : UNITS[measure];
+	if (unit === '£') return 'GBP';
+	return isRounded(measure)
+		? `${UNITS[measure]}, rounded to the nearest ${ROUND_TO}`
+		: UNITS[measure];
 }
 
 function slug(text: string, joiner: string): string {

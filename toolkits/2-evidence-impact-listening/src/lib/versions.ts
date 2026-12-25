@@ -1,4 +1,4 @@
-import { isTotalName, readTables } from '../data/check';
+import { checkTotals, isTotalName, readTables } from '../data/check';
 import {
 	add,
 	columnCount,
@@ -41,28 +41,42 @@ export function matchByContent(
 	last = false
 ): Match {
 	const { rows, cols } = matchLines(from, to, compare, last);
-	for (const [x, y] of cols) if (x === OTHERS || y === OTHERS) cols.delete(x);
-	return matchOf(rows, cols);
+	return matchOf(rows, new Map([...cols].filter(([x, y]) => x !== OTHERS && y !== OTHERS)));
 }
 
+/** Every pair of lines is compared, so each pair of files is matched only once in each way. */
+type Found = Record<'rows' | 'cols', Lines>;
+const matched = new WeakMap<Source, WeakMap<Source, Map<Compare, [first?: Found, last?: Found]>>>();
+
 function matchLines(from: Source, to: Source, compare: Compare, last = false) {
+	const others = matched.get(from) ?? new WeakMap();
+	const ways = others.get(to) ?? new Map();
+	matched.set(from, others.set(to, ways));
+	const found = ways.get(compare) ?? [];
+	ways.set(compare, found);
+	return (found[last ? 1 : 0] ??= findLines(from, to, compare, last));
+}
+
+function findLines(from: Source, to: Source, compare: Compare, last: boolean) {
 	const rows = matchNames(rowNames(from), rowNames(to));
 	const cols = matchNames(colNames(from), colNames(to));
 	const [a, b] = [gridOf(from), gridOf(to)];
 
 	const sameRows = [...rows].filter(([x, y]) => a.rows.includes(x) && b.rows.includes(y));
 	const inOrder = (lines: number[]) => (last ? lines.toReversed() : lines);
+	const here = new Map(a.cols.map((x) => [x, sameRows.map(([p]) => a.at(p, x))]));
+	const there = new Map(b.cols.map((y) => [y, sameRows.map(([, q]) => b.at(q, y))]));
 	matchNumbers(cols, a.cols, inOrder(b.cols), (x, y) => {
-		const same = compare(sameRows.map(([p, q]) => [a.at(p, x), b.at(q, y)]));
+		const same = compare(here.get(x)!, there.get(y)!);
 		if (sameRows.length * 2 >= Math.min(a.rows.length, b.rows.length)) return same;
 		if (sameRows.length > 0 && same === null) return null;
 		// Most rows have new names too, so compare whole columns whatever order they are in.
-		return compare(closest(numbersIn(a, x), numbersIn(b, y)));
+		return compare(...closest(numbersIn(a, x), numbersIn(b, y)));
 	});
 	const sameCols = [...cols].filter(([x, y]) => a.cols.includes(x) && b.cols.includes(y));
-	matchNumbers(rows, a.rows, inOrder(b.rows), (x, y) =>
-		compare(sameCols.map(([p, q]) => [a.at(x, p), b.at(y, q)]))
-	);
+	const mine = new Map(a.rows.map((x) => [x, sameCols.map(([p]) => a.at(x, p))]));
+	const theirs = new Map(b.rows.map((y) => [y, sameCols.map(([, q]) => b.at(y, q))]));
+	matchNumbers(rows, a.rows, inOrder(b.rows), (x, y) => compare(mine.get(x)!, theirs.get(y)!));
 	return { rows, cols };
 }
 
@@ -73,9 +87,9 @@ interface Span {
 	isHidden?: boolean;
 }
 
-type Pairs = [Span | null, Span | null][];
+type Line = (Span | null)[];
 /** How different two lines of numbers are, or null if they cannot be the same line. */
-type Compare = (pairs: Pairs) => number | null;
+type Compare = (a: Line, b: Line) => number | null;
 
 /** “*” or “x” may hide a number up to ten, the highest limit in common use. */
 export const MOST_HIDDEN = 10;
@@ -95,38 +109,44 @@ const isSame = (x: Span | null, y: Span | null) =>
 
 /** Whether two cells can hold the same number. */
 export const isSameCell = (a: Source, x: CellRef, b: Source, y: CellRef) => {
-	const [here, there] = [spanAt(a, x), spanAt(b, y)];
+	const [here, there] = [gridOf(a).at(x.row, x.col), gridOf(b).at(y.row, y.col)];
 	return here !== null && isSame(here, there);
 };
 
 /** Two hidden numbers are easily alike, so they do not show that two lines are the same. */
-const isEvidence = ([x, y]: Pairs[number]) => x !== null && !x.isHidden && !y?.isHidden;
+const isEvidence = (x: Span | null, y: Span | null) => x !== null && !x.isHidden && !y?.isHidden;
 
 /** For a line that only has a new name. */
-export const isEqual: Compare = (pairs) =>
-	pairs.some(isEvidence) && pairs.every(([x, y]) => isSame(x, y)) ? 0 : null;
+export const isEqual: Compare = (a, b) =>
+	a.every((x, i) => isSame(x, b[i]!)) && a.some((x, i) => isEvidence(x, b[i]!)) ? 0 : null;
 
 /** For a line that was corrected too: each number has to be within a quarter, or a few people. */
-const howFar: Compare = (pairs) => {
-	const none: Span = { from: 0, to: 0 };
-	const both = pairs.map(([x, y]) => [x ?? none, y ?? none] as const);
-	const apart = both.map(([x, y]) => gapOf(x, y));
-	const isNear = both.every(([x, y], i) => apart[i]! <= Math.max(4, Math.max(x.from, y.from) / 4));
-	return isNear && pairs.some(([x]) => x !== null) ? apart.reduce((n, d) => n + d, 0) : null;
+const howFar: Compare = (a, b) => {
+	let apart = 0;
+	for (const [i, line] of a.entries()) {
+		const [x, y] = [line ?? NONE, b[i] ?? NONE];
+		const gap = gapOf(x, y);
+		if (gap > Math.max(4, x.from / 4, y.from / 4)) return null;
+		apart += gap;
+	}
+	return a.some((x) => x !== null) ? apart : null;
 };
+const NONE: Span = { from: 0, to: 0 };
 
 /** Pairs each number of the shorter list with the closest one that is left in the longer. */
-function closest(a: Span[], b: Span[]): Pairs {
+function closest(a: Span[], b: Span[]): [Line, Line] {
 	const [few, many] = a.length <= b.length ? [a, [...b]] : [b, [...a]];
 	const width = ({ from, to }: Span) => to - from;
-	return few
-		.toSorted((x, y) => width(x) - width(y) || y.from - x.from)
-		.map((x) => {
+	const sorted = few.toSorted((x, y) => width(x) - width(y) || y.from - x.from);
+	return [
+		sorted,
+		sorted.map((x) => {
 			const isCloser = (y: Span, best: Span) =>
 				gapOf(x, y) - gapOf(x, best) || width(y) - width(best);
 			const near = many.reduce((best, y, i) => (isCloser(y, many[best]!) < 0 ? i : best), 0);
-			return [x, many.splice(near, 1)[0]!];
-		});
+			return many.splice(near, 1)[0]!;
+		})
+	];
 }
 
 const numbersIn = (grid: Grid, col: number) =>
@@ -182,10 +202,28 @@ interface Grid {
 	at(row: number, col: number): Span | null;
 }
 
-/** The rows and columns that hold numbers. */
+/** Every pair of rows is compared, so each file is read only once. Sources never change. */
+const grids = new WeakMap<Source, Grid>();
+
 function gridOf(source: Source): Grid {
+	if (!grids.has(source)) grids.set(source, readGrid(source));
+	return grids.get(source)!;
+}
+
+/** The rows and columns that hold numbers. */
+function readGrid(source: Source): Grid {
 	const { tables } = readTables(source);
-	const at = (row: number, col: number) => spanAt(source, { row, col });
+	const spans = source.rows.map((cells, row) =>
+		cells.map((_, col) => spanAt(source, { row, col }))
+	);
+	const at = (row: number, col: number) => spans[row]?.[col] ?? null;
+	// A hidden number is no larger than what its total leaves for it.
+	for (const { without, stated, added } of checkTotals(source)) {
+		for (const { row, col } of without) {
+			const span = at(row, col);
+			if (span?.isHidden) span.to = Math.max(1, Math.min(span.to, add([stated, -added])));
+		}
+	}
 	const others = new Map<number, Span>();
 	for (const { rows, numbers, totalCols } of tables) {
 		const total = numbers.findLast((col) => isTotalName(heading(source, col)));

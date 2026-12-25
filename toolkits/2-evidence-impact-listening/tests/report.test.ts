@@ -3,7 +3,7 @@ import { printable } from '../src/lib/document';
 import { cannotDraw } from '../src/lib/pdf';
 import { exampleProject } from '../src/lib/example';
 import { loadProject, saveProject, type Project } from '../src/lib/project';
-import { buildReport, figuresShown, valueText, withheldNote } from '../src/lib/report';
+import { buildReport, figuresShown, ROUNDED, valueText, withheldNote } from '../src/lib/report';
 import { decideWithheld } from '../src/lib/withholding';
 import { TEMPLATES, TOPICS, templateFromLines } from '../src/lib/templates';
 import { breakdown, project, share, source, total } from './helpers';
@@ -26,7 +26,9 @@ describe('reports', () => {
 			figures: [total('People', 'B5'), total('Spent', 'C5', 'money')],
 			answers: { story: answer('We helped {People} people for {Spent}. That is {People}.') }
 		});
-		expect(result.answers[0]!.plain).toBe('We helped 140 people for £1,289.50. That is 140.');
+		expect(result.answers[0]!.plain).toBe(
+			`We helped 140 people for £1,289.50. That is 140.\n\n${ROUNDED}`
+		);
 		expect(result.notes.map((n) => n.basis)).toEqual([
 			's1.csv, cell B5 (Total, People)',
 			's1.csv, cell C5 (Total, Spent)'
@@ -40,7 +42,7 @@ describe('reports', () => {
 			answers: { story: answer('We met {Older} older people.', ['Ages', 'People']) }
 		});
 		expect(result.answers[0]!.plain).toBe(
-			'We met [c] older people.\n\nAges:\n- Under 18: [c]\n- 18 to 64: 97\n- 65 and over: [c]\n\nPeople: 140'
+			`We met [c] older people.\n\nAges:\n- Under 18: [c]\n- 18 to 64: 95\n- 65 and over: [c]\n\nPeople: 140\n\n${ROUNDED}`
 		);
 		expect(withheldNote(result)).toContain('fewer than 5');
 	});
@@ -55,11 +57,11 @@ describe('reports', () => {
 		});
 		// Not “12, [c], 25” beside 40, which leaves 3.
 		expect(both.answers[0]!.plain).toBe(
-			'Ages:\n- Under 18: [c]\n- 18 to 64: [c]\n- 65 and over: 25\n\nPeople: 40'
+			`Ages:\n- Under 18: [c]\n- 18 to 64: [c]\n- 65 and over: 25\n\nPeople: 40\n\n${ROUNDED}`
 		);
 		const alone = report({ sources: [hidden], figures, answers: { story: answer('', ['Ages']) } });
 		expect(alone.answers[0]!.plain).toBe(
-			'Ages:\n- Under 18: 12\n- 18 to 64: [c]\n- 65 and over: 25'
+			`Ages:\n- Under 18: 10\n- 18 to 64: [c]\n- 65 and over: 25\n\n${ROUNDED}`
 		);
 	});
 
@@ -110,17 +112,52 @@ describe('reports', () => {
 		expect(result.problems.map((p) => p.text).join()).toContain('looks like a count of people');
 	});
 
-	it('asks about two counts that differ by a few people', () => {
-		const text = 'Question,Number\nJoined,60\nFinished,57\nTold a friend,31';
-		const figures = [total('Joined', 'B2'), total('Finished', 'B3'), total('Told', 'B4')];
-		const result = report({
-			sources: [source(text)],
-			figures,
-			answers: { story: answer('{Joined}, {Finished} and {Told}') }
+	describe('rounds numbers of people', () => {
+		const text =
+			'Question,Number\nJoined,48\nFinished,43\nHelped out,7\nNobody,0\nSessions,48\nStaff,3';
+		const figures = [
+			total('Joined', 'B2'),
+			total('Finished', 'B3', 'attendances'),
+			total('Helpers', 'B4', 'volunteers'),
+			total('Nobody', 'B5'),
+			total('Sessions', 'B6', 'activity'),
+			total('Staff', 'B7', 'volunteers'),
+			share('Rate', 'Finished', 'Joined'),
+			share('Fewer', 'Joined', 'Finished', 'difference'),
+			share('Few helpers', 'Helpers', 'Joined')
+		];
+		const printed = (words: string) =>
+			report({ sources: [source(text)], figures, answers: { story: answer(words) } });
+
+		it.each([
+			['{Joined}', '50'],
+			['{Finished}', '45'],
+			['{Helpers}', '5'],
+			['{Nobody}', '0'],
+			['{Staff}', '3'],
+			['{Fewer}', '5'],
+			['{Rate}', '90%']
+		])('and prints %s as %s', (words, number) => {
+			expect(printed(words).answers[0]!.plain).toBe(`${number}\n\n${ROUNDED}`);
 		});
-		const asked = result.problems.filter((p) => p.text.includes('part of the other'));
-		expect(asked).toHaveLength(1);
-		expect(asked[0]!.text).toContain('a group of 3');
+
+		it('and nothing else, so it says nothing about rounding there', () => {
+			expect(printed('{Sessions}').answers[0]!.plain).toBe('48');
+		});
+
+		it('and points out an exact number typed by hand', () => {
+			const about = (words: string) =>
+				printed(words).problems.filter((p) => p.text.includes('withholds or rounds'));
+			expect(about('{Joined}, or 48 to be exact')).toHaveLength(1);
+			expect(about('{Joined} in 12 groups')).toEqual([]);
+		});
+
+		it('and tells the person when a percentage moves by more than 2 points', () => {
+			const about = (words: string) =>
+				printed(words).problems.filter((p) => p.text.includes('rounded numbers'));
+			expect(about('{Rate}')).toEqual([]);
+			expect(about('{Few helpers}')[0]!.text).toContain('is 15% in your data');
+		});
 	});
 
 	it('names both the row and the column of a two-way breakdown', () => {

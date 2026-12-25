@@ -70,3 +70,26 @@ it('takes a few seconds at most when the same small rows are merged in three way
 	const work = project({ sources: [source(table(rows, 1, 4))], figures });
 	expect(timed(() => decideWithheld(work, figures))[1]).toBeLessThan(LONGEST);
 });
+
+it('is quick when a table has a column of zeros', () => {
+	const rows = Array.from({ length: 360 }, (_, i) => `Area ${i},${7 + (i % 40)},0`);
+	const work = project({ sources: [source(`Area,People,Under 5\n${rows.join('\n')}`)] });
+	const figures = [breakdown('Areas', 'B2:B20')];
+	expect(timed(() => decideWithheld({ ...work, figures }, figures))[1]).toBeLessThan(LONGEST);
+});
+
+it.each([
+	['two files that have nothing in common', false],
+	['a file replaced by one with other names everywhere', true]
+])('is quick for %s', (_, isReplaced) => {
+	const [old, other] = [table(480, 8, 60), table(480, 8, 53, 9).replace(/Area |Group /g, 'New ')];
+	const figures = [breakdown('Areas', 'B2:B6'), total('One', 'B2')];
+	const first = project({ sources: [source(old)], figures });
+	const report = { templateId: 't', title: 'A', figureIds: ['Areas', 'One'] };
+	const sent = addSent(first, report, decideWithheld(first, figures));
+	const next = [breakdown('New', 'B2:B6', 'people', 's2')];
+	const work = isReplaced
+		? replaceFile(sent, 's1', source(other, 's2')).project
+		: { ...sent, sources: [...sent.sources, source(other, 's2')] };
+	expect(timed(() => decideWithheld({ ...work, figures: next }, next))[1]).toBeLessThan(LONGEST);
+});
