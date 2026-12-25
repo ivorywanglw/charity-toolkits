@@ -110,6 +110,68 @@ test('does not add up people who could be counted twice', async ({ page }) => {
 	await expect(panel.getByRole('button', { name: 'Add figure' })).toBeDisabled();
 });
 
+test('fills two funders’ age groups without giving a small one away @phone', async ({ page }) => {
+	await page.goto('/');
+	await addFile(
+		page,
+		'ages.csv',
+		'Age,People\nUnder 11,50\n11 to 15,64\n16 to 17,3\n18 to 25,41\nOver 25,19\nTotal,177\n'
+	);
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	const group = async (name: string, groups: string) => {
+		await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
+		await panel.getByRole('radio', { name: /A breakdown/ }).check();
+		await panel.getByRole('radio', { name: 'The ones a funder asks for' }).check();
+		await panel.getByLabel('The funder’s groups').fill(groups);
+		await panel.getByLabel('What does it count?').selectOption('people');
+		await panel.getByLabel('Name', { exact: true }).fill(name);
+	};
+	await group('Council ages', 'Under 18\n18 to 24\n25 and over');
+	await expect(panel.getByRole('listitem').filter({ hasText: 'Under 18' })).toContainText('117');
+	await expect(panel.getByText('“18 to 25” as one group, and it cannot be split')).toHaveCount(2);
+	await expect(panel.getByRole('listitem').last()).toContainText('In none of these groups');
+	await expect(panel.getByText('count people in these ages: 0-17, 18-24, 25+')).toBeVisible();
+	await panel.getByRole('button', { name: 'Add figure' }).click();
+	await group('Lottery ages', 'Under 16\n16 to 25\nOver 25');
+	await panel.getByRole('button', { name: 'Add figure' }).click();
+
+	await step(page, 'Write answers').click();
+	await page.getByRole('checkbox', { name: /National Lottery/ }).check();
+	const first = page.getByLabel('Show a figure below the text').first();
+	await first.selectOption('Council ages');
+	await expect(page.getByRole('row', { name: /^Under 18/ })).toContainText('117');
+	await first.selectOption('Lottery ages');
+	// 117 people under 18 and 114 under 16 would leave the three aged 16 and 17.
+	await expect(page.getByRole('row', { name: /^Under 16/ })).toContainText('[c]');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('asks where a group belongs before it is added to a funder’s', async ({ page }) => {
+	await page.goto('/');
+	await addFile(
+		page,
+		'ethnicity.csv',
+		'Ethnicity,People\nIndian,20\nChinese,7\nWhite British,80\nLatin American,11\n'
+	);
+	await step(page, 'Choose figures').click();
+	const panel = page.getByRole('region', { name: 'New figure' });
+	await page.getByRole('button', { name: /Choose the numbers in column B/ }).click();
+	await panel.getByRole('radio', { name: /A breakdown/ }).check();
+	await panel.getByLabel('What does it count?').selectOption('people');
+	await panel.getByRole('radio', { name: 'The ones a funder asks for' }).check();
+	const addFigure = panel.getByRole('button', { name: 'Add figure' });
+	await expect(addFigure).toBeDisabled();
+	await panel.getByRole('button', { name: 'Use the five headings from the Census' }).click();
+	await expect(panel.getByRole('listitem').first()).toContainText('27');
+	await expect(addFigure).toBeDisabled();
+	const place = panel.getByLabel('Where does “Latin American” belong?');
+	await place.selectOption('Other ethnic group');
+	await expect(panel.getByRole('listitem').last()).toContainText('11');
+	await addFigure.click();
+	await expect(page.getByText('“Other ethnic group” is Latin American')).toBeVisible();
+});
+
 test('stays quick with a large file', async ({ page }) => {
 	const rows = Array.from({ length: 480 }, (_, r) =>
 		[`Activity number ${r}`, ...Array.from({ length: 30 }, (_, c) => ((r * c) % 50) + 5)].join(',')

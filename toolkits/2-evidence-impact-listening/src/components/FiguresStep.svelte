@@ -5,16 +5,20 @@
 		breakdownRows,
 		format,
 		isProtected,
+		noNumber,
 		problemWith,
+		rowCells,
 		totalOf,
 		type BreakdownFigure,
 		type Figure,
 		type Measure,
 		type TotalFigure
 	} from '../lib/figures';
+	import { groupRows, groupedBy, readGroups } from '../lib/grouping';
 	import { basisText, valueText } from '../lib/report';
 	import { checkAdding, isTotalRow, namesPeople } from '../data/check';
 	import { heading, rangeName, readAt, rowLabel, type CellRef } from '../lib/table';
+	import FunderGroups from './FunderGroups.svelte';
 	import SheetView from './SheetView.svelte';
 
 	let { onback, onnext }: { onback: () => void; onnext: () => void } = $props();
@@ -33,10 +37,26 @@
 		source ? cells.filter((ref) => readAt(source, ref).kind === 'number') : []
 	);
 	const several = $derived(numbers.length > 1);
+
+	let forFunder = $state(false);
+	let funderGroups = $state('');
+	let placed = $state.raw<ReadonlyMap<number, string>>(new Map());
+	/** What a funder’s groups could be made from, such as ages. */
+	const groupable = $derived(
+		source && several && kind === 'breakdown' ? groupedBy(cells, source) : null
+	);
+	const grouping = $derived.by(() => {
+		const wanted = readGroups(funderGroups);
+		if (!source || !groupable || !forFunder || wanted.length === 0) return null;
+		return groupRows(cells, source, measure || 'other', wanted, placed);
+	});
+	const isGrouped = $derived(groupable === null || !forFunder || grouping !== null);
+
 	const draft = $derived({
 		kind: several ? kind : ('total' as const),
 		measure: measure || 'other',
-		cells
+		cells,
+		...(grouping ? { groups: grouping.groups } : {})
 	});
 	const problem = $derived(source && cells.length > 0 ? problemWith(draft, source) : null);
 	/** Whether these cells can be added, such as people who might be in two of them. */
@@ -59,7 +79,15 @@
 	);
 	const labelProblem = $derived(app.labelProblem(label));
 	const ready = $derived(
-		numbers.length > 0 && !problem && !labelProblem && measure !== '' && !mixesTotal && canAdd
+		numbers.length > 0 &&
+			!problem &&
+			!labelProblem &&
+			measure !== '' &&
+			!mixesTotal &&
+			canAdd &&
+			isGrouped &&
+			!grouping?.problem &&
+			!grouping?.asked.some(({ answer }) => answer === null)
 	);
 
 	function choose(next: CellRef[]) {
@@ -69,6 +97,7 @@
 		// The last answer may be wrong for other cells, and would leave small numbers unprotected.
 		if (!cells.some(({ row, col }) => before.has(`${row}:${col}`))) measure = '';
 		overlap = '';
+		placed = new Map();
 		added = '';
 		if (!labelEdited) label = suggestLabel(cells);
 	}
@@ -98,7 +127,8 @@
 			kind: draft.kind,
 			measure,
 			sourceId: source.id,
-			cells: $state.snapshot(cells)
+			cells: $state.snapshot(cells),
+			...(grouping ? { groups: $state.snapshot(grouping.groups) } : {})
 		};
 		app.project.figures.push(figure);
 		added = `Added “${figure.label}”.`;
@@ -147,8 +177,14 @@
 
 	const summary = (figure: Figure) =>
 		figure.kind === 'breakdown'
-			? `${figure.cells.length} rows`
+			? `${rowCells(figure).length} rows`
 			: valueText(app.project, figure, new Map());
+
+	const rows = $derived(
+		source && draft.kind === 'breakdown'
+			? breakdownRows({ ...draft, kind: 'breakdown', id: '', label: '', sourceId }, source)
+			: []
+	);
 
 	/** Shown while choosing, before anything is withheld. */
 	const small = $derived.by(() => {
@@ -156,14 +192,30 @@
 			return false;
 		const values =
 			draft.kind === 'total'
-				? [totalOf({ ...draft, kind: 'total', id: '', label: '', sourceId }, source).value]
-				: numbers.map((ref) => {
-						const reading = readAt(source, ref);
-						return reading.kind === 'number' ? reading.value : 0;
-					});
+				? [totalOf(draft, source).value]
+				: rows.map(({ reading }) => (reading.kind === 'number' ? reading.value : 0));
 		return values.some((value) => value > 0 && value < app.project.minimum);
 	});
 </script>
+
+{#snippet preview()}
+	<ul class={['preview', { long: !grouping }]}>
+		{#each rows as row, i (i)}
+			{const note = $derived(grouping?.groups[i]?.note)}
+			<li>
+				<span>
+					{row.label}
+					{#if note}<span class="soft note">{note}</span>{/if}
+				</span>
+				{#if row.reading.kind === 'number'}
+					<mark class="number">{format(row.reading, draft.measure)}</mark>
+				{:else}
+					<span class="soft">{noNumber(row)}</span>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
 
 <div class="intro">
 	<h2>Choose the figures your funders ask for</h2>
@@ -220,25 +272,11 @@
 					{:else if draft.kind === 'total' && canAdd}
 						<p class="value number">
 							<mark>
-								{format(
-									totalOf({ ...draft, kind: 'total', id: '', label: '', sourceId }, source),
-									draft.measure
-								)}
+								{format(totalOf(draft, source), draft.measure)}
 							</mark>
 						</p>
-					{:else if draft.kind === 'breakdown'}
-						<ul class="preview">
-							{#each breakdownRows({ ...draft, kind: 'breakdown', id: '', label: '', sourceId }, source) as row (`${row.cell.row}:${row.cell.col}`)}
-								<li>
-									<span>{row.label}</span>
-									<mark class="number">
-										{row.reading.kind === 'number'
-											? format(row.reading, draft.measure)
-											: 'Not recorded'}
-									</mark>
-								</li>
-							{/each}
-						</ul>
+					{:else if draft.kind === 'breakdown' && !(groupable && forFunder)}
+						{@render preview()}
 					{/if}
 				</div>
 				{#if several}
@@ -251,6 +289,21 @@
 							<input type="radio" bind:group={kind} value="breakdown" /> A breakdown, group by group
 						</label>
 					</fieldset>
+				{/if}
+				{#if groupable && !mixesTotal}
+					<fieldset>
+						<legend class="label">Which groups?</legend>
+						<label class="choice">
+							<input type="radio" bind:group={forFunder} value={false} /> The ones in the file
+						</label>
+						<label class="choice">
+							<input type="radio" bind:group={forFunder} value={true} /> The ones a funder asks for
+						</label>
+					</fieldset>
+					{#if forFunder}
+						<FunderGroups by={groupable} bind:text={funderGroups} bind:placed {grouping} />
+						{#if grouping && !problem}{@render preview()}{/if}
+					{/if}
 				{/if}
 				{#if mixesTotal}
 					<p class="notice">
@@ -411,8 +464,11 @@
 	}
 
 	.preview {
-		max-height: 14rem;
 		margin-top: 0.4rem;
+	}
+
+	.preview.long {
+		max-height: 14rem;
 		overflow: auto;
 	}
 
@@ -421,6 +477,15 @@
 		justify-content: space-between;
 		gap: 1rem;
 		padding: 0.15rem 0;
+	}
+
+	.preview li > :last-child {
+		flex: none;
+	}
+
+	.note {
+		display: block;
+		font-size: 0.9rem;
 	}
 
 	.problem {

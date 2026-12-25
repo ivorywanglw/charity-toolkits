@@ -8,7 +8,7 @@
  * The approach is standard primary and secondary suppression. Limits are listed in the README.
  */
 
-import { solve, type Solution } from './solver';
+import { findSmallGroups, solve, type Solution } from './solver';
 
 /** Cell key to the number of times it is counted. */
 export type Sum = ReadonlyMap<string, number>;
@@ -24,14 +24,14 @@ export interface Item {
 	protects: boolean;
 	/** Set for two counts compared. A share tells the reader that one is part of the other. */
 	compares?: 'share' | 'difference';
+	/** The file hides part of it, so no report can show it. */
+	hidden?: boolean;
 }
 
 /** Something a reader can assume, such as “the rows add up to the total”. */
 export interface Equation {
 	sum: Sum;
 	value: number;
-	/** For a total, the cells it adds up. */
-	parts?: string[];
 }
 
 export interface Withheld {
@@ -71,19 +71,27 @@ export function decide(
 			.filter((item) => !hidden.has(item.key) || out.shown.has(item.key))
 			.flatMap((item) => item.reveals);
 	const isSmall = (value: number) => value > 0 && value < minimum;
+	const total = (cells: string[]) => cells.reduce((n, cell) => n + (values.get(cell) ?? 0), 0);
 	const isSecret = ({ sum }: { sum: Sum }) => sum.size === 1 && secret.has([...sum.keys()][0]!);
 
 	for (const item of items) {
 		const values = item.reveals.map(({ value }) => value);
 		if (item.compares === 'difference') values.push(Math.abs(values[0]! - values[1]!));
-		if (item.protects && (values.some(isSmall) || item.reveals.some(isSecret))) {
+		if (item.protects && (item.hidden || values.some(isSmall) || item.reveals.some(isSecret))) {
 			withheld.set(item.key, { why: 'small' });
 		}
 	}
 
 	const smaller = compact(assumptions, items);
-	const solveWithout = (hidden: ReadonlyMap<string, Withheld>) =>
-		solve([...shown(hidden), ...smaller.equations], atLeastOne(items, hidden, out));
+	/** Everything a reader has to go on when these items are withheld. */
+	const learned = (hidden: ReadonlyMap<string, Withheld>) => {
+		const { cells, equations } = atLeastOne(items, hidden, out);
+		return { atLeastOne: cells, known: [...shown(hidden), ...smaller.equations, ...equations] };
+	};
+	const solveWithout = (hidden: ReadonlyMap<string, Withheld>) => {
+		const { known, atLeastOne } = learned(hidden);
+		return solve(known, atLeastOne);
+	};
 	/** The quick check settles nearly everything, and the exact one then looks for what it missed. */
 	let exact = false;
 	const reveals = (solution: Solution, target: Target) => {
@@ -155,33 +163,23 @@ export function decide(
 		return assumptions.filter(({ sum }) => [...sum.keys()].some((cell) => cells.has(cell)));
 	}
 
-	/** What is left of each total without the parts on show: “everyone else” can be a small group. */
+	/** Small groups that no row shows, but that are left when a reader adds and subtracts the rest. */
 	function remainders(): Target[] {
-		const visible = shown(withheld);
-		const single = new Set(
-			visible.filter(({ sum }) => sum.size === 1).flatMap(({ sum }) => [...sum.keys()])
-		);
-		const sums = visible.filter(({ sum }) => sum.size > 1).map(({ sum }) => [...sum.keys()]);
-		const wholes = [
-			...linked().flatMap(({ parts }) => (parts ? [parts] : [])),
+		const cared = new Set([
+			...linked().flatMap(({ sum }) => [...sum.keys()]),
 			...items
 				.filter((item) => item.protects)
-				.flatMap((item) => item.reveals.map(({ sum }) => [...sum.keys()]))
-				.filter((cells) => cells.length > 1)
-		];
-		return wholes.flatMap((whole) => {
-			const inWhole = new Set(whole);
-			const inside = sums.filter(
-				(cells) => cells.length < whole.length && cells.every((cell) => inWhole.has(cell))
-			);
-			return [[], ...inside].flatMap((taken): Target[] => {
-				const rest = whole.filter((cell) => !single.has(cell) && !taken.includes(cell));
-				const value = rest.reduce((n, cell) => n + (values.get(cell) ?? 0), 0);
-				if (rest.length < 2 || !isSmall(value)) return [];
-				const label = rest.map(nameCell).join(' with ');
-				return [{ sum: new Map(rest.map((cell) => [cell, 1])), value, label }];
-			});
-		});
+				.flatMap((item) => item.reveals.flatMap(({ sum }) => [...sum.keys()]))
+		]);
+		const known = [...shown(withheld), ...smaller.equations];
+		return findSmallGroups(known, (cell) => total(smaller.cellsOf(cell)), minimum)
+			.map((group) => group.flatMap(smaller.cellsOf))
+			.filter((cells) => cells.length > 1 && cells.every((cell) => cared.has(cell)))
+			.map((cells) => ({
+				sum: new Map(cells.map((cell) => [cell, 1])),
+				value: total(cells),
+				label: cells.map(nameCell).join(' with ')
+			}));
 	}
 
 	function chooseNext(target: Target): Item | undefined {
@@ -191,7 +189,7 @@ export function decide(
 			.sort((a, b) => a.rank - b.rank || smallest(a) - smallest(b));
 		// Only an item in the same set of equations can make a difference.
 		const sum = smaller.translate(target.sum)!;
-		const related = relatedCells(sum, [...shown(withheld), ...smaller.equations]);
+		const related = relatedCells(sum, learned(withheld).known);
 		const useful = candidates.filter((item) =>
 			item.reveals.some(({ sum }) => [...sum.keys()].some((cell) => related.has(cell)))
 		);
@@ -268,7 +266,9 @@ function compact(assumptions: Equation[], items: Item[]) {
 		equations: equations.flatMap(({ sum, value }) =>
 			sum.size > 0 ? [{ sum: translate(sum)!, value }] : []
 		),
-		translate
+		translate,
+		/** The cells that one cell of the smaller set stands for. */
+		cellsOf: (cell: string) => groupOf.get(cell) ?? [cell]
 	};
 }
 
@@ -280,20 +280,27 @@ function replaceIn(sum: Sum, cell: string, parts: Sum): Sum {
 	return result;
 }
 
-/** Readers know a withheld single cell is at least 1, because zeros are printed as zeros. */
+/** Readers know a withheld number is at least 1, because zeros are printed as zeros. */
 function atLeastOne(
 	items: Item[],
 	withheld: ReadonlyMap<string, Withheld>,
 	out: AlreadyOut
-): Set<string> {
+): { cells: Set<string>; equations: Equation[] } {
 	const cells = new Set<string>();
+	const equations: Equation[] = [];
 	for (const item of items) {
 		if (!withheld.has(item.key) || out.shown.has(item.key)) continue;
 		if (item.reveals.length !== 1) continue;
 		const { sum } = item.reveals[0]!;
 		if (sum.size === 1) cells.add([...sum.keys()][0]!);
+		else {
+			// One of several cells can be zero, so their sum is what gets the limit.
+			const together = `sum of ${item.key}`;
+			cells.add(together);
+			equations.push({ sum: new Map([...sum, [together, -1]]), value: 0 });
+		}
 	}
-	return cells;
+	return { cells, equations };
 }
 
 function smallest(item: Item): number {

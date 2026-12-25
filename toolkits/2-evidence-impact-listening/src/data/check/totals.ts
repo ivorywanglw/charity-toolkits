@@ -16,6 +16,8 @@ import { list, reading, textAt, type Problem } from './problem';
 
 const EXACT =
 	/^((grand|overall|sub|final|year(ly)?|annual)[\s-]*)?totals?\s*:?$|^(all( (activit(y|ies)|projects?|sites?|groups?|services?|areas?|ages|months|sessions|people|participants))?|overall|sum)\s*:?$/i;
+/** “Total”, “Grand total”, “All ages”. */
+export const isTotalName = (text: string) => EXACT.test(text.trim());
 const WORDED = /^((grand|overall|sub)[\s-]*)?totals?\b/i;
 
 export interface TotalCheck {

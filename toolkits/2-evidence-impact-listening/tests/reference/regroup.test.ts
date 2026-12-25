@@ -43,7 +43,7 @@ describe('regroupAges', () => {
 		expect(result.rows).toEqual([]);
 		expect(result.unfilled[0]).toEqual({
 			label: '0-15',
-			why: 'Your file counts “10-17” as one group, and it cannot be split.'
+			why: 'The file counts “10-17” as one group, and it cannot be split.'
 		});
 	});
 
@@ -73,11 +73,11 @@ describe('regroupAges', () => {
 		const names = ['5-10', '11-15', '65-74', '75-84'];
 		const result = regroupAges(names, ['0-15', '16-64', '65+']);
 		expect(result.rows).toEqual([
-			{ label: '0-15', parts: [0, 1], note: 'Your file has no row for ages 0 to 4.' },
-			{ label: '65+', parts: [2, 3], note: 'Your file has no row for ages 85 and over.' }
+			{ label: '0-15', parts: [0, 1], note: 'The chosen rows leave out ages 0 to 4.' },
+			{ label: '65+', parts: [2, 3], note: 'The chosen rows leave out ages 85 and over.' }
 		]);
 		expect(result.unfilled).toEqual([
-			{ label: '16-64', why: expect.stringContaining('not the same as zero') }
+			{ label: '16-64', why: 'None of the chosen rows is for this group.' }
 		]);
 	});
 

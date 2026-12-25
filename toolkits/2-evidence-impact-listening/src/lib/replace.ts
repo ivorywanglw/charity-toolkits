@@ -1,5 +1,5 @@
 import { readTables } from '../data/check';
-import { isPair, type Figure } from './figures';
+import { isPair, rowCells, type Figure } from './figures';
 import type { Project } from './project';
 import { columnCount, range, type CellRef, type Source } from './table';
 import { rowKey, type Published } from './withholding';
@@ -24,8 +24,14 @@ export function planReplacement(project: Project, old: Source, next: Source): Re
 	};
 	const move = (figure: Figure): Figure | null => {
 		if (isPair(figure) || figure.sourceId !== old.id) return figure;
-		const cells = figure.cells.map(moveCell);
-		return cells.every((cell) => cell !== null) ? { ...figure, sourceId: next.id, cells } : null;
+		const moveCells = (cells: CellRef[]) => cells.flatMap((cell) => moveCell(cell) ?? []);
+		const cells = moveCells(figure.cells);
+		if (cells.length < figure.cells.length) return null;
+		const moved = { ...figure, sourceId: next.id, cells };
+		if (moved.kind === 'breakdown' && moved.groups) {
+			moved.groups = moved.groups.map((group) => ({ ...group, cells: moveCells(group.cells) }));
+		}
+		return moved;
 	};
 	const moveAll = (figures: Figure[]) => {
 		const moved = new Map(figures.map((figure) => [figure.id, move(figure)]));
@@ -44,11 +50,11 @@ export function planReplacement(project: Project, old: Source, next: Source): Re
 		const moved: Published['items'] = {};
 		for (const figure of report.figures) {
 			if (figure.kind !== 'breakdown' || figure.sourceId !== old.id) continue;
-			for (const cell of figure.cells) {
-				const [from, to] = [rowKey(figure, cell), moveCell(cell)];
+			for (const cells of rowCells(figure)) {
+				const [from, to] = [rowKey(figure, cells), cells.map(moveCell)];
 				if (!(from in report.items)) continue;
 				delete items[from];
-				if (to) moved[rowKey(figure, to)] = report.items[from]!;
+				if (to.every((cell) => cell !== null)) moved[rowKey(figure, to)] = report.items[from]!;
 			}
 		}
 		return { ...report, figures: moveAll(report.figures), items: { ...items, ...moved } };

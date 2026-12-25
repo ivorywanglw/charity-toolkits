@@ -98,10 +98,9 @@ export function findAssumptions(
 
 	function assume(group: Group, total: ReadonlyMap<string, number>, value: number) {
 		const { source, numbers, hidden } = group;
-		const parts = [...numbers, ...hidden].map((ref) => cellKey(source, ref));
-		const sum = new Map(parts.map((cell) => [cell, 1]));
+		const sum = new Map([...numbers, ...hidden].map((ref) => [cellKey(source, ref), 1]));
 		for (const [cell, times] of total) sum.set(cell, (sum.get(cell) ?? 0) - times);
-		found.equations.push({ sum, value: 0, parts });
+		found.equations.push({ sum, value: 0 });
 		for (const ref of numbers) found.values.set(cellKey(source, ref), numberAt(source, ref));
 		const left = add([value, -group.sum]);
 		hidden.forEach((ref, i) => {

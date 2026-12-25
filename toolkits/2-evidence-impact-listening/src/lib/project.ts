@@ -1,8 +1,8 @@
 import { FileProblem, decode, readCsv } from './csv';
 import { findInRows, type FileFinding } from './identifiers';
-import { isPair, type Figure } from './figures';
+import { isPair, rowCells, type Figure } from './figures';
 import { guessHeadingRow, guessLabelCol, listsPeople } from '../data/check';
-import type { Source } from './table';
+import { cellName, type CellRef, type Source } from './table';
 import { TEMPLATES, type Template } from './templates';
 import type { Published } from './withholding';
 
@@ -173,6 +173,12 @@ function assertComplete(project: Project) {
 				figure.cells.length > 0 &&
 					figure.cells.every((c) => source!.rows[c.row]?.[c.col] !== undefined)
 			);
+			if (figure.kind === 'breakdown' && figure.groups) {
+				ok(figure.groups.every(({ label }) => typeof label === 'string'));
+				// A cell left out or used twice would leave people out, or count them twice.
+				const names = (cells: CellRef[]) => cells.map(cellName).sort().join();
+				ok(names(rowCells(figure).flat()) === names(figure.cells));
+			}
 		}
 	};
 	project.figures.forEach((figure) => checkFigure(figure, ids));

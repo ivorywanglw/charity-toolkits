@@ -16,6 +16,8 @@ export interface Regrouped {
 	unfilled: { label: string; why: string }[];
 	/** Every name that is not in `rows`. The people in them would be missing, so say so. */
 	unplaced: Unplaced[];
+	/** Set when two names cover some of the same people. Nothing here can be added until one goes. */
+	twice: string | null;
 }
 
 export interface Unplaced {
@@ -32,7 +34,9 @@ export const ETHNIC_HEADINGS: readonly string[] = data.headings.map(({ name }) =
 
 const NONE: Chosen = new Map();
 const NOT_STATED = 'Not stated';
-const NO_ROW = 'Your file has no row for this group, which is not the same as zero.';
+const COUNTED_TWICE =
+	'so adding them could count people twice. If one is a subtotal, leave it out.';
+const NO_ROW = 'None of the chosen rows is for this group.';
 
 /** The names must not include totals, which would count everyone twice. */
 export function regroupAges(names: string[], wanted: string[], chosen: Chosen = NONE): Regrouped {
@@ -59,7 +63,7 @@ export function regroupAges(names: string[], wanted: string[], chosen: Chosen = 
 		);
 		const homes = touched.filter((g) => g.band.from <= band.from && g.band.to >= band.to);
 		if (twice !== undefined) {
-			placing.block(part, labels, overlapping(name, twice));
+			placing.block(part, labels, placing.overlap(name, twice));
 		} else if (homes.length === 1) {
 			placing.put(part, homes[0]!.label);
 		} else if (touched.length === 0) {
@@ -73,19 +77,22 @@ export function regroupAges(names: string[], wanted: string[], chosen: Chosen = 
 					: `“${name}” is not wholly inside one of the funder’s groups. It overlaps ${quoted(labels)}.`,
 				homes.length > 1
 					? `It shares ages with another of the funder’s groups.`
-					: `Your file counts “${name}” as one group, and it cannot be split.`
+					: `The file counts “${name}” as one group, and it cannot be split.`
 			);
 		}
 	});
 
 	return placing.result((label, parts) => {
 		const band = ageIn(label);
+		if (parts.length === 0) {
+			return band || isUnstated(label) ? NO_ROW : `“${label}” does not say which ages it covers.`;
+		}
 		const have = parts.map((part) => bands[part]);
 		// A name that a person placed may cover any ages, so nothing can be said about gaps.
 		if (!band || have.some((b) => !b)) return undefined;
 		const missing = agesWithoutRow(band, have as AgeBand[]);
 		return missing.length > 0
-			? `Your file has no row for ages ${list(missing.map(showBand))}.`
+			? `The chosen rows leave out ages ${list(missing.map(showBand))}.`
 			: undefined;
 	});
 }
@@ -122,14 +129,15 @@ export function regroupEthnicity(
 		}
 		const inside = GROUPS_IN.get(entry.heading)!;
 		// “Asian” beside “Indian” is a total or a remainder, and the file does not say which.
+		// “Indian” beside “Asian Indian” is the same group twice.
 		const clash = names.find(
 			(_, i) =>
 				i !== part &&
 				have[i]?.heading === entry.heading &&
-				(have[i].group === null) !== (entry.group === null)
+				((have[i].group === null) !== (entry.group === null) || have[i].group === entry.group)
 		);
 		if (clash !== undefined) {
-			placing.block(part, touching(inside), overlapping(name, clash));
+			placing.block(part, touching(inside), placing.overlap(name, clash));
 			return;
 		}
 		// “White other” in a file with no Irish row may hold Irish people, so it is not the funder’s
@@ -156,11 +164,24 @@ export function regroupEthnicity(
 				part,
 				homes,
 				why,
-				`Your file counts “${name}” as one group, and it cannot be split.`
+				`The file counts “${name}” as one group, and it cannot be split.`
 			);
 		}
 	});
-	return placing.result();
+	return placing.result((label, parts) => {
+		if (parts.length > 0) return undefined;
+		const isKnown = asked[wanted.indexOf(label)] || isUnstated(label);
+		return isKnown ? NO_ROW : `“${label}” is not in the Census list, and no row was put in it.`;
+	});
+}
+
+/** What these names divide people by, or null when nothing here can regroup them. */
+export function dividedBy(names: string[]): 'age' | 'ethnicity' | null {
+	const known = names.filter((name) => !isUnstated(name));
+	const ethnic = readEthnic(known);
+	const isMost = (count: number) => count > known.length / 2;
+	if (isMost(known.filter(ageIn).length)) return 'age';
+	return isMost(ethnic.filter((entry) => entry !== undefined).length) ? 'ethnicity' : null;
 }
 
 /** Keeps track of where every name goes, so that none is lost. */
@@ -168,18 +189,31 @@ class Placing {
 	private readonly home = new Map<number, string>();
 	private readonly blocked = new Map<string, string>();
 	private readonly unplaced: Unplaced[] = [];
+	private twice: string | null = null;
 
 	constructor(
 		private readonly names: string[],
 		private readonly wanted: readonly string[],
 		private readonly chosen: Chosen
 	) {
+		// The same ages can come up in two tables, one above the other.
+		const repeated = names.find((name, i) => names.findIndex((n) => plain(n) === plain(name)) < i);
+		if (repeated !== undefined) {
+			this.twice = `“${repeated}” is there more than once, ${COUNTED_TWICE}`;
+		}
 		// People whose answer is missing stay in the table, so that it still adds up.
 		const unstated = wanted.filter(isUnstated);
 		names.forEach((name, part) => {
 			if (!isUnstated(name)) return;
 			this.put(part, unstated.find((w) => plain(w) === plain(name)) ?? unstated[0] ?? NOT_STATED);
 		});
+	}
+
+	/** Two names that cover some of the same people. */
+	overlap(name: string, other: string): string {
+		const why = `“${name}” and “${other}” cover some of the same people, ${COUNTED_TWICE}`;
+		this.twice ??= why;
+		return why;
 	}
 
 	put(part: number, label: string) {
@@ -202,7 +236,8 @@ class Placing {
 		this.leave(part, why);
 	}
 
-	result(noteFor?: (label: string, parts: number[]) => string | undefined): Regrouped {
+	/** `noteFor` says why a group is empty, or what is missing from one that is not. */
+	result(noteFor: (label: string, parts: number[]) => string | undefined): Regrouped {
 		const rows: Regrouped['rows'] = [];
 		const unfilled: Regrouped['unfilled'] = [];
 		const labels = [...new Set([...this.wanted, ...this.home.values()])];
@@ -215,18 +250,15 @@ class Placing {
 					this.leave(part, `“${this.names[part]}” belongs in “${label}”, which cannot be filled.`);
 				}
 			} else if (parts.length === 0) {
-				unfilled.push({ label, why: NO_ROW });
+				unfilled.push({ label, why: noteFor(label, parts)! });
 			} else {
-				const note = noteFor?.(label, parts);
+				const note = noteFor(label, parts);
 				rows.push({ label, parts, ...(note ? { note } : {}) });
 			}
 		}
-		return { rows, unfilled, unplaced: this.unplaced.toSorted((a, b) => a.part - b.part) };
+		const unplaced = this.unplaced.toSorted((a, b) => a.part - b.part);
+		return { rows, unfilled, unplaced, twice: this.twice };
 	}
-}
-
-function overlapping(name: string, other: string): string {
-	return `“${name}” and “${other}” in your file cover some of the same people, so adding them could count people twice. If one is a subtotal, leave it out.`;
 }
 
 function quoted(labels: readonly string[]): string {
