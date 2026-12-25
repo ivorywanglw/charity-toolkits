@@ -3,6 +3,42 @@
 	"updated": "2026-12-25",
 	"products": [
 		{
+			"id": "office-2003",
+			"name": "Microsoft Office 2003",
+			"words": ["office", "2003"],
+			"unlessWords": ["365"],
+			"supportEnds": "2014-04-08",
+			"paidUpdatesUntil": null,
+			"note": null,
+			"url": "https://learn.microsoft.com/en-us/lifecycle/end-of-support/end-of-support-2014",
+			"checked": "2026-11-11",
+			"crossCheck": "office:2003"
+		},
+		{
+			"id": "office-2007",
+			"name": "Microsoft Office 2007",
+			"words": ["office", "2007"],
+			"unlessWords": ["365"],
+			"supportEnds": "2017-10-10",
+			"paidUpdatesUntil": null,
+			"note": null,
+			"url": "https://learn.microsoft.com/lifecycle/products/microsoft-office-2007",
+			"checked": "2026-11-01",
+			"crossCheck": "office:2007"
+		},
+		{
+			"id": "office-2010",
+			"name": "Microsoft Office 2010",
+			"words": ["office", "2010"],
+			"unlessWords": ["365"],
+			"supportEnds": "2020-10-13",
+			"paidUpdatesUntil": null,
+			"note": null,
+			"url": "https://learn.microsoft.com/lifecycle/products/microsoft-office-2010",
+			"checked": "2026-10-31",
+			"crossCheck": "office:2010"
+		},
+		{
 			"id": "office-2013",
 			"name": "Microsoft Office 2013",
 			"words": ["office", "2013"],
@@ -75,6 +111,54 @@
 			"crossCheck": null
 		},
 		{
+			"id": "windows-xp",
+			"name": "Windows XP",
+			"words": ["windows", "xp"],
+			"unlessWords": [],
+			"supportEnds": "2014-04-08",
+			"paidUpdatesUntil": null,
+			"note": null,
+			"url": "https://learn.microsoft.com/en-us/lifecycle/end-of-support/end-of-support-2014",
+			"checked": "2026-11-11",
+			"crossCheck": null
+		},
+		{
+			"id": "windows-vista",
+			"name": "Windows Vista",
+			"words": ["windows", "vista"],
+			"unlessWords": [],
+			"supportEnds": "2017-04-11",
+			"paidUpdatesUntil": null,
+			"note": null,
+			"url": "https://learn.microsoft.com/lifecycle/products/windows-vista",
+			"checked": "2026-11-06",
+			"crossCheck": null
+		},
+		{
+			"id": "windows-7",
+			"name": "Windows 7",
+			"words": ["windows", "7"],
+			"unlessWords": [],
+			"supportEnds": "2020-01-14",
+			"paidUpdatesUntil": "2023-01-10",
+			"note": null,
+			"url": "https://learn.microsoft.com/lifecycle/products/windows-7",
+			"checked": "2026-12-12",
+			"crossCheck": null
+		},
+		{
+			"id": "windows-8",
+			"name": "Windows 8",
+			"words": ["windows", "8"],
+			"unlessWords": [],
+			"supportEnds": "2016-01-12",
+			"paidUpdatesUntil": null,
+			"note": null,
+			"url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-8",
+			"checked": "2026-10-27",
+			"crossCheck": null
+		},
+		{
 			"id": "windows-8.1",
 			"name": "Windows 8.1",
 			"words": ["windows", "8.1"],
@@ -97,6 +181,30 @@
 			"url": "https://learn.microsoft.com/lifecycle/products/windows-10-home-and-pro",
 			"checked": "2026-12-08",
 			"crossCheck": "windows:10-22h2"
+		},
+		{
+			"id": "windows-server-2003",
+			"name": "Windows Server 2003",
+			"words": ["windows", "server", "2003"],
+			"unlessWords": [],
+			"supportEnds": "2015-07-14",
+			"paidUpdatesUntil": null,
+			"note": null,
+			"url": "https://learn.microsoft.com/lifecycle/products/windows-server-2003-",
+			"checked": "2026-10-29",
+			"crossCheck": "windows-server:2003-sp2"
+		},
+		{
+			"id": "windows-server-2008",
+			"name": "Windows Server 2008",
+			"words": ["windows", "server", "2008"],
+			"unlessWords": [],
+			"supportEnds": "2020-01-14",
+			"paidUpdatesUntil": "2023-01-10",
+			"note": "Includes 2008 R2. Servers in Microsoft Azure had updates until 9 January 2024.",
+			"url": "https://learn.microsoft.com/lifecycle/products/windows-server-2008",
+			"checked": "2026-11-10",
+			"crossCheck": "windows-server:2008-sp2"
 		},
 		{
 			"id": "windows-server-2012",
@@ -145,6 +253,18 @@
 			"url": "https://learn.microsoft.com/lifecycle/products/windows-server-2022",
 			"checked": "2026-12-24",
 			"crossCheck": "windows-server:2022"
+		},
+		{
+			"id": "exchange-server-2013",
+			"name": "Exchange Server 2013",
+			"words": ["exchange", "2013"],
+			"unlessWords": ["online"],
+			"supportEnds": "2023-04-11",
+			"paidUpdatesUntil": null,
+			"note": null,
+			"url": "https://learn.microsoft.com/lifecycle/products/exchange-server-2013",
+			"checked": "2026-12-22",
+			"crossCheck": "msexchange:2013"
 		},
 		{
 			"id": "exchange-server-2016",

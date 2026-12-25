@@ -9,7 +9,28 @@
 			"words": "\"Free up to 300 users\" / \"£2.70\" \"user/month, paid yearly\" / \"£4.20\" \"user/month, paid yearly\" / \"Price does not include VAT.\" / \"Nonprofit grants are permitted only for paid nonprofit employees and unpaid executive staff who act as nonprofit leadership.\""
 		},
 		{
+			"tool": "onedrive",
+			"url": "https://www.microsoft.com/en-gb/microsoft-365/business/nonprofit-plans-and-pricing",
+			"pageCopyDated": "2026-10-13",
+			"basis": "quote",
+			"words": "\"Free up to 300 users\" / \"£2.70\" \"user/month, paid yearly\" / \"£4.20\" \"user/month, paid yearly\" / \"Price does not include VAT.\" / \"Nonprofit grants are permitted only for paid nonprofit employees and unpaid executive staff who act as nonprofit leadership.\""
+		},
+		{
 			"tool": "google-workspace",
+			"url": "https://support.google.com/nonprofits/answer/2858465",
+			"pageCopyDated": "2026-12-04",
+			"basis": "quote",
+			"words": "\"you can get Google Workspace for Nonprofits at no charge\" / \"Add up to 2,000 users to your account.\" \"New accounts can add up to 300 users.\" / \"you can upgrade to a paid Business or Enterprise edition at a discounted price for nonprofits.\" UK rules, read from a copy dated 2026-11-15: support.google.com/nonprofits/answer/3215869"
+		},
+		{
+			"tool": "google-drive",
+			"url": "https://support.google.com/nonprofits/answer/2858465",
+			"pageCopyDated": "2026-12-04",
+			"basis": "quote",
+			"words": "\"you can get Google Workspace for Nonprofits at no charge\" / \"Add up to 2,000 users to your account.\" \"New accounts can add up to 300 users.\" / \"you can upgrade to a paid Business or Enterprise edition at a discounted price for nonprofits.\" UK rules, read from a copy dated 2026-11-15: support.google.com/nonprofits/answer/3215869"
+		},
+		{
+			"tool": "google-meet",
 			"url": "https://support.google.com/nonprofits/answer/2858465",
 			"pageCopyDated": "2026-12-04",
 			"basis": "quote",

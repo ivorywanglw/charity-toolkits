@@ -7,7 +7,7 @@ Four open-source toolkits for UK charities, in one repository. Each toolkit has 
 | 1 | Place, Partnerships & Funding: what an area needs, who works there, who funds it | [`toolkits/1-place-partnerships-funding`](toolkits/1-place-partnerships-funding) | AGPL-3.0-or-later | Working app |
 | 2 | Evidence, Impact & Listening: funder reports whose figures trace back to their source | [`toolkits/2-evidence-impact-listening`](toolkits/2-evidence-impact-listening) | Apache-2.0 (provisional) | In development |
 | 3 | Board, Assurance & Knowledge: trustee duties, reviews and board memory | [`toolkits/3-board-assurance-knowledge`](toolkits/3-board-assurance-knowledge) | Apache-2.0 (provisional) | In development |
-| 4 | Ops, Stack & Cyber Readiness: software, IT suppliers and cyber checks | [`toolkits/4-ops-stack-cyber`](toolkits/4-ops-stack-cyber) | Apache-2.0 (provisional) | In development |
+| 4 | Ops, Stack & Cyber Readiness: software, IT suppliers and cyber checks | [`toolkits/4-ops-stack-cyber`](toolkits/4-ops-stack-cyber) | Apache-2.0 (provisional) | Working app, first version |
 
 Shared code lives in [`packages/`](packages). The [exchange format](packages/exchange-format) lets one toolkit read another's records. [Identifiers](packages/identifiers) gives every toolkit the same way to name an organisation and a place. [Toolkit style](packages/toolkit-style) gives them one look: colours, type, spacing and common components.
 
