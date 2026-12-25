@@ -17,6 +17,8 @@ Shared code lives in [`packages/`](packages). The [exchange format](packages/exc
 
 ## Working on a toolkit
 
+New work starts from a ticket. Specs and tickets are Markdown files in [`.scratch/`](.scratch), and `node scripts/tickets.mjs` lists what can start now. [How the tickets work](docs/agents/issue-tracker.md).
+
 There is no root install. Go into the toolkit's folder and follow its README. Each folder has its own `package.json` and lockfile.
 
 - Keep changes inside your toolkit's folder, unless the change is to a shared package.
