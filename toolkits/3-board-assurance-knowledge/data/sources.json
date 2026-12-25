@@ -1,0 +1,263 @@
+{
+  "guidance": [
+    {
+      "key": "cc3",
+      "path": "government/publications/the-essential-trustee-what-you-need-to-know-what-you-need-to-do-cc3/the-essential-trustee-what-you-need-to-know-what-you-need-to-do"
+    },
+    {
+      "key": "welcome",
+      "path": "government/publications/charity-trustee-welcome-pack/charity-trustee-welcome-pack",
+      "keep": [
+        "understand-your-charitys-purposes",
+        "find-out-how-your-charity-works",
+        "attend-trustee-meetings"
+      ]
+    },
+    {
+      "key": "cc27",
+      "path": "government/publications/decision-making-for-charity-trustees-cc27/decision-making-for-charity-trustees",
+      "keep": [
+        "intro",
+        "the-7-decision-making-principles",
+        "trustees-must-act-within-their-powers",
+        "trustees-must-act-in-good-faith",
+        "trustees-must-be-sufficiently-informed",
+        "getting-professional-advice",
+        "assessing-the-risk",
+        "speaking-to-stakeholders",
+        "trustees-must-take-account-of-all-relevant-factors",
+        "trustees-must-identify-and-disregard-irrelevant-factors",
+        "trustees-must-manage-conflicts-of-interest",
+        "trustees-must-ensure-their-decision-is-within-the-range-of-decisions-that-a-reasonable-trustee-body-could-make",
+        "why-you-should-use-the-principles",
+        "follow-your-charitys-governing-document",
+        "the-role-of-members",
+        "all-trustees-are-jointly-responsible",
+        "when-trustees-cannot-agree",
+        "clearly-record-your-decisions",
+        "delegating-decision-making"
+      ]
+    },
+    {
+      "key": "cc29",
+      "path": "government/publications/identifying-and-managing-conflicts-of-interest-in-a-charity-cc29/conflicts-of-interest-a-guide-for-charity-trustees",
+      "keep": [
+        "intro",
+        "what-is-a-conflict-of-interest",
+        "financial-conflicts",
+        "loyalty-conflicts",
+        "cpdef",
+        "check",
+        "if-you-have-a-conflict--a-step-by-step-approach-to-managing-it",
+        "step",
+        "step-2---declare-conflicts-of-interest",
+        "step-3--consider-removing-the-conflict-of-interest",
+        "step-4---manage-conflicts-of-interest",
+        "having-enough-unconflicted-trustees-to-make-the-decision",
+        "step-5---record-conflicts-of-interest",
+        "policy",
+        "serious",
+        "user-trustees",
+        "authority",
+        "when-the-charity-commission-may-take-regulatory-action"
+      ]
+    },
+    {
+      "key": "cc11-services",
+      "path": "government/publications/charities-paying-a-trustee-or-a-connected-person-understand-the-rules-cc11/paying-a-trustee-or-a-connected-person-for-providing-goods-or-services-to-the-charity--2",
+      "keep": [
+        "intro",
+        "overview",
+        "what-goods-and-services-mean",
+        "the-statutory-power",
+        "legalconditions",
+        "your-charitys-governing-document-must-not-contain-a-prohibition",
+        "getting-the-goods-or-service-from-the-trustee-or-connected-person-must-be-in-your-charitys-best-interests",
+        "amountreasonable",
+        "there-must-be-a-written-agreement",
+        "only-a-minority-of-trustees-may-be-paid-at-any-one-time",
+        "a-conflicted-trustee-must-not-take-part-in-any-discussion-or-decisions-about-the-arrangement",
+        "if-you-cannot-meet-the-conditions",
+        "paying-a-connected-person",
+        "notusestatutorypower",
+        "your-governing-document-contains-a-prohibition",
+        "to-pay-a-trustee",
+        "to-pay-a-connected-person",
+        "your-governing-document-contains-a-power-you-can-use",
+        "your-governing-document-does-not-contain-a-power-you-can-use",
+        "apply-for-charity-commission-authority",
+        "record-your-decisions",
+        "disclosepayments",
+        "charities-that-prepare-receipt-and-payments-accounts",
+        "companylaw"
+      ]
+    },
+    {
+      "key": "cc11-employment",
+      "path": "government/publications/charities-paying-a-trustee-or-a-connected-person-understand-the-rules-cc11/employing-a-trustee-or-connected-person",
+      "keep": [
+        "intro",
+        "overview",
+        "decision",
+        "appoint-the-best-person-for-the-job",
+        "ensure-that-pay-is-reasonable",
+        "ensure-it-is-the-trustees-who-make-the-decision",
+        "managetherisk",
+        "conflicts",
+        "power",
+        "your-governing-document-includes-a-power-you-can-use",
+        "your-governing-document-does-not-include-a-clear-power-or-contains-a-prohibition",
+        "formertrustee",
+        "connectedperson",
+        "s3-1",
+        "s3-2",
+        "s3-3",
+        "CCauthority",
+        "extraguidance",
+        "recorddecision",
+        "charities-that-prepare-accrual-accounts",
+        "charities-that-prepare-receipt-and-payments-accounts",
+        "appointing-a-charity-employee-as-a-trustee",
+        "do-you-need-charity-commission-authority-to-appoint-an-employee-as-trustee",
+        "conflicts-of-interest",
+        "do-you-need-charity-commission-authority-for-future-pay-increases"
+      ]
+    },
+    {
+      "key": "expenses",
+      "path": "guidance/trustee-expenses-what-charities-can-pay"
+    },
+    {
+      "key": "cc8",
+      "path": "government/publications/internal-financial-controls-for-charities-cc8/internal-financial-controls-for-charities",
+      "keep": [
+        "understand-your-charitys-financial-information",
+        "preparing-accounts-and-reports",
+        "reviewing-and-monitoring-your-internal-financial-controls",
+        "splitting-financial-duties-between-people",
+        "recording-and-reporting-incidents",
+        "bank-and-building-society-accounts",
+        "online-banking",
+        "payments-by-cheque",
+        "taking-out-loans-including-loans-from-trustees"
+      ]
+    },
+    {
+      "key": "cc19",
+      "path": "government/publications/charity-reserves-building-resilience-cc19/charities-and-reserves",
+      "keep": [
+        "key-messages-for-trustees",
+        "sec3-1",
+        "the-requirements-for-all-charities",
+        "question-1-does-your-charity-need-to-keep-reserves",
+        "question-2-how-much-do-you-need-in-reserve",
+        "question-3-have-you-got-any-funds-in-reserve-at-the-end-of-the-year"
+      ]
+    },
+    {
+      "key": "cc26",
+      "path": "government/publications/charities-and-risk-management-cc26/charities-and-risk-management-cc26",
+      "keep": [
+        "what-are-the-legal-requirements-for-charities-in-relation-to-risk-management",
+        "stage-5-periodic-monitoring-and-assessment"
+      ]
+    },
+    {
+      "key": "finances",
+      "path": "guidance/managing-charity-finances",
+      "keep": [
+        "managing-risks-you-have-identified"
+      ]
+    },
+    {
+      "key": "annual-return",
+      "path": "guidance/prepare-a-charity-annual-return",
+      "keep": [
+        "when-to-submit-your-annual-return",
+        "income-under-10000",
+        "income-between-10000-and-25000",
+        "income-over-25000",
+        "what-charitable-incorporated-organisations-cios-need-to-submit"
+      ]
+    },
+    {
+      "key": "accounts-limits",
+      "path": "government/publications/charity-accounts/threshold-changes-at-a-glance"
+    },
+    {
+      "key": "safeguarding-full",
+      "path": "guidance/safeguarding-and-protecting-people-for-charities-and-trustees",
+      "keep": [
+        "manage-the-risks",
+        "types-of-risks-and-harm",
+        "policies-procedures-and-practices-you-need-to-have",
+        "code-of-conduct",
+        "other-policies-you-need-to-have",
+        "checking-your-charitys-policies-procedures-and-practice",
+        "get-checks-on-trustees-staff-and-volunteers",
+        "disclosure-and-barring-service-dbs--criminal-records-checks",
+        "dbs-change-that-came-into-effect-in-2026",
+        "protect-volunteers-and-staff",
+        "safeguarding-children-or-adults-at-risk",
+        "safeguarding-children",
+        "safeguarding-adults-at-risk",
+        "operating-online",
+        "working-overseas",
+        "handle-and-report-incidents-and-concerns",
+        "if-you-work-with-children-or-adults-at-risk",
+        "working-with-or-making-grants-to-other-organisations",
+        "terrorism-and-the-prevent-duty"
+      ]
+    },
+    {
+      "key": "serious-incidents",
+      "path": "guidance/how-to-report-a-serious-incident-in-your-charity",
+      "keep": [
+        "the-responsibility-to-report",
+        "what-is-a-serious-incident",
+        "who-should-report",
+        "when-to-report",
+        "what-to-report",
+        "reporting-criminal-activity",
+        "protecting",
+        "types-of-safeguarding-incident-to-report",
+        "safeguarding-incidents-that-occur-outside-of-the-charity",
+        "laundering",
+        "unverified-or-suspicious-donations",
+        "other-significant-financial-loss",
+        "links-to-terrorism-and-extremism",
+        "other-significant-incidents",
+        "action",
+        "if-you-need-to-update-your-report",
+        "declaration-in-the-annual-return",
+        "dataprotection"
+      ]
+    },
+    {
+      "key": "cyber",
+      "path": "guidance/protect-your-charity-from-cyber-crime",
+      "keep": [
+        "intro",
+        "why-your-charity-is-at-risk-from-cyber-crime",
+        "reduce-the-risks-to-your-charity",
+        "howtorespond",
+        "how-to-report-cyber-crime"
+      ]
+    },
+    {
+      "key": "purposes",
+      "path": "guidance/charity-purposes-and-rules"
+    },
+    {
+      "key": "campaigning",
+      "path": "guidance/political-activity-and-campaigning-by-charities"
+    },
+    {
+      "key": "cc9",
+      "path": "government/publications/speaking-out-guidance-on-campaigning-and-political-activity-by-charities-cc9/speaking-out-guidance-on-campaigning-and-political-activity-by-charities",
+      "keep": [
+        "s1-1"
+      ]
+    }
+  ]
+}
