@@ -204,6 +204,34 @@ test('deleting a supplier removes their words and withdraws what was exported', 
 	expect(next).not.toMatch(/larkspur|every night/i);
 });
 
+test('clearing a cost leaves no trace of it, even before the next export', async ({ page }) => {
+	await withExampleData(page);
+	await page.goto('/your-data/');
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export records' }).click();
+	await downloading;
+	const history = () =>
+		page.evaluate(() => {
+			const { exported } = JSON.parse(localStorage.getItem('it-check-up')!);
+			return exported['22222222-2222-4222-8222-222222222222/tool.annual_cost'];
+		});
+	await expect.poll(history).toMatchObject({ status: 'current' });
+	const { id } = await history();
+
+	// A new visit, so that nothing depends on what the page remembers from the export.
+	await page.goto('/software/');
+	await page.getByRole('button', { name: 'Change Mailchimp' }).click();
+	await page.getByLabel('Cost per year (£)').first().fill('');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect.poll(history).toEqual({
+		id,
+		status: 'changed',
+		supersedes: null,
+		confirmedBy: null,
+		confirmedAt: null,
+	});
+});
+
 test('refuses a mistyped year and says so', async ({ page }) => {
 	await withExampleData(page);
 	await page.goto('/check/supplier/?id=11111111-1111-4111-8111-111111111111');

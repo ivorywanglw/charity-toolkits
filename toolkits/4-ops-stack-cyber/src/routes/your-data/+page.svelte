@@ -63,23 +63,14 @@
 		message = 'Everything has been deleted from this browser.';
 	}
 
-	let exporting = $state(false);
-
-	async function exportRecords() {
-		// A second click before the first file is ready would give the same facts two ids.
-		if (exporting) return;
-		exporting = true;
-		try {
-			const { file, exported } = await buildExchange($state.snapshot(store.data), role, new Date());
-			download(
-				`it-check-up-records-${today()}.json`,
-				JSON.stringify(file, null, 2),
-				'application/json',
-			);
-			store.data.exported = exported;
-		} finally {
-			exporting = false;
-		}
+	function exportRecords() {
+		const { file, exported } = buildExchange($state.snapshot(store.data), role, new Date());
+		download(
+			`it-check-up-records-${today()}.json`,
+			JSON.stringify(file, null, 2),
+			'application/json',
+		);
+		store.data.exported = exported;
 	}
 </script>
 
@@ -108,7 +99,10 @@
 
 	<h2>Restore a backup</h2>
 	<label for="restore">Backup file</label>
-	<span class="hint" id="restore-hint">This replaces what is here now.</span>
+	<span class="hint" id="restore-hint">
+		This replaces what is here now. If you exported records after you made that backup, later
+		exports won’t follow on from them.
+	</span>
 	<input
 		id="restore"
 		type="file"
@@ -139,9 +133,7 @@
 		aria-describedby="role-hint"
 	/>
 	<p class="export">
-		<button class="button" onclick={exportRecords} disabled={noRecords || exporting}>
-			Export records
-		</button>
+		<button class="button" onclick={exportRecords} disabled={noRecords}> Export records </button>
 	</p>
 
 	<h2>Delete everything</h2>

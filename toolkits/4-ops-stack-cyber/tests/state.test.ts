@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest';
 import { emptyState, forget, isEmpty, LIMITS, parseState, StateError } from '../src/lib/state';
-import { buildExchange } from '../src/lib/exchange';
 import { exampleState } from './example';
 
 it('returns our own data unchanged', () => {
@@ -57,42 +56,31 @@ it('keeps only what it needs from an export history', () => {
 	const { exported } = parseState({
 		...emptyState(),
 		exported: {
-			a: { id, hash: 'abc', evidence: [{ quote: 'Ask Jane Smith' }], confirmedBy: 'Treasurer' },
+			a: {
+				id,
+				status: 'current',
+				evidence: [{ quote: 'Ask Jane Smith' }],
+				confirmedBy: 'Treasurer',
+			},
 			b: { id: 'not-an-id' },
+			// An older version kept a hash and no status.
+			c: { id, hash: 'abc' },
 		},
 	});
 	// A role with no date is not a confirmation.
+	const kept = { id, supersedes: null, confirmedBy: null, confirmedAt: null };
 	expect(exported).toEqual({
-		a: {
-			id,
-			hash: 'abc',
-			supersedes: null,
-			confirmedBy: null,
-			confirmedAt: null,
-			withdrawn: false,
-		},
+		a: { ...kept, status: 'current' },
+		c: { ...kept, status: 'changed' },
 	});
 });
 
-it('forgets everything about a supplier or tool but the ids it exported', async () => {
+it('takes a supplier or tool off the list and keeps the rest', () => {
 	const state = exampleState();
-	const before = (await buildExchange(state, 'Treasurer', new Date())).exported;
-	state.exported = { ...before };
-	for (const { id } of [...state.suppliers, ...state.tools]) forget(state, id);
-	expect([state.suppliers, state.tools]).toEqual([[], []]);
-	expect(state.exported).toEqual(
-		Object.fromEntries(
-			Object.entries(before).map(([slot, { id }]) => [
-				slot,
-				{
-					id,
-					hash: '',
-					supersedes: null,
-					confirmedBy: null,
-					confirmedAt: null,
-					withdrawn: false,
-				},
-			]),
-		),
-	);
+	const [first, second] = state.tools;
+	forget(state, first!.id);
+	expect(state.tools).toEqual([second]);
+	expect(state.suppliers).toHaveLength(1);
+	forget(state, state.suppliers[0]!.id);
+	expect(state.suppliers).toEqual([]);
 });

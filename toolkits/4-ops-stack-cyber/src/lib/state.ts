@@ -55,14 +55,17 @@ export interface State {
 /** Enough to recognise a record again, without keeping a second copy of anyone's words. */
 export interface ExportedRecord {
 	id: string;
-	/** SHA-256 of what the record says, or '' once that has been deleted or withdrawn. */
-	hash: string;
+	/**
+	 * current: the charity's data still says the same. changed: it has been edited or deleted since,
+	 * and the next export will say so. withdrawn: an export has said that the fact no longer holds.
+	 */
+	status: (typeof statuses)[number];
 	supersedes: string | null;
 	confirmedBy: string | null;
 	confirmedAt: string | null;
-	/** True once a file has said that the fact no longer holds. */
-	withdrawn: boolean;
 }
+
+const statuses = ['current', 'changed', 'withdrawn'] as const;
 
 export const LIMITS = { suppliers: 50, tools: 500, text: 5000, name: 200, amount: 999_999_999 };
 
@@ -77,15 +80,11 @@ export function isEmpty(state: State): boolean {
 
 /**
  * Takes a supplier or tool off the list. The ids of what earlier exports said about it stay, so that
- * the next one can withdraw them. The hashes go, because a short answer could be guessed from one.
+ * the next one can withdraw them.
  */
 export function forget(state: State, id: string): void {
 	state.suppliers = state.suppliers.filter((supplier) => supplier.id !== id);
 	state.tools = state.tools.filter((tool) => tool.id !== id);
-	for (const [slot, record] of Object.entries(state.exported)) {
-		if (!slot.startsWith(`${id}/`)) continue;
-		state.exported[slot] = { ...record, hash: '', confirmedBy: null, confirmedAt: null };
-	}
 }
 
 export function emptyAnswer(): Answer {
@@ -203,11 +202,10 @@ export function parseState(value: unknown): State {
 						slot,
 						{
 							id: record.id,
-							hash: text(record.hash, 64),
+							status: statuses.find((status) => status === record.status) ?? 'changed',
 							supersedes: isUuid(record.supersedes) ? record.supersedes : null,
 							confirmedBy: by || null,
 							confirmedAt: by ? at : null,
-							withdrawn: record.withdrawn === true,
 						},
 					],
 				];
