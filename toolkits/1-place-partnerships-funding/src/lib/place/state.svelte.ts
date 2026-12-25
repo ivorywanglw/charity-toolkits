@@ -1,13 +1,13 @@
 /**
- * Shared Place state (Svelte 5 runes). The shell writes `context` and `selectedArea` and syncs
- * `params` with the URL; modes and sections read them and publish map layers with `setLayers`.
+ * State shared by the Area picture (Svelte 5 runes). The shell writes `context` and syncs `active`
+ * and `params` with the address; modes and sections read them and publish layers with `setLayers`.
  */
+import { DEFAULT_LAYERS, type LayerId } from './shell/url.js';
 import type { PlaceContext, PlaceLayer, SelectedArea } from './types.js';
 
 class PlaceState {
-	/** Place panel and layers are shown only when enabled (off by default: today's workspace). */
-	enabled = $state(false);
-	mode = $state('around');
+	/** Layers that are switched on. */
+	active = $state<LayerId[]>([...DEFAULT_LAYERS]);
 	context = $state<PlaceContext>({ focus: null, peers: [], origin: null, purpose: '', radiusKm: null });
 	selectedArea = $state<SelectedArea | null>(null);
 	/** Small string parameters mirrored in the URL as `p.<key>=<value>` (e.g. indicator id). */
@@ -44,6 +44,10 @@ class PlaceState {
 		if (value === null || value === '') delete next[key];
 		else next[key] = value;
 		this.params = next;
+	}
+
+	toggleActive(id: LayerId) {
+		this.active = this.active.includes(id) ? this.active.filter((a) => a !== id) : [...this.active, id];
 	}
 
 	toggleLayer(id: string) {

@@ -30,6 +30,13 @@
       "visibility": "owner", "supersedes": null,
       "evidence": [{ "source_id": "6f1c1a52-6f0e-4b7e-9a39-0d6a2f5f7a02", "locator": "Summary!B14", "quote": "11" }],
       "event": "reports_progress", "event_date": "2026-12-20", "commitment_id": "0b0f5c0e-3a53-4d0a-8b6e-5f1f0a9d1c01", "summary": "11 of 12 lunch clubs have run."
+    },
+    {
+      "id": "0b0f5c0e-3a53-4d0a-8b6e-5f1f0a9d1c04", "kind": "statement",
+      "state": "withdrawn", "confirmed_by": null, "confirmed_at": null,
+      "visibility": "owner", "supersedes": "0b0f5c0e-3a53-4d0a-8b6e-5f1f0a9d1c05",
+      "evidence": [],
+      "subject": "service:lunch-club", "attribute": "metric.volunteers", "value": null, "unit": null, "as_of": null
     }
   ]
 }

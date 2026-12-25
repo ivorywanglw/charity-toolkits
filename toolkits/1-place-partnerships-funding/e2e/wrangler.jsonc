@@ -1,0 +1,9 @@
+// For the browser tests only. Nothing here is ever deployed.
+{
+	"name": "place-partnerships-funding-tests",
+	"main": "worker.js",
+	"assets": { "binding": "ASSETS", "directory": "../.svelte-kit/cloudflare" },
+	"compatibility_date": "2026-10-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"d1_databases": [{ "binding": "DB", "database_name": "tests", "database_id": "tests" }]
+}

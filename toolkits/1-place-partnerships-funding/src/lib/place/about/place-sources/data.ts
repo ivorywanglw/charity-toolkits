@@ -237,7 +237,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		publisher: 'Ministry of Housing, Communities and Local Government',
 		url: 'https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025',
 		usedFor:
-			'Context only, labelled as a published composite index with a link to its method. Place builds no scores or rankings of its own from it.',
+			'Context only, labelled as a published composite index with a link to its method. We build no scores or rankings of its own from it.',
 		resolution: 'LSOA',
 		licence: OGL,
 		attribution: OGL_ATTRIBUTION,
@@ -304,7 +304,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 	{
 		id: 'place-charities-provision',
 		name: 'Charities declaring each borough (derived)',
-		publisher: 'Place, from the Charity Commission register and UK-CAT',
+		publisher: 'This app, from the Charity Commission register and UK-CAT',
 		usedFor:
 			'Borough provision counts in Needs vs provision: charities whose declared area of operation includes the borough, by UK-CAT category, with the borough totals as denominators.',
 		resolution: 'Borough',
@@ -478,7 +478,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		usedFor: 'Internal analysis of local services only: not shown as a layer or republished.',
 		resolution: 'Service (venue point where given)',
 		licence: { id: 'none' },
-		licenceTerms: 'Internal analysis only: no open data licence, so Place does not republish this data.',
+		licenceTerms: 'Internal analysis only: no open data licence, so we do not republish this data.',
 		attribution: 'Service information from Connected Kingston, used for internal analysis only.',
 		evidenceTypes: ['directory_listing'],
 		redistributable: false,
@@ -492,7 +492,7 @@ export const PLACE_SOURCE_CATALOGUE: PlaceSourceSpec[] = [
 		usedFor: 'Internal analysis of local services only: not shown as a layer or republished.',
 		resolution: 'Service (venue point where given)',
 		licence: { id: 'none' },
-		licenceTerms: 'Internal analysis only: no open data licence, so Place does not republish this data.',
+		licenceTerms: 'Internal analysis only: no open data licence, so we do not republish this data.',
 		attribution: 'Service information from Hounslow Connect, used for internal analysis only.',
 		evidenceTypes: ['directory_listing'],
 		redistributable: false,

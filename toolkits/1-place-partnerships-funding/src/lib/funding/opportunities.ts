@@ -1,4 +1,6 @@
 import { validateConditions, type ProgrammeConditions } from './programme-conditions.ts';
+/** What the funder said about new applications when the page was last reviewed. */
+const statuses = ['open', 'closed', 'paused', 'invitation-only', 'upcoming', 'unknown'] as const;
 const isDate = (value: unknown): value is string =>
 	typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
 	Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -9,7 +11,7 @@ export interface Opportunity {
 	funderId: string;
 	funderName?: string;
 	title: string;
-	status: 'open' | 'closed' | 'upcoming' | 'unknown';
+	status: (typeof statuses)[number];
 	amount: string;
 	eligibility: string;
 	sourceUrl: string;
@@ -33,7 +35,7 @@ export function validateOpportunities(raw: unknown): Opportunity[] {
 		ids.add(p.id);
 		if (p.funderName !== undefined && (typeof p.funderName !== 'string' || !p.funderName.trim()))
 			throw new Error('Invalid funder name.');
-		if (!['open', 'closed', 'upcoming', 'unknown'].includes(p.status))
+		if (!statuses.includes(p.status))
 			throw new Error('Invalid status.');
 		if (!isDate(p.reviewedAt)) throw new Error('Invalid review date.');
 		if (!Number.isInteger(p.reviewWithinDays) || p.reviewWithinDays < 1 || p.reviewWithinDays > 30)
@@ -55,6 +57,10 @@ export function validateOpportunities(raw: unknown): Opportunity[] {
 	return raw as Opportunity[];
 }
 
+/** What the last review says today, however old it is. A passed deadline closes a programme. */
+export const statusAsRead = (p: Opportunity, now: Date): Opportunity['status'] =>
+	p.deadlineAt && now.getTime() >= Date.parse(p.deadlineAt) ? 'closed' : p.status;
+
 export type OpportunityStatus = Opportunity['status'] | 'needs-review';
 
 /** Recompute on read: a successful fetch never renews a reviewed status. */
@@ -63,14 +69,15 @@ export function opportunityStatus(p: Opportunity, now: Date): OpportunityStatus 
 	if (!Number.isFinite(time)) throw new Error('Invalid current time.');
 	const reviewed = Date.parse(`${p.reviewedAt}T00:00:00Z`);
 	if (time < reviewed) return 'needs-review';
-	if (p.deadlineAt && time >= Date.parse(p.deadlineAt)) return 'closed';
 	if (time >= reviewed + p.reviewWithinDays * 86_400_000) return 'needs-review';
-	return p.status;
+	return statusAsRead(p, now);
 }
 
 export const opportunityLabels: Record<OpportunityStatus, string> = {
 	open: 'Open at last review',
 	closed: 'Closed',
+	paused: 'Paused',
+	'invitation-only': 'By invitation only',
 	upcoming: 'Upcoming',
 	unknown: 'Status unknown',
 	'needs-review': 'Needs a fresh check'

@@ -87,8 +87,8 @@
 	.note,
 	.empty {
 		margin: 0;
-		font-size: 0.8rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 
 	ul {
@@ -105,12 +105,12 @@
 		padding: 0.6rem 0.7rem;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
+		background: var(--surface);
 	}
 
 	li.selected {
-		border-color: #fdba74;
-		background: var(--focus-soft);
+		border-color: var(--warn);
+		background: var(--warn-soft);
 	}
 
 	button.name {
@@ -118,7 +118,7 @@
 		padding: 0;
 		border: 0;
 		background: transparent;
-		color: var(--accent-ink);
+		color: var(--accent);
 		font-size: 0.92rem;
 		font-weight: 700;
 		text-decoration: underline;
@@ -135,11 +135,11 @@
 		grid-template-columns: auto 1fr;
 		gap: 0.1rem 0.6rem;
 		margin: 0;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 	}
 
 	dt {
-		color: var(--mute);
+		color: var(--muted);
 		font-weight: 600;
 	}
 
@@ -151,7 +151,7 @@
 
 	dd small {
 		display: block;
-		color: var(--mute);
-		font-size: 0.74rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 	}
 </style>

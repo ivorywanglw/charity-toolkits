@@ -4,13 +4,14 @@
 
 **Blocked by:** 01
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] A saved funder is still there after the browser is closed.
-- [ ] Each entry lists the checks still open and its deadline.
-- [ ] Deadlines download as a calendar file.
-- [ ] An expired review shows up on the saved entry too.
+- [x] A saved funder is still there after the browser is closed.
+- [x] Each entry lists the checks still open and its deadline.
+- [x] Deadlines download as a calendar file.
+- [x] An expired review shows up on the saved entry too.
 
 ## Comments
 
 - Held by the Toolkit 1 builder, in [Pull request 7](https://github.com/ivorywanglw/charity-toolkits/pull/7).
+- A browser test saves a programme, reloads, moves the clock past the review date and finds the expired label.

@@ -201,8 +201,8 @@
 
 	.axes-note {
 		margin: 0;
-		font-size: 0.76rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 
 	.dot.off {
@@ -218,7 +218,7 @@
 	}
 
 	.break {
-		stroke: var(--mute);
+		stroke: var(--muted);
 		stroke-width: 0.8;
 		stroke-dasharray: 3 3;
 	}
@@ -229,14 +229,14 @@
 
 	.axis text {
 		font-size: 10.5px;
-		fill: var(--mute);
+		fill: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}
 
 	.axis text.title {
 		font-size: 10.5px;
 		font-weight: 700;
-		fill: var(--ink-soft);
+		fill: var(--ink-2);
 	}
 
 	.dot {
@@ -268,10 +268,10 @@
 		padding: 0.45rem 0.6rem;
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
-		box-shadow: var(--shadow);
-		font-size: 0.76rem;
-		color: var(--ink-soft);
+		background: var(--surface);
+		box-shadow: var(--shadow-card);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 		pointer-events: none;
 	}
 
@@ -297,7 +297,7 @@
 
 	.missing {
 		margin: 0.35rem 0 0;
-		font-size: 0.76rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 </style>

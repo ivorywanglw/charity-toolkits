@@ -26,6 +26,11 @@ export interface ProgrammeConditions {
 		basis: 'total' | 'annual' | 'typical';
 	};
 	countries?: Country[];
+	/**
+	 * A limit smaller than a country. `regions` and `districts` use the names that Postcodes.io
+	 * returns. Without either, the limit can only be shown, not checked.
+	 */
+	area?: { name: string; regions?: string[]; districts?: string[]; excludedRegions?: string[] };
 	allowedExpenses?: Expense[];
 	excludedExpenses?: Expense[];
 	focus?: Focus[];
@@ -46,6 +51,16 @@ export function validateConditions(value: ProgrammeConditions) {
 		!value.toConfirm.trim()
 	)
 		throw new Error('Programme conditions need a remaining-eligibility note.');
+	const names = (list: unknown) =>
+		list === undefined ||
+		(Array.isArray(list) && list.length > 0 && list.every((n) => typeof n === 'string' && n.trim()));
+	if (
+		value.area !== undefined &&
+		(typeof value.area?.name !== 'string' ||
+			!value.area.name.trim() ||
+			![value.area.regions, value.area.districts, value.area.excludedRegions].every(names))
+	)
+		throw new Error('Invalid local area.');
 	const nonnegative = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 	for (const key of ['leadDays', 'incomeMin', 'incomeMax'] as const)
 		if (value[key] !== undefined && !nonnegative(value[key])) throw new Error(`Invalid ${key}.`);

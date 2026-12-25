@@ -1,0 +1,108 @@
+<script lang="ts">
+	/** Charities from the register search, with why each might be worth a look. */
+	import { money, plural } from '#lib/format.js';
+	import { sortPeers, type PeerSort } from '#lib/matching/peer-score.js';
+	import type { PeerSearch } from '#lib/server/charity.js';
+	import { MAX_SHORTLIST } from '#lib/workspace/shortlist.js';
+	import { workspace } from '#lib/workspace/workspace.svelte.js';
+
+	let { result, sort }: { result: PeerSearch; sort: PeerSort } = $props();
+	const near = $derived(result.peers.some((p) => p.distanceMiles !== null));
+	let chosen = $state<PeerSort | null>(null);
+	const order = $derived.by(() => {
+		const wanted = chosen ?? sort;
+		return wanted === 'distance' && !near ? 'match' : wanted;
+	});
+	const peers = $derived(sortPeers(result.peers, order));
+	const top = $derived(peers.slice(0, 3).filter((p) => !workspace.isShortlisted(p.id)));
+	const noIncome = $derived(peers.filter((p) => p.income === null).length);
+	const full = $derived(workspace.shortlist.length >= MAX_SHORTLIST);
+</script>
+
+<div class="bar">
+	<p>
+		Showing <strong>{peers.length}</strong> of {plural(result.totalCount, 'charity', 'charities')} on the register.
+		{#if noIncome}{noIncome} {noIncome === 1 ? 'has' : 'have'} no published income, so size is left out of their match.{/if}
+	</p>
+	<label class="field">
+		Sort by
+		<select value={order} onchange={(e) => (chosen = e.currentTarget.value as PeerSort)}>
+			<option value="match">Closest match</option>
+			<option value="distance" disabled={!near}>Nearest{near ? '' : ' (add a postcode)'}</option>
+			<option value="income">Largest income</option>
+		</select>
+	</label>
+	{#if top.length}
+		<button type="button" class="secondary" disabled={full} onclick={() => workspace.addToShortlist(top)}>
+			Add the top 3 to compare
+		</button>
+	{/if}
+</div>
+<ul>
+	{#each peers as peer (peer.id)}
+		{@const added = workspace.isShortlisted(peer.id)}
+		<li class="card">
+			<h3><a href={peer.href} target="_blank" rel="noreferrer">{peer.name}</a></h3>
+			<p class="muted">
+				{[
+					peer.area,
+					peer.distanceMiles === null ? null : `${peer.distanceMiles} miles away`,
+					peer.income === null ? 'income not published' : `${money(peer.income)} a year`
+				].filter(Boolean).join(' · ')}
+			</p>
+			<p class="purpose">{peer.purpose || 'The register does not say what this charity does.'}</p>
+			<p class="muted">
+				{#if peer.sharedTags.length}Themes in common: {peer.sharedTags.join(', ')}.
+				{:else if peer.sharedWords.length}Words in common: {peer.sharedWords.slice(0, 6).join(', ')}.
+				{:else}Nothing in common that we recognise.{/if}
+				{peer.score.total === null ? 'Too little is known to score.' : `Match ${peer.score.total} out of 100.`}
+			</p>
+			<button type="button" class="secondary" disabled={!added && full} onclick={() => workspace.toggleShortlist(peer)}>
+				{added ? 'Remove from comparison' : 'Compare'}<span class="sr-only">: {peer.name}</span>
+			</button>
+		</li>
+	{/each}
+</ul>
+
+<style>
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem 1rem;
+		align-items: end;
+	}
+	.bar p {
+		flex: 1 1 20rem;
+	}
+	p {
+		margin: 0;
+		font-size: var(--text-sm);
+	}
+	ul {
+		list-style: none;
+		margin: 0.8rem 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+		gap: 0.8rem;
+	}
+	li {
+		display: grid;
+		gap: 0.45rem;
+		align-content: start;
+	}
+	h3 {
+		font-size: 1.05rem;
+	}
+	.purpose {
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	li button {
+		justify-self: start;
+		align-self: end;
+	}
+</style>

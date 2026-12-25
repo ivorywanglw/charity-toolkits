@@ -4,10 +4,9 @@
  *   modes/<id>/mode.ts        export const mode: PlaceMode
  *   detail/<id>/section.ts    export const section: DetailSection
  *   about/<id>/section.ts     export const section: AboutSection
- *   tools/<id>/tool.ts        export const tool: PlaceTool
  *   published/layers/*.json   pipeline layer manifest entries
  */
-import type { AboutSection, DetailSection, PlaceMode, PlaceTool } from './types.js';
+import type { AboutSection, DetailSection, PlaceMode } from './types.js';
 import type { LayerManifestEntry } from './manifest.js';
 
 const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order;
@@ -28,12 +27,6 @@ export const aboutSections: AboutSection[] = Object.values(
 	import.meta.glob<{ section: AboutSection }>('./about/*/section.ts', { eager: true })
 )
 	.map((m) => m.section)
-	.sort(byOrder);
-
-export const tools: PlaceTool[] = Object.values(
-	import.meta.glob<{ tool: PlaceTool }>('./tools/*/tool.ts', { eager: true })
-)
-	.map((m) => m.tool)
 	.sort(byOrder);
 
 export const publishedLayers: LayerManifestEntry[] = Object.values(
