@@ -329,7 +329,7 @@ export async function findPeers(input: PeerSearchInput, db: D1Database | undefin
 		elsewhere &&
 			`${origin?.postcode ?? postcode} is in ${elsewhere}, but this search covers ${register.name}. You can change the register under More filters.`,
 		found && found.register !== country && !elsewhere &&
-			`${found.name} is on ${REGISTERS[found.register].name}, but this search covers ${register.name}. You can change the register under More filters.`,
+			`The number ${found.number} belongs to ${REGISTERS[found.register].name}, but this search covers ${register.name}. You can change the register under More filters.`,
 		held && input.postcode && !origin &&
 			`We could not find the postcode ${input.postcode}${words.length ? ', so these charities come from the whole register' : ''}. Check it and search again.`,
 		held && country === 'ni' && origin?.country === 'Northern Ireland' &&

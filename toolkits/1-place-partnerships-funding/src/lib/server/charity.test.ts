@@ -89,7 +89,7 @@ describe('findPeers', () => {
 	});
 
 	it('says so when the charity is on another register than the one searched', async () => {
-		const other = 'Glen Football Trust is on the Scottish Charity Register, but this search covers the register for England and Wales.';
+		const other = 'The number SC012345 belongs to the Scottish Charity Register, but this search covers the register for England and Wales.';
 		expect((await find({ number: 'SC012345' })).searchError).toContain(other);
 		expect((await find({ number: 'SC012345', country: 'sc' })).searchError).toBeNull();
 		// One notice is enough when the postcode already gives the reason.
