@@ -10,7 +10,7 @@
 - [ ] Each ruling names the rule that fails and links to its source.
 - [ ] Past awards to similar charities are shown as history and rule nobody out.
 - [ ] Nothing on the page says that a charity is eligible.
-- [ ] The page makes no request to Google Fonts and uses the shared look, and the design thread has checked it.
+- [ ] The page makes no request to Google Fonts and uses the shared look with this toolkit's drawing and tint, and the design thread has checked it.
 - [ ] The README describes the three views, and the folder's own agent notes point to this repository's tickets.
 - [ ] Two independent reviewers, one for how it works and one for code quality, confirm that their blocking findings are fixed.
 

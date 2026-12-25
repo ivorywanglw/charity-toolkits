@@ -9,6 +9,7 @@
 - [ ] The mildest result of the message check is neither green nor blue. "Stop" stays red.
 - [ ] Good, unsure and concern keep their words.
 - [ ] The printed trustee summary stays black on white.
+- [ ] The dark theme is removed, because the shared look has none, and the pages declare light only.
 - [ ] Wording and logic do not change, and all existing tests pass.
 - [ ] Toolkit 4's builder has checked the change.
 
