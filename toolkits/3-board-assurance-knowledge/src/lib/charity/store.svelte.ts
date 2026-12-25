@@ -68,6 +68,8 @@ class CharityStore {
 
 	/** Returns whether the browser holds a copy that we could read. */
 	#read(): boolean {
+		// Another tab may have discarded the copy that kept this one from saving.
+		if (this.#stuck) this.problem = null;
 		this.#stuck = false;
 		let saved: string | null;
 		try {
@@ -116,12 +118,13 @@ class CharityStore {
 	discardUnreadable() {
 		try {
 			localStorage.removeItem(UNREADABLE_KEY);
+			// Removed even if there is no room for what was typed in the meantime, which is saved next.
+			if (this.#stuck) localStorage.removeItem(KEY);
 		} catch {
 			// This browser keeps nothing, so there is nothing to remove.
 		}
 		this.unreadable = null;
 		if (this.#stuck) {
-			// This replaces the unreadable copy with what was typed in the meantime.
 			this.#stuck = false;
 			this.#save();
 		}

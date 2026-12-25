@@ -265,24 +265,7 @@ test('keeps a damaged copy when the browser is full, until somebody discards it'
 	page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
 	const damaged = `{"hash":"0123456789abcdef","${'our words '.repeat(2000)}`;
 	await saveCopy(page, damaged);
-	const left = await page.evaluate(() => {
-		let filler = '';
-		for (let size = 8 * 1024 * 1024; size >= 1; size /= 2) {
-			try {
-				localStorage.setItem('filler', filler + 'x'.repeat(size));
-				filler += 'x'.repeat(size);
-			} catch {
-				// No room for this much more, so try half.
-			}
-		}
-		try {
-			localStorage.setItem('y', '');
-			return 'room for more';
-		} catch {
-			return 'nothing';
-		}
-	});
-	expect(left).toBe('nothing');
+	await fillBrowser(page);
 
 	const other = await context.newPage();
 	await other.goto('/about/');
@@ -313,6 +296,45 @@ test('keeps a damaged copy when the browser is full, until somebody discards it'
 	await expect(page.getByLabel('Name')).toHaveValue('New name');
 	expect(errors).toEqual([]);
 });
+
+test('deletes a short damaged copy when the browser is full, and tells the other tab', async ({
+	page,
+	context
+}) => {
+	await saveCopy(page, '{"our words');
+	await fillBrowser(page);
+	const other = await context.newPage();
+	await other.goto('/about/');
+	await expect(other.getByRole('alert')).toContainText('Nothing is saved until');
+	await page.goto('/charity/');
+	await page.getByRole('button', { name: 'Delete everything' }).click();
+	await page.getByRole('button', { name: 'Delete it' }).click();
+	await expect(page.getByRole('button', { name: 'Discard it' })).toHaveCount(0);
+	expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('our words');
+	await expect(other.getByRole('alert')).toHaveCount(0);
+});
+
+/** Leaves no room for even one more character. */
+async function fillBrowser(page: Page) {
+	const left = await page.evaluate(() => {
+		let filler = '';
+		for (let size = 8 * 1024 * 1024; size >= 1; size /= 2) {
+			try {
+				localStorage.setItem('filler', filler + 'x'.repeat(size));
+				filler += 'x'.repeat(size);
+			} catch {
+				// No room for this much more, so try half.
+			}
+		}
+		try {
+			localStorage.setItem('y', '');
+			return 'room for more';
+		} catch {
+			return 'nothing';
+		}
+	});
+	expect(left).toBe('nothing');
+}
 
 /** Writes from a page without the app, which would otherwise read the copy as soon as it starts. */
 async function saveCopy(page: Page, text: string) {
