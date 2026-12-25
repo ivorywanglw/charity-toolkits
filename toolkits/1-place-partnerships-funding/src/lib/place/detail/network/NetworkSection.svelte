@@ -6,6 +6,7 @@
 	 * register extract (shared trustees, counts only) and 360Giving grants in GrantNav (common funders).
 	 */
 	import { untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { CharityRef, Provenance } from '#lib/place/types.js';
 	import { place } from '#lib/place/state.svelte.js';
 	import { lineColor } from '#lib/place/shell/style.js';
@@ -51,7 +52,10 @@
 	let result = $state<NetworkResult | null>(null);
 	let loading = $state(true);
 	let failed = $state(false);
-	let view = $state<'graph' | 'table'>('graph');
+	/** On a phone the names in the drawing are too small to read. */
+	let view = $state<'graph' | 'table'>(
+		new MediaQuery('max-width: 640px').current ? 'table' : 'graph'
+	);
 	let showOnMap = $state(false);
 
 	$effect(() => {
