@@ -296,11 +296,11 @@
 
 	h4 {
 		margin: 0;
-		font-size: 0.7rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: var(--mute);
+		color: var(--muted);
 	}
 
 	p {
@@ -308,11 +308,11 @@
 	}
 
 	.small {
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 	}
 
 	.no-data {
-		color: var(--mute);
+		color: var(--muted);
 		font-style: italic;
 	}
 
@@ -340,8 +340,8 @@
 	}
 
 	.pp-count {
-		font-size: 0.875rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 
 	.registered {
@@ -349,7 +349,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.35rem;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 
 	.pp-actions {
@@ -360,7 +360,7 @@
 
 	.pp-actions button,
 	.more {
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		padding: 0.4rem 0.7rem;
 	}
 
@@ -371,8 +371,8 @@
 	.pp-actions button[aria-pressed='true'],
 	.pp-actions button[aria-expanded='true'] {
 		background: var(--accent-soft);
-		border-color: #99f6e4;
-		color: var(--accent-ink);
+		border-color: var(--accent-line);
+		color: var(--accent);
 	}
 
 	.pp-table {
@@ -380,7 +380,7 @@
 		overflow: auto;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
+		background: var(--surface);
 	}
 
 	.pp-table[hidden] {
@@ -390,14 +390,14 @@
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 	}
 
 	caption {
 		text-align: left;
 		padding: 0.5rem 0.65rem;
 		font-weight: 600;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 
 	th,
@@ -410,11 +410,11 @@
 	thead th {
 		position: sticky;
 		top: 0;
-		background: var(--panel);
-		font-size: 0.7rem;
+		background: var(--surface-2);
+		font-size: var(--text-sm);
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: var(--mute);
+		color: var(--muted);
 	}
 
 	tbody th {
@@ -423,7 +423,7 @@
 
 	tr.declared td:last-child {
 		font-weight: 600;
-		color: var(--accent-ink);
+		color: var(--accent);
 	}
 
 	.matches,
@@ -451,7 +451,7 @@
 		padding: 0.65rem 0.75rem;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
+		background: var(--surface);
 	}
 
 	.svc-name {
@@ -464,17 +464,17 @@
 		grid-template-columns: max-content 1fr;
 		gap: 0.2rem 0.75rem;
 		margin: 0;
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 	}
 
 	dt {
-		color: var(--mute);
+		color: var(--muted);
 		font-weight: 600;
 	}
 
 	dd {
 		margin: 0;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 
 	dd .tag {

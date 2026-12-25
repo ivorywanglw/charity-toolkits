@@ -72,7 +72,7 @@
 	}
 	p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	.card {
 		list-style: none;
@@ -85,11 +85,11 @@
 	summary {
 		cursor: pointer;
 		padding: 0.6rem 0;
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 	}
 	details ul {
 		margin: 0 0 0.7rem;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.linkish {
 		justify-self: start;

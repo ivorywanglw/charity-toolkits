@@ -211,9 +211,9 @@
 		cursor: pointer;
 		width: fit-content;
 		margin-top: 0.6rem;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 	.more-fields {
 		display: flex;
@@ -227,7 +227,7 @@
 		align-items: center;
 		gap: 0.4rem;
 		padding-bottom: 0.5rem;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.status {
 		display: flex;
@@ -244,7 +244,7 @@
 	.saved {
 		display: flex;
 		gap: 1rem;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 		flex-shrink: 0;
 	}
 	.saved-list {
@@ -261,7 +261,7 @@
 		width: min(24rem, 85vw);
 		margin: 0.4rem 0 0;
 		list-style: none;
-		box-shadow: var(--shadow);
+		box-shadow: var(--shadow-card);
 		display: grid;
 		gap: 0.5rem;
 	}

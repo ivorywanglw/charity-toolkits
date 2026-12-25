@@ -131,8 +131,8 @@
 		flex-wrap: wrap;
 		gap: 0.25rem 0.9rem;
 		margin: 0;
-		font-size: 0.75rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 	.key span {
 		display: inline-flex;
@@ -159,8 +159,8 @@
 	}
 	.hint {
 		margin: 0;
-		font-size: 0.72rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 	.pair-list {
 		list-style: none;
@@ -190,7 +190,7 @@
 		color: var(--ink);
 		border: 0;
 		padding: 0.1rem 0;
-		font-size: 0.76rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
 		text-align: left;
 		line-height: 1.2;
@@ -198,7 +198,7 @@
 	}
 	.name:hover:not(:disabled) {
 		background: transparent;
-		color: var(--accent-ink);
+		color: var(--accent);
 		text-decoration: underline;
 	}
 	.bar-row {
@@ -228,15 +228,15 @@
 		);
 	}
 	.num {
-		font-size: 0.72rem;
+		font-size: var(--text-sm);
 		font-variant-numeric: tabular-nums;
 		text-align: right;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 		white-space: nowrap;
 	}
 	.num.nodata {
 		font-style: italic;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	.sr-only {
 		position: absolute;

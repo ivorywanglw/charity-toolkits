@@ -94,60 +94,60 @@
 
 	.note {
 		margin: 0;
-		font-size: 0.76rem;
-		color: var(--mute, #5b736e);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 
 	.filter {
 		display: grid;
 		gap: 0.2rem;
-		font-size: 0.7rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: var(--mute, #5b736e);
+		color: var(--muted);
 	}
 
 	.filter input {
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 		padding: 0.35rem 0.5rem;
 	}
 
 	.scroll {
 		max-height: 16rem;
 		overflow: auto;
-		border: 1px solid var(--line, #d5e5e1);
+		border: 1px solid var(--line);
 		border-radius: var(--radius, 0.5rem);
-		background: var(--surface-strong, #fff);
+		background: var(--surface);
 	}
 
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 	}
 
 	caption {
 		text-align: left;
 		padding: 0.4rem 0.55rem;
-		font-size: 0.74rem;
-		color: var(--mute, #5b736e);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 
 	th,
 	td {
 		text-align: left;
 		padding: 0.3rem 0.55rem;
-		border-top: 1px solid var(--line, #d5e5e1);
+		border-top: 1px solid var(--line);
 		vertical-align: top;
 	}
 
 	thead th {
 		position: sticky;
 		top: 0;
-		background: var(--panel, #edf7f3);
+		background: var(--surface-2);
 		font-weight: 700;
-		color: var(--ink-soft, #2f4f4a);
+		color: var(--ink-2);
 	}
 
 	tbody th {
@@ -155,7 +155,7 @@
 	}
 
 	td.no-data {
-		color: var(--mute, #5b736e);
+		color: var(--muted);
 		font-style: italic;
 	}
 </style>

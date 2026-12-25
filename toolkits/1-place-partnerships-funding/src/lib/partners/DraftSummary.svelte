@@ -85,7 +85,7 @@
 	}
 	p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	.text {
 		margin: 0.6rem 0;

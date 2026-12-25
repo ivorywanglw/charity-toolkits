@@ -1,4 +1,4 @@
-# charity-partnership-finder
+# Toolkit 1: Place, Partnerships & Funding
 
 See `README.md` for the app, stack and commands.
 
@@ -6,7 +6,7 @@ See `README.md` for the app, stack and commands.
 
 ### Issue tracker
 
-GitHub Issues on `ivorywanglw/charity-partnership-finder`; pull requests target its `main`. See `docs/agents/issue-tracker.md`.
+GitHub Issues on `ivorywanglw/charity-toolkits`; pull requests target its `main`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

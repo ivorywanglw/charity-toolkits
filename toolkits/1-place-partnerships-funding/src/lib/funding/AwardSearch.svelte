@@ -98,7 +98,7 @@
 	}
 	p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	form {
 		display: grid;
@@ -112,7 +112,7 @@
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	th {
 		text-align: left;
@@ -133,7 +133,7 @@
 	nav {
 		display: flex;
 		gap: 1rem;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	@media (max-width: 520px) {
 		form {

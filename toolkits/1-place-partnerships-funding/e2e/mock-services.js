@@ -1,6 +1,6 @@
 /**
- * Loaded into the preview server with NODE_OPTIONS=--import so the browser tests need no network.
- * Every charity, trustee and service here is invented.
+ * Invented answers for the outside services the app reads, so the browser tests need no network.
+ * Every charity, trustee and service here is made up.
  */
 const TRUSTEES = ['Alex Example', 'Sam Sample'];
 const charities = [

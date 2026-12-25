@@ -80,22 +80,22 @@
 	p,
 	ul {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	.reasons {
 		padding: 0;
 		list-style: none;
 	}
 	.reasons strong {
-		color: var(--danger);
+		color: var(--bad);
 	}
 	.fitted {
-		color: var(--accent-ink);
+		color: var(--accent);
 	}
 	summary {
 		cursor: pointer;
 		width: fit-content;
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
 	details[open] summary {
@@ -104,7 +104,7 @@
 	footer {
 		align-items: center;
 		flex-wrap: wrap;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	footer .muted {
 		margin-right: auto;

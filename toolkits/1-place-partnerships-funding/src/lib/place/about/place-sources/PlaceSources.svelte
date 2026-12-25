@@ -123,8 +123,8 @@
 		display: grid;
 		gap: 1rem;
 		padding: 1rem 1.1rem;
-		border: 1px solid var(--line, #d5e5e1);
-		border-radius: var(--radius-lg, 0.75rem);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-card, 0.75rem);
 		background: var(--surface);
 		min-width: 0;
 	}
@@ -140,7 +140,7 @@
 
 	.lede {
 		margin: 0;
-		color: var(--ink-soft, #2f4f4a);
+		color: var(--ink-2);
 		max-width: 46rem;
 		font-size: 0.95rem;
 	}
@@ -150,16 +150,16 @@
 		padding-left: 1.1rem;
 		display: grid;
 		gap: 0.15rem;
-		font-size: 0.84rem;
-		color: var(--ink-soft, #2f4f4a);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 		max-width: 52rem;
 	}
 
 	.how-to-read {
 		padding: 0.85rem 0.95rem;
-		border: 1px solid var(--line, #d5e5e1);
+		border: 1px solid var(--line);
 		border-radius: var(--radius, 0.5rem);
-		background: var(--sky-soft, #e8f4fc);
+		background: var(--accent-soft);
 	}
 
 	h3 {
@@ -176,14 +176,14 @@
 
 	dt {
 		font-weight: 700;
-		font-size: 0.86rem;
-		color: var(--ink, #0f2f2c);
+		font-size: var(--text-sm);
+		color: var(--ink);
 	}
 
 	dd {
 		margin: 0.15rem 0 0;
-		font-size: 0.84rem;
-		color: var(--ink-soft, #2f4f4a);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 
 	.filters {
@@ -197,23 +197,23 @@
 		align-items: center;
 		gap: 0.4rem;
 		padding: 0.35rem 0.7rem;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
-		background: var(--surface-strong, #fff);
-		color: var(--ink-soft, #2f4f4a);
-		border: 1px solid var(--line-strong, #b8d0ca);
+		background: var(--surface);
+		color: var(--ink-2);
+		border: 1px solid var(--line-strong);
 		border-radius: 999px;
 	}
 
 	.filters button:hover:not(:disabled):not([aria-pressed='true']) {
-		background: var(--accent-soft, #ccfbf1);
-		border-color: #99f6e4;
-		color: var(--accent-ink, #115e59);
+		background: var(--accent-soft);
+		border-color: var(--accent-line);
+		color: var(--accent);
 	}
 
 	.filters button[aria-pressed='true'] {
-		background: var(--ink, #0f2f2c);
-		border-color: var(--ink, #0f2f2c);
+		background: var(--ink);
+		border-color: var(--ink);
 		color: #fff;
 	}
 
@@ -229,19 +229,19 @@
 
 	.state {
 		margin: 0;
-		color: var(--mute, #5b736e);
-		font-size: 0.875rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 	}
 
 	.state.error {
-		color: var(--danger, #b91c1c);
+		color: var(--bad);
 		font-weight: 600;
 	}
 
 	.foot {
 		margin: 0;
-		color: var(--mute, #5b736e);
-		font-size: 0.78rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 		max-width: 60rem;
 	}
 

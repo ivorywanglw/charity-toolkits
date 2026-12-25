@@ -144,17 +144,17 @@
 	.explain {
 		display: grid;
 		gap: 0.5rem;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.hint,
 	.intro {
 		margin: 0;
-		font-size: 0.78rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 	.intro {
-		color: var(--ink-soft);
-		font-size: 0.85rem;
+		color: var(--ink-2);
+		font-size: var(--text-sm);
 	}
 	header {
 		display: flex;
@@ -178,21 +178,21 @@
 		padding: 0.3rem 0.65rem;
 		border: none;
 		border-radius: 0;
-		background: var(--surface-strong);
-		color: var(--ink-soft);
-		font-size: 0.78rem;
+		background: var(--surface);
+		color: var(--ink-2);
+		font-size: var(--text-sm);
 	}
 	.toggle:hover:not(:disabled) {
 		background: var(--accent-soft);
-		color: var(--accent-ink);
+		color: var(--accent);
 	}
 	.toggle[aria-pressed='true'] {
 		background: var(--accent);
 		color: #fff;
 	}
 	.sentences .period {
-		font-size: 0.72rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 	.sentences {
 		list-style: none;
@@ -203,7 +203,7 @@
 	}
 	.sentences li {
 		padding-left: 0.65rem;
-		border-left: 2px solid var(--line-strong);
+		border-left: 2px solid var(--line);
 	}
 	.sentences p {
 		margin: 0 0 0.2rem;
@@ -216,12 +216,12 @@
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 	}
 	caption {
 		text-align: left;
 		font-weight: 600;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 		padding-bottom: 0.3rem;
 	}
 	th,
@@ -232,10 +232,10 @@
 		border-bottom: 1px solid var(--line);
 	}
 	thead th {
-		font-size: 0.7rem;
+		font-size: var(--text-sm);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	tbody th {
 		font-weight: 600;
@@ -244,17 +244,17 @@
 	.parts {
 		display: block;
 		font-weight: 400;
-		color: var(--mute);
-		font-size: 0.72rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 	}
 	.nodata {
 		font-style: italic;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	.limits {
 		margin-top: 0.6rem;
-		font-size: 0.78rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 	.limits summary {
 		cursor: pointer;

@@ -71,7 +71,7 @@
 	p,
 	ul {
 		margin: 0.35rem 0 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	ul {
 		padding-left: 1.1rem;

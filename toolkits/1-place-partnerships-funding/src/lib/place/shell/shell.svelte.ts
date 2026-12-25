@@ -21,7 +21,7 @@ export function mountPlaceShell(getContext: () => PlaceContext) {
 	// Before the first render, so a shared link opens with its own layers.
 	untrack(() => applyState(parsePlaceUrl(page.url.search)));
 
-	/** Key of the address we last asked for, so that its echo is not applied again. */
+	/** Key of the address we last asked for, until it arrives. */
 	let pending: string | null = null;
 
 	// Address to state: back and forward, a new search, a pasted link.
@@ -29,10 +29,10 @@ export function mountPlaceShell(getContext: () => PlaceContext) {
 		const fromUrl = parsePlaceUrl(page.url.search);
 		const key = placeKey(fromUrl);
 		untrack(() => {
+			// While our own change is on its way, an earlier one may land first. The state is newer.
 			if (pending !== null) {
-				const echo = key === pending;
-				pending = null;
-				if (echo) return;
+				if (key === pending) pending = null;
+				return;
 			}
 			if (key !== placeKey(currentState())) applyState(fromUrl);
 		});
@@ -46,9 +46,11 @@ export function mountPlaceShell(getContext: () => PlaceContext) {
 		if (key === placeKey(parsePlaceUrl(url.search))) return;
 		pending = key;
 		const query = writePlaceUrl(url.search, state).toString();
-		void goto(`${url.pathname}${query ? `?${query}` : ''}`, { replace: true, reset: false }).catch(() => {
-			pending = null;
-		});
+		void goto(`${url.pathname}${query ? `?${query}` : ''}`, { replace: true, reset: false })
+			.catch(() => {})
+			.finally(() => {
+				if (pending === key) pending = null;
+			});
 	});
 
 	// Search result to context, only when it changes.

@@ -117,7 +117,7 @@
 	}
 	p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 		overflow-wrap: anywhere;
 	}
 	section > button {
@@ -132,10 +132,10 @@
 	}
 	.verify {
 		padding: 0.6rem 0.8rem;
-		border: 1px solid var(--highlight-line);
+		border: 1px solid var(--warn);
 		border-radius: var(--radius);
-		background: var(--highlight-soft);
-		font-size: 0.82rem;
+		background: var(--warn-soft);
+		font-size: var(--text-sm);
 	}
 	.verify ul {
 		margin: 0.3rem 0 0;
@@ -144,12 +144,12 @@
 	}
 	summary {
 		cursor: pointer;
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
 	dl {
 		margin: 0.5rem 0 0;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	dt {
 		font-weight: 600;
@@ -163,7 +163,7 @@
 		gap: 0.5rem 1rem;
 		align-items: center;
 		justify-content: space-between;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	button:disabled {
 		cursor: default;

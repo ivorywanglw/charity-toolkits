@@ -124,7 +124,7 @@
 	}
 	p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	.pair {
 		display: flex;
@@ -138,16 +138,16 @@
 		border: 0;
 		margin: 0;
 		padding: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.3rem 1rem;
 		align-items: center;
 	}
 	legend {
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		font-weight: 500;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 	.known,
 	.programmes,
@@ -160,7 +160,7 @@
 	}
 	.known {
 		gap: 0.2rem;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	.programmes > li {
 		display: grid;
@@ -171,7 +171,7 @@
 	}
 	.gate {
 		gap: 0.2rem;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.gate li {
 		display: grid;
@@ -181,7 +181,7 @@
 		color: var(--accent);
 	}
 	details {
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	summary {
 		cursor: pointer;

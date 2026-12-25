@@ -194,13 +194,13 @@
 	}
 	p {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.file {
 		display: grid;
 		gap: 0.3rem;
-		font-size: 0.8rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 	ul {
 		list-style: none;
@@ -226,14 +226,14 @@
 	}
 	dl {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	dl div {
 		display: grid;
 		grid-template-columns: 4.5rem 1fr;
 	}
 	dt {
-		color: var(--mute);
+		color: var(--muted);
 	}
 	dd {
 		margin: 0;
@@ -246,12 +246,12 @@
 	}
 	.contact .btn {
 		text-decoration: none;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		padding: 0.35rem 0.65rem;
 	}
 	.problem {
 		margin-left: auto;
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 	}
 	nav {
 		display: flex;

@@ -96,16 +96,13 @@
 </section>
 
 <style>
-	h1 {
-		font-size: clamp(1.6rem, 3vw, 2.2rem);
-	}
 	h2 {
 		font-size: 1.4rem;
 	}
 	.lead {
 		max-width: 68ch;
 		margin: 0.4rem 0 1.2rem;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 	section {
 		display: grid;

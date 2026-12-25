@@ -133,7 +133,7 @@
 		display: grid;
 		gap: 0.5rem;
 		padding: 0.7rem 0.75rem;
-		border: 1px solid #a5f3fc;
+		border: 1px solid var(--accent-line);
 		border-radius: var(--radius);
 		background: var(--surface-2);
 	}
@@ -142,15 +142,15 @@
 	}
 	.kicker {
 		margin: 0;
-		font-size: 0.66rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	h4 {
 		margin: 0.1rem 0 0;
-		font-family: 'Newsreader', Georgia, serif;
+		font-weight: 600;
 		font-size: 1.05rem;
 		font-weight: 600;
 		line-height: 1.2;
@@ -160,22 +160,22 @@
 		gap: 0.05rem;
 	}
 	.label {
-		font-size: 0.74rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 	.value {
 		font-size: 1.35rem;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
-		color: var(--accent-ink);
+		color: var(--accent);
 	}
 	.fraction {
-		font-size: 0.78rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 	.nodata {
 		font-style: italic;
-		color: var(--mute);
+		color: var(--muted);
 		font-weight: 600;
 	}
 	dl {
@@ -188,32 +188,32 @@
 		gap: 0.05rem;
 	}
 	dt {
-		font-size: 0.7rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	dd {
 		margin: 0;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		font-variant-numeric: tabular-nums;
 	}
 	.of {
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 	.basis {
 		display: block;
-		font-size: 0.72rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 	.prompt {
 		margin: 0;
-		font-size: 0.74rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 		line-height: 1.4;
 	}
 	.clear {
 		justify-self: start;
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 		padding: 0.3rem 0.5rem;
 	}
 </style>

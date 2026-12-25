@@ -115,12 +115,12 @@
 		max-height: 85vh;
 		background: var(--surface);
 		border: 1px solid var(--line);
-		border-radius: var(--radius-lg);
+		border-radius: var(--radius-card);
 	}
 	table {
 		border-collapse: separate;
 		border-spacing: 0;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	th,
 	td {
@@ -145,7 +145,7 @@
 		font-size: 0.95rem;
 	}
 	thead .linkish {
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 	}
 	tbody th,
 	thead th:first-child {
@@ -162,18 +162,18 @@
 	small {
 		display: block;
 		margin-top: 0.15rem;
-		color: var(--mute);
+		color: var(--muted);
 		font-weight: 400;
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 	}
 	.level {
 		font-weight: 600;
 	}
 	.level[data-level='1'] {
-		color: var(--accent-ink);
+		color: var(--accent);
 	}
 	.level:not([data-level]) {
-		color: var(--mute);
+		color: var(--muted);
 		font-weight: 500;
 	}
 	@media (max-width: 700px) {

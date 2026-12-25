@@ -23,8 +23,9 @@ test('Funding opens first and carries the search to the other screens', async ({
 
 test('a programme can be put on the verification board and is still there after a reload', async ({ page }) => {
 	await page.goto(`/?${SEARCH}`);
-	await page.getByRole('button', { name: /^Add to board:/ }).first().click();
-	const board = page.getByRole('region', { name: /board/i });
+	await page.getByRole('button', { name: /^Add to board/ }).first().click();
+	await page.getByRole('link', { name: /^Your board/ }).click();
+	const board = page.getByRole('region', { name: 'Your verification board' });
 	await expect(board.getByRole('article')).toHaveCount(1);
 	await page.reload();
 	await expect(board.getByRole('article')).toHaveCount(1);
@@ -33,12 +34,12 @@ test('a programme can be put on the verification board and is still there after 
 test('Partners compares any number of charities and counts shared trustees without naming them', async ({ page }) => {
 	await page.goto(`/partners?${SEARCH}`);
 	await page.getByRole('button', { name: 'Add the top 3 to compare' }).click();
-	await page.getByRole('button', { name: 'Compare', exact: true }).click();
+	await page.getByRole('button', { name: /^Compare/ }).click();
 	await expect(page.getByRole('table').first().getByRole('columnheader')).toHaveCount(5);
-	await expect(page.getByText(/2 trustees/)).toBeVisible();
+	await expect(page.getByText(/2 possible shared trustees/)).toBeVisible();
 	await expect(page.locator('body')).not.toContainText('Alex Example');
 	await page.getByRole('button', { name: 'Write a draft' }).click();
-	await expect(page.getByRole('textbox', { name: /draft/i })).toHaveValue(/Marsh Lane Youth Club/);
+	await expect(page.getByRole('region', { name: 'Draft summary' })).toContainText('Marsh Lane Youth Club: yearly income £82,000');
 });
 
 test('Area picture opens a dossier for the borough or ward someone clicks', async ({ page }) => {

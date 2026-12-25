@@ -1,5 +1,7 @@
 # Place Intelligence for Steward Kit
 
+> Archive. This is the plan from December 2026, before the three-screen version. See the [README](../../README.md) for what the app does now.
+
 ## Problem Statement
 
 A charity manager or trustee in London wants to understand the place they work in: who else operates there, what the community looks like, where needs are concentrated, what services and community assets already exist, who funds similar work, and how organisations are connected. Today Steward Kit's Peers module answers a narrow version of this: it matches one charity against 21 hand-picked seed organisations by tag, distance and income, and it has no map, no area statistics, no services, no assets and no funding or governance relationships.

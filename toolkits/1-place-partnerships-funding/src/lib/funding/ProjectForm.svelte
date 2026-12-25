@@ -71,7 +71,7 @@
 	}
 	p {
 		margin: -0.35rem 0 0;
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 	}
 	@media (min-width: 520px) and (max-width: 900px) {
 		form {

@@ -55,7 +55,7 @@
 				{peer.sharedTags.length ? `Themes in common: ${peer.sharedTags.join(', ')}.` : 'No theme in common that we recognise.'}
 				{peer.score.total === null ? 'Too little is known to score.' : `Match ${peer.score.total} out of 100.`}
 			</p>
-			<button type="button" class={added ? 'secondary' : 'accent'} disabled={!added && full} onclick={() => workspace.toggleShortlist(peer)}>
+			<button type="button" class="secondary" disabled={!added && full} onclick={() => workspace.toggleShortlist(peer)}>
 				{added ? 'Remove from comparison' : 'Compare'}<span class="sr-only">: {peer.name}</span>
 			</button>
 		</li>
@@ -74,7 +74,7 @@
 	}
 	p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	ul {
 		list-style: none;

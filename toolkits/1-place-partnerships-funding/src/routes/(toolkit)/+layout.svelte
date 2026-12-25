@@ -40,11 +40,11 @@
 	]);
 </script>
 
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip-link" href="#main">Skip to content</a>
 <div class="shell">
-	<header>
-		<a class="wordmark" href="/">Place, Partnerships &amp; Funding</a>
-		<nav aria-label="Views">
+	<header class="site-header">
+		<a class="site-name" href="/">Place, Partnerships &amp; Funding</a>
+		<nav class="site-nav" aria-label="Views">
 			{#each views as view}
 				<a
 					href="{view.path}{shared}"
@@ -80,41 +80,15 @@
 		gap: 0.9rem;
 	}
 	header {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.6rem 1.5rem;
-	}
-	.wordmark {
-		font-size: 1.3rem;
-		text-decoration: none;
-	}
-	nav {
-		display: flex;
-		gap: 0.3rem;
-	}
-	nav a {
-		padding: 0.5rem 0.9rem;
-		border-radius: var(--radius);
-		color: var(--ink-soft);
-		font-weight: 600;
-		text-decoration: none;
-	}
-	nav a:hover {
-		background: var(--accent-soft);
-	}
-	nav a[aria-current] {
-		background: var(--accent);
-		color: #fff;
+		padding-inline: 0;
 	}
 	.count {
 		margin-left: 0.4rem;
 		padding: 0 0.4rem;
 		border-radius: 1rem;
 		background: var(--accent-soft);
-		color: var(--accent-ink);
-		font-size: 0.78rem;
+		color: var(--accent);
+		font-size: var(--text-sm);
 	}
 	main {
 		grid-row: 4;
@@ -128,18 +102,7 @@
 		gap: 0.4rem 1rem;
 		border-top: 1px solid var(--line);
 		padding-top: 0.8rem;
-		font-size: 0.8rem;
-	}
-	.skip {
-		position: absolute;
-		left: -999px;
-	}
-	.skip:focus {
-		left: 1rem;
-		top: 0.5rem;
-		z-index: 5000;
-		background: var(--surface);
-		padding: 0.5rem;
+		font-size: var(--text-sm);
 	}
 	@media (max-width: 520px) {
 		nav a {

@@ -12,7 +12,7 @@
 	function legendFor(layer: PlaceLayer): LegendItem[] {
 		if (layer.legend?.length) return layer.legend;
 		if (layer.kind !== 'polygon') return [];
-		return [{ label: layer.title, swatch: 'outline', color: layer.style.color ?? '#166534' }];
+		return [{ label: layer.title, swatch: 'outline', color: layer.style.color ?? '#0f766e' }];
 	}
 </script>
 
@@ -55,7 +55,7 @@
 	.layers {
 		display: grid;
 		gap: 0.7rem;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.layers > li {
 		display: grid;
@@ -75,7 +75,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem 0.9rem;
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 	}
 	.legend li {
 		display: flex;
@@ -107,6 +107,6 @@
 		gap: 0.3rem 1rem;
 	}
 	.linkish {
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 	}
 </style>

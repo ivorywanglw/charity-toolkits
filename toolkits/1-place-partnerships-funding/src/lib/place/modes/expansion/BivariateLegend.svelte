@@ -119,11 +119,11 @@
 	}
 
 	.axis {
-		font-size: 0.68rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: var(--mute);
+		color: var(--muted);
 		white-space: nowrap;
 	}
 
@@ -140,8 +140,8 @@
 	.keys {
 		display: grid;
 		gap: 0.3rem;
-		font-size: 0.78rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 
 	.key {
@@ -165,8 +165,8 @@
 	.breaks {
 		grid-column: 1 / -1;
 		margin: 0;
-		color: var(--mute);
-		font-size: 0.74rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 	}
 
 	@media (max-width: 420px) {

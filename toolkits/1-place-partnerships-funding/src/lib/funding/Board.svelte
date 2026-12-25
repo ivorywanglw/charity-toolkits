@@ -99,7 +99,7 @@
 
 	{#if !board.length}
 		<p class="card">
-			Nothing here yet. Add a programme from the <a href="/">Programmes</a> tab, or type one in below.
+			Nothing here yet. Add a programme from the Programmes tab, or type one in below.
 		</p>
 	{/if}
 
@@ -200,7 +200,7 @@
 	}
 	p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	h3 + p {
 		margin-top: -0.5rem;
@@ -214,7 +214,7 @@
 	}
 	summary {
 		cursor: pointer;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
 		width: fit-content;
 	}
@@ -232,7 +232,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 	}
 	button:disabled {
 		cursor: default;

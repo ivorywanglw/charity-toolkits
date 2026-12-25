@@ -39,8 +39,8 @@
 
 <style>
 	.provenance {
-		font-size: 0.75rem;
-		color: var(--ink-soft);
+		font-size: var(--text-sm);
+		color: var(--ink-2);
 	}
 	.provenance summary {
 		cursor: pointer;

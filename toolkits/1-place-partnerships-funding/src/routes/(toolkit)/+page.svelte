@@ -158,13 +158,10 @@
 {/if}
 
 <style>
-	h1 {
-		font-size: clamp(1.6rem, 3vw, 2.2rem);
-	}
 	.lead {
 		max-width: 68ch;
 		margin: 0.4rem 0 1rem;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 	.tabs {
 		margin-bottom: 1.1rem;
@@ -195,7 +192,7 @@
 	}
 	details > p {
 		margin: 0.25rem 0 0.7rem;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	.rows {
 		display: grid;

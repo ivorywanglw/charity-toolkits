@@ -80,7 +80,7 @@
 		grid-template-columns: 1.4rem 1fr auto;
 		gap: 0.6rem;
 		align-items: start;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	p {
 		margin: 0.1rem 0 0;
@@ -92,22 +92,22 @@
 		height: 1.4rem;
 		border: 1px solid var(--line-strong);
 		border-radius: 50%;
-		font-size: 0.75rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 	}
 	.yes .mark {
 		background: var(--accent-soft);
 		border-color: var(--accent-line);
-		color: var(--accent-ink);
+		color: var(--accent);
 	}
 	.no .mark {
-		color: var(--danger);
+		color: var(--bad);
 		border-color: currentColor;
 	}
 	.old .mark {
-		background: var(--highlight-soft);
-		border-color: var(--highlight-line);
-		color: var(--highlight);
+		background: var(--warn-soft);
+		border-color: var(--warn);
+		color: var(--warn);
 	}
 	form {
 		display: grid;
@@ -131,6 +131,6 @@
 		gap: 0.5rem;
 	}
 	.linkish {
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 	}
 </style>

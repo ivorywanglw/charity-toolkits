@@ -4,7 +4,7 @@ import type { ServiceRecord } from '#lib/oruk/services.js';
 import type { PointLayer } from '#lib/place/types.js';
 
 export const SERVICES_OWNER = 'services';
-const COLOUR = '#6d28d9';
+const COLOUR = '#a21caf';
 
 export type ServiceSource = { name: string; url: string; readOn: string };
 

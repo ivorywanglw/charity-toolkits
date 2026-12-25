@@ -118,19 +118,19 @@
 		max-height: 22rem;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		background: var(--surface-strong);
+		background: var(--surface);
 	}
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 0.76rem;
+		font-size: var(--text-sm);
 		font-variant-numeric: tabular-nums;
 	}
 	caption {
 		text-align: left;
 		padding: 0.5rem 0.6rem;
-		font-size: 0.74rem;
-		color: var(--mute);
+		font-size: var(--text-sm);
+		color: var(--muted);
 	}
 	th,
 	td {
@@ -142,10 +142,10 @@
 	thead th {
 		position: sticky;
 		top: 0;
-		background: var(--panel);
-		font-size: 0.68rem;
+		background: var(--surface-2);
+		font-size: var(--text-sm);
 		font-weight: 700;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 		z-index: 1;
 	}
 	tbody th {
@@ -163,11 +163,11 @@
 	}
 	.nodata {
 		font-style: italic;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	.unit {
 		font-weight: 400;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	tr.active th,
 	tr.active td {
@@ -177,7 +177,7 @@
 		background: transparent;
 		border: 0;
 		padding: 0;
-		color: var(--accent-ink);
+		color: var(--accent);
 		font-size: inherit;
 		font-weight: 600;
 		text-align: left;

@@ -40,7 +40,7 @@
 		display: grid;
 		grid-template-columns: 1.4rem 1fr;
 		gap: 0.5rem;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	p {
 		margin: 0.1rem 0 0;
@@ -52,16 +52,16 @@
 		height: 1.4rem;
 		border: 1px solid var(--line-strong);
 		border-radius: 50%;
-		font-size: 0.75rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 	}
 	.pass .mark {
 		background: var(--accent-soft);
 		border-color: var(--accent-line);
-		color: var(--accent-ink);
+		color: var(--accent);
 	}
 	.fail .mark {
-		color: var(--danger);
+		color: var(--bad);
 		border-color: currentColor;
 	}
 	.stale .mark {

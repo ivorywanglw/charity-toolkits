@@ -117,15 +117,12 @@
 </div>
 
 <style>
-	h1 {
-		font-size: 2rem;
-	}
 	h2 {
 		font-size: 1.2rem;
 	}
 	p {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	.panels {
 		display: grid;
@@ -145,7 +142,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	.actions {
 		display: flex;

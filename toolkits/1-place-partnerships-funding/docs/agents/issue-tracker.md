@@ -1,8 +1,8 @@
 # Issue tracker: GitHub
 
-Issues and specs live as GitHub issues on **ivorywanglw/charity-partnership-finder**. Use the `gh` CLI for all operations.
+Issues and specs live as GitHub issues on **ivorywanglw/charity-toolkits**. Use the `gh` CLI for all operations.
 
-Remotes: `origin` is this repository; `upstream` is the original hack-day repository, `poteris-hackday-projects/hd1-charity-toolkit`, kept for reference only. `gh repo set-default ivorywanglw/charity-partnership-finder` makes `gh` target this repository. Pull requests go to `main` here, not upstream.
+Pull requests go to `main`. Start the title of a Toolkit 1 issue with "Toolkit 1:", because the four toolkits share one tracker.
 
 ## Conventions
 
@@ -14,7 +14,7 @@ Remotes: `origin` is this repository; `upstream` is the original hack-day reposi
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
 
-Always target this repository for issues (it is the `gh` default repo; pass `--repo ivorywanglw/charity-partnership-finder` if in doubt).
+Always target this repository for issues (it is the `gh` default repo; pass `--repo ivorywanglw/charity-toolkits` if in doubt).
 
 ## Pull requests as a triage surface
 

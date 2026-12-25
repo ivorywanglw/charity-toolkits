@@ -53,9 +53,9 @@
 	let tileLayers: import('leaflet').TileLayer[] = [];
 
 	const colours = {
-		origin: '#18181b',
+		origin: '#15171c',
 		focus: '#b45309',
-		peer: '#166534'
+		peer: '#2337c6'
 	} as const;
 
 	function leafletApi(mod: typeof import('leaflet')) {
@@ -316,7 +316,7 @@
 			const code = codeOf(f);
 			const selected = Boolean(layer.selectable && code && code === selectedAreaCode);
 			return {
-				color: selected ? '#0f2f2c' : base,
+				color: selected ? '#15171c' : base,
 				weight: (s.weight ?? 1.2) + (selected ? 1.8 : 0),
 				opacity: 0.9,
 				dashArray: s.dash,
@@ -449,7 +449,7 @@
 		for (const line of layer.lines) {
 			L.polyline([line.from, line.to], {
 				pane: PLACE_PANES.lines,
-				color: layer.color ?? '#6d28d9',
+				color: layer.color ?? '#a21caf',
 				weight: lineWidth(line.weight),
 				opacity: line.status === 'documented' ? 0.85 : 0.7,
 				dashArray: lineDash(line.status),
@@ -664,9 +664,9 @@
 		appearance: none;
 		border: 1px solid transparent;
 		background: var(--surface-2);
-		color: var(--ink-soft);
+		color: var(--ink-2);
 		font: inherit;
-		font-size: 0.72rem;
+		font-size: var(--text-sm);
 		font-weight: 650;
 		padding: 0.3rem 0.55rem;
 		border-radius: 999px;
@@ -679,13 +679,13 @@
 
 	.region-btn:hover {
 		background: var(--accent-soft);
-		color: var(--accent-ink);
+		color: var(--accent);
 		border-color: var(--accent-line);
 	}
 
 	.map-status {
 		margin: 0;
-		font-size: 0.76rem;
+		font-size: var(--text-sm);
 	}
 
 	.peer-map-frame {
@@ -693,7 +693,7 @@
 		height: 100%;
 		width: 100%;
 		border-radius: 0.85rem;
-		border: 1px solid var(--line, var(--line));
+		border: 1px solid var(--line);
 		overflow: hidden;
 		background: var(--surface);
 		position: relative;
@@ -740,9 +740,9 @@
 		border: 1px solid rgba(226, 232, 240, 0.95);
 		backdrop-filter: blur(8px);
 		box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-		font-size: 0.72rem;
+		font-size: var(--text-sm);
 		font-weight: 650;
-		color: var(--mute, var(--mute));
+		color: var(--muted);
 		pointer-events: none;
 	}
 
@@ -765,7 +765,7 @@
 		background: var(--ink);
 	}
 	.swatch.focus {
-		background: var(--highlight);
+		background: var(--warn);
 	}
 	.swatch.peer {
 		background: var(--accent);
@@ -791,7 +791,7 @@
 		height: 2rem !important;
 		line-height: 2rem !important;
 		font-size: 1rem !important;
-		color: var(--ink-soft) !important;
+		color: var(--ink-2) !important;
 		background: rgba(255, 255, 255, 0.94) !important;
 		border-bottom: 1px solid var(--line) !important;
 	}
@@ -804,8 +804,8 @@
 	:global(.peer-map .leaflet-control-attribution) {
 		background: rgba(255, 255, 255, 0.78) !important;
 		backdrop-filter: blur(6px);
-		color: var(--mute) !important;
-		font-size: 0.65rem !important;
+		color: var(--muted) !important;
+		font-size: var(--text-sm) !important;
 		border-radius: 0.4rem 0 0 0;
 		padding: 0.15rem 0.4rem !important;
 		margin: 0 !important;
@@ -813,7 +813,7 @@
 
 	:global(.peer-map-popup .leaflet-popup-content-wrapper) {
 		border-radius: 0.75rem;
-		font-family: var(--font-sans);
+		font-family: var(--font);
 		box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
 		border: 1px solid var(--line);
 		padding: 0;
@@ -822,7 +822,7 @@
 	:global(.peer-map-popup .leaflet-popup-content) {
 		margin: 0;
 		line-height: 1.4;
-		font-size: 0.84rem;
+		font-size: var(--text-sm);
 		min-width: 12rem;
 	}
 
@@ -839,37 +839,37 @@
 	:global(.peer-map-popup .pm-kind) {
 		display: inline-flex;
 		width: fit-content;
-		font-size: 0.65rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 		padding: 0.12rem 0.4rem;
 		border-radius: 999px;
 		background: var(--surface-2);
-		color: #475569;
+		color: var(--ink-2);
 	}
 
 	:global(.peer-map-popup .pm-kind-peer) {
 		background: var(--accent-soft);
-		color: var(--accent-ink);
+		color: var(--accent);
 	}
 
 	:global(.peer-map-popup .pm-kind-focus) {
-		background: var(--highlight-soft);
-		color: var(--highlight);
+		background: var(--warn-soft);
+		color: var(--warn);
 	}
 
 	:global(.peer-map-popup .pm-title) {
 		font-size: 0.92rem;
-		color: #0f172a;
+		color: var(--ink);
 		letter-spacing: -0.01em;
 	}
 
 	:global(.peer-map-popup .pm-meta),
 	:global(.peer-map-popup .pm-purpose) {
 		margin: 0;
-		color: var(--mute);
-		font-size: 0.78rem;
+		color: var(--muted);
+		font-size: var(--text-sm);
 	}
 
 	:global(.peer-map-popup .pm-links) {
@@ -878,8 +878,8 @@
 
 	:global(.peer-map-popup .pm-caveat) {
 		margin: 0;
-		color: #92400e;
-		font-size: 0.74rem;
+		color: var(--warn);
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
 
@@ -897,19 +897,19 @@
 		padding: 0.3rem 0.55rem;
 		border-radius: 0.5rem;
 		background: rgba(255, 255, 255, 0.92);
-		border: 1px solid #fecaca;
-		color: #b91c1c;
-		font-size: 0.72rem;
+		border: 1px solid var(--bad);
+		color: var(--bad);
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
 
 	:global(.peer-map .place-tip) {
 		font: inherit;
-		font-size: 0.78rem;
+		font-size: var(--text-sm);
 		line-height: 1.35;
-		color: #0f2f2c;
+		color: var(--ink);
 		border-radius: 0.5rem;
-		border: 1px solid #d5e5e1;
+		border: 1px solid var(--line);
 		box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
 		padding: 0.35rem 0.55rem;
 	}
@@ -918,13 +918,13 @@
 		display: grid;
 		place-items: center;
 		border-radius: 999px;
-		background: rgba(15, 118, 110, 0.88);
+		background: var(--ink-2);
 		border: 2px solid #fff;
 		box-shadow:
 			0 0 0 1px rgba(15, 47, 44, 0.18),
 			0 6px 14px rgba(15, 23, 42, 0.16);
 		color: #fff;
-		font-size: 0.72rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 		cursor: pointer;
 	}

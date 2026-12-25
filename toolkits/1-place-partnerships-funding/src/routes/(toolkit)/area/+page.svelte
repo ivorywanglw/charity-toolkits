@@ -138,16 +138,13 @@
 </div>
 
 <style>
-	h1 {
-		font-size: clamp(1.6rem, 3vw, 2.2rem);
-	}
 	h2 {
 		font-size: 1.2rem;
 	}
 	.lead {
 		max-width: 68ch;
 		margin: 0.4rem 0 1rem;
-		color: var(--ink-soft);
+		color: var(--ink-2);
 	}
 	.notice {
 		margin-bottom: 1rem;
@@ -184,7 +181,7 @@
 		gap: 0.3rem 1rem;
 		border: 0;
 		padding: 0;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.levels legend {
 		float: left;
@@ -212,11 +209,11 @@
 		display: grid;
 		grid-template-columns: auto 1fr;
 		gap: 0.6rem;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	.switches small {
 		display: block;
-		color: var(--mute);
+		color: var(--muted);
 	}
 	summary {
 		cursor: pointer;
@@ -229,7 +226,7 @@
 	}
 	article p {
 		margin: 0.35rem 0 0.6rem;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 	}
 	@media (max-width: 900px) {
 		.columns {

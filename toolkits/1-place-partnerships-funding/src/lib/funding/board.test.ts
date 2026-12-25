@@ -103,4 +103,14 @@ describe('boardExchange', () => {
 		]);
 		expect(file.sources).toHaveLength(1);
 	});
+
+	it('only a withdrawn record may leave out its evidence', () => {
+		const file = boardExchange([answerCheck(item(), 'open', yes, now)], owner, 'Fundraising manager', now);
+		const bare = (state: string) => ({
+			...file,
+			records: file.records.map((r) => ({ ...r, state, evidence: [] }))
+		});
+		expect(validate(bare('withdrawn')), JSON.stringify(validate.errors)).toBe(true);
+		expect(validate(bare('confirmed'))).toBe(false);
+	});
 });
