@@ -1,0 +1,390 @@
+{
+	"format": "charity-tech-library/0.1",
+	"updated": "2026-12-25",
+	"functions": [
+		{
+			"id": "email",
+			"label": "Email and calendar"
+		},
+		{
+			"id": "documents",
+			"label": "Documents and spreadsheets"
+		},
+		{
+			"id": "files",
+			"label": "Storing and sharing files"
+		},
+		{
+			"id": "video",
+			"label": "Video meetings"
+		},
+		{
+			"id": "chat",
+			"label": "Team chat"
+		},
+		{
+			"id": "newsletter",
+			"label": "Email newsletters"
+		},
+		{
+			"id": "crm",
+			"label": "Supporter and contact records"
+		},
+		{
+			"id": "accounts",
+			"label": "Accounts and invoicing"
+		},
+		{
+			"id": "forms",
+			"label": "Forms and surveys"
+		},
+		{
+			"id": "design",
+			"label": "Design and leaflets"
+		},
+		{
+			"id": "tasks",
+			"label": "Projects and to-do lists"
+		},
+		{
+			"id": "events",
+			"label": "Event bookings"
+		},
+		{
+			"id": "website",
+			"label": "Website"
+		},
+		{
+			"id": "passwords",
+			"label": "Password manager"
+		},
+		{
+			"id": "other",
+			"label": "Something else"
+		}
+	],
+	"tools": [
+		{
+			"id": "microsoft-365",
+			"name": "Microsoft 365",
+			"aliases": [
+				"Office 365",
+				"M365",
+				"Microsoft 365 Business Basic",
+				"Microsoft 365 Business Standard",
+				"Microsoft 365 Business Premium",
+				"Outlook"
+			],
+			"job": "email",
+			"alsoIncludes": ["documents", "files", "video", "chat", "forms", "tasks"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "Business Basic is free for up to 300 people at eligible charities. Business Premium has a reduced charity price.",
+				"url": "https://www.microsoft.com/en-gb/nonprofits/offers-for-nonprofits",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "google-workspace",
+			"name": "Google Workspace",
+			"aliases": ["G Suite", "Gmail", "Google Workspace for Nonprofits"],
+			"job": "email",
+			"alsoIncludes": ["documents", "files", "video", "chat", "forms"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "Google Workspace for Nonprofits is free for eligible charities. New accounts start with room for 300 people. Paid editions are discounted.",
+				"url": "https://support.google.com/nonprofits/answer/2858465",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "dropbox",
+			"name": "Dropbox",
+			"aliases": ["Dropbox Business"],
+			"job": "files",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Dropbox says charities can get a discount on team plans but does not publish the amount. Ask through your admin console.",
+				"url": "https://help.dropbox.com/billing/discounts?fallback=true",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "zoom",
+			"name": "Zoom",
+			"aliases": ["Zoom Workplace", "Zoom Pro"],
+			"job": "video",
+			"alsoIncludes": ["chat"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "50% off Workplace Pro, Workplace Business, Large Meetings and Webinars, on annual plans, for charities with a budget of US$10 million or less.",
+				"url": "https://www.zoom.com/en/zoom-cares/",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "slack",
+			"name": "Slack",
+			"aliases": ["Slack Pro"],
+			"job": "chat",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "The Pro plan is free for eligible charities with 250 members or fewer. Business+ is 85% off. Religious and political organisations are excluded.",
+				"url": "https://slack.com/intl/en-gb/help/articles/204368833-Apply-for-the-Slack-for-Charities-discount",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "mailchimp",
+			"name": "Mailchimp",
+			"aliases": ["Intuit Mailchimp"],
+			"job": "newsletter",
+			"alsoIncludes": ["forms"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "15% off marketing plans for verified charities. Apply before you buy, because it is not backdated.",
+				"url": "https://quickbooks.intuit.com/learn-support/en-us/help-article/nonprofit-corporation/nonprofit-discount/L7ZgkoYLV_US_en_US",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "mailerlite",
+			"name": "MailerLite",
+			"aliases": ["Mailer Lite"],
+			"job": "newsletter",
+			"alsoIncludes": ["forms"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "30% off any plan once support has seen proof of charity status. It cannot be combined with the yearly discount.",
+				"url": "https://www.mailerlite.com/mailerlite-for-nonprofits",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "brevo",
+			"name": "Brevo",
+			"aliases": ["Sendinblue"],
+			"job": "newsletter",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "xero",
+			"name": "Xero",
+			"aliases": ["Xero Accounting"],
+			"job": "accounts",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "25% off a business plan for registered not-for-profits. Send proof during the trial or within 31 days of subscribing.",
+				"url": "https://www.xero.com/uk/non-profit/",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "quickbooks",
+			"name": "QuickBooks",
+			"aliases": ["QuickBooks Online", "Quick Books", "Intuit QuickBooks"],
+			"job": "accounts",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "none-found",
+				"summary": "We found no lasting charity price on the UK charity page, only a short-term offer open to everyone.",
+				"url": "https://quickbooks.intuit.com/uk/industry/nonprofit-accounting/",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "sage",
+			"name": "Sage Accounting",
+			"aliases": ["Sage", "Sage 50"],
+			"job": "accounts",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "salesforce",
+			"name": "Salesforce",
+			"aliases": ["Salesforce Nonprofit Cloud"],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "10 free Nonprofit Cloud Core licences for eligible charities, and a discount on more. Setting it up usually needs specialist help.",
+				"url": "https://www.salesforce.com/uk/company/power-of-us/",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "beacon",
+			"name": "Beacon",
+			"aliases": ["Beacon CRM"],
+			"job": "crm",
+			"alsoIncludes": ["forms"],
+			"charityOffer": null
+		},
+		{
+			"id": "donorfy",
+			"name": "Donorfy",
+			"aliases": ["Donorfy CRM"],
+			"job": "crm",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "jotform",
+			"name": "Jotform",
+			"aliases": ["Jot Form"],
+			"job": "forms",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "50% off paid plans for charities.",
+				"url": "https://www.jotform.com/nonprofit/nonprofit-discount/",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "surveymonkey",
+			"name": "SurveyMonkey",
+			"aliases": ["Survey Monkey"],
+			"job": "forms",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "There is a UK charity discount, given for a year at a time, but the amount is not published. Apply from a free plan before you upgrade.",
+				"url": "https://help.surveymonkey.com/en/billing/discounts/",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "typeform",
+			"name": "Typeform",
+			"aliases": ["Type form"],
+			"job": "forms",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "canva",
+			"name": "Canva",
+			"aliases": ["Canva Pro"],
+			"job": "design",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Canva runs a programme for charities recognised by their local regulator. We could not open its page on price and team size, so check before relying on it.",
+				"url": "https://www.canva.com/canva-for-nonprofits/eligibility-guidelines/",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "adobe-express",
+			"name": "Adobe Express",
+			"aliases": ["Adobe Spark"],
+			"job": "design",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "The Premium plan is free for up to 50 people at verified charities, a year at a time.",
+				"url": "https://www.adobe.com/express/nonprofits",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "asana",
+			"name": "Asana",
+			"aliases": [],
+			"job": "tasks",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "50% off a paid plan for charities. Asana's own page is inconsistent about which plans count, so confirm yours.",
+				"url": "https://asana.com/industry/nonprofit.md",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "trello",
+			"name": "Trello",
+			"aliases": ["Atlassian Trello"],
+			"job": "tasks",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Its owner, Atlassian, gives charities 75% off many cloud products. The page does not name Trello, so ask.",
+				"url": "https://www.atlassian.com/teams/nonprofits/discount-pricing",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "monday",
+			"name": "monday.com",
+			"aliases": ["Monday"],
+			"job": "tasks",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "notion",
+			"name": "Notion",
+			"aliases": [],
+			"job": "documents",
+			"alsoIncludes": ["tasks"],
+			"charityOffer": null
+		},
+		{
+			"id": "eventbrite",
+			"name": "Eventbrite",
+			"aliases": [],
+			"job": "events",
+			"alsoIncludes": ["newsletter"],
+			"charityOffer": {
+				"status": "confirmed",
+				"summary": "50% off Eventbrite Pro marketing plans. It does not reduce ticket fees.",
+				"url": "https://support.eventbrite.com/hc/it/articles/34868001610258-Nonprofit-pricing-for-Eventbrite-Pro",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "wordpress",
+			"name": "WordPress",
+			"aliases": ["WordPress.com"],
+			"job": "website",
+			"alsoIncludes": [],
+			"charityOffer": null
+		},
+		{
+			"id": "squarespace",
+			"name": "Squarespace",
+			"aliases": [],
+			"job": "website",
+			"alsoIncludes": ["forms"],
+			"charityOffer": null
+		},
+		{
+			"id": "1password",
+			"name": "1Password",
+			"aliases": ["One Password"],
+			"job": "passwords",
+			"alsoIncludes": [],
+			"charityOffer": {
+				"status": "ask",
+				"summary": "Eligible charities may get credit or a discount. The amount is not published.",
+				"url": "https://1password.com/for-non-profits/",
+				"checked": "2026-12-25"
+			}
+		},
+		{
+			"id": "bitwarden",
+			"name": "Bitwarden",
+			"aliases": [],
+			"job": "passwords",
+			"alsoIncludes": [],
+			"charityOffer": null
+		}
+	],
+	"peerReports": []
+}
