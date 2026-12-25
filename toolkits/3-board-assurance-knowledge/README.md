@@ -27,6 +27,8 @@ pnpm dev
 | `pnpm build`    | Writes the site to `build/`, which any web host can serve. Set `BASE_PATH=/board` for a sub-folder |
 | `pnpm test:e2e` | Browser, accessibility and print tests against `build/`, so build first                            |
 
+`pnpm test:e2e` needs Chromium: run `pnpm exec playwright install chromium` once.
+
 ## How a rule gets its label
 
 `src/lib/rules/topics.ts` holds the rules. Each has our plain sentence, an exact quotation and the section it comes from.
