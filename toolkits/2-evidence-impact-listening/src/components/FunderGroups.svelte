@@ -29,7 +29,7 @@
 	></textarea>
 </label>
 {#if totals.length > 0}
-	<p class="soft">“{totals[0]}” is not a group. Add the total as a figure of its own.</p>
+	<p class="muted">“{totals[0]}” is not a group. Add the total as a figure of its own.</p>
 {/if}
 {#if by === 'ethnicity' && wanted.length === 0}
 	<button class="link-button" onclick={() => (text = ETHNIC_HEADINGS.join('\n'))}>
